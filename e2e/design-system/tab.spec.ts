@@ -94,6 +94,13 @@ test("[DSN-098] the tablist has one tab stop (the selected tab); focus shows the
     el.getBoundingClientRect().height,
   ]);
   expect(focused).toEqual(["2px", "0px", 43]);
+  // The 1px `ring` outline of the focus look is drawn (outline-none sets --tw-outline-style: none, so a
+  // bare `outline` utility would leave it at none).
+  const outline = await live(page, "All").evaluate((el) => [
+    getComputedStyle(el).outlineStyle,
+    getComputedStyle(el).outlineWidth,
+  ]);
+  expect(outline).toEqual(["solid", "1px"]);
 });
 
 test("[DSN-098] Arrow keys, Home and End move focus and select the tab, and the underline follows", async ({

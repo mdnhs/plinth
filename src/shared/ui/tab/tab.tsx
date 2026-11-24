@@ -131,7 +131,7 @@ export function Tab({ active, value, count, children, className, onClick, ...pro
         if (value !== undefined && ctx) ctx.onValueChange(value);
       }}
       className={[
-        "inline-flex cursor-pointer items-center gap-space-1-5 px-space-0-5 pt-space-2-5 pb-space-3 whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-ring",
+        "inline-flex cursor-pointer items-center gap-space-1-5 px-space-0-5 pt-space-2-5 pb-space-3 whitespace-nowrap outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring",
         selected
           ? "border-b-2 border-foreground text-label-strong leading-[19px] text-foreground"
           : "text-label-nav text-muted-foreground",
