@@ -12,8 +12,9 @@ Decisions that shape the whole app. Add a section when a choice affects more tha
 **Inputs today:** cookies `plinth-mode` (`light|dark`) and `plinth-accent`
 (`green|blue|violet|orange|rose`). `parseTheme` matches each value exactly against a fixed allow-list, so
 raw cookie text never reaches an attribute; anything else falls back to `light` / `green`.
-**Phase 2:** read the owner's saved theme from the database inside `getRequestTheme()` (cookies stay a
-visitor/dev override). Do not read the theme anywhere else.
+**Phase 2 precedence (one rule):** `getRequestTheme()` reads the owner's saved theme from the database.
+On the public site the database value always wins, so the owner controls the theme from the admin. The
+cookies apply only on dev/gallery routes and in admin preview. Do not read the theme anywhere else.
 
 **Why the layout blocks:** with `cacheComponents`, `cookies()` must be read inside `<Suspense>` or the
 segment must opt into blocking. Attributes on `<html>` cannot be behind `<Suspense>` (the document root
@@ -47,4 +48,5 @@ server render reads the same cookies.
 `src/styles/motion.css` sets `transition-duration`, `animation-duration` (and delays) to `0s !important`
 under `prefers-reduced-motion: reduce`, inside `@layer base` so it also beats `!important` Tailwind
 utilities. A 0s transition fires no `transitionend`; code that waits for it must not hang. 0s animations
-still fire `animationend`.
+still fire `animationend`. Side effects: `animate-spin` spinners become static (use another busy cue, such
+as text or `aria-busy`), and inline `style="... !important"` declarations still win over this rule.
