@@ -6,7 +6,7 @@ const style = (page: import("@playwright/test").Page, probe: string, prop: strin
     .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
 
 test("[DSN-006] spacing, radius and shadows compute to Figma values", async ({ page }) => {
-  await page.goto("/dev/scales");
+  await page.goto("/dev/components#scales");
   expect(await style(page, "space-4", "padding-top")).toBe("16px");
   expect(await style(page, "space-20", "padding-left")).toBe("80px");
   const radii: Record<string, string> = {
@@ -37,7 +37,7 @@ test("[DSN-006] spacing, radius and shadows compute to Figma values", async ({ p
 test("[DSN-006] ring-focus equals Figma green 0.3 in the default accent; error ring is red", async ({
   page,
 }) => {
-  await page.goto("/dev/scales");
+  await page.goto("/dev/components#scales");
   // Resolve any CSS colour to rgba channels via canvas so color-mix output compares to rgba(34,197,94,0.3).
   const rgba = (css: string) =>
     page.evaluate((c) => {

@@ -12,7 +12,7 @@ function htmlTag(body: string): string {
 const classTokens = (tag: string) => (tag.match(/\sclass="([^"]*)"/)?.[1] ?? "").split(/\s+/);
 
 test("[DSN-007] server HTML already carries the cookie theme on <html>", async ({ request }) => {
-  const res = await request.get("/dev/scales", { headers: { cookie: cookieHeader } });
+  const res = await request.get("/dev/components", { headers: { cookie: cookieHeader } });
   expect(res.status()).toBe(200);
   const tag = htmlTag(await res.text());
   // The font variable classes share the attribute, so check the "dark" token rather than the whole value.
@@ -21,14 +21,14 @@ test("[DSN-007] server HTML already carries the cookie theme on <html>", async (
 });
 
 test("[DSN-007] server HTML without cookies uses the default theme", async ({ request }) => {
-  const res = await request.get("/dev/scales");
+  const res = await request.get("/dev/components");
   const tag = htmlTag(await res.text());
   expect(classTokens(tag)).not.toContain("dark");
   expect(tag).toContain('data-accent="green"');
 });
 
 test("[DSN-007] hostile cookie values are not reflected into the HTML", async ({ request }) => {
-  const res = await request.get("/dev/scales", {
+  const res = await request.get("/dev/components", {
     headers: { cookie: 'plinth-mode=dark" onload="x; plinth-accent=violet"><b>x' },
   });
   const body = await res.text();
@@ -50,7 +50,7 @@ test.describe("without JavaScript", () => {
       { name: "plinth-mode", value: "dark", url: baseURL! },
       { name: "plinth-accent", value: "violet", url: baseURL! },
     ]);
-    await page.goto("/dev/scales");
+    await page.goto("/dev/components#scales");
     const html = page.locator("html");
     await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
     await expect(html).toHaveAttribute("data-accent", "violet");
@@ -62,7 +62,7 @@ test("[DSN-007] switching theme updates --brand without a reload", async ({ page
   page.on("console", (msg) => {
     if (msg.type() === "error") errors.push(msg.text());
   });
-  await page.goto("/dev/scales");
+  await page.goto("/dev/components#scales");
   const brand = () =>
     page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--brand").trim(),
@@ -91,7 +91,7 @@ test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("[DSN-007] transitions and animations collapse to 0s", async ({ page }) => {
-    await page.goto("/dev/scales");
+    await page.goto("/dev/components#scales");
     const probe = page.locator('[data-probe="motion"]');
     const value = (prop: string) =>
       probe.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
@@ -101,7 +101,7 @@ test.describe("reduced motion", () => {
 });
 
 test("[DSN-007] without reduced motion the probe keeps its transition", async ({ page }) => {
-  await page.goto("/dev/scales");
+  await page.goto("/dev/components#scales");
   const duration = await page
     .locator('[data-probe="motion"]')
     .evaluate((el) => getComputedStyle(el).transitionDuration);

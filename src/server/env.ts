@@ -46,3 +46,10 @@ export const env: Env = new Proxy({} as Env, {
   ownKeys: () => Reflect.ownKeys(getEnv()),
   getOwnPropertyDescriptor: (_target, key) => Reflect.getOwnPropertyDescriptor(getEnv(), key),
 });
+
+/**
+ * True in a production build and on the production server (`next build`, `next start`). Dev-only
+ * routes such as the component gallery call `notFound()` when it is set. NODE_ENV is set by Next
+ * itself; it is not one of the four deployment variables.
+ */
+export const isProduction: boolean = process.env.NODE_ENV === "production";

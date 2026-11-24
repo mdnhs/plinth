@@ -1,10 +1,8 @@
-// TODO(Task 6): temporary probe route; moves into the design-system gallery.
-import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
+// Spacing, radius, elevation, focus ring and motion probes (DSN-006, DSN-007; e2e/design-system/scales.spec.ts).
 
-export default function ScalesProbe() {
+export function ScalesEntry() {
   return (
-    <main className="p-space-8">
-      <ThemeSwitcher />
+    <div>
       <div
         data-probe="motion"
         className="size-10 bg-brand transition-colors duration-300 animate-pulse"
@@ -29,6 +27,6 @@ export default function ScalesProbe() {
       <div data-probe="shadow-top" className="shadow-top size-10 bg-card" />
       <div data-probe="ring-focus" className="ring-focus size-10" />
       <div data-probe="ring-focus-error" className="ring-focus-error size-10" />
-    </main>
+    </div>
   );
 }

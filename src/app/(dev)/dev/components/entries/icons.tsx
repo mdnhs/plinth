@@ -1,10 +1,10 @@
-// TODO(Task 6): temporary probe route; moves into the design-system gallery.
+// Every Icon wrapper name plus colour and size probes (DSN-008; e2e/design-system/icon.spec.ts).
 import { Icon } from "@/shared/ui/icon/icon";
 import { iconNames } from "@/shared/ui/icon/icons";
 
-export default function IconsProbe() {
+export function IconsEntry() {
   return (
-    <main className="p-space-8 text-foreground">
+    <div>
       <ul className="flex flex-wrap gap-space-4">
         {iconNames.map((name) => (
           <li key={name} data-icon={name}>
@@ -21,6 +21,6 @@ export default function IconsProbe() {
       <p data-probe="icon-20">
         <Icon name="mail-01" size={20} />
       </p>
-    </main>
+    </div>
   );
 }

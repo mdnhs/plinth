@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("[DSN-008] icons render at 24px with currentColor stroke and 1.5 width", async ({ page }) => {
-  await page.goto("/dev/icons");
+  await page.goto("/dev/components#icons");
   const items = page.locator("[data-icon]");
   expect(await items.count()).toBe(45);
   const data = await items.evaluateAll((els) =>
@@ -27,7 +27,7 @@ test("[DSN-008] icons render at 24px with currentColor stroke and 1.5 width", as
 });
 
 test("[DSN-008] stroke follows the text color and sizes 16 and 20 scale", async ({ page }) => {
-  await page.goto("/dev/icons");
+  await page.goto("/dev/components#icons");
   const color = await page.locator('[data-probe="icon-color"]').evaluate((el) => {
     const path = el.querySelector("svg path")!;
     return [getComputedStyle(el).color, getComputedStyle(path).stroke];

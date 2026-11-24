@@ -85,7 +85,7 @@ const table: Record<string, Expected> = {
 
 test.describe("[DSN-004] fonts and text styles", () => {
   test("every text style computes to the Figma values", async ({ page }) => {
-    await page.goto("/dev/typography");
+    await page.goto("/dev/components#typography");
     await page.evaluate(() => document.fonts.ready);
     for (const [name, e] of Object.entries(table)) {
       const got = await page.locator(`[data-style="${name}"]`).evaluate((el) => {
@@ -107,7 +107,7 @@ test.describe("[DSN-004] fonts and text styles", () => {
   });
 
   test("the three families are loaded", async ({ page }) => {
-    await page.goto("/dev/typography");
+    await page.goto("/dev/components#typography");
     await page.evaluate(() => document.fonts.ready);
     const faces = await page.evaluate(() =>
       [...document.fonts].map((f) => ({ family: f.family, status: f.status })),
@@ -127,7 +127,7 @@ test.describe("[DSN-004] fonts and text styles", () => {
   });
 
   test("Tailwind font utilities resolve to the loaded fonts", async ({ page }) => {
-    await page.goto("/dev/typography");
+    await page.goto("/dev/components#typography");
     for (const [id, family] of [
       ["font-display", B],
       ["font-sans", M],
@@ -152,7 +152,7 @@ test.describe("[DSN-004] fonts and text styles", () => {
           if (!e.hadRecentInput) w.__cls += e.value;
       }).observe({ type: "layout-shift", buffered: true });
     });
-    await page.goto("/dev/typography", { waitUntil: "load" });
+    await page.goto("/dev/components#typography", { waitUntil: "load" });
     await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);
     // Let any pending layout-shift entries be delivered before reading the total.

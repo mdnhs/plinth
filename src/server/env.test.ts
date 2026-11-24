@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseEnv } from "./env";
 
 const valid = {
@@ -43,5 +43,22 @@ describe("parseEnv", () => {
     expect(() => parseEnv({})).toThrow(
       /BETTER_AUTH_SECRET.*BETTER_AUTH_URL.*NEXT_PUBLIC_SITE_URL.*DATABASE_URL/s,
     );
+  });
+});
+
+describe("isProduction", () => {
+  it.each([
+    ["production", true],
+    ["development", false],
+    ["test", false],
+  ])("[DSN-009] NODE_ENV=%s gives isProduction %s", async (value, expected) => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", value);
+    try {
+      const { isProduction } = await import("./env");
+      expect(isProduction).toBe(expected);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

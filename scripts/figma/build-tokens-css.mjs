@@ -1,11 +1,9 @@
 // Generates src/styles/tokens.css from docs/figma-design/tokens.json and tokens-extra.md.
 // Run: node scripts/figma/build-tokens-css.mjs
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, join, resolve } from "node:path";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const figma = join(root, "docs", "figma-design");
+// No import.meta: Playwright loads this file (via build-figma-types.mjs) as CommonJS.
 
 /** Tokens that follow the Accent mode: [Light step, Dark step] of the ramp (verified against Green). */
 export const ACCENT_FOLLOW = {
@@ -124,7 +122,9 @@ ${decl("dark")}
 `;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && basename(process.argv[1]) === "build-tokens-css.mjs") {
+  const root = resolve(process.argv[1], "..", "..", "..");
+  const figma = join(root, "docs", "figma-design");
   const json = JSON.parse(readFileSync(join(figma, "tokens.json"), "utf8"));
   const extra = parseExtra(readFileSync(join(figma, "tokens-extra.md"), "utf8"));
   writeFileSync(join(root, "src", "styles", "tokens.css"), buildCss(json, extra));

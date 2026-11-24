@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import {
+  compareFigma,
+  hexToRgba,
+  parseCssColor,
+  resolveToken,
+  type FigmaExpected,
+  type Measured,
+} from "./figma-compare";
+import { figmaData } from "./figma-data";
+
+const data = figmaData();
+const light = { mode: "light", accent: "green" } as const;
+const dark = { mode: "dark", accent: "green" } as const;
+
+/** A primary button as Chrome reports it in Light mode. */
+const button: Measured = {
+  width: 98,
+  height: 38,
+  padding: ["10px", "16px", "10px", "16px"],
+  display: "flex",
+  flexDirection: "row",
+  rowGap: "normal",
+  columnGap: "8px",
+  radius: ["8px", "8px", "8px", "8px"],
+  borderWidth: ["0px", "0px", "0px", "0px"],
+  borderColor: ["rgb(9, 9, 11)", "rgb(9, 9, 11)", "rgb(9, 9, 11)", "rgb(9, 9, 11)"],
+  background: "rgb(24, 24, 27)",
+  color: "rgb(250, 250, 250)",
+  fontFamily: 'Manrope, "Manrope Fallback"',
+  fontSize: "13px",
+  lineHeight: "normal",
+  fontWeight: "500",
+  letterSpacing: "normal",
+  boxShadow: "none",
+  opacity: "1",
+};
+
+const spec: FigmaExpected = {
+  width: 98,
+  height: 38,
+  padding: [10, 16, 10, 16],
+  gap: 8,
+  radius: 8,
+  background: "primary",
+  color: "primary-foreground",
+  font: "label-small",
+  opacity: 1,
+};
+
+describe("compareFigma", () => {
+  it("[DSN-009] a measurement equal to the Figma values passes", () => {
+    expect(compareFigma(button, spec, light, data)).toEqual([]);
+  });
+
+  it("[DSN-009] a wrong width fails and names the property", () => {
+    const problems = compareFigma({ ...button, width: 100 }, spec, light, data);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/width/);
+  });
+
+  it("[DSN-009] width and height allow ±0.5px for subpixel layout", () => {
+    expect(compareFigma({ ...button, width: 98.4, height: 37.6 }, spec, light, data)).toEqual([]);
+    expect(compareFigma({ ...button, width: 98.6 }, spec, light, data)).toHaveLength(1);
+  });
+
+  it("[DSN-009] the token is resolved for the requested theme: Light colors fail in Dark", () => {
+    // primary is #18181b in Light and #fafafa in Dark.
+    const problems = compareFigma(button, spec, dark, data);
+    expect(problems.some((p) => p.startsWith("background"))).toBe(true);
+    expect(problems.some((p) => p.startsWith("color"))).toBe(true);
+    const darkButton = { ...button, background: "rgb(250, 250, 250)", color: "rgb(24, 24, 27)" };
+    expect(compareFigma(darkButton, spec, dark, data)).toEqual([]);
+  });
+
+  it("[DSN-009] padding, gap, radius, border, font, shadow and opacity are each checked", () => {
+    const bad: Measured = {
+      ...button,
+      padding: ["10px", "16px", "10px", "12px"],
+      columnGap: "6px",
+      radius: ["8px", "8px", "8px", "6px"],
+      fontSize: "14px",
+      boxShadow: "rgba(0, 0, 0, 0.08) 0px 1px 2px 0px",
+      opacity: "0.5",
+    };
+    const problems = compareFigma(
+      bad,
+      { ...spec, border: { width: 1, color: "border" }, shadow: "sm" },
+      light,
+      data,
+    );
+    for (const key of ["padding", "gap", "radius", "border", "font", "shadow", "opacity"])
+      expect(
+        problems.some((p) => p.startsWith(key)),
+        key,
+      ).toBe(true);
+  });
+
+  it("[DSN-009] Tailwind's empty shadow layers are ignored", () => {
+    const empty = "rgba(0, 0, 0, 0) 0px 0px 0px 0px";
+    const shadow = `${empty}, ${empty}, ${empty}, ${empty}, rgba(0, 0, 0, 0.08) 0px 1px 2px 0px`;
+    expect(compareFigma({ ...button, boxShadow: shadow }, { shadow: "xs" }, light, data)).toEqual(
+      [],
+    );
+  });
+
+  it("[DSN-009] a column flex container reads its gap from row-gap", () => {
+    const column = { ...button, flexDirection: "column", rowGap: "6px", columnGap: "normal" };
+    expect(compareFigma(column, { gap: 6 }, light, data)).toEqual([]);
+  });
+
+  it("[DSN-009] transparent background is rgba(0, 0, 0, 0)", () => {
+    const ghost = { ...button, background: "rgba(0, 0, 0, 0)" };
+    expect(compareFigma(ghost, { background: "transparent" }, light, data)).toEqual([]);
+    expect(compareFigma(button, { background: "transparent" }, light, data)).toHaveLength(1);
+  });
+
+  it("[DSN-009] an unknown accent is rejected", () => {
+    expect(() => compareFigma(button, spec, { mode: "light", accent: "teal" }, data)).toThrow(
+      /accent/,
+    );
+  });
+});
+
+describe("token and color helpers", () => {
+  it("[DSN-009] hexToRgba converts 3, 6 and 8 digit hex", () => {
+    expect(hexToRgba("#18181b")).toEqual([24, 24, 27, 1]);
+    expect(hexToRgba("#FFF")).toEqual([255, 255, 255, 1]);
+    expect(hexToRgba("#00000080")).toEqual([0, 0, 0, 128 / 255]);
+    expect(() => hexToRgba("red")).toThrow();
+  });
+
+  it("[DSN-009] parseCssColor reads rgb, rgba and color(srgb)", () => {
+    expect(parseCssColor("rgb(24, 24, 27)")).toEqual([24, 24, 27, 1]);
+    expect(parseCssColor("rgba(0, 0, 0, 0.3)")).toEqual([0, 0, 0, 0.3]);
+    expect(parseCssColor("color(srgb 1 0.5 0 / 0.5)")).toEqual([255, 127.5, 0, 0.5]);
+    expect(() => parseCssColor("oklch(0.5 0.1 120)")).toThrow(/oklch/);
+  });
+
+  it("[DSN-009] accent-following tokens resolve through the accent ramp", () => {
+    expect(resolveToken("brand", { mode: "light", accent: "green" }, data)).toBe("#22c55e");
+    expect(resolveToken("brand", { mode: "light", accent: "violet" }, data)).toBe(
+      data.accent.violet!["500"],
+    );
+    expect(resolveToken("brand-subtle", { mode: "dark", accent: "blue" }, data)).toBe(
+      data.accent.blue!["950"],
+    );
+    // An OPEN Dark value inherits Light.
+    expect(resolveToken("overlay", dark, data)).toBe("#18181b");
+    expect(resolveToken("primary", dark, data)).toBe("#fafafa");
+  });
+});

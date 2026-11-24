@@ -1,0 +1,43 @@
+// Gallery registry. Imported only by the dev route, so none of this reaches a production page.
+// To add a component: write `entries/<name>.tsx` exporting a component that renders every variant and
+// state (Light, Dark and accents come from the theme switcher), then register it below.
+import { createElement, type ReactNode } from "react";
+import { CalibrationEntry } from "./calibration";
+import { IconsEntry } from "./icons";
+import { ScalesEntry } from "./scales";
+import { TypographyEntry } from "./typography";
+
+export type GalleryEntry = { name: string; title: string; node: ReactNode };
+
+const ID = /^[a-z][a-z0-9-]*$/;
+
+const titleFrom = (name: string) => {
+  const words = name.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+export function createRegistry() {
+  const list: GalleryEntry[] = [];
+  return {
+    /** `name` becomes the section id (`/dev/components#<name>`); `title` defaults to the name. */
+    registerEntry(name: string, node: ReactNode, title: string = titleFrom(name)) {
+      if (!ID.test(name)) throw new Error(`gallery entry "${name}" must be a lowercase id`);
+      if (list.some((e) => e.name === name))
+        throw new Error(`gallery entry "${name}" is already registered`);
+      list.push({ name, title, node });
+    },
+    entries: (): readonly GalleryEntry[] => list,
+  };
+}
+
+const registry = createRegistry();
+export const registerEntry = registry.registerEntry;
+
+registerEntry("typography", createElement(TypographyEntry));
+registerEntry("scales", createElement(ScalesEntry), "Spacing, radius and elevation");
+registerEntry("icons", createElement(IconsEntry));
+// TEMPORARY (DSN-010): hand-built Button/Input used to calibrate the screenshot tolerance. Remove
+// when the real Button (Task 8) and Input (Task 10) replace them as calibration subjects.
+registerEntry("calibration", createElement(CalibrationEntry), "Calibration (temporary)");
+
+export const galleryEntries = registry.entries;
