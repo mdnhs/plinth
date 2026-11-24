@@ -83,6 +83,32 @@ export function textRects(locator: Locator): Promise<Rect[]> {
   });
 }
 
+/** Boxes of the visible (effective opacity above 0, displayed) images inside the element, in CSS px. */
+export function imageRects(locator: Locator): Promise<Rect[]> {
+  return locator.evaluate((root: HTMLElement) => {
+    const origin = root.getBoundingClientRect();
+    const out: { x: number; y: number; width: number; height: number }[] = [];
+    for (const img of root.querySelectorAll<HTMLElement>("img")) {
+      let opacity = 1;
+      let shown = true;
+      for (let el: HTMLElement | null = img; el; el = el.parentElement) {
+        const s = getComputedStyle(el);
+        opacity *= Number(s.opacity);
+        if (s.display === "none" || s.visibility === "hidden") shown = false;
+      }
+      const r = img.getBoundingClientRect();
+      if (shown && opacity > 0 && r.width > 0 && r.height > 0)
+        out.push({
+          x: r.left - origin.left,
+          y: r.top - origin.top,
+          width: r.width,
+          height: r.height,
+        });
+    }
+    return out;
+  });
+}
+
 /**
  * Rounded corners of painted elements (radius x radius square plus corner-circle centre, CSS px
  * relative to the element) and the icon count.
@@ -144,7 +170,14 @@ export async function compareWithFigma(
   locator: Locator,
   name: string,
   /** maskText: false exists only to prove what the text mask removes (calibration spec). */
-  options: { maskText?: boolean; maskOutside?: Locator } = {},
+  options: {
+    maskText?: boolean;
+    maskOutside?: Locator;
+    maskImages?: boolean;
+    imagePad?: number;
+    cornerCap?: number;
+    iconBudget?: number;
+  } = {},
 ): Promise<PixelResult> {
   const info = test.info();
   const file = baselineFile(info.project.name, name);
@@ -193,6 +226,14 @@ export async function compareWithFigma(
       ].map(([sx, sy]) => ({ x: sx!, y: sy!, width: r, height: r }));
       text.push(...toPixelRects([...bands, ...squares], scale, 0, width, height));
     }
+    if (options.maskImages) {
+      // Raster pictures are resampled (and, for Figma image fills, filtered) differently by Figma and
+      // Chrome, so every visible <img> is masked; the box, radius, border and shadow around it are
+      // checked by the strict layer and its source by the specs. Hidden images (opacity 0) stay compared.
+      text.push(
+        ...toPixelRects(await imageRects(locator), scale, options.imagePad ?? 0, width, height),
+      );
+    }
     const shapes = await shapeRegions(locator);
     const corners = shapes.corners.flatMap((c) =>
       toPixelRects([c], scale, 0, width, height).map((r) => ({
@@ -202,7 +243,13 @@ export async function compareWithFigma(
         cy: c.cy * scale,
       })),
     );
-    const result = compareOutsideText(actual, expected, { text, corners, icons: shapes.icons });
+    const result = compareOutsideText(actual, expected, {
+      text,
+      corners,
+      icons: shapes.icons,
+      cornerCap: options.cornerCap,
+      iconBudget: options.iconBudget,
+    });
     if (!result.pass) {
       writeFileSync(info.outputPath(`${name}-actual.png`), actual);
       writeFileSync(info.outputPath(`${name}-expected.png`), expected);
@@ -227,8 +274,20 @@ export async function compareWithFigma(
 export async function expectScreenshotMatchesFigma(
   locator: Locator,
   name: string,
-  /** maskOutside: compare only this element inside the frame (the rest is masked). */
-  options: { maskOutside?: Locator } = {},
+  /**
+   * maskOutside: compare only this element inside the frame (the rest is masked).
+   * maskImages: mask the visible <img> boxes (resampling and Figma image-fill filters differ), grown by
+   * imagePad px for a drop shadow around them (Figma's shadow bleed renders darker than Chrome's).
+   * iconBudget: allowance per icon (default 4; measured 15 to 21 differing pixels on a diagonal 18px arrow).
+   * cornerCap: per-corner allowance cap for large radii (default 16; measured 18 to 21 on r=13 pill corners).
+   */
+  options: {
+    maskOutside?: Locator;
+    maskImages?: boolean;
+    imagePad?: number;
+    cornerCap?: number;
+    iconBudget?: number;
+  } = {},
 ): Promise<void> {
   const r = await compareWithFigma(locator, name, options);
   if (r.sizeMismatch)

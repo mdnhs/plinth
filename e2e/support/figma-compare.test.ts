@@ -132,6 +132,18 @@ describe("compareFigma", () => {
   });
 });
 
+describe("pinned line height", () => {
+  it("[DSN-009] lineHeight replaces the text style's line-height check (Figma rounds auto line heights to whole px)", () => {
+    const tag = { ...button, fontSize: "12px", lineHeight: "16px" };
+    const xs: FigmaExpected = { font: "label-xsmall", radius: 8 };
+    expect(compareFigma(tag, xs, light, data).join()).toMatch(/line-height/);
+    expect(compareFigma(tag, { ...xs, lineHeight: 16 }, light, data)).toEqual([]);
+    expect(
+      compareFigma({ ...tag, lineHeight: "17px" }, { ...xs, lineHeight: 16 }, light, data).join(),
+    ).toMatch(/line-height/);
+  });
+});
+
 describe("token and color helpers", () => {
   it("[DSN-009] hexToRgba converts 3, 6 and 8 digit hex", () => {
     expect(hexToRgba("#18181b")).toEqual([24, 24, 27, 1]);

@@ -152,13 +152,16 @@ export function compareFigma(
       fail("font family", `${e.font}: ${style.family}`, m.fontFamily);
     if (!near(toPx(m.fontSize), style.size))
       fail("font size", `${e.font}: ${style.size}px`, m.fontSize);
+    // `lineHeight` (px) pins a line box that Figma rounds to whole pixels while Chrome's `normal` differs.
     const lh = style.lineHeight;
     const lineOk =
-      lh === "normal"
-        ? m.lineHeight === "normal"
-        : m.lineHeight !== "normal" &&
-          near(toPx(m.lineHeight), typeof lh === "number" ? lh * style.size : parseFloat(lh));
-    if (!lineOk) fail("font line-height", `${e.font}: ${lh}`, m.lineHeight);
+      e.lineHeight !== undefined
+        ? m.lineHeight !== "normal" && near(toPx(m.lineHeight), e.lineHeight)
+        : lh === "normal"
+          ? m.lineHeight === "normal"
+          : m.lineHeight !== "normal" &&
+            near(toPx(m.lineHeight), typeof lh === "number" ? lh * style.size : parseFloat(lh));
+    if (!lineOk) fail("font line-height", `${e.font}: ${e.lineHeight ?? lh}`, m.lineHeight);
     if (Number(m.fontWeight) !== style.weight)
       fail("font weight", `${e.font}: ${style.weight}`, m.fontWeight);
     if (!near(toPx(m.letterSpacing), style.letterSpacing))

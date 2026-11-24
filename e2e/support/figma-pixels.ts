@@ -22,7 +22,15 @@ export type Rect = { x: number; y: number; width: number; height: number };
  * the corner circle (for rounded-full the radius is min(width, height) / 2).
  */
 export type CornerZone = Rect & { radius: number; cx: number; cy: number };
-export type Regions = { text: Rect[]; corners: CornerZone[]; icons: number };
+export type Regions = {
+  text: Rect[];
+  corners: CornerZone[];
+  icons: number;
+  /** Per-corner cap instead of CORNER_CAP, for elements with large radii (pills, cards). */
+  cornerCap?: number;
+  /** Allowance per icon instead of ICON_BUDGET (diagonal arrows differ by more anti-aliased pixels). */
+  iconBudget?: number;
+};
 
 /** Per-pixel YIQ threshold (pixelmatch). 0.01 still sees white -> zinc 50; 0.02 does not. */
 export const PIXEL_THRESHOLD = 0.01;
@@ -37,7 +45,8 @@ export const ARC_BAND = 1.5;
  * ring on a 32px circle (r = 16) differs by 18-21 per corner, so the cap stays at 16.
  */
 export const CORNER_CAP = 16;
-export const cornerBudget = (radius: number) => Math.min(CORNER_CAP, Math.ceil(2 * radius));
+export const cornerBudget = (radius: number, cap = CORNER_CAP) =>
+  Math.min(cap, Math.ceil(2 * radius));
 
 /** True when the pixel (its centre) lies on the corner's arc band. */
 export function onArcBand(zone: CornerZone, x: number, y: number): boolean {
@@ -45,7 +54,7 @@ export function onArcBand(zone: CornerZone, x: number, y: number): boolean {
   const d = Math.hypot(x + 0.5 - zone.cx, y + 0.5 - zone.cy);
   return Math.abs(d - zone.radius) <= ARC_BAND;
 }
-export const otherBudget = (icons: number) => BASE_BUDGET + ICON_BUDGET * icons;
+export const otherBudget = (icons: number, perIcon = ICON_BUDGET) => BASE_BUDGET + perIcon * icons;
 
 export type PixelResult = {
   sizeMismatch?: string;
@@ -98,7 +107,7 @@ export function compareOutsideText(
   const { width: w, height: h } = expected;
   const base = {
     otherPixels: 0,
-    otherBudget: otherBudget(regions.icons),
+    otherBudget: otherBudget(regions.icons, regions.iconBudget),
     corners: [] as PixelResult["corners"],
     diffPixels: 0,
     nonTextPixels: 0,
@@ -125,7 +134,7 @@ export function compareOutsideText(
   const corners = regions.corners.map((zone) => ({
     zone,
     pixels: 0,
-    budget: cornerBudget(zone.radius),
+    budget: cornerBudget(zone.radius, regions.cornerCap),
   }));
   let otherPixels = 0;
   let diffPixels = 0;

@@ -118,6 +118,35 @@ describe("compareOutsideText (visual layer)", () => {
     expect(offBand.otherPixels).toBe(1);
   });
 
+  it("[DSN-010] cornerCap raises the per-corner allowance for large radii (default 16)", () => {
+    const corner = { x: 0, y: 0, width: 14, height: 14, radius: 14, cx: 14, cy: 14 };
+    const band: [number, number][] = [];
+    for (let y = 0; y < 14; y++)
+      for (let x = 0; x < 14; x++) if (onArcBand(corner, x, y)) band.push([x, y]);
+    expect(band.length).toBeGreaterThan(20);
+    const stray = png(
+      40,
+      40,
+      white,
+      band.slice(0, 20).map(([x, y]) => [x, y, 1, 1, ink] as [number, number, number, number, Rgb]),
+    );
+    const regions = { ...none, corners: [corner] };
+    expect(compareOutsideText(stray, png(40, 40, white), regions).pass).toBe(false);
+    const capped = compareOutsideText(stray, png(40, 40, white), { ...regions, cornerCap: 24 });
+    expect(capped.corners[0]).toMatchObject({ pixels: 20, budget: 24 });
+    expect(capped.pass).toBe(true);
+  });
+
+  it("[DSN-010] iconBudget replaces the per-icon allowance (default 4)", () => {
+    expect(otherBudget(1)).toBe(BASE_BUDGET + 4);
+    expect(otherBudget(1, 16)).toBe(BASE_BUDGET + 16);
+    const stray = png(40, 40, white, [[5, 5, 4, 4, ink]]);
+    expect(compareOutsideText(stray, png(40, 40, white), { ...none, icons: 1 }).pass).toBe(false);
+    const r = compareOutsideText(stray, png(40, 40, white), { ...none, icons: 1, iconBudget: 16 });
+    expect(r.otherBudget).toBe(BASE_BUDGET + 16);
+    expect(r.pass).toBe(true);
+  });
+
   it("[DSN-010] toPixelRects pads, scales, rounds outward and clips", () => {
     expect(toPixelRects([{ x: 2.4, y: 0.5, width: 10, height: 5 }], 2, 1, 20, 12)).toEqual([
       { x: 2, y: 0, width: 18, height: 12 },

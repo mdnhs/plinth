@@ -117,6 +117,8 @@ export type ComponentFigma = Record<
     background?: TokenName | "transparent";
     color?: TokenName;
     font?: TextStyleName;
+    /** Pins the line height in px where Figma rounds an auto line height to whole pixels (Chrome's normal line height differs). */
+    lineHeight?: number;
     shadow?: ShadowName;
     opacity?: number;
   }
