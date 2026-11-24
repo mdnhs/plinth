@@ -59,7 +59,8 @@ function utility(name: string): Record<string, string> {
   const m = css.match(new RegExp(`@utility text-${name}\\s*\\{([^}]*)\\}`));
   if (!m) throw new Error(`missing @utility text-${name}`);
   const out: Record<string, string> = {};
-  for (const d of m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g)) out[d[1]!] = d[2]!.replace(/\s+/g, " ").trim();
+  for (const d of m[1]!.matchAll(/([a-z-]+):\s*([^;]+);/g))
+    out[d[1]!] = d[2]!.replace(/\s+/g, " ").trim();
   return out;
 }
 
