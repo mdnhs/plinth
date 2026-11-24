@@ -38,14 +38,24 @@
   --shadow-top: 0 -4px 16px 0 rgba(0, 0, 0, 0.06);
 }
 
-/* Focus ring follows the accent (default green = rgba(34, 197, 94, 0.3)) plus a 1px ring border colour. */
+/*
+ * Focus rings: 3px shadow plus a 1px solid border (Figma Focus/ring).
+ * - The utilities include the 1px border. Components that already have a 1px border keep their size;
+ *   a component that shows the ring on focus only should carry a transparent 1px border at rest
+ *   to avoid layout shift.
+ * - They set box-shadow outright, so they cannot be combined with shadow-* on the same element.
+ * ring-focus follows the accent (default green = rgba(34, 197, 94, 0.3)); ring-focus-error does not.
+ */
 @utility ring-focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent);
+  border-width: 1px;
+  border-style: solid;
   border-color: var(--ring);
 }
 
-/* Error ring does not follow the accent. */
 @utility ring-focus-error {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+  border-width: 1px;
+  border-style: solid;
   border-color: var(--destructive);
 }

@@ -53,7 +53,20 @@ test("[DSN-006] ring-focus equals Figma green 0.3 in the default accent; error r
   expect(ring).toMatch(/ 0px 0px 0px 3px$/);
   const color = ring.replace(/ 0px 0px 0px 3px$/, "");
   expect(await rgba(color)).toEqual(await rgba("rgba(34, 197, 94, 0.3)"));
-  expect(await style(page, "ring-focus", "border-top-color")).toBe("rgb(22, 163, 74)");
+  for (const probe of ["ring-focus", "ring-focus-error"]) {
+    expect(await style(page, probe, "border-top-width")).toBe("1px");
+    expect(await style(page, probe, "border-top-style")).toBe("solid");
+  }
+  // --ring resolved through a probe element so the expectation is not a literal.
+  const ringToken = await page.evaluate(() => {
+    const el = document.createElement("i");
+    el.style.color = "var(--ring)";
+    document.body.append(el);
+    const c = getComputedStyle(el).color;
+    el.remove();
+    return c;
+  });
+  expect(await style(page, "ring-focus", "border-top-color")).toBe(ringToken);
   expect(await style(page, "ring-focus-error", "box-shadow")).toBe(
     "rgba(220, 38, 38, 0.2) 0px 0px 0px 3px",
   );

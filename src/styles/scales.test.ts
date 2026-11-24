@@ -65,11 +65,15 @@ describe("scales.css", () => {
       "box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent)",
     );
     expect(block).toContain("border-color: var(--ring)");
+    expect(block).toContain("border-width: 1px");
+    expect(block).toContain("border-style: solid");
   });
   it("[DSN-006] ring-focus-error is fixed red at 0.2 alpha with a destructive border", () => {
     const block = css.match(/@utility ring-focus-error \{([^}]*)\}/)?.[1] ?? "";
     expect(block).toContain("box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2)");
     expect(block).toContain("border-color: var(--destructive)");
+    expect(block).toContain("border-width: 1px");
+    expect(block).toContain("border-style: solid");
   });
   it("[DSN-006] globals imports scales and no longer redefines Figma radii", () => {
     expect(globals).toContain('@import "../styles/scales.css"');

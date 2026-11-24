@@ -20,8 +20,8 @@ export default function ScalesProbe() {
       <div data-probe="shadow-lg" className="shadow-lg size-10 bg-card" />
       <div data-probe="shadow-sheet" className="shadow-sheet size-10 bg-card" />
       <div data-probe="shadow-top" className="shadow-top size-10 bg-card" />
-      <div data-probe="ring-focus" className="ring-focus size-10 border" />
-      <div data-probe="ring-focus-error" className="ring-focus-error size-10 border" />
+      <div data-probe="ring-focus" className="ring-focus size-10" />
+      <div data-probe="ring-focus-error" className="ring-focus-error size-10" />
     </main>
   );
 }
