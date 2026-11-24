@@ -9,6 +9,3 @@ export const dividerHatchFigma = {
   root: { width: 1920, height: 24, radius: 0, background: "muted" },
   rule: { height: 1, background: "border" },
 } satisfies ComponentFigma;
-
-/** Pattern: 8px horizontal spacing, 1px lines, colour token border-strong. */
-export const dividerHatchPattern = { spacing: 8, strokeWidth: 1, stroke: "border-strong" } as const;

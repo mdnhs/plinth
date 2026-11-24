@@ -37,4 +37,22 @@ describe("DividerHatch", () => {
     const { container } = render(<DividerHatch />);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("[DSN-021] every divider owns its pattern id, so one inside display:none cannot break another", () => {
+    const { container } = render(
+      <>
+        <div style={{ display: "none" }}>
+          <DividerHatch />
+        </div>
+        <DividerHatch />
+      </>,
+    );
+    const patterns = [...container.querySelectorAll("pattern")];
+    expect(patterns).toHaveLength(2);
+    const ids = patterns.map((p) => p.id);
+    expect(new Set(ids).size).toBe(2);
+    const rects = [...container.querySelectorAll("rect")];
+    rects.forEach((rect, i) => expect(rect.getAttribute("fill")).toBe(`url(#${ids[i]})`));
+    expect(ids.every((id) => id.length > 0)).toBe(true);
+  });
 });

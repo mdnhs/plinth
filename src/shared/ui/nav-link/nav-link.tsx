@@ -8,7 +8,8 @@ type NavLinkProps = { href: string; active?: boolean; children: ReactNode };
  * indicator, Focus = ring-focus. ring-focus adds a 1px border, so focus takes -1px margin: the box grows
  * to the Figma Focus size (51x46) without moving the text or the neighbours.
  * Plain strings, not cn: tailwind-merge treats text-label-* and text-<colour> as conflicting and drops one.
- * py-[13px]: Figma pads 13px (44px box around an 18px line), which is not a spacing token.
+ * py-[13px]: Figma pads 13px (44px box around an 18px line), which is not a spacing token; kept as
+ * Figma's exact value and logged in docs/figma-issues.md ("Nav Link vertical padding").
  */
 export function NavLink({ href, active = false, children }: NavLinkProps) {
   return (

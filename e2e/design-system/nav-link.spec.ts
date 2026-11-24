@@ -71,14 +71,14 @@ test("[DSN-014] focus shows the project ring without moving the layout", async (
   await page.goto("/dev/components#nav-link");
   const target = link(page, "focus-ring");
   const before = await frame(page, "focus-ring").boundingBox();
-  const textBefore = await target.evaluate((el) => el.getBoundingClientRect().x);
+  const leftBefore = await target.evaluate((el) => el.getBoundingClientRect().x);
   await page.keyboard.press("Tab");
   await target.focus();
   await expect(target).toBeFocused();
   const shadow = await target.evaluate((el) => getComputedStyle(el).boxShadow);
   expect(shadow).toMatch(/^color\(srgb 0\.133333 0\.772549 0\.368627 \/ 0\.3\) 0px 0px 0px 3px$/);
   expect(await frame(page, "focus-ring").boundingBox()).toEqual(before);
-  expect(await target.evaluate((el) => el.getBoundingClientRect().x)).toBe(textBefore - 1);
+  expect(await target.evaluate((el) => el.getBoundingClientRect().x)).toBe(leftBefore - 1);
 });
 
 test("[DSN-014] role, name and aria-current", async ({ page }) => {
