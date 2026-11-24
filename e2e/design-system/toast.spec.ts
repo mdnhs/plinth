@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import { applyTheme, type E2eTheme } from "../support/theme";
+import { declaredValues } from "../support/declared-css";
 import { toastFigma, toastLayout, toastTitleStyle } from "../../src/shared/ui/toast/toast.figma";
 
 const light: E2eTheme = { mode: "light", accent: "green" };
@@ -139,6 +140,25 @@ test.describe("toast() and Toaster", () => {
     expect([vp.width - (b.x + b.width), vp.height - (b.y + b.height), b.width]).toEqual([
       24, 24, 360,
     ]);
+  });
+
+  test("[DSN-068] the region's fixed offsets add the iOS safe-area insets (desktop: exactly 24px)", async ({
+    page,
+  }) => {
+    await page.goto("/dev/components#toast");
+    const css = await region(page).evaluate((el) => [
+      getComputedStyle(el).bottom,
+      getComputedStyle(el).right,
+    ]);
+    expect(css).toEqual(["24px", "24px"]);
+    for (const [prop, inset] of [
+      ["bottom", "env(safe-area-inset-bottom"],
+      ["right", "env(safe-area-inset-right"],
+    ] as const) {
+      const declared = await declaredValues(region(page), prop);
+      expect(declared.length, prop).toBeGreaterThan(0);
+      for (const v of declared) expect(v, prop).toContain(inset);
+    }
   });
 
   test("[DSN-068] toasts stack with the Figma 16px gap", async ({ page }) => {

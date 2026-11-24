@@ -12,7 +12,8 @@ import { Icon } from "@/shared/ui/icon/icon";
  * Description: "Floating bottom-right button, appears after one screen of scroll. Tooltip on hover." (and the
  * flow note in 124:340: "Bottom-right, appears after 1 screen of scroll").
  * - Threshold: visible while scrollY >= window.innerHeight (one screen), checked once per frame on scroll and
- *   resize. Position: the button is fixed 24px from the bottom and right edges (no Figma value; space-6); the
+ *   resize. Position: the button is fixed 24px from the bottom and right edges (no Figma value; space-6), plus
+ *   the iOS safe-area insets (env(), 0 on desktop; the root layout sets viewport-fit=cover); the
  *   tooltip is centred above it, 6px up (absolute, so it does not push the button away from the edge).
  * - Hidden state: `invisible` (visibility: hidden) + opacity 0 + `inert`, so it is neither seen, clicked nor
  *   focusable. It fades (opacity and visibility, 200ms; no Figma motion); the global reduced-motion rule
@@ -58,7 +59,7 @@ export function BackToTop() {
       data-state={visible ? "visible" : "hidden"}
       inert={!visible}
       className={[
-        "group pointer-events-none fixed right-space-6 bottom-space-6 z-40 flex transition-[opacity,visibility] duration-200",
+        "group pointer-events-none fixed right-[calc(var(--spacing-space-6)_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--spacing-space-6)_+_env(safe-area-inset-bottom,0px))] z-40 flex transition-[opacity,visibility] duration-200",
         visible ? "visible opacity-100" : "invisible opacity-0",
       ].join(" ")}
     >

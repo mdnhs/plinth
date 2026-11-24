@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import { applyTheme, type E2eTheme } from "../support/theme";
+import { declaredValues } from "../support/declared-css";
 import {
   backToTopFigma as f,
   backToTopLayout as L,
@@ -167,4 +168,33 @@ test.describe("live Back to Top", () => {
       expect(await page.evaluate(() => scrollY)).toBe(0);
     });
   });
+});
+
+test("[DSN-113] the fixed offsets add the iOS safe-area insets (0 on desktop: exactly 24px)", async ({
+  page,
+}) => {
+  await mountLive(page);
+  const css = await liveRoot(page).evaluate((el) => [
+    getComputedStyle(el).bottom,
+    getComputedStyle(el).right,
+  ]);
+  expect(css).toEqual([`${backToTopOffset}px`, `${backToTopOffset}px`]);
+  for (const [prop, inset] of [
+    ["bottom", "env(safe-area-inset-bottom"],
+    ["right", "env(safe-area-inset-right"],
+  ] as const) {
+    const declared = await declaredValues(liveRoot(page), prop);
+    expect(declared.length, prop).toBeGreaterThan(0);
+    for (const v of declared) expect(v, prop).toContain(inset);
+  }
+});
+
+test("[DSN-113] the root viewport meta has viewport-fit=cover (env() insets are 0 without it on iOS)", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#back-to-top");
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /width=device-width, initial-scale=1.*viewport-fit=cover/,
+  );
 });
