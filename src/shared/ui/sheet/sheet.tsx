@@ -1,0 +1,93 @@
+// client: Radix Dialog keeps open state, focus trap and scroll lock in the browser
+"use client";
+
+import type { ComponentProps } from "react";
+import { Dialog as SheetPrimitive } from "radix-ui";
+
+/*
+ * Sheet: a Radix Dialog docked to an edge, with the `overlay` scrim at 45% layer opacity (the Dialog
+ * decision, docs/figma-issues.md: Figma's scrim is unbound #000 at 45%).
+ * - side "right": the container of Figma Overlay / Menu sheet 2025:1981 (page 07 Mobile 390), "Sheet
+ *   (side=right)" 2025:1983: 312 wide, full height, `background`, a 1px `border` on the left edge only,
+ *   Shadow/sheet, square corners, no padding (the header, nav and footer inside carry their own), clipped.
+ *   The menu content is Task 14's.
+ * - side "bottom": the container of Figma Bottom Sheet 116:809 (390 wide on a 390 screen): full width,
+ *   `background`, radius 3xl (28) on the top corners, Shadow/top, padding 8 top, 12 sides, 34 bottom (the
+ *   home-indicator area; no spacing token). BottomSheet (src/shared/ui/bottom-sheet) adds its grabber and title.
+ * Figma has no motion for either, so nothing slides. Radix gives the modal behaviour: focus moves in and is
+ * trapped, Escape and the scrim close it, focus returns to the trigger, page scroll is locked. The content
+ * is portalled to <body>, under <html>, so it takes the theme classes there.
+ */
+
+export const Sheet = SheetPrimitive.Root;
+export const SheetTrigger = SheetPrimitive.Trigger;
+export const SheetClose = SheetPrimitive.Close;
+
+const sides = {
+  right:
+    "inset-y-0 right-0 h-full w-[312px] max-w-full overflow-hidden border-l border-border shadow-sheet",
+  bottom:
+    "inset-x-0 bottom-0 max-h-dvh overflow-y-auto rounded-t-3xl px-space-3 pt-space-2 pb-[34px] shadow-top",
+} as const;
+
+type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> & {
+  side: keyof typeof sides;
+  /** Portal target (default: document.body). */
+  container?: HTMLElement | null;
+};
+
+export function SheetContent({
+  side,
+  container,
+  className,
+  children,
+  ...props
+}: SheetContentProps) {
+  return (
+    <SheetPrimitive.Portal container={container}>
+      <SheetPrimitive.Overlay
+        data-slot="sheet-overlay"
+        className="fixed inset-0 z-50 bg-overlay opacity-45"
+      />
+      <SheetPrimitive.Content
+        data-slot="sheet-content"
+        data-side={side}
+        className={["fixed z-50 flex flex-col bg-background outline-none", sides[side], className]
+          .filter(Boolean)
+          .join(" ")}
+        {...props}
+      >
+        {children}
+      </SheetPrimitive.Content>
+    </SheetPrimitive.Portal>
+  );
+}
+
+/** Heading/H4 `foreground` (the Bottom Sheet title and the menu sheet name), Figma's 19px line box. */
+export function SheetTitle({ className, ...props }: ComponentProps<typeof SheetPrimitive.Title>) {
+  return (
+    <SheetPrimitive.Title
+      data-slot="sheet-title"
+      className={["text-heading-h4 leading-[19px] text-foreground", className]
+        .filter(Boolean)
+        .join(" ")}
+      {...props}
+    />
+  );
+}
+
+/** Caption `muted-foreground` (the Bottom Sheet subtitle), Figma's 16px line box. */
+export function SheetDescription({
+  className,
+  ...props
+}: ComponentProps<typeof SheetPrimitive.Description>) {
+  return (
+    <SheetPrimitive.Description
+      data-slot="sheet-description"
+      className={["text-caption leading-4 text-muted-foreground", className]
+        .filter(Boolean)
+        .join(" ")}
+      {...props}
+    />
+  );
+}

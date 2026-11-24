@@ -17,9 +17,11 @@ import type { IconName } from "@/shared/ui/icon/icons";
  * trigger (docs/figma-issues.md). Forced colors: the highlight uses Highlight.
  * Plain strings, not cn: tailwind-merge would drop text-label-small next to a text colour.
  */
-export const menuItemClasses = (destructive: boolean) =>
+/** `sheet`: the taller row of the Bottom Sheet (116:809 overrides the padding to 14/10: 46 high). */
+export const menuItemClasses = (destructive: boolean, size: "menu" | "sheet" = "menu") =>
   [
-    "flex cursor-default items-center gap-space-2-5 rounded-sm px-space-2-5 py-space-2 text-left text-label-small leading-[18px] outline-none select-none",
+    "flex cursor-default items-center gap-space-2-5 rounded-sm px-space-2-5 text-left text-label-small leading-[18px] outline-none select-none",
+    size === "sheet" ? "py-space-3-5" : "py-space-2",
     "hover:bg-muted focus-visible:bg-muted data-[highlighted]:bg-muted",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
     "forced-colors:data-[highlighted]:bg-[Highlight] forced-colors:data-[highlighted]:text-[HighlightText]",

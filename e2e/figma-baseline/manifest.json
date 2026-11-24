@@ -388,5 +388,15 @@
     "name": "tooltip",
     "nodeId": "116:805",
     "project": "design-system"
+  },
+  {
+    "name": "bottom-sheet",
+    "nodeId": "116:809",
+    "project": "design-system"
+  },
+  {
+    "name": "sheet-right",
+    "nodeId": "2025:1981",
+    "project": "design-system"
   }
 ]

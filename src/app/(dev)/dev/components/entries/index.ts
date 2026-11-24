@@ -22,6 +22,8 @@ import { DialogEntry } from "./dialog";
 import { MenuItemEntry } from "./menu-item";
 import { DropdownMenuEntry } from "./dropdown-menu";
 import { TooltipEntry } from "./tooltip";
+import { SheetEntry } from "./sheet";
+import { BottomSheetEntry } from "./bottom-sheet";
 import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
@@ -89,5 +91,7 @@ registerEntry("skeleton-row", createElement(SkeletonRowEntry), "Skeleton row");
 registerEntry("menu-item", createElement(MenuItemEntry), "Menu item");
 registerEntry("dropdown-menu", createElement(DropdownMenuEntry), "Dropdown menu");
 registerEntry("tooltip", createElement(TooltipEntry));
+registerEntry("sheet", createElement(SheetEntry));
+registerEntry("bottom-sheet", createElement(BottomSheetEntry), "Bottom sheet");
 
 export const galleryEntries = registry.entries;
