@@ -278,5 +278,60 @@
     "name": "search-field",
     "nodeId": "115:760",
     "project": "design-system"
+  },
+  {
+    "name": "switch-on",
+    "nodeId": "74:649",
+    "project": "design-system"
+  },
+  {
+    "name": "switch-off",
+    "nodeId": "74:651",
+    "project": "design-system"
+  },
+  {
+    "name": "checkbox-unchecked",
+    "nodeId": "115:737",
+    "project": "design-system"
+  },
+  {
+    "name": "checkbox-checked",
+    "nodeId": "115:740",
+    "project": "design-system"
+  },
+  {
+    "name": "checkbox-indeterminate",
+    "nodeId": "115:745",
+    "project": "design-system"
+  },
+  {
+    "name": "checkbox-disabled",
+    "nodeId": "115:749",
+    "project": "design-system"
+  },
+  {
+    "name": "radio-unchecked",
+    "nodeId": "115:753",
+    "project": "design-system"
+  },
+  {
+    "name": "radio-checked",
+    "nodeId": "115:756",
+    "project": "design-system"
+  },
+  {
+    "name": "segmented-control-1",
+    "nodeId": "115:767",
+    "project": "design-system"
+  },
+  {
+    "name": "segmented-control-2",
+    "nodeId": "115:774",
+    "project": "design-system"
+  },
+  {
+    "name": "segmented-control-3",
+    "nodeId": "115:781",
+    "project": "design-system"
   }
 ]
