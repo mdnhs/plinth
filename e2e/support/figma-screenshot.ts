@@ -144,7 +144,7 @@ export async function compareWithFigma(
   locator: Locator,
   name: string,
   /** maskText: false exists only to prove what the text mask removes (calibration spec). */
-  options: { maskText?: boolean } = {},
+  options: { maskText?: boolean; maskOutside?: Locator } = {},
 ): Promise<PixelResult> {
   const info = test.info();
   const file = baselineFile(info.project.name, name);
@@ -167,6 +167,32 @@ export async function compareWithFigma(
       options.maskText === false
         ? []
         : toPixelRects(await textRects(locator), scale, TEXT_PAD, width, height);
+    if (options.maskOutside) {
+      // Mask everything in the frame except the given element (e.g. a shadow bleed whose rendering
+      // differs between Figma and Chrome; the shadow values are checked by the strict layer).
+      const inner = await options.maskOutside.boundingBox();
+      if (!inner) throw new Error(`${options.maskOutside} is not visible`);
+      const x = inner.x - box.x;
+      const y = inner.y - box.y;
+      const bands = [
+        { x: 0, y: 0, width: box.width, height: y },
+        { x: 0, y: y + inner.height, width: box.width, height: box.height - y - inner.height },
+        { x: 0, y, width: x, height: inner.height },
+        { x: x + inner.width, y, width: box.width - x - inner.width, height: inner.height },
+      ];
+      // The corner squares outside the rounded shape also hold shadow; the arc itself is not masked
+      // by this (only its outer square is), so a wrong radius still fails the strict layer.
+      const r = await options.maskOutside.evaluate((el) =>
+        parseFloat(getComputedStyle(el).borderTopLeftRadius),
+      );
+      const squares = [
+        [x, y],
+        [x + inner.width - r, y],
+        [x, y + inner.height - r],
+        [x + inner.width - r, y + inner.height - r],
+      ].map(([sx, sy]) => ({ x: sx!, y: sy!, width: r, height: r }));
+      text.push(...toPixelRects([...bands, ...squares], scale, 0, width, height));
+    }
     const shapes = await shapeRegions(locator);
     const corners = shapes.corners.flatMap((c) =>
       toPixelRects([c], scale, 0, width, height).map((r) => ({
@@ -198,8 +224,13 @@ export async function compareWithFigma(
  * element, such as an input's inner box, because the strict layer only measures the locator element.
  * On failure actual/expected/diff PNGs go to the test output.
  */
-export async function expectScreenshotMatchesFigma(locator: Locator, name: string): Promise<void> {
-  const r = await compareWithFigma(locator, name);
+export async function expectScreenshotMatchesFigma(
+  locator: Locator,
+  name: string,
+  /** maskOutside: compare only this element inside the frame (the rest is masked). */
+  options: { maskOutside?: Locator } = {},
+): Promise<void> {
+  const r = await compareWithFigma(locator, name, options);
   if (r.sizeMismatch)
     throw new Error(`${name}: screenshot size differs from Figma: ${r.sizeMismatch}`);
   if (!r.pass) {

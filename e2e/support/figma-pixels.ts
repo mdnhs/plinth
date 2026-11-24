@@ -32,10 +32,12 @@ export const ICON_BUDGET = 4;
 export const ARC_BAND = 1.5;
 /**
  * Per-corner allowance on the arc band. Calibrated 2026-11-25: Chrome vs Figma at r = 8 differ by up to
- * 8 band pixels per corner; a missing 1px ring on a 32px circle (r = 16) differs by 18-21 per corner.
+ * 8 band pixels per corner on a filled corner without border (Input) and by up to 15 on a 1px-bordered
+ * corner on an accent/border fill (Button Outline Hover/Pressed, Icon Button; Task 8); a missing 1px
+ * ring on a 32px circle (r = 16) differs by 18-21 per corner, so the cap stays at 16.
  */
-export const CORNER_CAP = 12;
-export const cornerBudget = (radius: number) => Math.min(CORNER_CAP, Math.ceil(1.5 * radius));
+export const CORNER_CAP = 16;
+export const cornerBudget = (radius: number) => Math.min(CORNER_CAP, Math.ceil(2 * radius));
 
 /** True when the pixel (its centre) lies on the corner's arc band. */
 export function onArcBand(zone: CornerZone, x: number, y: number): boolean {

@@ -82,9 +82,9 @@ describe("compareOutsideText (visual layer)", () => {
     expect(otherBudget(2)).toBe(BASE_BUDGET + 8);
   });
 
-  it("[DSN-010] only the corner arc band gets an allowance of min(12, ceil(1.5 r))", () => {
+  it("[DSN-010] only the corner arc band gets an allowance of min(16, ceil(2 r))", () => {
     const corner = { x: 0, y: 0, width: 8, height: 8, radius: 8, cx: 8, cy: 8 };
-    expect([cornerBudget(4), cornerBudget(8), cornerBudget(16)]).toEqual([6, 12, 12]);
+    expect([cornerBudget(4), cornerBudget(8), cornerBudget(16)]).toEqual([8, 16, 16]);
     // Band pixels of the top-left corner, then a pixel in the square but off the band.
     const band: [number, number][] = [];
     for (let y = 0; y < 8; y++)
@@ -98,14 +98,14 @@ describe("compareOutsideText (visual layer)", () => {
         white,
         pts.map(([x, y]) => [x, y, 1, 1, ink] as [number, number, number, number, Rgb]),
       );
-    const ok = compareOutsideText(paint(band.slice(0, 12)), png(30, 30, white), {
+    const ok = compareOutsideText(paint(band.slice(0, 16)), png(30, 30, white), {
       ...none,
       corners: [corner],
     });
-    expect(ok.corners[0]).toMatchObject({ pixels: 12, budget: 12 });
+    expect(ok.corners[0]).toMatchObject({ pixels: 16, budget: 16 });
     expect(ok.otherPixels).toBe(0);
     expect(ok.pass).toBe(true);
-    const over = compareOutsideText(paint(band.slice(0, 13)), png(30, 30, white), {
+    const over = compareOutsideText(paint(band.slice(0, 17)), png(30, 30, white), {
       ...none,
       corners: [corner],
     });
