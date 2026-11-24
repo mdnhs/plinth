@@ -1,0 +1,65 @@
+import { render, screen } from "@testing-library/react";
+import { axe } from "vitest-axe";
+import { describe, expect, it } from "vitest";
+import { Avatar, initialsOf } from "./avatar";
+
+const src = { src: "/design-system/avatar-owner.png", width: 192, height: 192, alt: "" };
+
+describe("initialsOf", () => {
+  it("[DSN-102] first letters of up to two words, uppercase", () => {
+    expect(initialsOf("sourab ahmed")).toBe("SA");
+    expect(initialsOf("Ada")).toBe("A");
+    expect(initialsOf("  Mary Jane Watson ")).toBe("MJ");
+    expect(initialsOf("")).toBe("");
+  });
+});
+
+describe("Avatar", () => {
+  const sizes = [
+    [24, "size-6", "text-label-badge-small"],
+    [32, "size-8", "text-label-badge"],
+    [40, "size-10", "text-label-strong"],
+    [48, "size-12", "text-label-strong"],
+  ] as const;
+  for (const [size, box, text] of sizes) {
+    it(`[DSN-102] initials ${size}: ${box}, brand-muted circle, ${text} foreground`, () => {
+      render(<Avatar name="Sourab Ahmed" size={size} />);
+      const el = screen.getByRole("img", { name: "Sourab Ahmed" });
+      for (const c of [
+        box,
+        "rounded-full",
+        "bg-brand-muted",
+        "text-foreground",
+        text,
+        "overflow-hidden",
+      ])
+        expect(el.className).toContain(c);
+      expect(el.textContent).toBe("SA");
+    });
+  }
+
+  it("[DSN-102] image: local source, cover, fills the circle, named after `name`", () => {
+    render(<Avatar name="Sourab Ahmed" src={src} size={32} />);
+    const el = screen.getByRole("img", { name: "Sourab Ahmed" });
+    const img = el.querySelector("img")!;
+    expect(img.getAttribute("alt")).toBe("");
+    expect(img.className).toContain("object-cover");
+    expect(img.className).toContain("size-full");
+    expect(decodeURIComponent(img.getAttribute("src")!)).toContain(
+      "/design-system/avatar-owner.png",
+    );
+    expect(el.textContent).toBe("");
+    expect(el.className).not.toContain("bg-brand-muted");
+  });
+
+  it("[DSN-104] has role img named by `name` for both types; axe clean", async () => {
+    const { container } = render(
+      <>
+        <Avatar name="Sourab Ahmed" size={24} />
+        <Avatar name="Sourab Ahmed" src={src} size={48} />
+      </>,
+    );
+    expect(screen.getAllByRole("img", { name: "Sourab Ahmed" })).toHaveLength(2);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

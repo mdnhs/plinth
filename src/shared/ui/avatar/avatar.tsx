@@ -1,0 +1,62 @@
+import Image from "next/image";
+import type { ImageSource } from "@/shared/lib/image-source";
+
+type AvatarSize = 24 | 32 | 40 | 48;
+
+type AvatarProps = {
+  /** A picture; without it the initials of `name` are shown. Only `src`, `width` and `height` are used. */
+  src?: ImageSource;
+  /** The person's name: the accessible name and the source of the initials. */
+  name: string;
+  size: AvatarSize;
+};
+
+/** First letters of up to two words, uppercase ("sourab ahmed" -> "SA"). */
+export function initialsOf(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0]!.toUpperCase())
+    .join("");
+}
+
+const sizes: Record<AvatarSize, string> = {
+  24: "size-6 text-label-badge-small",
+  32: "size-8 text-label-badge",
+  40: "size-10 text-label-strong",
+  48: "size-12 text-label-strong",
+};
+
+/*
+ * Figma Avatar 115:848: a circle (radius-full) of 24 / 32 / 40 / 48. Image: the picture filling it
+ * (object-fit cover, no border). Initials: `brand-muted` fill, `foreground` text centred, in Label/Badge
+ * Small (24, 11 Bold), Label/Badge (32, 12 Bold) and Label/Strong (40 and 48, 14 SemiBold), as the nodes
+ * show (not the Display/Initials styles). The circle is `role="img"` named after `name`; the picture and the
+ * letters inside are presentational. When the person's name is printed next to the avatar, hide the avatar
+ * from assistive tech at the call site (`aria-hidden`) so the name is not read twice.
+ */
+export function Avatar({ src, name, size }: AvatarProps) {
+  return (
+    <span
+      data-slot="avatar"
+      role="img"
+      aria-label={name}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${sizes[size]} ${src ? "" : "bg-brand-muted"}`}
+    >
+      {src ? (
+        <Image
+          src={src.src}
+          width={src.width}
+          height={src.height}
+          alt=""
+          sizes={`${size}px`}
+          className="size-full rounded-full object-cover"
+        />
+      ) : (
+        initialsOf(name)
+      )}
+    </span>
+  );
+}
