@@ -68,7 +68,7 @@ test("[DSN-078] the icon and the label sit at the Figma positions", async ({ pag
   }
 });
 
-test("[DSN-080] keyboard focus shows the project ring without changing the row size", async ({
+test("[DSN-080] keyboard focus shows the Hover fill (the highlight) without changing the row", async ({
   page,
 }) => {
   await page.goto("/dev/components#menu-item");
@@ -77,13 +77,7 @@ test("[DSN-080] keyboard focus shows the project ring without changing the row s
   const before = (await el.boundingBox())!;
   await page.keyboard.press("Tab"); // keyboard modality, so :focus-visible applies to focus()
   await el.focus();
-  expect(await el.evaluate((e) => getComputedStyle(e).boxShadow)).toMatch(/0px 0px 0px 3px$/);
-  const after = (await el.boundingBox())!;
-  // The 1px ring border is absorbed by the -1px margin: the row's outer box grows by 1px each side.
-  expect([after.x, after.y, after.width, after.height]).toEqual([
-    before.x - 1,
-    before.y - 1,
-    before.width + 2,
-    before.height + 2,
-  ]);
+  await expectMatchesFigma(el, menuItemFigma.hover, light);
+  expect(await el.evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none");
+  expect(await el.boundingBox()).toEqual(before);
 });
