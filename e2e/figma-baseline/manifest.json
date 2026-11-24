@@ -335,6 +335,11 @@
     "project": "design-system"
   },
   {
+    "name": "empty-state",
+    "nodeId": "87:904",
+    "project": "design-system"
+  },
+  {
     "name": "skeleton-row",
     "nodeId": "87:921",
     "project": "design-system"
