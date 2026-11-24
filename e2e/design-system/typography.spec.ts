@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/gallery-test";
 
 type Expected = { family: string; size: string; lh: string; weight: string; ls: string };
 

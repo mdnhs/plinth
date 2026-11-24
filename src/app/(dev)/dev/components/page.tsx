@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { isProduction } from "@/server/env";
 import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
 import { galleryEntries } from "./entries";
+import { GalleryHydrated } from "./gallery-hydrated";
 
 // No title: static metadata is prerendered even in production, and nothing of the gallery may ship.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -41,6 +42,7 @@ export default function ComponentsGallery() {
           {entry.node}
         </section>
       ))}
+      <GalleryHydrated />
     </main>
   );
 }

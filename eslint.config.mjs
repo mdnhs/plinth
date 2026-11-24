@@ -90,6 +90,24 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["e2e/design-system/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@playwright/test",
+              importNames: ["test"],
+              message:
+                "Import test from e2e/support/gallery-test: its page waits for the gallery to hydrate.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/server/env.ts", "**/*.test.{ts,tsx}"],
     rules: { "no-restricted-properties": "off" },
   },

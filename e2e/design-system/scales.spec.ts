@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/gallery-test";
 
 const style = (page: import("@playwright/test").Page, probe: string, prop: string) =>
   page

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../support/gallery-test";
 import { compareWithFigma, expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 
 // DSN-010: visual layer calibration against the Figma baselines written by `pnpm figma:baselines`

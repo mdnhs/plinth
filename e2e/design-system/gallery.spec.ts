@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, galleryHydratedAttribute, test } from "../support/gallery-test";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { calibrationFigma } from "../../src/app/(dev)/dev/components/entries/calibration.figma";
 
@@ -21,6 +21,22 @@ test("[DSN-009] /dev/components returns 200 with a titled section per registered
     await expect(section.getByRole("heading", { level: 2 }).first(), id).toBeVisible();
   }
   expect(await page.locator("main section[id]").count()).toBe(ids.length);
+});
+
+test("[DSN-009] the gallery marks <html> only after hydration (deterministic readiness for specs)", async ({
+  page,
+  request,
+}) => {
+  // The server HTML must not carry the marker, or specs would act before the event handlers exist.
+  const html = await (await request.get("/dev/components")).text();
+  expect(html).not.toContain(galleryHydratedAttribute);
+  await page.goto("/dev/components#dropdown-menu");
+  await expect(page.locator("html")).toHaveAttribute(galleryHydratedAttribute, "");
+  // Once marked, a key press right away reaches React (the flake this guards against).
+  const trigger = page.locator('[data-figma="dropdown-menu-live"] button');
+  await trigger.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
 });
 
 test.describe("[DSN-009] expectMatchesFigma on the calibration fixture", () => {

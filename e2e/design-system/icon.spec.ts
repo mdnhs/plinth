@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/gallery-test";
 
 test("[DSN-008] icons render at 24px with currentColor stroke and 1.5 width", async ({ page }) => {
   await page.goto("/dev/components#icons");

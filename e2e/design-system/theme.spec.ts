@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/gallery-test";
 
 const cookieHeader = "plinth-mode=dark; plinth-accent=violet";
 
