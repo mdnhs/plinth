@@ -52,4 +52,26 @@ describe("Input", () => {
     expect(container.querySelector("label")?.getAttribute("for")).toBe("role");
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("[DSN-044] a persistent polite live region holds the message and exists before the error", () => {
+    const { rerender, container } = render(<Input label="Role" />);
+    const region = container.querySelector('[data-slot="input-message"]')!;
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
+    rerender(<Input label="Role" error="Role is required" />);
+    // the same node is updated, not remounted, so assistive technology announces the new text
+    expect(container.querySelector('[data-slot="input-message"]')).toBe(region);
+    expect(region.textContent).toBe("Role is required");
+    const field = screen.getByRole("textbox", { name: "Role" });
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe(region.querySelector("p")!.id);
+  });
+
+  it("[DSN-044] the caller's aria-describedby is merged with the message id, not replaced", () => {
+    render(<Input label="Role" aria-describedby="hint" error="Bad" />);
+    const ids = screen.getByRole("textbox").getAttribute("aria-describedby")!.split(" ");
+    expect(ids[0]).toBe("hint");
+    expect(ids).toHaveLength(2);
+    expect(document.getElementById(ids[1]!)?.textContent).toBe("Bad");
+  });
 });

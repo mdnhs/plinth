@@ -29,6 +29,11 @@ export function Textarea({
   const fieldId = id ?? generated;
   const messageId = `${fieldId}-message`;
   const hasMessage = Boolean(error || helper);
+  // The caller's aria-describedby is kept and the message id added. The counter is left out: it changes
+  // with every keystroke and would only add noise when the field is read.
+  const describedBy =
+    [props["aria-describedby"], hasMessage ? messageId : undefined].filter(Boolean).join(" ") ||
+    undefined;
   return (
     <div className="flex w-full flex-col gap-space-1-5" data-slot="textarea-field">
       <div className="flex items-start gap-space-2">
@@ -53,7 +58,7 @@ export function Textarea({
         {...props}
         id={fieldId}
         aria-invalid={error ? true : undefined}
-        aria-describedby={hasMessage ? messageId : undefined}
+        aria-describedby={describedBy}
         className={[FIELD_BOX, "field-sizing-content min-h-[88px] resize-none", className]
           .filter(Boolean)
           .join(" ")}

@@ -17,8 +17,9 @@ export function FieldMessage({
   error?: string;
   helper?: string;
 }) {
+  let content = null;
   if (error) {
-    return (
+    content = (
       <div
         className="flex items-center gap-space-1-5 text-destructive"
         data-slot={`${slot}-error-row`}
@@ -29,9 +30,8 @@ export function FieldMessage({
         </p>
       </div>
     );
-  }
-  if (helper) {
-    return (
+  } else if (helper) {
+    content = (
       <p
         id={id}
         data-slot={`${slot}-helper`}
@@ -41,7 +41,16 @@ export function FieldMessage({
       </p>
     );
   }
-  return null;
+  /*
+   * The live region is always in the DOM, so an error that appears after a submit is announced politely
+   * (a region mounted together with its text is not). Empty, it is a flex child of the field column, so
+   * its 6px gap is cancelled with a negative margin: the layout equals Figma's (no message row).
+   */
+  return (
+    <div aria-live="polite" data-slot={`${slot}-message`} className="empty:-mt-space-1-5">
+      {content}
+    </div>
+  );
 }
 
 /** The classes of the bordered field box shared by Input and Textarea (Figma Box 87:665). */

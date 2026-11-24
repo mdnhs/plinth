@@ -23,6 +23,11 @@ export function Input({ label, error, helper, counter, id, className, ...props }
   const fieldId = id ?? generated;
   const messageId = `${fieldId}-message`;
   const hasMessage = Boolean(error || helper);
+  // The caller's aria-describedby is kept and the message id added. The counter is left out: it changes
+  // with every keystroke and would only add noise when the field is read.
+  const describedBy =
+    [props["aria-describedby"], hasMessage ? messageId : undefined].filter(Boolean).join(" ") ||
+    undefined;
   return (
     <div className="flex w-full flex-col gap-space-1-5" data-slot="input-field">
       <div className="flex items-start gap-space-2">
@@ -47,7 +52,7 @@ export function Input({ label, error, helper, counter, id, className, ...props }
         {...props}
         id={fieldId}
         aria-invalid={error ? true : undefined}
-        aria-describedby={hasMessage ? messageId : undefined}
+        aria-describedby={describedBy}
         className={[FIELD_BOX, className].filter(Boolean).join(" ")}
       />
       <FieldMessage id={messageId} slot="input" error={error} helper={helper} />

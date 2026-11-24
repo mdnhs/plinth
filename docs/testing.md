@@ -81,3 +81,5 @@ Threshold 0.01 is kept from the first calibration: at 0.02 a white -> zinc 50 ch
 | Chip, 14px cancel-01 | 14 (8 + 6) | 8 + 7 = 15 | strict: svg 14x14, position x = 57, y = 6 (spec); mutation: icon removed fails (16 / 8) |
 | Search Field, 16px search-01 | 17 (8 + 9) | 8 + 10 = 18 | strict: svg 16x16 `foreground` at x = 13, y = 10; mutation: icon removed fails (62 / 8) |
 Further mutation proofs (all RED, then restored): input border `border-input` -> `border-transparent` fails strict (border) and visual (695 / 8); box `py-space-2-5` -> `py-space-3` fails strict (box height).
+
+**Re-measure on Linux CI first: the tightest `iconBudget`s.** Headroom is 1 px each: Input Error / Error focus 14px alert-circle (measured 21 of 22), Chip 14px cancel-01 (14 of 15), Search Field 16px search-01 (17 of 18). If CI or a Chrome/font change moves icon anti-aliasing, these three specs (`input.spec.ts`, `chip.spec.ts`, `search-field.spec.ts`) fail first.
