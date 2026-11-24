@@ -2,7 +2,7 @@
 
 Feature code `DSN`. Source: Figma page `03 · Components` (`docs/figma-design/nodes/03-components.md`) and `01 · Foundations`; tokens in `docs/figma-design/tokens.md`. The cover backgrounds (Figma section `133:312`, 64 items) belong to the separate `COV` feature, and the rich-text editor to `RTE`.
 
-**Status: in progress (the owner confirmed the Figma node list on 2026-11-24; tests are written per the Phase 1 plan; set to `done` when every case has a passing test).**
+**Status: done**
 
 Every component case means: implemented from the Figma node, using tokens and shadcn/ui primitives where they fit; matches Figma in Light and Dark and every accent (strict layer: geometry and computed styles; visual layer: screenshot against the committed Figma baseline); keyboard and screen-reader behavior correct; gallery page entry exists.
 
@@ -12,16 +12,16 @@ Every component case means: implemented from the Figma node, using tokens and sh
 - **DSN-002** The four extra accent ramps (Blue, Violet, Orange, Rose) and Green exist as `--accent-50..950` and switch with a `data-accent` attribute; `brand`, `ring` and heatmap tokens follow the accent; `success` stays green.
 - **DSN-003** Tokens not shown in the Themes frame (overlay, success-strong, warning-border, destructive-muted, destructive-strong, chart/heat-0..4, brand-subtle) have Dark values extracted from Figma and recorded in `tokens.md`.
 - **DSN-004** Fonts Bricolage Grotesque, Manrope and Geist Mono load through `next/font` with the variation settings Figma uses (`opsz 14, wdth 100` for Bricolage); no layout shift.
-- **DSN-005** Every text style in `analysis.md` (40+) exists as a utility with exact size, line-height, weight and letter-spacing.
+- **DSN-005** Every text style in `analysis.md` (35) exists as a utility with exact size, line-height, weight and letter-spacing.
 - **DSN-006** Spacing scale `space/0-5..20`, radius scale `radius/xs..full` (base 10 px) and the 8 elevation/focus effects match Figma exactly and are available as theme values.
 - **DSN-007** Theme mode and accent are applied on the server (no flash) and can be changed without a reload; reduced-motion is respected globally.
-- **DSN-008** Hugeicons stroke-rounded icons (41 listed in Figma `Icons`) are available through one `Icon` wrapper with the 1.5 px stroke.
+- **DSN-008** Hugeicons stroke-rounded icons (45 listed in Figma `Icons`) are available through one `Icon` wrapper with the 1.5 px stroke.
 - **DSN-009** A dev-only gallery route lists every component, variant and state, Light and Dark and each accent, and is excluded from production builds.
 - **DSN-010** Visual comparison tolerance is calibrated once (documented in `docs/testing.md`) and the committed Figma baselines exist for every case below.
 
 ## Foundations · Icons (section `67:1500`)
 
-- **DSN-011** The 41 icon components of Figma node `64:919` exist in the `Icon` wrapper with the same names: mail-01, file-01, github, linkedin, facebook-01, copy-01, arrow-up-right-01, arrow-right-02, location-01, globe-02, refresh, arrow-down-01, arrow-up-01, dashboard-square-01, layers-01, user, briefcase-01, code-folder, mortarboard-01, code, note-edit, inbox, settings-01, logout-01, search-01, drag-drop-vertical, view, more-horizontal, plus-sign, calendar-03, upload-04, checkmark-circle-02, alert-circle, delete-02, pencil-edit-02, laptop, smartphone, cancel-01, lock, sent, link-01, image-01, menu-01, tick-02, arrow-left-01.
+- **DSN-011** The 45 icon components of Figma node `64:919` exist in the `Icon` wrapper with the same names: mail-01, file-01, github, linkedin, facebook-01, copy-01, arrow-up-right-01, arrow-right-02, location-01, globe-02, refresh, arrow-down-01, arrow-up-01, dashboard-square-01, layers-01, user, briefcase-01, code-folder, mortarboard-01, code, note-edit, inbox, settings-01, logout-01, search-01, drag-drop-vertical, view, more-horizontal, plus-sign, calendar-03, upload-04, checkmark-circle-02, alert-circle, delete-02, pencil-edit-02, laptop, smartphone, cancel-01, lock, sent, link-01, image-01, menu-01, tick-02, arrow-left-01.
 
 ## Navigation & layout (section `67:1501`)
 

@@ -6,7 +6,8 @@
 | Unit and server | Vitest, project `unit` (node) | `src/**/*.test.ts`, `scripts/**/*.test.ts`, `tests/**/*.test.ts` | `pnpm test` |
 | Components | Vitest, project `dom` (jsdom, Testing Library, vitest-axe) | `src/**/*.test.tsx` | `pnpm test` |
 | End to end and visual | Playwright, four viewports (1920, 1440, 768, 390), production server | `e2e/` | `pnpm e2e` |
-| Design system (gallery, strict, visual) | Playwright project `design-system`, dev server on 3101, 1440x900 | `e2e/design-system/` | `pnpm exec playwright test --project=design-system` |
+| Design system (gallery, strict, visual, axe) | Playwright project `design-system`, dev server on 3101, 1440x900 (the `desktop-1440` viewport) | `e2e/design-system/` | `pnpm exec playwright test --project=design-system` |
+| Gallery smoke | the four viewport projects, against the dev server on 3101 | `e2e/gallery-smoke.spec.ts` | `pnpm e2e` |
 | Spec traceability | `scripts/check-spec-coverage.mjs` | `docs/features/*/spec.md` vs tests | `pnpm check:spec-coverage` |
 
 ## Case ids
@@ -120,3 +121,30 @@ Mutation proofs (RED, restored): Switch On thumb `left-[18px]` -> `17px` fails t
 | Back to Top `cornerCap` 30 (bottom arcs measured 28 and 17, cap 16) | a one-pixel radius change or a missing border on the button's bottom arcs | `[DSN-112]` button 44x44, radius 9999, 1px `border`, `background`, Shadow/md; `[DSN-111]` button at (19.5, 34), icon 20x20 at (12, 12). Mutation: `shadow-lg` fails strict and visual (102 / 12) |
 
 **Re-measure on Linux CI first (Task 14):** Back to Top 12 of 12 off the arcs (no headroom: the 20px arrow-up-01 and the half-pixel button edges), Mobile Closed 56 of 58.
+
+## Phase 1 gate (Task 15)
+
+**Which project runs what.** `pnpm e2e` runs every project. The gallery smoke (`e2e/gallery-smoke.spec.ts`, `[DSN-009]`: 200, every entry's section and title visible, no page or console errors) runs in all four viewport projects (`desktop-1920`, `desktop-1440`, `tablet-768`, `mobile-390`); it addresses the dev server (3101) by absolute URL because production answers `/dev/*` with 404. The strict and visual layers run once, in the `design-system` project, whose viewport is the `desktop-1440` one (1440x900): components are viewport-independent, and the Figma baselines are the component frames, not page sizes. Page-level viewport tests start with the pages (Phase 3).
+
+**Readiness, not sleeps.** Design-system specs import `test` from `e2e/support/gallery-test.ts` (an ESLint rule forbids `test` from `@playwright/test` under `e2e/design-system/`). Its `page.goto` and `page.reload` (so also `applyTheme`) return only when `<html data-gallery-hydrated>` exists. The attribute is set by `GalleryHydrated`, a client component rendered last in the gallery's `<main>`, in an effect: it is absent from the server HTML and appears in the same commit that attaches every entry's event handlers. Root cause of the intermittent full-run failures (DSN-083 arrow keys, about 1 run in 6; Dialog in Dark): under full parallel load the server HTML was visible and focusable before hydration, so a key press or click reached a node without React handlers and was lost. `[DSN-009] the gallery marks <html> only after hydration` proves the marker is not in the server HTML and that a key press right after it reaches Radix.
+
+**Gallery axe** (`e2e/design-system/gallery-axe.spec.ts`, `[DSN-009]`): the whole gallery with the WCAG 2.0/2.1/2.2 A and AA and best-practice tags, in light/green, dark/green and light/violet; no rule is disabled. It found two duplicate landmark names (fixed: `StickyNavbar` takes a `label` for its nav, the gallery names each instance; the gallery's second Search Field has a `label`). Two nodes are excluded, each with a reason in the spec: the `#calibration` fixture (deliberately wrong probes) and the Dimmed Project Card's aria-hidden media title (Figma's 45% fade of a decorative copy of the h3; the spec asserts it is that copy; owner question OD-46 in `docs/figma-issues.md`).
+
+**Budgets measured on macOS that must be re-measured on Linux CI** (Playwright Chromium, 1440x900, device scale 1, Light/green; headroom = budget - measured). Re-measure these before trusting a CI failure or a CI pass; they are ordered by headroom:
+
+| Spec | Subject | Measured / budget | Headroom |
+|---|---|---|---|
+| `back-to-top.spec.ts` | Back to Top, 20px arrow-up-01, off the arcs | 12 / 12 | 0 |
+| `input.spec.ts` | Input Error and Error focus, 14px alert-circle | 21 / 22 | 1 |
+| `chip.spec.ts` | Chip, 14px cancel-01 | 14 / 15 | 1 |
+| `search-field.spec.ts` | Search Field, 16px search-01 | 17 / 18 | 1 |
+| `dialog.spec.ts` | Dialog, 20px delete-02 | 22 / 23 | 1 |
+| `menu-item.spec.ts` | Menu Item, 16px pencil-edit-02 | 29 / 30 | 1 |
+| `bottom-sheet.spec.ts` | Bottom Sheet, four icons | 130 / 132 | 2 |
+| `mobile-navbar.spec.ts` | Mobile Closed, menu-01 + mail-01 | 56 / 58 | 2 |
+| `empty-state.spec.ts` | Empty State, 24px inbox | 12 / 14 | 2 |
+| `back-to-top.spec.ts` | Back to Top bottom corner arcs (`cornerCap` 30) | 28 / 30 | 2 |
+| `switch.spec.ts` | Switch Off left corner arcs (`cornerCap` 22) | 20 / 22 | 2 |
+| `dropdown-menu.spec.ts` | Dropdown Menu, five icons | 99 / 108 | 9 |
+
+The global numbers (threshold 0.01, 8 px base, 4 px per icon, corner cap 16) come from the calibration above and are re-measured with the same three-run method.
