@@ -363,5 +363,20 @@
     "name": "skeleton-row",
     "nodeId": "87:921",
     "project": "design-system"
+  },
+  {
+    "name": "menu-item-default",
+    "nodeId": "116:740",
+    "project": "design-system"
+  },
+  {
+    "name": "menu-item-hover",
+    "nodeId": "116:746",
+    "project": "design-system"
+  },
+  {
+    "name": "menu-item-destructive",
+    "nodeId": "116:752",
+    "project": "design-system"
   }
 ]

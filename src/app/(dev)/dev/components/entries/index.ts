@@ -19,6 +19,7 @@ import { SkeletonRowEntry } from "./skeleton-row";
 import { EmptyStateEntry } from "./empty-state";
 import { ToastEntry } from "./toast";
 import { DialogEntry } from "./dialog";
+import { MenuItemEntry } from "./menu-item";
 import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
@@ -83,5 +84,6 @@ registerEntry("toast", createElement(ToastEntry));
 registerEntry("dialog", createElement(DialogEntry));
 registerEntry("empty-state", createElement(EmptyStateEntry), "Empty state");
 registerEntry("skeleton-row", createElement(SkeletonRowEntry), "Skeleton row");
+registerEntry("menu-item", createElement(MenuItemEntry), "Menu item");
 
 export const galleryEntries = registry.entries;
