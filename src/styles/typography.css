@@ -1,0 +1,301 @@
+/* Plinth text styles (Figma Foundations / Typography). Generated from docs/figma-design/analysis.md; verified by typography.test.ts. */
+
+@utility text-display-404-desktop {
+  font-family: var(--font-display);
+  font-size: 220px;
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -4.4px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-404-tablet {
+  font-family: var(--font-display);
+  font-size: 200px;
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -4px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-404-mobile {
+  font-family: var(--font-display);
+  font-size: 140px;
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -2.8px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-wordmark-desktop {
+  font-family: var(--font-display);
+  font-size: 169px;
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -3.38px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-wordmark-tablet {
+  font-family: var(--font-display);
+  font-size: 160px;
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -3.2px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-wordmark-mobile {
+  font-family: var(--font-display);
+  font-size: 77px;
+  line-height: 0.88;
+  font-weight: 700;
+  letter-spacing: -1.54px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-email-desktop {
+  font-family: var(--font-display);
+  font-size: 58px;
+  line-height: normal;
+  font-weight: 700;
+  letter-spacing: -1.74px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-email-tablet {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: normal;
+  font-weight: 700;
+  letter-spacing: -1.32px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-email-mobile {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: normal;
+  font-weight: 700;
+  letter-spacing: -0.78px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-initials-l {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-initials-m {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-display-initials-s {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-heading-h1 {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: normal;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-heading-h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-heading-admin-page {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.24px;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-heading-h3 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+@utility text-heading-h4 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
+
+@utility text-body-large {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@utility text-body-default {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@utility text-body-small {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@utility text-label-default {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@utility text-label-strong {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+@utility text-label-nav {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@utility text-label-small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@utility text-label-xsmall {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@utility text-label-badge {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+@utility text-label-group {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.66px;
+  text-transform: uppercase;
+}
+@utility text-label-badge-small {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+@utility text-caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+@utility text-mono-input {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@utility text-mono-input-mobile {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@utility text-mono-small {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+@utility text-mono-small-strong {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: 1.2px;
+}
+@utility text-mono-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: normal;
+  font-weight: 500;
+  letter-spacing: 1.32px;
+}
+@utility text-mono-xsmall {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}

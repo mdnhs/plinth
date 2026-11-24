@@ -15,8 +15,19 @@ export default defineConfig({
   expect: { toHaveScreenshot: { animations: "disabled", caret: "hide" } },
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
+    // Minimal one-off project for design-system specs against the dev server; Task 6 formalizes it.
+    {
+      name: "design-system",
+      testMatch: "design-system/**/*.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1440, height: 900 },
+        baseURL: "http://localhost:3101",
+      },
+    },
     ...Object.entries(viewports).map(([name, viewport]) => ({
       name,
+      testIgnore: "design-system/**",
       use: {
         ...devices["Desktop Chrome"],
         viewport,
@@ -24,10 +35,18 @@ export default defineConfig({
       },
     })),
   ],
-  webServer: {
-    command: `pnpm build && pnpm start --port ${port}`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `pnpm build && pnpm start --port ${port}`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      command: "pnpm dev --port 3101",
+      url: "http://localhost:3101",
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });
