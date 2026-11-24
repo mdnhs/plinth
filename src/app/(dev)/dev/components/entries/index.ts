@@ -17,6 +17,7 @@ import { RadioEntry } from "./radio";
 import { SegmentedControlEntry } from "./segmented-control";
 import { SkeletonRowEntry } from "./skeleton-row";
 import { EmptyStateEntry } from "./empty-state";
+import { ToastEntry } from "./toast";
 import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
@@ -77,6 +78,7 @@ registerEntry("switch", createElement(SwitchEntry));
 registerEntry("checkbox", createElement(CheckboxEntry));
 registerEntry("radio", createElement(RadioEntry));
 registerEntry("segmented-control", createElement(SegmentedControlEntry), "Segmented control");
+registerEntry("toast", createElement(ToastEntry));
 registerEntry("empty-state", createElement(EmptyStateEntry), "Empty state");
 registerEntry("skeleton-row", createElement(SkeletonRowEntry), "Skeleton row");
 

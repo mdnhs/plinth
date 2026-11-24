@@ -1,0 +1,116 @@
+import { act, render, screen, within } from "@testing-library/react";
+import { axe } from "vitest-axe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Toaster, toast } from "./index";
+
+const region = () => screen.getByRole("region", { name: "Notifications" });
+
+describe("toast() and Toaster", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    act(() => toast.dismissAll());
+    vi.useRealTimers();
+  });
+
+  it("[DSN-068] toast() returns an id and the toast appears inside the always-present live region", () => {
+    render(<Toaster />);
+    expect(region().getAttribute("aria-live")).toBe("polite");
+    let id = "";
+    act(() => {
+      id = toast({ type: "success", title: "Experience published", description: "It’s live." });
+    });
+    expect(id).toMatch(/\S/);
+    expect(within(region()).getByRole("status").textContent).toContain("Experience published");
+  });
+
+  it("[DSN-068] an error toast is an alert", () => {
+    render(<Toaster />);
+    act(() => void toast({ type: "error", title: "Could not save" }));
+    expect(within(region()).getByRole("alert").textContent).toContain("Could not save");
+  });
+
+  it("[DSN-066] each toast() call gets its own id and the toasts stack in call order", () => {
+    render(<Toaster />);
+    let a = "";
+    let b = "";
+    act(() => {
+      a = toast({ type: "info", title: "First" });
+      b = toast({ type: "info", title: "Second" });
+    });
+    expect(a).not.toBe(b);
+    expect(
+      within(region())
+        .getAllByRole("status")
+        .map((t) => t.textContent),
+    ).toEqual(["First", "Second"]);
+  });
+
+  it("[DSN-066] a toast disappears after 5 seconds (Figma: 5s)", () => {
+    render(<Toaster />);
+    act(() => void toast({ type: "info", title: "Saved" }));
+    act(() => vi.advanceTimersByTime(4999));
+    expect(within(region()).queryByRole("status")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(within(region()).queryByRole("status")).toBeNull();
+  });
+
+  it("[DSN-068] the timer pauses while the pointer is over the toasts and resumes after", () => {
+    render(<Toaster />);
+    act(() => void toast({ type: "info", title: "Saved" }));
+    act(() => vi.advanceTimersByTime(3000));
+    act(() => region().dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+    act(() => vi.advanceTimersByTime(10000));
+    expect(within(region()).queryByRole("status")).not.toBeNull();
+    act(() => region().dispatchEvent(new PointerEvent("pointerout", { bubbles: true })));
+    act(() => vi.advanceTimersByTime(1999));
+    expect(within(region()).queryByRole("status")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(within(region()).queryByRole("status")).toBeNull();
+  });
+
+  it("[DSN-068] the timer pauses while focus is inside the toasts", () => {
+    render(
+      <>
+        <button type="button">outside</button>
+        <Toaster />
+      </>,
+    );
+    act(
+      () => void toast({ type: "info", title: "Saved", action: { label: "Undo", onClick() {} } }),
+    );
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    act(() => vi.advanceTimersByTime(10000));
+    expect(within(region()).queryByRole("status")).not.toBeNull();
+    act(() => screen.getByRole("button", { name: "outside" }).focus());
+    act(() => vi.advanceTimersByTime(5000));
+    expect(within(region()).queryByRole("status")).toBeNull();
+  });
+
+  it("[DSN-068] the dismiss button and toast.dismiss(id) remove a toast; the action runs then dismisses", () => {
+    const undo = vi.fn();
+    render(<Toaster />);
+    let id = "";
+    act(() => {
+      id = toast({ type: "info", title: "A" });
+      toast({ type: "success", title: "B", action: { label: "Undo", onClick: undo } });
+      toast({ type: "info", title: "C" });
+    });
+    act(() => toast.dismiss(id));
+    act(() => screen.getAllByRole("button", { name: "Dismiss notification" })[1]!.click());
+    expect(
+      within(region())
+        .getAllByRole("status")
+        .map((t) => t.textContent),
+    ).toEqual(["BUndo"]);
+    act(() => screen.getByRole("button", { name: "Undo" }).click());
+    expect(undo).toHaveBeenCalledOnce();
+    expect(within(region()).queryByRole("status")).toBeNull();
+  });
+
+  it("[DSN-068] the toaster with toasts passes axe", async () => {
+    vi.useRealTimers();
+    const { container } = render(<Toaster />);
+    act(() => void toast({ type: "success", title: "Experience published", description: "Live." }));
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
