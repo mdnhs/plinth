@@ -15,6 +15,7 @@ import { SwitchEntry } from "./switch";
 import { CheckboxEntry } from "./checkbox";
 import { RadioEntry } from "./radio";
 import { SegmentedControlEntry } from "./segmented-control";
+import { SkeletonRowEntry } from "./skeleton-row";
 import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
@@ -75,5 +76,6 @@ registerEntry("switch", createElement(SwitchEntry));
 registerEntry("checkbox", createElement(CheckboxEntry));
 registerEntry("radio", createElement(RadioEntry));
 registerEntry("segmented-control", createElement(SegmentedControlEntry), "Segmented control");
+registerEntry("skeleton-row", createElement(SkeletonRowEntry), "Skeleton row");
 
 export const galleryEntries = registry.entries;
