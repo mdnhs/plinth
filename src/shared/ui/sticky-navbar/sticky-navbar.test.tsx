@@ -29,6 +29,12 @@ describe("StickyNavbar", () => {
     expect(links[0]!.querySelector("[data-indicator]")).toBeNull();
   });
 
+  it("[DSN-107] label renames the nav landmark (unique landmarks when a page has two bars)", () => {
+    render(<StickyNavbar sections={sections} activeId="" label="Page sections" />);
+    expect(screen.getByRole("navigation", { name: "Page sections" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+  });
+
   it("[DSN-105] no link is current when activeId matches no section", () => {
     render(<StickyNavbar sections={sections} activeId="" />);
     for (const a of screen.getAllByRole("link")) expect(a.hasAttribute("aria-current")).toBe(false);

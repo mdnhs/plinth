@@ -14,7 +14,12 @@ export function SearchFieldEntry() {
         <SearchField value={empty} onChange={setEmpty} />
       </div>
       <div data-figma="search-field-value" className="w-[280px]">
-        <SearchField value={typed} onChange={setTyped} placeholder="Search projects…" />
+        <SearchField
+          value={typed}
+          onChange={setTyped}
+          placeholder="Search projects…"
+          label="Search projects"
+        />
       </div>
     </div>
   );

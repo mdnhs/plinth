@@ -59,6 +59,7 @@ function Variant({ v }: { v: StickyNavbarVariant }) {
         progress={Math.min(1, v.progressPx / 896)}
         profile={galleryProfile}
         contact={{ href: "#sticky-navbar", label: "Contact" }}
+        label={`Sections (${v.name} example)`}
       />
     </div>
   );

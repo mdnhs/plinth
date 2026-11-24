@@ -18,6 +18,8 @@ type StickyNavbarProps = {
   profile?: NavbarProfile;
   /** The Contact button at the right (Figma Button, Primary); left out when not given. */
   contact?: NavbarContact;
+  /** Accessible name of the section links' nav landmark. Default "Sections"; give each bar on a page its own. */
+  label?: string;
 };
 
 /*
@@ -41,6 +43,7 @@ export function StickyNavbar({
   progress = 0,
   profile,
   contact,
+  label = "Sections",
 }: StickyNavbarProps) {
   return (
     <div
@@ -54,7 +57,7 @@ export function StickyNavbar({
       >
         {profile ? <Brand profile={profile} /> : null}
         <nav
-          aria-label="Sections"
+          aria-label={label}
           data-slot="sticky-navbar-links"
           className="flex h-full min-w-px flex-1 items-center justify-center gap-space-0-5 overflow-x-clip"
         >
