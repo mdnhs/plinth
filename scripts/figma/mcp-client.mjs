@@ -52,6 +52,22 @@ function post(url, body, sessionId, timeoutMs, label) {
   });
 }
 
+export class FigmaRateLimitError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "FigmaRateLimitError";
+  }
+}
+
+/**
+ * The rate-limit text in any content item, or null. The local MCP returns it as ordinary content
+ * ("Rate limit exceeded, please try again tomorrow"), possibly with isError false.
+ */
+export function rateLimitMessage(content) {
+  const hit = content.find((c) => typeof c.text === "string" && /rate limit/i.test(c.text));
+  return hit ? hit.text.trim() : null;
+}
+
 /** Drops Figma's promotional notes ("IMPORTANT: Inform the user ...") from text content. */
 export function stripPromo(text) {
   return text
@@ -98,6 +114,8 @@ export async function callFigmaToolContent(name, args = {}, options = {}) {
     name,
   );
   if (data?.error) throw new Error(`Figma tool ${name} failed: ${data.error.message}`);
+  const limited = rateLimitMessage(data?.result?.content ?? []);
+  if (limited) throw new FigmaRateLimitError(`Figma tool ${name} failed: ${limited}`);
   if (data?.result?.isError)
     throw new Error(`Figma tool ${name} failed: ${stripPromo(textOf(data.result.content))}`);
   return data?.result?.content ?? [];

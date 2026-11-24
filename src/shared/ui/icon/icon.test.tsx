@@ -21,6 +21,20 @@ describe("Icon", () => {
     }
   });
 
+  it.each([
+    [16, "2.25"],
+    [20, "1.8"],
+    [24, "1.5"],
+  ] as const)(
+    "[DSN-008] at size %i the stroke still renders 1.5px like Figma (stroke-width %s in the 24 viewBox)",
+    (size, width) => {
+      const { container } = render(<Icon name="arrow-right-02" size={size} />);
+      const strokes = container.querySelectorAll("svg [stroke-width]");
+      expect(strokes.length).toBeGreaterThan(0);
+      for (const el of strokes) expect(el.getAttribute("stroke-width")).toBe(width);
+    },
+  );
+
   it("[DSN-011] an unknown name is a type error", () => {
     // @ts-expect-error "not-an-icon" is not an IconName
     const node = <Icon name="not-an-icon" />;

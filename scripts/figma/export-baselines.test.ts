@@ -7,6 +7,7 @@ import {
   pngSize,
   selectEntries,
 } from "./export-baselines.mjs";
+import { rateLimitMessage } from "./mcp-client.mjs";
 
 const entry = { name: "calibration-button", nodeId: "59:366", project: "design-system" };
 
@@ -56,5 +57,27 @@ describe("pnpm figma:baselines", () => {
     expect(() =>
       imageFromContent([{ type: "image", data: Buffer.from("GIF89a").toString("base64") }]),
     ).toThrow(/PNG/);
+  });
+});
+
+describe("Figma rate limit", () => {
+  // Exact text the local Figma MCP returned on 2026-11-25, as ordinary content.
+  const limited = [{ type: "text", text: "Rate limit exceeded, please try again tomorrow" }];
+
+  it("[TOOL-029] is detected in any content item, case-insensitively", () => {
+    expect(rateLimitMessage(limited)).toBe("Rate limit exceeded, please try again tomorrow");
+    expect(
+      rateLimitMessage([
+        { type: "image", data: "" },
+        { type: "text", text: "RATE LIMIT hit" },
+      ]),
+    ).toBe("RATE LIMIT hit");
+    expect(rateLimitMessage([{ type: "text", text: '<symbol id="1:2" />' }])).toBeNull();
+  });
+
+  it("[TOOL-030] a rate-limited screenshot fails with that message, so no baseline is written", () => {
+    expect(() => imageFromContent(limited)).toThrow(
+      "Rate limit exceeded, please try again tomorrow",
+    );
   });
 });

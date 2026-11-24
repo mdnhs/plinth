@@ -1,31 +1,195 @@
-import { expect, type Locator } from "@playwright/test";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test, type Locator } from "@playwright/test";
+import { PNG } from "pngjs";
+import {
+  compareOutsideText,
+  toPixelRects,
+  type CornerZone,
+  type PixelResult,
+  type Rect,
+} from "./figma-pixels";
+
+const TEXT_PAD = 1;
 
 /**
- * Moves the element by less than a pixel (position: relative) so its box starts on whole pixels.
- * Gallery content above it (text with `normal` line height) leaves fractional offsets, and a box at
- * y = 543.34 is captured one row taller than its Figma baseline, which fails on size alone.
+ * Moves an in-flow element (position static or relative) by less than a pixel so its box starts on
+ * whole pixels; gallery text above it leaves fractional offsets, and a box at y = 543.34 is captured
+ * one row taller than its Figma baseline. Absolute/fixed elements are left alone. Returns a function
+ * that restores the element's inline styles.
  */
-export async function snapToPixelGrid(locator: Locator): Promise<void> {
-  await locator.evaluate((el: HTMLElement) => {
-    el.style.removeProperty("top");
-    el.style.removeProperty("left");
+export async function snapToPixelGrid(locator: Locator): Promise<() => Promise<void>> {
+  const saved = await locator.evaluate((el: HTMLElement) => {
+    const before = { position: el.style.position, top: el.style.top, left: el.style.left };
+    const position = getComputedStyle(el).position;
+    if (position !== "static" && position !== "relative") return null;
     const r = el.getBoundingClientRect();
-    if (getComputedStyle(el).position === "static") el.style.position = "relative";
-    el.style.top = `${Math.round(r.top) - r.top}px`;
-    el.style.left = `${Math.round(r.left) - r.left}px`;
+    const top = parseFloat(getComputedStyle(el).top) || 0;
+    const left = parseFloat(getComputedStyle(el).left) || 0;
+    el.style.position = "relative";
+    el.style.top = `${top + Math.round(r.top) - r.top}px`;
+    el.style.left = `${left + Math.round(r.left) - r.left}px`;
+    return before;
+  });
+  return async () => {
+    if (!saved) return;
+    await locator.evaluate((el: HTMLElement, s) => {
+      el.style.position = s.position;
+      el.style.top = s.top;
+      el.style.left = s.left;
+    }, saved);
+  };
+}
+
+/** Text boxes inside the element, in CSS px relative to its border box. */
+export function textRects(locator: Locator): Promise<Rect[]> {
+  return locator.evaluate((root: HTMLElement) => {
+    const origin = root.getBoundingClientRect();
+    const out: { x: number; y: number; width: number; height: number }[] = [];
+    const push = (r: DOMRect | { left: number; top: number; width: number; height: number }) => {
+      if (r.width > 0 && r.height > 0)
+        out.push({
+          x: r.left - origin.left,
+          y: r.top - origin.top,
+          width: r.width,
+          height: r.height,
+        });
+    };
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent?.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) push(r);
+    }
+    // Form controls draw their value (and placeholder) without a text node: mask the content box.
+    const controls = root.matches("input, textarea, select")
+      ? [root]
+      : [...root.querySelectorAll<HTMLElement>("input, textarea, select")];
+    for (const el of controls) {
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const px = (v: string) => parseFloat(v) || 0;
+      const left = r.left + px(s.borderLeftWidth) + px(s.paddingLeft);
+      const top = r.top + px(s.borderTopWidth) + px(s.paddingTop);
+      push({
+        left,
+        top,
+        width: r.right - px(s.borderRightWidth) - px(s.paddingRight) - left,
+        height: r.bottom - px(s.borderBottomWidth) - px(s.paddingBottom) - top,
+      });
+    }
+    return out;
   });
 }
 
-/**
- * Visual layer: compares the element with its Figma baseline e2e/figma-baseline/<project>/<name>.png
- * (written by `pnpm figma:baselines`) using the calibrated global tolerance.
- */
-export async function expectScreenshotMatchesFigma(
+/** Rounded-corner zones (radius x radius squares, CSS px relative to the element) and icon count. */
+export function shapeRegions(locator: Locator): Promise<{ corners: CornerZone[]; icons: number }> {
+  return locator.evaluate((root: HTMLElement) => {
+    const origin = root.getBoundingClientRect();
+    const corners: { x: number; y: number; width: number; height: number; radius: number }[] = [];
+    for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
+      const s = getComputedStyle(el);
+      const painted =
+        !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) ||
+        parseFloat(s.borderTopWidth) > 0 ||
+        s.boxShadow !== "none";
+      if (!painted) continue;
+      const r = el.getBoundingClientRect();
+      const x = r.left - origin.left;
+      const y = r.top - origin.top;
+      const radii = [
+        [s.borderTopLeftRadius, x, y],
+        [s.borderTopRightRadius, x + r.width, y],
+        [s.borderBottomRightRadius, x + r.width, y + r.height],
+        [s.borderBottomLeftRadius, x, y + r.height],
+      ] as const;
+      radii.forEach(([value, cx, cy], i) => {
+        const radius = Math.min(parseFloat(value) || 0, r.width / 2, r.height / 2);
+        if (radius <= 0) return;
+        corners.push({
+          x: i === 0 || i === 3 ? cx : cx - radius,
+          y: i < 2 ? cy : cy - radius,
+          width: radius,
+          height: radius,
+          radius,
+        });
+      });
+    }
+    return { corners, icons: root.querySelectorAll("svg").length };
+  });
+}
+
+export const baselineFile = (project: string, name: string) =>
+  join(process.cwd(), "e2e", "figma-baseline", project, `${name}.png`);
+
+/** Screenshot of the element compared with its Figma baseline; text regions masked. */
+export async function compareWithFigma(
   locator: Locator,
   name: string,
-  options: { timeout?: number } = {},
-): Promise<void> {
+  /** maskText: false exists only to prove what the text mask removes (calibration spec). */
+  options: { maskText?: boolean } = {},
+): Promise<PixelResult> {
+  const info = test.info();
+  const file = baselineFile(info.project.name, name);
+  // Read-only: baselines come from Figma (`pnpm figma:baselines`), never from a Chrome render,
+  // whatever --update-snapshots says.
+  if (!existsSync(file))
+    throw new Error(
+      `No Figma baseline ${file}. Add { name: "${name}", nodeId, project: "${info.project.name}" } to e2e/figma-baseline/manifest.json and run pnpm figma:baselines ${name}.`,
+    );
+  const expected = readFileSync(file);
   await locator.page().evaluate(() => document.fonts.ready);
-  await snapToPixelGrid(locator);
-  await expect(locator).toHaveScreenshot(`${name}.png`, options);
+  const restore = await snapToPixelGrid(locator);
+  try {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error(`${locator} is not visible`);
+    const actual = await locator.screenshot({ animations: "disabled", caret: "hide" });
+    const { width, height } = PNG.sync.read(actual);
+    const scale = width / box.width;
+    const text =
+      options.maskText === false
+        ? []
+        : toPixelRects(await textRects(locator), scale, TEXT_PAD, width, height);
+    const shapes = await shapeRegions(locator);
+    const corners = shapes.corners.flatMap((c) =>
+      toPixelRects([c], scale, 0, width, height).map((r) => ({
+        ...r,
+        radius: Math.round(c.radius * scale),
+      })),
+    );
+    const result = compareOutsideText(actual, expected, { text, corners, icons: shapes.icons });
+    if (!result.pass) {
+      writeFileSync(info.outputPath(`${name}-actual.png`), actual);
+      writeFileSync(info.outputPath(`${name}-expected.png`), expected);
+      if (!result.sizeMismatch)
+        writeFileSync(info.outputPath(`${name}-diff.png`), PNG.sync.write(result.diff));
+    }
+    return result;
+  } finally {
+    await restore();
+  }
+}
+
+/**
+ * Visual layer: the element must equal e2e/figma-baseline/<project>/<name>.png outside its text
+ * (same pixel size; at most pixelBudget(non-text pixels) differing pixels at threshold 0.01).
+ * Text is checked by expectMatchesFigma. On failure actual/expected/diff PNGs go to test-results.
+ */
+export async function expectScreenshotMatchesFigma(locator: Locator, name: string): Promise<void> {
+  const r = await compareWithFigma(locator, name);
+  if (r.sizeMismatch)
+    throw new Error(`${name}: screenshot size differs from Figma: ${r.sizeMismatch}`);
+  if (!r.pass) {
+    const b = r.diffBox!;
+    const overCorners = r.corners
+      .filter((c) => c.pixels > c.budget)
+      .map((c) => `corner at ${c.zone.x},${c.zone.y}: ${c.pixels} > ${c.budget}`);
+    throw new Error(
+      `${name}: ${r.diffPixels} non-text pixels differ from Figma ` +
+        `(outside corners ${r.otherPixels}, budget ${r.otherBudget}` +
+        `${overCorners.length ? `; ${overCorners.join("; ")}` : ""}), ` +
+        `in the box x=${b.x} y=${b.y} ${b.width}x${b.height}. See ${name}-diff.png in the test output.`,
+    );
+  }
 }

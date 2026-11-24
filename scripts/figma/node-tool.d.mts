@@ -8,3 +8,4 @@ export function formatSummary(input: {
   variables: string | Error;
   design: string | Error;
 }): string;
+export function shouldWriteRaw(exists: boolean, sections: (string | Error)[]): boolean;

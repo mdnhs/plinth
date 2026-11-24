@@ -5,7 +5,7 @@
 // resolves in that Playwright project (snapshotPathTemplate in playwright.config.ts).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { callFigmaToolContent } from "./mcp-client.mjs";
+import { callFigmaToolContent, rateLimitMessage } from "./mcp-client.mjs";
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const NODE = /^\d+:\d+$/;
@@ -45,6 +45,8 @@ export function selectEntries(entries, names) {
 
 /** Decodes the first PNG image of an MCP tool result. */
 export function imageFromContent(content) {
+  const limited = rateLimitMessage(content);
+  if (limited) throw new Error(limited);
   const image = content.find((c) => c.type === "image" && typeof c.data === "string");
   if (!image) throw new Error("the Figma result has no image");
   const png = Buffer.from(image.data, "base64");
@@ -73,6 +75,7 @@ async function main(root, names) {
       const png = imageFromContent(
         await callFigmaToolContent("get_screenshot", { nodeId: entry.nodeId }),
       );
+      // Reached only with a valid PNG: an error or rate limit above never touches the old baseline.
       const path = baselinePath(root, entry);
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, png);
@@ -86,7 +89,11 @@ async function main(root, names) {
   if (failed) process.exitCode = 1;
 }
 
-// No import.meta: keep the module loadable as CommonJS by test runners.
+// Main guard by file name, like the other scripts/figma tools (no import.meta). The file is ESM; it
+// is imported by Vitest only, never by Playwright.
 if (process.argv[1] && basename(process.argv[1]) === "export-baselines.mjs") {
-  await main(resolve(process.argv[1], "..", "..", ".."), process.argv.slice(2));
+  main(resolve(process.argv[1], "..", "..", ".."), process.argv.slice(2)).catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

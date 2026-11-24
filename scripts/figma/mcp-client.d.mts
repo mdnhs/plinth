@@ -14,3 +14,7 @@ export function callFigmaTool(
   args?: Record<string, unknown>,
   url?: string,
 ): Promise<string>;
+export class FigmaRateLimitError extends Error {
+  constructor(message: string);
+}
+export function rateLimitMessage(content: McpContent[]): string | null;

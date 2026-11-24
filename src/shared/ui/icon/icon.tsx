@@ -16,7 +16,9 @@ export function Icon({ name, size = 24, className, label }: IconProps) {
     <HugeiconsIcon
       icon={icons[name]}
       size={size}
-      strokeWidth={1.5}
+      // Figma keeps a 1.5px stroke when an icon instance is resized (16 and 20 px), so scale the
+      // stroke against the 24 viewBox; at 16px a plain 1.5 renders 1px (found by the DSN-010 visual layer).
+      strokeWidth={(1.5 * 24) / size}
       color="currentColor"
       className={cn("shrink-0", className)}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}

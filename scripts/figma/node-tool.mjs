@@ -4,7 +4,7 @@
 // get_design_context (classes per layer: layout, fills, strokes, radius, effects, text), prints the
 // summary, and saves the raw results to .superpowers/figma/<nodeId>.txt (git-ignored).
 // get_design_context can be very slow; it is given 290 s and the summary is printed without it.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { callFigmaToolContent, stripPromo } from "./mcp-client.mjs";
 
@@ -112,6 +112,11 @@ export function formatSummary({ nodeId, metadata, variables, design }) {
   return out.join("\n");
 }
 
+/** Write the raw file unless it already exists and this run lost a section (timeout, rate limit). */
+export function shouldWriteRaw(exists, sections) {
+  return !exists || sections.every((s) => !(s instanceof Error));
+}
+
 async function main(root, nodeId) {
   if (!nodeId || !NODE.test(nodeId)) {
     console.error("usage: pnpm figma:node <nodeId>   (e.g. 59:366)");
@@ -145,17 +150,19 @@ async function main(root, nodeId) {
     `# get_variable_defs\n${variables instanceof Error ? `(${variables.message})` : variables}`,
     `# get_design_context\n${design instanceof Error ? `(${design.message})` : design}`,
   ];
-  writeFileSync(file, raw.join("\n\n") + "\n");
   console.log(formatSummary({ nodeId, metadata, variables, design }));
-  console.log(`\nRaw results: ${file}`);
+  if (shouldWriteRaw(existsSync(file), [metadata, variables, design])) {
+    writeFileSync(file, raw.join("\n\n") + "\n");
+    console.log(`\nRaw results: ${file}`);
+  } else
+    console.log(`\nKept the earlier complete raw results in ${file} (this run was incomplete).`);
 }
 
-// No import.meta: keep the module loadable as CommonJS by test runners.
+// Main guard by file name, like the other scripts/figma tools (no import.meta). The file is ESM; it
+// is imported by Vitest only, never by Playwright.
 if (process.argv[1] && basename(process.argv[1]) === "node-tool.mjs") {
-  try {
-    await main(resolve(process.argv[1], "..", "..", ".."), process.argv[2]);
-  } catch (error) {
+  main(resolve(process.argv[1], "..", "..", ".."), process.argv[2]).catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
-  }
+  });
 }
