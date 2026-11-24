@@ -75,12 +75,29 @@ describe("design tokens", () => {
     expect(dark.success).toBe("#22c55e");
   });
 
-  it("[DSN-003] defines every extra token with Light and Dark, except Dark values listed as OPEN", () => {
+  it("[DSN-003] defines every extra token with Light and Dark", () => {
     expect(extra.length).toBeGreaterThanOrEqual(11);
-    for (const t of extra) {
+    for (const t of extra.filter((e) => e.dark !== null)) {
       expect(resolve(light, t.name, green), `${t.name} light`).toBe(t.light);
-      if (t.dark === null) expect(dark[t.name], `${t.name} dark is OPEN`).toBeUndefined();
-      else expect(resolve(dark, t.name, green), `${t.name} dark`).toBe(t.dark);
+      expect(resolve(dark, t.name, green), `${t.name} dark`).toBe(t.dark);
+    }
+  });
+
+  it("[DSN-003] OPEN Dark tokens inherit Light until the Dark value is supplied", () => {
+    const open = extra.filter((e) => e.dark === null).map((e) => e.name);
+    expect(open.sort()).toEqual(
+      [
+        "chart-heat-0",
+        "destructive-muted",
+        "destructive-strong",
+        "overlay",
+        "warning-border",
+      ].sort(),
+    );
+    for (const name of open) {
+      const t = extra.find((e) => e.name === name)!;
+      expect(resolve(light, name, green), `${name} declared in :root with Light`).toBe(t.light);
+      expect(dark[name], `${name} absent from .dark`).toBeUndefined();
     }
   });
 

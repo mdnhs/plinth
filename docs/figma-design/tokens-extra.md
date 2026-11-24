@@ -1,6 +1,6 @@
 # Figma tokens: extra set (used by components, absent from the Themes frame)
 
-Resolved on 2026-11-24 through the local Figma desktop MCP. Light values come from `Foundations · Color` (node `117:672`, `get_design_context` fallbacks). Dark values come from the Dark screens `2062:46856`, `2062:48871`, `2062:50880`, `2062:61259` and slide `2038:3190`, where those tokens are rendered. A Dark value that no Dark node renders is marked `OPEN`: it is never derived, and `src/styles/tokens.css` leaves it undefined in `.dark` until the owner supplies it.
+Resolved on 2026-11-24 through the local Figma desktop MCP. Light values come from `Foundations · Color` (node `117:672`, `get_design_context` fallbacks). Dark values come from the Dark screens `2062:46856`, `2062:48871`, `2062:50880`, `2062:61259` and slide `2038:3190`, where those tokens are rendered. A Dark value that no Dark node renders is marked `OPEN`: it is never derived. Such a token is declared only in `:root`, so in Dark mode it inherits the Light value until the owner supplies the Dark value.
 
 `chart-heat-1..4` and `accent` also follow the Accent mode (see `scripts/figma/build-tokens-css.mjs`); the hex shown is the Green mode.
 
