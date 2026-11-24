@@ -1,0 +1,56 @@
+import type { ComponentProps } from "react";
+import { useId } from "react";
+import { FIELD_BOX, FieldMessage } from "./field-message";
+
+type InputProps = Omit<ComponentProps<"input">, "aria-invalid"> & {
+  label: string;
+  /** Error message: marks the field invalid and replaces the helper. */
+  error?: string;
+  /** Helper line under the field (Figma shows one by default). */
+  helper?: string;
+  /** Right-aligned counter in the label row, for example "0 / 160". */
+  counter?: string;
+};
+
+/*
+ * Figma Input 87:717 (320 wide): Label/Small 13 Medium (18px line), Box 44 = 1px border + 10px padding +
+ * Body/Small 14 / 22 (the node uses Body/Small, not Mono/Input), radius md, gap 6 between rows.
+ * States: Focus = ring-focus, Error = destructive border, Error focus = ring-focus-error,
+ * Disabled = muted fill and muted text. Server component: useId only.
+ */
+export function Input({ label, error, helper, counter, id, className, ...props }: InputProps) {
+  const generated = useId();
+  const fieldId = id ?? generated;
+  const messageId = `${fieldId}-message`;
+  const hasMessage = Boolean(error || helper);
+  return (
+    <div className="flex w-full flex-col gap-space-1-5" data-slot="input-field">
+      <div className="flex items-start gap-space-2">
+        <label
+          htmlFor={fieldId}
+          data-slot="input-label"
+          className="min-w-px flex-1 text-label-small leading-[18px] text-foreground"
+        >
+          {label}
+        </label>
+        {counter ? (
+          <span
+            data-slot="input-counter"
+            className="text-caption leading-4 whitespace-nowrap text-muted-foreground"
+          >
+            {counter}
+          </span>
+        ) : null}
+      </div>
+      <input
+        data-slot="input"
+        {...props}
+        id={fieldId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hasMessage ? messageId : undefined}
+        className={[FIELD_BOX, className].filter(Boolean).join(" ")}
+      />
+      <FieldMessage id={messageId} slot="input" error={error} helper={helper} />
+    </div>
+  );
+}
