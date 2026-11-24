@@ -11,6 +11,9 @@ describe("initialsOf", () => {
     expect(initialsOf("Ada")).toBe("A");
     expect(initialsOf("  Mary Jane Watson ")).toBe("MJ");
     expect(initialsOf("")).toBe("");
+    expect(initialsOf("Ada Lovelace Byron")).toBe("AL");
+    expect(initialsOf("李 小龍")).toBe("李小");
+    expect(initialsOf("émile zola")).toBe("ÉZ");
   });
 });
 
@@ -50,6 +53,15 @@ describe("Avatar", () => {
     );
     expect(el.textContent).toBe("");
     expect(el.className).not.toContain("bg-brand-muted");
+  });
+
+  it("[DSN-104] an empty or blank name falls back to ? initials and the name Avatar", () => {
+    for (const name of ["", "   "]) {
+      const { unmount } = render(<Avatar name={name} size={32} />);
+      const el = screen.getByRole("img", { name: "Avatar" });
+      expect(el.textContent).toBe("?");
+      unmount();
+    }
   });
 
   it("[DSN-104] has role img named by `name` for both types; axe clean", async () => {

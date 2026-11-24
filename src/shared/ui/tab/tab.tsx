@@ -4,6 +4,8 @@
 import {
   createContext,
   useContext,
+  useLayoutEffect,
+  useRef,
   type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
@@ -26,6 +28,16 @@ type TabsProps = {
  * (wrapping), Home and End to the first and last. Figma has no tab-row node, so the 20px gap is ours.
  */
 export function Tabs({ value, onValueChange, label, children }: TabsProps) {
+  const list = useRef<HTMLDivElement>(null);
+  // Roving tabindex fallback: when no tab is selected (`value` matches none) the tablist would have no tab
+  // stop, so the first enabled tab becomes it. Only the tabindex attribute changes; the look does not.
+  useLayoutEffect(() => {
+    const tabs = Array.from(
+      list.current?.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])') ?? [],
+    );
+    if (tabs.length && !tabs.some((t) => t.getAttribute("aria-selected") === "true"))
+      tabs[0]!.tabIndex = 0;
+  });
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])'),
@@ -44,12 +56,14 @@ export function Tabs({ value, onValueChange, label, children }: TabsProps) {
     event.preventDefault();
     const next = tabs[(targets[event.key]! + tabs.length) % tabs.length]!;
     next.focus();
-    if (next.dataset.value !== undefined) onValueChange(next.dataset.value);
+    // Automatic activation through the tab's own click handler, so a tab needs no `value` to be reachable.
+    next.click();
   };
 
   return (
     <TabsContext.Provider value={{ value, onValueChange }}>
       <div
+        ref={list}
         role="tablist"
         aria-label={label}
         data-slot="tabs"
@@ -77,11 +91,15 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
  * Label/Nav (14 Medium, 20 line) in `muted-foreground`; Active: Label/Strong (14 SemiBold, pinned to the
  * 19px Figma line box) in `foreground` with a 2px `foreground` bottom border (hence 43 high, as drawn).
  * The Count pill: `muted` fill, radius-full, padding 1 / 6, Label/XSmall (16 line), `muted-foreground`
- * (`foreground` when active). Hover and focus have no node: focus is the project ring-focus; hover keeps
- * the state colours. Plain strings, not cn: tailwind-merge would drop a text style next to a colour.
+ * (`foreground` when active). Hover and focus have no node. Focus is the ring-focus look (3px accent glow
+ * + 1px `ring` outline) built from `box-shadow` and `outline` ON PURPOSE: do not swap in the `ring-focus`
+ * utility, it sets `border-width: 1px` on all sides, which replaces the Active tab's 2px underline (and adds
+ * 2px to a Default tab) while focused. Hover keeps the state colours. Plain strings, not cn: tailwind-merge would drop a text style next to a colour.
  */
 export function Tab({ active, value, count, children, className, onClick, ...props }: TabProps) {
   const ctx = useContext(TabsContext);
+  if (ctx && value === undefined)
+    console.warn("<Tab> inside <Tabs> needs a `value`; without it the tab can never be selected.");
   const selected = value !== undefined && ctx ? ctx.value === value : !!active;
   return (
     <button
@@ -91,7 +109,6 @@ export function Tab({ active, value, count, children, className, onClick, ...pro
       tabIndex={ctx ? (selected ? 0 : -1) : undefined}
       data-slot="tab"
       data-state={selected ? "active" : "default"}
-      data-value={value}
       {...props}
       onClick={(event) => {
         onClick?.(event);

@@ -11,7 +11,7 @@ type AvatarProps = {
   size: AvatarSize;
 };
 
-/** First letters of up to two words, uppercase ("sourab ahmed" -> "SA"). */
+/** First letters of up to two words, uppercase ("sourab ahmed" -> "SA"); "" for an empty name. */
 export function initialsOf(name: string): string {
   return name
     .trim()
@@ -38,11 +38,13 @@ const sizes: Record<AvatarSize, string> = {
  * from assistive tech at the call site (`aria-hidden`) so the name is not read twice.
  */
 export function Avatar({ src, name, size }: AvatarProps) {
+  // An empty name must not give an empty accessible name: "?" initials and the generic name "Avatar".
+  const label = name.trim() || "Avatar";
   return (
     <span
       data-slot="avatar"
       role="img"
-      aria-label={name}
+      aria-label={label}
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${sizes[size]} ${src ? "" : "bg-brand-muted"}`}
     >
       {src ? (
@@ -55,7 +57,7 @@ export function Avatar({ src, name, size }: AvatarProps) {
           className="size-full rounded-full object-cover"
         />
       ) : (
-        initialsOf(name)
+        initialsOf(name) || "?"
       )}
     </span>
   );

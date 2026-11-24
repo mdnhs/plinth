@@ -109,4 +109,37 @@ describe("Tab", () => {
     expect(cls).not.toContain("ring-focus");
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("[DSN-098] with no selected tab the first tab is the tab stop and arrow keys still work", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Tabs value="none" onValueChange={onChange} label="Nothing selected">
+        <Tab value="a">A</Tab>
+        <Tab value="b">B</Tab>
+      </Tabs>,
+    );
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.getAttribute("tabindex"))).toEqual(["0", "-1"]);
+    await user.tab();
+    expect(document.activeElement).toBe(tabs[0]);
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(onChange).toHaveBeenLastCalledWith("b");
+  });
+
+  it("[DSN-098] a tab without a value can be reached by arrow keys and activated through its own onClick", async () => {
+    const onClick = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Tabs value="a" onValueChange={() => {}}>
+        <Tab value="a">A</Tab>
+        <Tab onClick={onClick}>B</Tab>
+      </Tabs>,
+    );
+    await user.tab();
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "B" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });

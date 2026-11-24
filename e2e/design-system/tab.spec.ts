@@ -128,3 +128,20 @@ test("[DSN-098] with forced colors the selected tab keeps its 2px underline (not
   );
   await expect(tab(page, "active")).toHaveAttribute("aria-selected", "true");
 });
+
+test("[DSN-098] the Tab key from the page reaches a tablist with no selected tab (first tab is the stop)", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#tab");
+  const first = tab(page, "default");
+  await expect(first).toHaveAttribute("tabindex", "0");
+  await first.evaluate((el) => {
+    // Start just before it: focus the previous focusable element, then press Tab.
+    const prev = document.createElement("button");
+    prev.id = "tab-probe";
+    el.closest("[data-figma]")!.before(prev);
+    prev.focus();
+  });
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+});

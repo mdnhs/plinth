@@ -66,7 +66,7 @@ for (const size of sizes) {
     expect(src).toMatch(
       /(\/design-system\/avatar-owner\.png|\/_next\/image\?url=%2Fdesign-system%2Favatar-owner\.png)/,
     );
-    expect(new URL(src).origin).toBe("http://localhost:3101");
+    expect(new URL(src).origin).toBe(new URL(page.url()).origin);
     expect(src).not.toContain("figma.com");
     expect(await img.evaluate((el) => getComputedStyle(el).objectFit)).toBe("cover");
     expect(
