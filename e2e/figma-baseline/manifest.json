@@ -350,6 +350,11 @@
     "project": "design-system"
   },
   {
+    "name": "dialog",
+    "nodeId": "87:873",
+    "project": "design-system"
+  },
+  {
     "name": "empty-state",
     "nodeId": "87:904",
     "project": "design-system"
