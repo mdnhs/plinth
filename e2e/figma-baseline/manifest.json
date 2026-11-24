@@ -483,5 +483,50 @@
     "name": "avatar-initials-48",
     "nodeId": "115:846",
     "project": "design-system"
+  },
+  {
+    "name": "sticky-navbar-experience",
+    "nodeId": "150:354",
+    "project": "design-system"
+  },
+  {
+    "name": "sticky-navbar-projects",
+    "nodeId": "150:379",
+    "project": "design-system"
+  },
+  {
+    "name": "sticky-navbar-github",
+    "nodeId": "150:406",
+    "project": "design-system"
+  },
+  {
+    "name": "sticky-navbar-stack",
+    "nodeId": "150:433",
+    "project": "design-system"
+  },
+  {
+    "name": "sticky-navbar-education",
+    "nodeId": "150:460",
+    "project": "design-system"
+  },
+  {
+    "name": "sticky-navbar-blog",
+    "nodeId": "150:487",
+    "project": "design-system"
+  },
+  {
+    "name": "mobile-navbar-closed",
+    "nodeId": "150:534",
+    "project": "design-system"
+  },
+  {
+    "name": "mobile-navbar-open",
+    "nodeId": "158:432",
+    "project": "design-system"
+  },
+  {
+    "name": "back-to-top",
+    "nodeId": "150:549",
+    "project": "design-system"
   }
 ]
