@@ -54,3 +54,7 @@ The `brand`, `ring`, `success`-independent brand tints and the heatmap follow th
 | 800 | `#166534` | `#1e40af` | `#5b21b6` | `#9a3412` | `#9f1239` |
 | 900 | `#14532d` | `#1e3a8a` | `#4c1d95` | `#7c2d12` | `#881337` |
 | 950 | `#052e16` | `#172554` | `#2e1065` | `#431407` | `#4c0519` |
+
+## Extra tokens
+
+Tokens used by components but absent from the Themes frame (`overlay`, `success-strong`, `warning-border`, `destructive-muted`, `destructive-strong`, `chart-heat-0..4`, shadcn `accent`) are in `tokens-extra.md`, including the Dark values still marked OPEN. `src/styles/tokens.css` is generated from `tokens.json` and `tokens-extra.md` with `node scripts/figma/build-tokens-css.mjs`.
