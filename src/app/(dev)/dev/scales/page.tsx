@@ -1,7 +1,14 @@
 // TODO(Task 6): temporary probe route; moves into the design-system gallery.
+import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
+
 export default function ScalesProbe() {
   return (
     <main className="p-space-8">
+      <ThemeSwitcher />
+      <div
+        data-probe="motion"
+        className="size-10 bg-brand transition-colors duration-300 animate-pulse"
+      />
       <div data-probe="space-4" className="p-space-4 bg-muted">
         x
       </div>

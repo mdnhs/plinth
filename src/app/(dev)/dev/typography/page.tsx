@@ -1,6 +1,8 @@
 // TODO(Task 6): temporary route; replaced by the design-system gallery. Hide it in production there
 // (src/server/env.ts has no isProduction yet, and process.env is banned outside that module).
 // Class names are written out in full so Tailwind can detect them.
+import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
+
 const styles = [
   ["display-404-desktop", "text-display-404-desktop"],
   ["display-404-tablet", "text-display-404-tablet"],
@@ -42,6 +44,7 @@ const styles = [
 export default function TypographyPage() {
   return (
     <main className="p-8">
+      <ThemeSwitcher />
       {styles.map(([name, className]) => (
         <p key={name} data-style={name} className={`${className} mb-4`}>
           Plinth {name}

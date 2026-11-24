@@ -1,0 +1,18 @@
+/* Reduced motion: honour the OS setting everywhere. `@layer base` + !important beats Tailwind
+   utilities, including !important ones (important declarations in earlier layers win). Durations are
+   exactly 0s per DSN-007. Note: 0s transitions fire no transitionend event; 0s animations still fire
+   animationend, which is what Radix Presence waits for. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+      animation-duration: 0s !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
