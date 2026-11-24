@@ -132,6 +132,54 @@ describe("compareFigma", () => {
   });
 });
 
+describe("per-corner radius and per-side border (sheets)", () => {
+  const sheet: Measured = {
+    ...button,
+    radius: ["28px", "28px", "0px", "0px"],
+    borderWidth: ["0px", "0px", "0px", "1px"],
+    borderColor: ["rgb(9, 9, 11)", "rgb(9, 9, 11)", "rgb(9, 9, 11)", "rgb(228, 228, 231)"],
+  };
+
+  it("[DSN-009] radius may list the four corners (top-left, top-right, bottom-right, bottom-left)", () => {
+    expect(compareFigma(sheet, { radius: [28, 28, 0, 0] }, light, data)).toEqual([]);
+    expect(compareFigma(sheet, { radius: [28, 28, 28, 28] }, light, data).join()).toMatch(
+      /^radius/,
+    );
+    expect(compareFigma(sheet, { radius: 28 }, light, data).join()).toMatch(/^radius/);
+  });
+
+  it("[DSN-009] border width may list the four sides; only drawn sides need the colour", () => {
+    expect(
+      compareFigma(
+        sheet,
+        { radius: [28, 28, 0, 0], border: { width: [0, 0, 0, 1], color: "border" } },
+        light,
+        data,
+      ),
+    ).toEqual([]);
+    expect(
+      compareFigma(
+        sheet,
+        { radius: [28, 28, 0, 0], border: { width: [1, 0, 0, 1], color: "border" } },
+        light,
+        data,
+      ).join(),
+    ).toMatch(/^border width/);
+    const wrong = {
+      ...sheet,
+      borderColor: [...sheet.borderColor.slice(0, 3), "rgb(9, 9, 11)"] as Measured["borderColor"],
+    };
+    expect(
+      compareFigma(
+        wrong,
+        { radius: [28, 28, 0, 0], border: { width: [0, 0, 0, 1], color: "border" } },
+        light,
+        data,
+      ).join(),
+    ).toMatch(/^border color/);
+  });
+});
+
 describe("pinned line height", () => {
   it("[DSN-009] lineHeight replaces the text style's line-height check (Figma rounds auto line heights to whole px)", () => {
     const tag = { ...button, fontSize: "12px", lineHeight: "16px" };

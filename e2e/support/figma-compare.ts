@@ -131,7 +131,9 @@ export function compareFigma(
     if (!near(toPx(gap), e.gap)) fail("gap", e.gap, gap);
   }
   if (e.radius !== undefined) {
-    if (!m.radius.every((r) => near(toPx(r), e.radius!))) fail("radius", e.radius, m.radius);
+    const corners =
+      typeof e.radius === "number" ? [e.radius, e.radius, e.radius, e.radius] : e.radius;
+    if (!m.radius.every((r, i) => near(toPx(r), corners[i]!))) fail("radius", e.radius, m.radius);
   } else if (m.radius.some((r) => toPx(r) > 0)) {
     // The visual layer tolerates corner anti-aliasing, so the radius must be pinned here.
     problems.push(
@@ -139,9 +141,13 @@ export function compareFigma(
     );
   }
   if (e.border) {
-    if (!m.borderWidth.every((w) => near(toPx(w), e.border!.width)))
+    const w = e.border.width;
+    const sides = typeof w === "number" ? [w, w, w, w] : w;
+    if (!m.borderWidth.every((v, i) => near(toPx(v), sides[i]!)))
       fail("border width", e.border.width, m.borderWidth);
-    for (const side of new Set(m.borderColor)) colorCheck("border color", e.border.color, side);
+    // Only the drawn sides carry the border colour.
+    const drawn = m.borderColor.filter((_, i) => sides[i]! > 0);
+    for (const side of new Set(drawn)) colorCheck("border color", e.border.color, side);
   }
   if (e.background !== undefined) colorCheck("background", e.background, m.background);
   if (e.color !== undefined) colorCheck("color", e.color, m.color);

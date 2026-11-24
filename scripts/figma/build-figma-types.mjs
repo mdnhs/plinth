@@ -112,8 +112,10 @@ export type ComponentFigma = Record<
     height?: number;
     padding?: [number, number, number, number];
     gap?: number;
-    radius?: number;
-    border?: { width: number; color: TokenName };
+    /** One radius, or the four corners [top-left, top-right, bottom-right, bottom-left] (e.g. a bottom sheet). */
+    radius?: number | [number, number, number, number];
+    /** Width of all four sides, or [top, right, bottom, left] (e.g. a side sheet's left edge only). */
+    border?: { width: number | [number, number, number, number]; color: TokenName };
     background?: TokenName | "transparent";
     color?: TokenName;
     font?: TextStyleName;

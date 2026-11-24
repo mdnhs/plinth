@@ -216,15 +216,24 @@ export async function compareWithFigma(
       ];
       // The corner squares outside the rounded shape also hold shadow; the arc itself is not masked
       // by this (only its outer square is), so a wrong radius still fails the strict layer.
-      const r = await options.maskOutside.evaluate((el) =>
-        parseFloat(getComputedStyle(el).borderTopLeftRadius),
-      );
+      // Each corner uses its own radius (a bottom sheet rounds only the top corners).
+      const [tl, tr, br, bl] = await options.maskOutside.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [
+          s.borderTopLeftRadius,
+          s.borderTopRightRadius,
+          s.borderBottomRightRadius,
+          s.borderBottomLeftRadius,
+        ].map((v) => parseFloat(v) || 0);
+      });
       const squares = [
-        [x, y],
-        [x + inner.width - r, y],
-        [x, y + inner.height - r],
-        [x + inner.width - r, y + inner.height - r],
-      ].map(([sx, sy]) => ({ x: sx!, y: sy!, width: r, height: r }));
+        [x, y, tl!],
+        [x + inner.width - tr!, y, tr!],
+        [x, y + inner.height - bl!, bl!],
+        [x + inner.width - br!, y + inner.height - br!, br!],
+      ]
+        .filter(([, , r]) => r! > 0)
+        .map(([sx, sy, r]) => ({ x: sx!, y: sy!, width: r!, height: r! }));
       text.push(...toPixelRects([...bands, ...squares], scale, 0, width, height));
     }
     for (const el of options.maskElements ?? []) {
