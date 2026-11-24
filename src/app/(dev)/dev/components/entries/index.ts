@@ -28,6 +28,7 @@ import { StatusBadgeEntry } from "./status-badge";
 import { StatCardEntry } from "./stat-card";
 import { TabEntry } from "./tab";
 import { CountBadgeEntry } from "./count-badge";
+import { StickyNavbarEntry } from "./sticky-navbar";
 import { AvatarEntry } from "./avatar";
 import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
@@ -103,5 +104,6 @@ registerEntry("stat-card", createElement(StatCardEntry), "Stat card");
 registerEntry("tab", createElement(TabEntry));
 registerEntry("count-badge", createElement(CountBadgeEntry), "Count badge");
 registerEntry("avatar", createElement(AvatarEntry));
+registerEntry("sticky-navbar", createElement(StickyNavbarEntry), "Sticky navbar");
 
 export const galleryEntries = registry.entries;

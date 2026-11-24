@@ -33,6 +33,20 @@ describe("NavLink", () => {
     expect(cls).toContain("text-label-small");
   });
 
+  it('[DSN-107] current="location" marks an in-page section link; bar layout fills the bar height', () => {
+    render(
+      <NavLink href="#projects" active current="location" layout="bar">
+        Projects
+      </NavLink>,
+    );
+    const a = screen.getByRole("link", { name: "Projects" });
+    expect(a.getAttribute("aria-current")).toBe("location");
+    expect(a.className).toMatch(/\bh-full\b/);
+    expect(a.className).toMatch(/\bitems-center\b/);
+    expect(a.className).not.toContain("py-[13px]");
+    expect(a.getAttribute("data-slot")).toBe("nav-link");
+  });
+
   it("[DSN-014] passes axe, inactive and active", async () => {
     const { container } = render(
       <nav aria-label="Main">

@@ -36,6 +36,11 @@
   --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.16);
   --shadow-sheet: -8px 0 40px 0 rgba(0, 0, 0, 0.18);
   --shadow-top: 0 -4px 16px 0 rgba(0, 0, 0, 0.06);
+
+  /* Shadow/xs as a filter (drop-shadow-xs): the sticky navbars' translucent fill shows the shadow through it,
+     as Figma draws it; a box-shadow is never painted under its own box. drop-shadow()'s blur is a standard
+     deviation, half of box-shadow's blur radius, so 0 1px 2px becomes 0 1px 1px (Figma's code says the same). */
+  --drop-shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.08);
 }
 
 /*
@@ -58,4 +63,48 @@
   border-width: 1px;
   border-style: solid;
   border-color: var(--destructive);
+}
+
+/*
+ * Figma "Scroll progress" fill (Sticky Navbar 150:369 / 150:500): the accent ramp 600 at 0% alpha -> 600 at
+ * 35% alpha (35%) -> 500 (70%) -> 300 (93%) -> 100 (100%); Figma draws the green literals #16A34A, #22C55E,
+ * #86EFAC, #DCFCE7. Figma interpolates colour and alpha separately (straight alpha), CSS gradients in
+ * premultiplied space, which pulls the 35% -> 70% segment towards 500 (up to 3 levels lighter on the bar).
+ * Four extra stops in that segment carry Figma's straight interpolation: colour = 600 mixed with 500,
+ * alpha 0.35 + 0.65 s (mixing an opaque colour with transparent only sets its alpha). `in srgb` is explicit:
+ * with a color-mix() stop Chrome would otherwise interpolate in oklab (9 levels off in the 500 -> 300 part).
+ */
+@utility bg-scroll-progress {
+  background-image: linear-gradient(
+    90deg in srgb,
+    color-mix(in srgb, var(--accent-600) 0%, transparent) 0%,
+    color-mix(in srgb, var(--accent-600) 35%, transparent) 35%,
+    color-mix(
+        in srgb,
+        color-mix(in srgb, var(--accent-600) 80%, var(--accent-500)) 48%,
+        transparent
+      )
+      42%,
+    color-mix(
+        in srgb,
+        color-mix(in srgb, var(--accent-600) 60%, var(--accent-500)) 61%,
+        transparent
+      )
+      49%,
+    color-mix(
+        in srgb,
+        color-mix(in srgb, var(--accent-600) 40%, var(--accent-500)) 74%,
+        transparent
+      )
+      56%,
+    color-mix(
+        in srgb,
+        color-mix(in srgb, var(--accent-600) 20%, var(--accent-500)) 87%,
+        transparent
+      )
+      63%,
+    var(--accent-500) 70%,
+    var(--accent-300) 93%,
+    var(--accent-100) 100%
+  );
 }

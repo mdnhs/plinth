@@ -1,7 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-type NavLinkProps = { href: string; active?: boolean; children: ReactNode };
+type NavLinkProps = {
+  href: string;
+  active?: boolean;
+  /** aria-current value when active: "page" (default, a page link) or "location" (an in-page section link). */
+  current?: "page" | "location";
+  /**
+   * "inline" (default): the 44px Nav Link box (13px vertical padding). "bar": fills the height of a bar and
+   * centres the label (the Sticky Navbar links, 56 high, indicator flush with the bar's bottom hairline).
+   */
+  layout?: "inline" | "bar";
+  children: ReactNode;
+};
 
 /*
  * Figma Nav Link 39:235. Hover = foreground text, Active = SemiBold brand-foreground with a 4px brand
@@ -11,13 +22,21 @@ type NavLinkProps = { href: string; active?: boolean; children: ReactNode };
  * py-[13px]: Figma pads 13px (44px box around an 18px line), which is not a spacing token; kept as
  * Figma's exact value and logged in docs/figma-issues.md ("Nav Link vertical padding").
  */
-export function NavLink({ href, active = false, children }: NavLinkProps) {
+export function NavLink({
+  href,
+  active = false,
+  current = "page",
+  layout = "inline",
+  children,
+}: NavLinkProps) {
   return (
     <Link
       href={href}
-      aria-current={active ? "page" : undefined}
+      data-slot="nav-link"
+      aria-current={active ? current : undefined}
       className={[
-        "relative inline-flex rounded-md px-space-3 py-[13px] whitespace-nowrap outline-none focus-visible:-m-px focus-visible:ring-focus",
+        "relative inline-flex rounded-md px-space-3 whitespace-nowrap outline-none focus-visible:-m-px focus-visible:ring-focus",
+        layout === "bar" ? "h-full items-center" : "py-[13px]",
         active
           ? "text-label-strong text-brand-foreground"
           : "text-label-small text-muted-foreground hover:text-foreground focus-visible:text-foreground",
