@@ -1,0 +1,248 @@
+# Figma nodes: 10 · Marketing slides
+
+Page node `2026:911` ([open](https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=2026-911)). 242 container nodes. Snapshot taken 2026-11-24 via the local Figma desktop MCP.
+
+Link template: `https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=<id with ":" replaced by "-">`. Legend: `F` frame, `S` section, `C` component (symbol), `I` instance; indentation shows nesting; sizes are width × height in px.
+
+- F `2037:5460` Slide 01 · Cover — 1600×1200
+  - I `2041:9675` Marketing / Background pattern — 1920×1200
+  - F `2037:5462` Footer — 1408×24
+  - I `2040:10028` Marketing / Cover art — 824×696
+  - F `2079:14158` Copy block — 540×539
+    - F `2079:14162` Stat — 128×92
+    - F `2079:14165` Stat — 128×92
+    - F `2079:14168` Stat — 128×92
+    - F `2079:14171` Stat — 128×92
+    - F `2079:14174` Features — 540×84
+      - F `2079:14175` 1920 · 1440 · 768 · 390 — 194×38
+      - F `2079:14178` Light & dark — 128×38
+      - F `2079:14181` 5 accents — 114×38
+      - F `2079:14184` 64 covers — 113×38
+      - F `2079:14187` Clickable prototype — 183×38
+      - F `2079:14190` shadcn/ui tokens — 167×38
+- F `2037:9294` Slide 02 · What’s inside — 1600×1200
+  - I `2041:9678` Marketing / Background pattern — 1920×1200
+  - F `2037:9296` Footer — 1408×24
+  - F `2037:9302` Stat — 334×300
+  - F `2037:9306` Stat — 334×300
+  - F `2037:9310` Stat — 334×300
+  - F `2037:9314` Stat — 334×300
+  - F `2037:9318` Chips — 1408×165
+    - F `2037:9319` Home — 104×47
+    - F `2037:9322` Experience — 149×47
+    - F `2037:9325` Projects — 125×47
+    - F `2037:9328` Blog — 92×47
+    - F `2037:9331` About — 106×47
+    - F `2037:9334` Contact — 124×47
+    - F `2037:9337` Privacy & Terms — 186×47
+    - F `2037:9340` 404 — 87×47
+    - F `2037:9343` Sign-in & 2-step — 190×47
+    - F `2037:9346` Overview — 132×47
+    - F `2037:9349` Content editors — 188×47
+    - F `2037:9352` Galleries & lightbox — 217×47
+    - F `2037:9355` Inbox — 101×47
+    - F `2037:9358` Settings — 126×47
+    - F `2037:9361` Mobile admin — 166×47
+    - F `2037:9364` Loading · Empty · Error — 239×47
+    - F `2037:9367` Sticky navigation — 199×47
+    - F `2037:9370` 64 cover backgrounds — 241×47
+- F `2037:9373` Slide 03 · Desktop — 1600×1200
+  - I `2041:9681` Marketing / Background pattern — 1920×1200
+  - F `2037:9375` Footer — 1408×24
+  - F `2037:9381` Browser / Home — Desktop 1440 — 688×716
+    - F `2037:9382` Chrome — 688×40
+      - F `2037:9386` Frame — 320×24
+    - F `2037:9388` Viewport — 688×676
+      - I `2062:71984` Home — Desktop 1440 — 688×3106
+  - F `2037:11128` Browser / Project detail — Desktop 1440 — 688×716
+    - F `2037:11129` Chrome — 688×40
+      - F `2037:11133` Frame — 320×24
+    - F `2037:11135` Viewport — 688×676
+      - I `2062:73999` Project detail — Desktop 1440 — 688×1138
+- F `2037:11234` Slide 04 · Responsive — 1600×1200
+  - I `2041:9684` Marketing / Background pattern — 1920×1200
+  - F `2037:11236` Footer — 1408×24
+  - F `2037:11242` Browser / Experience detail — Desktop 1440 — 760×716
+    - F `2037:11243` Chrome — 760×40
+      - F `2037:11247` Frame — 320×24
+    - F `2037:11249` Viewport — 760×676
+      - I `2062:74134` Experience detail — Desktop 1440 — 760×1000
+  - F `2037:11351` Tablet / Experience detail — Tablet 768 — 544×716
+    - F `2037:11352` Screen — 516×688
+      - I `2062:74262` Experience detail — Tablet 768 — 516×1270
+  - F `2037:11453` Phone / Experience detail — Mobile 390 — 242×500
+    - F `2037:11454` Screen — 222×480
+      - I `2062:74386` Experience detail — Mobile 390 — 222×1086
+- F `2037:11558` Slide 05 · Admin panel — 1600×1200
+  - I `2041:9687` Marketing / Background pattern — 1920×1200
+  - F `2037:11560` Footer — 1408×24
+  - F `2037:11567` Browser / Admin v2 — Overview — 1408×628
+    - F `2037:11568` Chrome — 1408×40
+      - F `2037:11572` Frame — 320×24
+    - F `2037:11574` Viewport — 1408×588
+      - I `2062:74510` Admin v2 — Overview — 1408×925
+- F `2037:11687` Slide 06 · Editors — 1600×1200
+  - I `2041:9690` Marketing / Background pattern — 1920×1200
+  - F `2037:11689` Footer — 1408×24
+  - F `2037:12979` Browser / Admin v2 — Edit experience — 1040×700
+    - F `2037:12980` Chrome — 1040×40
+      - F `2037:12984` Frame — 320×24
+    - F `2037:12986` Viewport — 1040×660
+      - I `2062:74844` Admin v2 — Edit experience — 1040×2343
+  - F `2037:18396` Phone / Mobile — Edit experience · Gallery — 320×669
+    - F `2037:18397` Screen — 300×649
+      - I `2062:75462` Mobile — Edit experience · Gallery — 300×649
+- F `2037:18425` Slide 07 · Mobile admin — 1600×1200
+  - I `2041:9693` Marketing / Background pattern — 1920×1200
+  - F `2037:18427` Footer — 1408×24
+  - F `2037:18434` Phone / Mobile — Overview — 300×626
+    - F `2037:18435` Screen — 280×606
+      - I `2062:75575` Mobile — Overview — 280×606
+  - F `2037:18490` Phone / Mobile — Content — 300×626
+    - F `2037:18491` Screen — 280×606
+      - I `2062:75698` Mobile — Content — 280×606
+  - F `2037:18557` Phone / Mobile — Edit experience · Gallery — 300×626
+    - F `2037:18558` Screen — 280×606
+      - I `2062:75841` Mobile — Edit experience · Gallery — 280×606
+  - F `2037:18586` Phone / Mobile — Messages — 300×626
+    - F `2037:18587` Screen — 280×606
+      - I `2062:75954` Mobile — Messages — 280×606
+- F `2038:3190` Slide 08 · Dark mode — 1600×1200
+  - I `2041:9696` Marketing / Background pattern — 1920×1200
+  - F `2038:3192` Footer — 1408×24
+  - F `2038:3199` Browser / Home — Desktop 1440 — 1000×734
+    - F `2038:3200` Chrome — 1000×40
+      - F `2038:3204` Frame — 320×24
+    - F `2038:3206` Viewport — 1000×694
+      - I `2062:76040` Home — Desktop 1440 — 1000×4522
+  - F `2038:4946` Phone / Home — Mobile 390 — 300×626
+    - F `2038:4947` Screen — 280×606
+      - I `2062:78055` Home — Mobile 390 — 280×6433
+- F `2038:6688` Slide 09 · Accent themes — 1600×1200
+  - I `2041:9699` Marketing / Background pattern — 1920×1200
+  - F `2038:6690` Footer — 1408×24
+  - F `2038:6697` Phone / Home — Mobile 390 — 252×522
+    - F `2038:6698` Screen — 232×502
+      - I `2062:80064` Home — Mobile 390 — 232×5338
+  - F `2038:8440` Phone / Home — Mobile 390 — 252×522
+    - F `2038:8441` Screen — 232×502
+      - I `2062:82073` Home — Mobile 390 — 232×5338
+  - F `2038:10183` Phone / Home — Mobile 390 — 252×522
+    - F `2038:10184` Screen — 232×502
+      - I `2062:84082` Home — Mobile 390 — 232×5338
+  - F `2038:11926` Phone / Home — Mobile 390 — 252×522
+    - F `2038:11927` Screen — 232×502
+      - I `2062:86091` Home — Mobile 390 — 232×5338
+  - F `2038:13669` Phone / Home — Mobile 390 — 252×522
+    - F `2038:13670` Screen — 232×502
+      - I `2062:88100` Home — Mobile 390 — 232×5338
+- F `2038:15412` Slide 10 · Components — 1600×1200
+  - I `2041:9702` Marketing / Background pattern — 1920×1200
+  - F `2038:15414` Footer — 1408×24
+  - F `2038:15420` Card / Project card · states — 820×716
+    - F `2062:97070` Project Card (instances) — 772×291
+      - I `2062:97071` Project Card — 239×263
+      - I `2062:97097` Project Card — 239×263
+      - I `2062:97123` Project Card — 239×263
+  - F `2038:15564` Card / Buttons — 556×300
+    - F `2062:97149` Button (instances) — 508×144
+      - I `2062:97150` Button — 65×25
+      - I `2062:97156` Button — 65×25
+      - I `2062:97162` Button — 65×25
+      - I `2062:97168` Button — 65×25
+      - I `2062:97174` Button — 65×25
+      - I `2062:97180` Button — 67×27
+      - I `2062:97186` Button — 67×27
+      - I `2062:97192` Button — 67×27
+      - I `2062:97198` Button — 67×27
+      - I `2062:97204` Button — 67×27
+      - I `2062:97210` Button — 65×25
+      - I `2062:97216` Button — 65×25
+      - I `2062:97222` Button — 67×27
+      - I `2062:97228` Button — 65×25
+      - I `2062:97234` Button — 65×25
+      - I `2062:97240` Button — 65×25
+      - I `2062:97246` Button — 65×25
+      - I `2062:97252` Button — 65×25
+  - F `2038:15639` Card / Blog row · hover preview — 556×384
+    - F `2062:97258` Blog Post Row (instances) — 508×164
+      - I `2062:97259` Blog Post Row — 489×67
+      - I `2062:97267` Blog Post Row — 489×67
+- F `2038:15658` Slide 11 · Tokens — 1600×1200
+  - I `2041:9705` Marketing / Background pattern — 1920×1200
+  - F `2038:15660` Footer — 1408×24
+  - F `2038:15667` Card / Light & dark · accent ramps — 1408×700
+    - I `2062:90109` Foundations · Themes — 1360×1886
+- F `2038:16042` Slide 12 · States & flows — 1600×1200
+  - I `2041:9708` Marketing / Background pattern — 1920×1200
+  - F `2038:16044` Footer — 1408×24
+  - F `2038:16186` Card / Gallery lightbox — 900×700
+    - I `2062:90481` Experience / Gallery lightbox — Desktop — 852×533
+  - F `2038:16209` Card / Loading — 476×334
+    - I `2062:90507` Projects / Loading — 428×439
+  - F `2038:16271` Card / Empty & error — 476×334
+    - I `2062:90562` Blog / Empty — 428×146
+- F `2038:16283` Slide 13 · Get Plinth — 1600×1200
+  - I `2041:9711` Marketing / Background pattern — 1920×1200
+  - F `2038:16285` Footer — 1408×24
+  - F `2038:16291` Frame — 28×28
+  - F `2038:16294` Frame — 28×28
+  - F `2038:16297` Frame — 28×28
+  - F `2038:16300` Frame — 28×28
+  - F `2038:16303` Frame — 28×28
+  - F `2038:16306` Frame — 28×28
+  - F `2038:16309` Phone / Home — Mobile 390 — 300×626
+    - F `2038:16310` Screen — 280×606
+      - I `2062:90572` Home — Mobile 390 — 280×6433
+  - F `2038:18051` Phone / Project detail — Mobile 390 — 280×583
+    - F `2038:18052` Screen — 260×563
+      - I `2062:92581` Project detail — Mobile 390 — 260×1346
+- F `2078:36775` Overview · Why Plinth — 1600×4574
+  - I `2078:36776` Marketing / Background pattern — 1920×1200
+  - I `2078:36831` Marketing / Cover art — 738×623
+  - F `2078:41210` Stat / Site screens — 221×200
+  - F `2078:41214` Stat / Admin screens — 221×200
+  - F `2078:41218` Stat / Components — 221×200
+  - F `2078:41222` Stat / Variables — 221×200
+  - F `2078:41226` Stat / Cover backgrounds — 221×200
+  - F `2078:41230` Stat / Prototype links — 221×200
+  - F `2078:41236` Feature / A portfolio and the admin that runs it — 931×560
+    - I `2078:41240` Admin v2 — Overview — 867×576
+  - F `2078:41574` Feature / Light & dark, five accents — 453×560
+    - F `2078:41583` Frame — 189×200
+    - F `2078:41584` Frame — 189×200
+  - F `2078:41595` Feature / 64 selectable cover backgrounds — 453×520
+    - I `2078:41599` Cover BG / Flux Lines — 123×69
+    - I `2078:41612` Cover BG / Sliced Waves — 123×69
+    - I `2078:41626` Cover BG / Ghost Fibers — 123×69
+    - I `2078:41640` Cover BG / Side Rays — 123×69
+    - I `2078:41648` Cover BG / Hyperspeed — 123×69
+    - I `2078:41658` Cover BG / Galaxy — 123×69
+    - I `2078:41730` Cover BG / Grid Scan — 123×69
+    - I `2078:41844` Cover BG / Molten Metal — 123×69
+    - I `2078:41850` Cover BG / Aero Shards — 123×69
+  - F `2078:41856` Feature / 12 pages at 1920, 1440, 768 and 390 — 931×520
+    - I `2078:41860` Home — Desktop 1440 — 605×2742
+    - I `2078:43875` Home — Mobile 390 — 242×5560
+  - F `2078:45884` Feature / Designed past the happy path — 453×480
+    - I `2078:45888` Projects / Loading — 389×399
+  - F `2078:45943` Feature / 40 flowing patterns — 453×480
+  - F `2078:46040` Feature / Click through site & admin — 453×480
+    - F `2078:46044` Frame — 389×44
+    - F `2078:46047` Frame — 389×44
+    - F `2078:46050` Frame — 389×44
+    - F `2078:46053` Frame — 389×44
+  - F `2078:46059` Why / Weeks of work, done — 453×200
+    - F `2078:46060` Frame — 36×36
+  - F `2078:46064` Why / Code-ready tokens — 453×200
+    - F `2078:46065` Frame — 36×36
+  - F `2078:46069` Why / Rebrand in minutes — 453×200
+    - F `2078:46070` Frame — 36×36
+  - F `2078:46074` Why / Real content model — 453×200
+    - F `2078:46075` Frame — 36×36
+  - F `2078:46079` Why / Clean, organised file — 453×200
+    - F `2078:46080` Frame — 36×36
+  - F `2078:46084` Why / Free to customise — 453×200
+    - F `2078:46085` Frame — 36×36
+  - F `2078:46089` Built with — 1408×96
+  - F `2078:46101` CTA — 1408×320

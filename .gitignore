@@ -1,0 +1,34 @@
+# dependencies
+node_modules
+.pnp
+.pnp.*
+
+# next.js
+.next
+out
+
+# build and test output
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+next-env.d.ts
+
+# vercel
+.vercel
+
+# env files (keep the examples)
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# local agent scratch
+.superpowers
+
+# os
+.DS_Store
+
+# next.js writes this file on dev; its instruction to read node_modules is overridden by CLAUDE.md
+AGENTS.md
+.neon

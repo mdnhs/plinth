@@ -1,0 +1,565 @@
+# Figma nodes: 05 · Desktop 1440
+
+Page node `2019:907` ([open](https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=2019-907)). 559 container nodes. Snapshot taken 2026-11-24 via the local Figma desktop MCP.
+
+Link template: `https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=<id with ":" replaced by "-">`. Legend: `F` frame, `S` section, `C` component (symbol), `I` instance; indentation shows nesting; sizes are width × height in px.
+
+- C `2062:5744` Home — Desktop 1440 — 1440×6475
+- F `2019:2664` Experience list — Desktop 1440 — 1440×1824
+  - F `2019:2665` Background / side stripes — 1440×1824
+    - F `2019:2666` Stripe L (28px hatch) — 28×1824
+    - F `2019:2668` Stripe R (28px hatch) — 28×1824
+  - F `2019:2670` Row / Navbar — 1440×69
+    - F `2019:2671` Inner (max-w-4xl 896) — 896×68
+      - F `2019:2672` Navbar — 894×68
+        - F `2019:2673` Brand — 93×32
+        - F `2019:2676` Nav actions — 244×40
+          - I `2019:2677` Button / Resume — 108×40
+          - I `2019:2678` Button / Contact Me — 128×38
+  - F `2019:2679` Row / Experience header — 1440×219
+    - F `2019:2680` Inner (max-w-4xl 896) — 896×218
+      - F `2019:2683` Summary — 206×46
+        - F `2019:2684` Stat / ROLES — 39×40
+        - F `2019:2687` Stat / COMPANIES — 70×40
+        - F `2019:2690` Stat / SINCE — 49×40
+  - F `2019:2693` Row / Timeline — 1440×977
+    - F `2019:2694` Inner (max-w-4xl 896) — 896×977
+      - F `2019:2695` Timeline — 830×897
+        - F `2019:2696` Item / Kestrel Labs / Software Engineer — 830×465
+          - F `2019:2697` Rail — 40×465
+            - F `2019:2698` Company logo — 40×40
+          - F `2019:2700` Content — 774×465
+            - I `2019:2701` Experience Card — 774×401
+            - F `2019:2702` Tags — 774×26
+              - F `2019:2703` Badge / Next.js — 62×26
+              - F `2019:2705` Badge / TypeScript — 83×26
+              - F `2019:2707` Badge / Design Systems — 113×26
+              - F `2019:2709` Badge / Frontend Architecture — 147×26
+              - F `2019:2711` Badge / MCP — 49×26
+              - F `2019:2713` Badge / Claude Code — 95×26
+              - F `2019:2715` Badge / AI Agents — 76×26
+              - F `2019:2717` Badge / Code Review — 95×26
+              - F `2019:2719` More — 35×24
+        - F `2019:2721` Item / Halcyon Software / Software Engineer — 830×230
+          - F `2019:2722` Rail — 40×230
+            - F `2019:2723` Company logo — 40×40
+          - F `2019:2725` Content — 774×230
+            - I `2019:2726` Experience Card — 774×166
+            - F `2019:2727` Tags — 774×26
+              - F `2019:2728` Badge / React — 56×26
+              - F `2019:2730` Badge / Next.js — 62×26
+              - F `2019:2732` Badge / TypeScript — 83×26
+              - F `2019:2734` Badge / Node.js — 65×26
+              - F `2019:2736` Badge / REST APIs — 78×26
+              - F `2019:2738` Badge / GraphQL — 72×26
+              - F `2019:2740` Badge / WebSockets — 93×26
+              - F `2019:2742` Badge / PostgreSQL — 89×26
+              - F `2019:2744` Badge / GitHub Actions — 107×26
+              - F `2019:2746` Badge / MCP — 49×26
+              - F `2019:2748` More — 35×24
+        - F `2019:2750` Item / Halcyon Software / Jr. Software Engineer — 830×202
+          - F `2019:2751` Rail — 40×202
+            - F `2019:2754` Rail width — 40×1
+          - F `2019:2755` Content — 774×202
+            - I `2019:2756` Experience Card — 774×166
+            - F `2019:2757` Tags — 774×26
+              - F `2019:2758` Badge / React — 56×26
+              - F `2019:2760` Badge / Next.js — 62×26
+              - F `2019:2762` Badge / TypeScript — 83×26
+              - F `2019:2764` Badge / Redux — 58×26
+              - F `2019:2766` Badge / Zustand — 70×26
+              - F `2019:2768` Badge / Tailwind CSS — 95×26
+              - F `2019:2770` Badge / REST APIs — 78×26
+              - F `2019:2772` More — 34×24
+  - I `2019:2774` Divider / Hatch — 1440×24
+  - F `2019:2775` Row / Footer — 1440×470
+    - F `2019:2776` Inner (max-w-4xl 896) — 896×470
+      - F `2019:2777` Wordmark — 894×402
+      - F `2019:2780` Footer nav — 894×68
+        - F `2019:2781` Section menu — 531×44
+          - I `2019:2782` Nav / Experience — 93×44
+          - I `2019:2783` Nav / Projects — 76×44
+          - I `2019:2784` Nav / GitHub — 67×44
+          - I `2019:2785` Nav / Stack — 59×44
+          - I `2019:2786` Nav / Education — 86×44
+          - I `2019:2787` Nav / Blog — 51×44
+          - I `2019:2788` Nav / Contact — 75×44
+  - F `2019:2789` Row / Footer bottom — 1440×65
+    - F `2019:2790` Inner (max-w-4xl 896) — 896×64
+      - F `2019:2791` Bottom bar — 894×64
+        - F `2019:2793` Legal links — 346×16
+          - F `2019:2799` Back to top — 96×16
+            - I `2019:2801` Icon / arrow-up-01 — 12×12
+- C `2062:6243` Experience detail — Desktop 1440 — 1440×1909
+- F `2019:2908` Project list — Desktop 1440 — 1440×1905
+  - F `2019:2909` Background / side stripes — 1440×1905
+    - F `2019:2910` Stripe L (28px hatch) — 28×1905
+    - F `2019:2912` Stripe R (28px hatch) — 28×1905
+  - F `2019:2914` Row / Navbar — 1440×69
+    - F `2019:2915` Inner (max-w-4xl 896) — 896×68
+      - F `2019:2916` Navbar — 894×68
+        - F `2019:2917` Brand — 93×32
+        - F `2019:2920` Nav actions — 244×40
+          - I `2019:2921` Button / Resume — 108×40
+          - I `2019:2922` Button / Contact Me — 128×38
+  - F `2019:2923` Row / Projects header — 1440×209
+    - F `2019:2924` Inner (max-w-4xl 896) — 896×208
+      - F `2019:2927` Filter chips — 386×36
+        - F `2019:2928` Chip / All — 38×28
+        - F `2019:2930` Chip / Web apps — 81×30
+        - F `2019:2932` Chip / Platforms — 81×30
+        - F `2019:2934` Chip / Plugins — 68×30
+        - F `2019:2936` Chip / Dashboards — 94×30
+  - F `2019:2938` Row / Project grid — 1440×1068
+    - F `2019:2939` Inner (max-w-4xl 896) — 896×1068
+      - F `2019:2940` Project grid — 830×958
+        - I `2019:2941` Project Card — 408×472
+        - I `2019:2942` Project Card — 408×472
+        - I `2019:2943` Project Card — 408×472
+        - I `2019:2944` Project Card — 408×472
+  - I `2019:2946` Divider / Hatch — 1440×24
+  - F `2019:2947` Row / Footer — 1440×470
+    - F `2019:2948` Inner (max-w-4xl 896) — 896×470
+      - F `2019:2949` Wordmark — 894×402
+      - F `2019:2952` Footer nav — 894×68
+        - F `2019:2953` Section menu — 531×44
+          - I `2019:2954` Nav / Experience — 93×44
+          - I `2019:2955` Nav / Projects — 76×44
+          - I `2019:2956` Nav / GitHub — 67×44
+          - I `2019:2957` Nav / Stack — 59×44
+          - I `2019:2958` Nav / Education — 86×44
+          - I `2019:2959` Nav / Blog — 51×44
+          - I `2019:2960` Nav / Contact — 75×44
+  - F `2019:2961` Row / Footer bottom — 1440×65
+    - F `2019:2962` Inner (max-w-4xl 896) — 896×64
+      - F `2019:2963` Bottom bar — 894×64
+        - F `2019:2965` Legal links — 346×16
+          - F `2019:2971` Back to top — 96×16
+            - I `2019:2973` Icon / arrow-up-01 — 12×12
+- C `2062:6242` Project detail — Desktop 1440 — 1440×2387
+- F `2019:3077` Blog list — Desktop 1440 — 1440×1619
+  - F `2019:3078` Background / side stripes — 1440×1619
+    - F `2019:3079` Stripe L (28px hatch) — 28×1619
+    - F `2019:3081` Stripe R (28px hatch) — 28×1619
+  - F `2019:3083` Row / Navbar — 1440×69
+    - F `2019:3084` Inner (max-w-4xl 896) — 896×68
+      - F `2019:3085` Navbar — 894×68
+        - F `2019:3086` Brand — 93×32
+        - F `2019:3089` Nav actions — 244×40
+          - I `2019:3090` Button / Resume — 108×40
+          - I `2019:3091` Button / Contact Me — 128×38
+  - F `2019:3092` Row / Blog header — 1440×209
+    - F `2019:3093` Inner (max-w-4xl 896) — 896×208
+      - F `2019:3096` Filter chips — 434×36
+        - F `2019:3097` Chip / All — 38×28
+        - F `2019:3099` Chip / Design Systems — 117×30
+        - F `2019:3101` Chip / AI & Agents — 90×30
+        - F `2019:3103` Chip / Performance — 99×30
+        - F `2019:3105` Chip / Next.js — 66×30
+  - F `2019:3107` Row / Post list — 1440×782
+    - F `2019:3108` Inner (max-w-4xl 896) — 896×782
+      - I `2019:3109` Blog Post Row — 830×115
+      - I `2019:3110` Blog Post Row — 830×115
+      - I `2019:3111` Blog Post Row — 830×115
+      - I `2019:3112` Blog Post Row — 830×115
+      - I `2019:3113` Blog Post Row — 830×115
+      - I `2019:3114` Blog Post Row — 830×115
+      - F `2019:3115` Pagination — 830×60
+        - I `2019:3116` Button / ← Newer — 113×40
+        - I `2019:3118` Button / Older — 92×40
+  - I `2019:3119` Divider / Hatch — 1440×24
+  - F `2019:3120` Row / Footer — 1440×470
+    - F `2019:3121` Inner (max-w-4xl 896) — 896×470
+      - F `2019:3122` Wordmark — 894×402
+      - F `2019:3125` Footer nav — 894×68
+        - F `2019:3126` Section menu — 531×44
+          - I `2019:3127` Nav / Experience — 93×44
+          - I `2019:3128` Nav / Projects — 76×44
+          - I `2019:3129` Nav / GitHub — 67×44
+          - I `2019:3130` Nav / Stack — 59×44
+          - I `2019:3131` Nav / Education — 86×44
+          - I `2019:3132` Nav / Blog — 51×44
+          - I `2019:3133` Nav / Contact — 75×44
+  - F `2019:3134` Row / Footer bottom — 1440×65
+    - F `2019:3135` Inner (max-w-4xl 896) — 896×64
+      - F `2019:3136` Bottom bar — 894×64
+        - F `2019:3138` Legal links — 346×16
+          - F `2019:3144` Back to top — 96×16
+            - I `2019:3146` Icon / arrow-up-01 — 12×12
+- F `2019:3149` Blog post — Desktop 1440 — 1440×2120
+  - F `2019:3150` Background / side stripes — 1440×2120
+    - F `2019:3151` Stripe L (28px hatch) — 28×2120
+    - F `2019:3153` Stripe R (28px hatch) — 28×2120
+  - F `2019:3155` Row / Navbar — 1440×69
+    - F `2019:3156` Inner (max-w-4xl 896) — 896×68
+      - F `2019:3157` Navbar — 894×68
+        - F `2019:3158` Brand — 93×32
+        - F `2019:3161` Nav actions — 244×40
+          - I `2019:3162` Button / Resume — 108×40
+          - I `2019:3163` Button / Contact Me — 128×38
+  - F `2019:3164` Row / Post header — 1440×730
+    - F `2019:3165` Inner (max-w-4xl 896) — 896×730
+      - F `2019:3170` Author — 109×32
+  - I `2019:3174` Divider / Hatch — 1440×24
+  - F `2019:3175` Row / Post body — 1440×374
+    - F `2019:3176` Inner (max-w-4xl 896) — 896×374
+      - F `2019:3177` Article (rich text from CMS) — 830×220
+        - F `2019:3181` Blockquote — 830×28
+      - F `2019:3183` Share — 286×48
+        - I `2019:3184` Button / Copy link — 114×40
+        - I `2019:3185` Button / Share on LinkedIn — 164×38
+  - F `2019:3186` Row / More posts header — 1440×86
+    - F `2019:3187` Inner (max-w-4xl 896) — 896×84
+      - I `2019:3188` Section Header — 894×84
+  - F `2019:3189` Row / More posts — 1440×278
+    - F `2019:3190` Inner (max-w-4xl 896) — 896×278
+      - I `2019:3191` Blog Post Row — 830×115
+      - I `2019:3192` Blog Post Row — 830×115
+  - I `2019:3193` Divider / Hatch — 1440×24
+  - F `2019:3194` Row / Footer — 1440×470
+    - F `2019:3195` Inner (max-w-4xl 896) — 896×470
+      - F `2019:3196` Wordmark — 894×402
+      - F `2019:3199` Footer nav — 894×68
+        - F `2019:3200` Section menu — 531×44
+          - I `2019:3201` Nav / Experience — 93×44
+          - I `2019:3202` Nav / Projects — 76×44
+          - I `2019:3203` Nav / GitHub — 67×44
+          - I `2019:3204` Nav / Stack — 59×44
+          - I `2019:3205` Nav / Education — 86×44
+          - I `2019:3206` Nav / Blog — 51×44
+          - I `2019:3207` Nav / Contact — 75×44
+  - F `2019:3208` Row / Footer bottom — 1440×65
+    - F `2019:3209` Inner (max-w-4xl 896) — 896×64
+      - F `2019:3210` Bottom bar — 894×64
+        - F `2019:3212` Legal links — 346×16
+          - F `2019:3218` Back to top — 96×16
+            - I `2019:3220` Icon / arrow-up-01 — 12×12
+- F `2019:3225` 404 — Desktop 1440 — 1440×1190
+  - F `2019:3226` Background / side stripes — 1440×1190
+    - F `2019:3227` Stripe L (28px hatch) — 28×1190
+    - F `2019:3229` Stripe R (28px hatch) — 28×1190
+  - F `2019:3231` Row / Navbar — 1440×69
+    - F `2019:3232` Inner (max-w-4xl 896) — 896×68
+      - F `2019:3233` Navbar — 894×68
+        - F `2019:3234` Brand — 93×32
+        - F `2019:3237` Nav actions — 244×40
+          - I `2019:3238` Button / Resume — 108×40
+          - I `2019:3239` Button / Contact Me — 128×38
+  - F `2019:3240` Row / 404 — 1440×562
+    - F `2019:3241` Inner (max-w-4xl 896) — 896×562
+      - F `2019:3245` Actions — 261×52
+        - I `2019:3246` Button / Back home — 123×38
+        - I `2019:3247` Button / Contact me — 130×40
+  - I `2019:3248` Divider / Hatch — 1440×24
+  - F `2019:3249` Row / Footer — 1440×470
+    - F `2019:3250` Inner (max-w-4xl 896) — 896×470
+      - F `2019:3251` Wordmark — 894×402
+      - F `2019:3254` Footer nav — 894×68
+        - F `2019:3255` Section menu — 531×44
+          - I `2019:3256` Nav / Experience — 93×44
+          - I `2019:3257` Nav / Projects — 76×44
+          - I `2019:3258` Nav / GitHub — 67×44
+          - I `2019:3259` Nav / Stack — 59×44
+          - I `2019:3260` Nav / Education — 86×44
+          - I `2019:3261` Nav / Blog — 51×44
+          - I `2019:3262` Nav / Contact — 75×44
+  - F `2019:3263` Row / Footer bottom — 1440×65
+    - F `2019:3264` Inner (max-w-4xl 896) — 896×64
+      - F `2019:3265` Bottom bar — 894×64
+        - F `2019:3267` Legal links — 346×16
+          - F `2019:3273` Back to top — 96×16
+            - I `2019:3275` Icon / arrow-up-01 — 12×12
+- F `2022:2913` Contact — Desktop 1440 — 1440×1566
+  - F `2022:2914` Background / side stripes — 1440×1566
+    - F `2022:2915` Stripe L (28px hatch) — 28×1566
+    - F `2022:2917` Stripe R (28px hatch) — 28×1566
+  - F `2022:2919` Row / Navbar — 1440×69
+    - F `2022:2920` Inner (max-w-4xl 896) — 896×68
+      - F `2022:2921` Navbar — 894×68
+        - F `2022:2922` Brand — 93×32
+        - F `2022:2925` Nav actions — 244×40
+          - I `2022:2926` Button / Resume — 108×40
+          - I `2022:2927` Button / Contact Me — 128×38
+  - F `2022:2928` Row / Page header — 1440×200
+    - F `2022:2929` Inner (max-w-4xl 896) — 896×200
+  - I `2022:2938` Divider / Hatch — 1440×24
+  - F `2022:2991` Row / Let's Talk content — 1440×490
+    - F `2022:2992` Inner (max-w-4xl 896) — 896×490
+      - F `2022:2993` Let's Talk section — 894×490
+        - F `2022:2994` Content — 830×442
+          - F `2022:2995` Direct inbox — 830×134
+            - F `2022:2997` Email row — 830×70
+              - I `2022:2999` Button / Copy email — 90×40
+            - F `2022:3000` Availability — 830×30
+              - F `2022:3001` Reply time — 222×30
+              - F `2022:3004` Book a call — 150×18
+                - I `2022:3005` Icon / calendar-03 — 16×16
+                - I `2022:3007` Icon / arrow-up-right-01 — 14×14
+          - F `2022:3009` Drop a line (step 1 of 3) — 830×129
+            - F `2022:3010` Form header — 830×16
+            - F `2022:3014` Input — 830×61
+              - F `2022:3016` Next button — 36×36
+                - F `2022:3017` icon/arrow-right-02 — 18×18
+          - F `2022:3020` Connect — 830×62
+            - F `2022:3022` Social links — 830×34
+              - F `2022:3023` Link / GitHub — 208×34
+                - F `2022:3024` icon/github (Hugeicons) — 18×18
+              - F `2022:3029` Link / LinkedIn — 208×34
+                - F `2022:3030` icon/linkedin (Hugeicons) — 18×18
+              - F `2022:3037` Link / Facebook — 208×34
+                - F `2022:3038` icon/facebook-01 (Hugeicons) — 18×18
+              - F `2022:3043` Link / Website — 208×34
+                - F `2022:3044` icon/globe-02 — 18×18
+  - I `2022:3051` Divider / Hatch — 1440×24
+  - F `2022:2939` Row / Page body — 1440×200
+    - F `2022:2940` Inner (max-w-4xl 896) — 896×200
+      - F `2022:2941` Rich text (from CMS) — 830×112
+  - I `2022:2957` Divider / Hatch — 1440×24
+  - F `2022:2958` Row / Footer — 1440×470
+    - F `2022:2959` Inner (max-w-4xl 896) — 896×470
+      - F `2022:2960` Wordmark — 894×402
+      - F `2022:2963` Footer nav — 894×68
+        - F `2022:2964` Section menu — 531×44
+          - I `2022:2965` Nav / Experience — 93×44
+          - I `2022:2966` Nav / Projects — 76×44
+          - I `2022:2967` Nav / GitHub — 67×44
+          - I `2022:2968` Nav / Stack — 59×44
+          - I `2022:2969` Nav / Education — 86×44
+          - I `2022:2970` Nav / Blog — 51×44
+          - I `2022:2971` Nav / Contact — 75×44
+  - F `2022:2972` Row / Footer bottom — 1440×65
+    - F `2022:2973` Inner (max-w-4xl 896) — 896×64
+      - F `2022:2974` Bottom bar — 894×64
+        - F `2022:2976` Legal links — 346×16
+          - F `2022:2982` Back to top — 96×16
+            - I `2022:2984` Icon / arrow-up-01 — 12×12
+- F `2022:3054` About — Desktop 1440 — 1440×3014
+  - F `2022:3055` Background / side stripes — 1440×3014
+    - F `2022:3056` Stripe L (28px hatch) — 28×3014
+    - F `2022:3058` Stripe R (28px hatch) — 28×3014
+  - F `2022:3060` Row / Navbar — 1440×69
+    - F `2022:3061` Inner (max-w-4xl 896) — 896×68
+      - F `2022:3062` Navbar — 894×68
+        - F `2022:3063` Brand — 93×32
+        - F `2022:3066` Nav actions — 244×40
+          - I `2022:3067` Button / Resume — 108×40
+          - I `2022:3068` Button / Contact Me — 128×38
+  - F `2022:3069` Row / Page header — 1440×200
+    - F `2022:3070` Inner (max-w-4xl 896) — 896×200
+  - I `2022:3079` Divider / Hatch — 1440×24
+  - F `2022:3080` Row / Page body — 1440×282
+    - F `2022:3081` Inner (max-w-4xl 896) — 896×282
+      - F `2022:3082` Rich text (from CMS) — 830×128
+      - F `2022:3088` Actions — 304×48
+        - I `2022:3089` Button / Copy link — 168×40
+        - I `2022:3090` Button / Share on LinkedIn — 128×38
+  - I `2022:6664` Divider / Hatch — 1440×24
+  - F `2022:3147` Row / Experience header — 1440×111
+    - F `2022:3148` Inner (max-w-4xl 896) — 896×110
+      - I `2022:3149` Section Header / Experience — 894×110
+  - F `2022:3150` Row / Experience content — 1440×977
+    - F `2022:3151` Inner (max-w-4xl 896) — 896×977
+      - F `2022:3152` Experience section — 894×977
+        - F `2022:3153` Timeline — 830×929
+          - F `2022:3154` Item / Kestrel Labs / Software Engineer — 830×465
+            - F `2022:3155` Rail — 40×465
+              - F `2022:3156` Company logo — 40×40
+            - F `2022:3158` Content — 774×465
+              - I `2022:3159` Experience Card — 774×401
+              - F `2022:3160` Tags — 774×26
+                - F `2022:3161` Badge / Next.js — 62×26
+                - F `2022:3163` Badge / TypeScript — 83×26
+                - F `2022:3165` Badge / Design Systems — 113×26
+                - F `2022:3167` Badge / Frontend Architecture — 147×26
+                - F `2022:3169` Badge / MCP — 49×26
+                - F `2022:3171` Badge / Claude Code — 95×26
+                - F `2022:3173` Badge / AI Agents — 76×26
+                - F `2022:3175` Badge / Code Review — 95×26
+                - F `2022:3177` More — 35×24
+          - F `2022:3179` Item / Halcyon Software / Software Engineer — 830×230
+            - F `2022:3180` Rail — 40×230
+              - F `2022:3181` Company logo — 40×40
+            - F `2022:3183` Content — 774×230
+              - I `2022:3184` Experience Card — 774×166
+              - F `2022:3185` Tags — 774×26
+                - F `2022:3186` Badge / React — 56×26
+                - F `2022:3188` Badge / Next.js — 62×26
+                - F `2022:3190` Badge / TypeScript — 83×26
+                - F `2022:3192` Badge / Node.js — 65×26
+                - F `2022:3194` Badge / REST APIs — 78×26
+                - F `2022:3196` Badge / GraphQL — 72×26
+                - F `2022:3198` Badge / WebSockets — 93×26
+                - F `2022:3200` Badge / PostgreSQL — 89×26
+                - F `2022:3202` Badge / GitHub Actions — 107×26
+                - F `2022:3204` Badge / MCP — 49×26
+                - F `2022:3206` More — 35×24
+          - F `2022:3208` Item / Halcyon Software / Jr. Software Engineer — 830×202
+            - F `2022:3209` Rail — 40×202
+              - F `2022:3212` Rail width — 40×1
+            - F `2022:3213` Content — 774×202
+              - I `2022:3214` Experience Card — 774×166
+              - F `2022:3215` Tags — 774×26
+                - F `2022:3216` Badge / React — 56×26
+                - F `2022:3218` Badge / Next.js — 62×26
+                - F `2022:3220` Badge / TypeScript — 83×26
+                - F `2022:3222` Badge / Redux — 58×26
+                - F `2022:3224` Badge / Zustand — 70×26
+                - F `2022:3226` Badge / Tailwind CSS — 95×26
+                - F `2022:3228` Badge / REST APIs — 78×26
+                - F `2022:3230` More — 34×24
+  - I `2022:3232` Row / Divider 5 — 1440×24
+  - F `2022:3235` Row / Education header — 1440×111
+    - F `2022:3236` Inner (max-w-4xl 896) — 896×110
+      - I `2022:3237` Section Header / Education — 894×110
+  - F `2022:3238` Row / Education content — 1440×192
+    - F `2022:3239` Inner (max-w-4xl 896) — 896×192
+      - F `2022:3240` Education section — 894×192
+        - F `2022:3241` Content — 830×144
+          - F `2022:3242` Item / Westbrook Institute of Technology — 830×112
+            - F `2022:3243` Institution logo — 56×56
+            - F `2022:3245` Education card — 758×112
+              - F `2022:3246` Heading — 401×74
+                - F `2022:3247` Title row — 401×24
+              - F `2022:3251` Years badge — 102×26
+  - I `2022:3253` Row / Divider 4 — 1440×24
+  - F `2022:3256` Row / Tech Stack header — 1440×111
+    - F `2022:3257` Inner (max-w-4xl 896) — 896×110
+      - I `2022:3258` Section Header / Tech Stack — 894×110
+  - F `2022:3259` Row / Tech Stack content — 1440×306
+    - F `2022:3260` Inner (max-w-4xl 896) — 896×306
+      - F `2022:3261` Tech Stack section — 894×306
+        - F `2022:3262` Content — 830×258
+          - F `2022:3263` Stack groups — 830×226
+            - F `2022:3264` Group / Frontend — 830×84
+              - F `2022:3266` Tiles — 656×84
+                - F `2022:3267` Tech / Next.js — 95×38
+                  - F `2022:3268` Monogram — 20×20
+                - F `2022:3271` Tech / React — 88×38
+                  - F `2022:3272` logo/React — 20×20
+                - F `2022:3278` Tech / TypeScript — 119×38
+                  - F `2022:3279` logo/TypeScript — 20×20
+                - F `2022:3284` Tech / Tailwind CSS — 131×38
+                  - F `2022:3285` logo/Tailwind CSS — 20×20
+                - F `2022:3289` Tech / shadcn/ui — 114×38
+                  - F `2022:3290` logo/shadcn/ui — 20×20
+                - F `2022:3294` Tech / Redux — 91×38
+                  - F `2022:3295` Monogram — 20×20
+                - F `2022:3298` Tech / Zustand — 104×38
+                  - F `2022:3299` Monogram — 20×20
+            - F `2022:3302` Group / Backend & data — 830×55
+              - F `2022:3304` Tiles — 656×38
+                - F `2022:3305` Tech / Node.js — 98×38
+                  - F `2022:3306` Monogram — 20×20
+                - F `2022:3309` Tech / PostgreSQL — 125×38
+                  - F `2022:3310` Monogram — 20×20
+                - F `2022:3313` Tech / GraphQL — 106×38
+                  - F `2022:3314` Monogram — 20×20
+                - F `2022:3317` Tech / REST APIs — 113×38
+                  - F `2022:3318` Monogram — 20×20
+                - F `2022:3321` Tech / WebSockets — 129×38
+                  - F `2022:3322` Monogram — 20×20
+            - F `2022:3325` Group / Tools & AI — 830×55
+              - F `2022:3327` Tiles — 656×38
+                - F `2022:3328` Tech / Figma — 89×38
+                  - F `2022:3329` logo/Figma — 20×20
+                - F `2022:3336` Tech / GitHub — 95×38
+                  - F `2022:3337` logo/GitHub — 20×20
+                - F `2022:3340` Tech / VS Code — 104×38
+                  - F `2022:3341` logo/VS Code — 20×20
+                - F `2022:3344` Tech / Claude — 96×38
+                  - F `2022:3345` logo/Claude — 20×20
+                - F `2022:3348` Tech / OpenAI — 97×38
+                  - F `2022:3349` logo/OpenAI — 20×20
+                - F `2022:3357` Tech / MCP — 81×38
+                  - F `2022:3358` logo/MCP — 20×20
+  - I `2022:3362` Divider / Hatch — 1440×24
+  - F `2022:3099` Row / Footer — 1440×470
+    - F `2022:3100` Inner (max-w-4xl 896) — 896×470
+      - F `2022:3101` Wordmark — 894×402
+      - F `2022:3104` Footer nav — 894×68
+        - F `2022:3105` Section menu — 531×44
+          - I `2022:3106` Nav / Experience — 93×44
+          - I `2022:3107` Nav / Projects — 76×44
+          - I `2022:3108` Nav / GitHub — 67×44
+          - I `2022:3109` Nav / Stack — 59×44
+          - I `2022:3110` Nav / Education — 86×44
+          - I `2022:3111` Nav / Blog — 51×44
+          - I `2022:3112` Nav / Contact — 75×44
+  - F `2022:3113` Row / Footer bottom — 1440×65
+    - F `2022:3114` Inner (max-w-4xl 896) — 896×64
+      - F `2022:3115` Bottom bar — 894×64
+        - F `2022:3117` Legal links — 346×16
+          - F `2022:3123` Back to top — 96×16
+            - I `2022:3125` Icon / arrow-up-01 — 12×12
+- F `2022:3365` Privacy Policy — Desktop 1440 — 1440×1350
+  - F `2022:3366` Background / side stripes — 1440×1350
+    - F `2022:3367` Stripe L (28px hatch) — 28×1350
+    - F `2022:3369` Stripe R (28px hatch) — 28×1350
+  - F `2022:3371` Row / Navbar — 1440×69
+    - F `2022:3372` Inner (max-w-4xl 896) — 896×68
+      - F `2022:3373` Navbar — 894×68
+        - F `2022:3374` Brand — 93×32
+        - F `2022:3377` Nav actions — 244×40
+          - I `2022:3378` Button / Resume — 108×40
+          - I `2022:3379` Button / Contact Me — 128×38
+  - F `2022:3380` Row / Page header — 1440×234
+    - F `2022:3381` Inner (max-w-4xl 896) — 896×234
+  - I `2022:3390` Divider / Hatch — 1440×24
+  - F `2022:3391` Row / Page body — 1440×464
+    - F `2022:3392` Inner (max-w-4xl 896) — 896×464
+      - F `2022:3393` Rich text (from CMS) — 830×376
+  - I `2022:3409` Divider / Hatch — 1440×24
+  - F `2022:3410` Row / Footer — 1440×470
+    - F `2022:3411` Inner (max-w-4xl 896) — 896×470
+      - F `2022:3412` Wordmark — 894×402
+      - F `2022:3415` Footer nav — 894×68
+        - F `2022:3416` Section menu — 531×44
+          - I `2022:3417` Nav / Experience — 93×44
+          - I `2022:3418` Nav / Projects — 76×44
+          - I `2022:3419` Nav / GitHub — 67×44
+          - I `2022:3420` Nav / Stack — 59×44
+          - I `2022:3421` Nav / Education — 86×44
+          - I `2022:3422` Nav / Blog — 51×44
+          - I `2022:3423` Nav / Contact — 75×44
+  - F `2022:3424` Row / Footer bottom — 1440×65
+    - F `2022:3425` Inner (max-w-4xl 896) — 896×64
+      - F `2022:3426` Bottom bar — 894×64
+        - F `2022:3428` Legal links — 346×16
+          - F `2022:3434` Back to top — 96×16
+            - I `2022:3436` Icon / arrow-up-01 — 12×12
+- F `2022:3447` Terms — Desktop 1440 — 1440×1350
+  - F `2022:3448` Background / side stripes — 1440×1350
+    - F `2022:3449` Stripe L (28px hatch) — 28×1350
+    - F `2022:3451` Stripe R (28px hatch) — 28×1350
+  - F `2022:3453` Row / Navbar — 1440×69
+    - F `2022:3454` Inner (max-w-4xl 896) — 896×68
+      - F `2022:3455` Navbar — 894×68
+        - F `2022:3456` Brand — 93×32
+        - F `2022:3459` Nav actions — 244×40
+          - I `2022:3460` Button / Resume — 108×40
+          - I `2022:3461` Button / Contact Me — 128×38
+  - F `2022:3462` Row / Page header — 1440×234
+    - F `2022:3463` Inner (max-w-4xl 896) — 896×234
+  - I `2022:3472` Divider / Hatch — 1440×24
+  - F `2022:3473` Row / Page body — 1440×464
+    - F `2022:3474` Inner (max-w-4xl 896) — 896×464
+      - F `2022:3475` Rich text (from CMS) — 830×376
+  - I `2022:3491` Divider / Hatch — 1440×24
+  - F `2022:3492` Row / Footer — 1440×470
+    - F `2022:3493` Inner (max-w-4xl 896) — 896×470
+      - F `2022:3494` Wordmark — 894×402
+      - F `2022:3497` Footer nav — 894×68
+        - F `2022:3498` Section menu — 531×44
+          - I `2022:3499` Nav / Experience — 93×44
+          - I `2022:3500` Nav / Projects — 76×44
+          - I `2022:3501` Nav / GitHub — 67×44
+          - I `2022:3502` Nav / Stack — 59×44
+          - I `2022:3503` Nav / Education — 86×44
+          - I `2022:3504` Nav / Blog — 51×44
+          - I `2022:3505` Nav / Contact — 75×44
+  - F `2022:3506` Row / Footer bottom — 1440×65
+    - F `2022:3507` Inner (max-w-4xl 896) — 896×64
+      - F `2022:3508` Bottom bar — 894×64
+        - F `2022:3510` Legal links — 346×16
+          - F `2022:3516` Back to top — 96×16
+            - I `2022:3518` Icon / arrow-up-01 — 12×12

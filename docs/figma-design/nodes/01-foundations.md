@@ -1,0 +1,410 @@
+# Figma nodes: 01 · Foundations
+
+Page node `117:647` ([open](https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=117-647)). 404 container nodes. Snapshot taken 2026-11-24 via the local Figma desktop MCP.
+
+Link template: `https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=<id with ":" replaced by "-">`. Legend: `F` frame, `S` section, `C` component (symbol), `I` instance; indentation shows nesting; sizes are width × height in px.
+
+- F `117:648` Foundations · Intro — 1600×558
+  - F `117:649` Header — 1472×134
+  - F `117:653` Principles — 1472×264
+    - F `117:654` Principle / Tokens, not hex — 474×111
+    - F `117:657` Principle / 4px grid — 474×89
+    - F `117:660` Principle / One primary action — 474×111
+    - F `117:663` Principle / Green means good — 474×111
+    - F `117:666` Principle / Readable first — 474×133
+    - F `117:669` Principle / Calm motion — 474×89
+- F `117:672` Foundations · Color — 1600×2347
+  - F `117:673` Header — 1472×106
+  - F `117:677` Group / Base — 1472×422
+    - F `117:679` Swatches — 1472×394
+      - F `117:680` Swatch / background — 160×149
+        - F `117:682` Meta — 158×75
+      - F `117:686` Swatch / foreground — 160×149
+        - F `117:688` Meta — 158×75
+      - F `117:692` Swatch / card — 160×149
+        - F `117:694` Meta — 158×75
+      - F `117:698` Swatch / primary — 160×165
+        - F `117:700` Meta — 158×91
+      - F `117:704` Swatch / primary-foreground — 160×149
+        - F `117:706` Meta — 158×75
+      - F `117:710` Swatch / secondary — 160×149
+        - F `117:712` Meta — 158×75
+      - F `117:716` Swatch / accent — 160×165
+        - F `117:718` Meta — 158×91
+      - F `117:722` Swatch / muted — 160×181
+        - F `117:724` Meta — 158×107
+      - F `117:728` Swatch / muted-foreground — 160×181
+        - F `117:730` Meta — 158×107
+      - F `119:7437` Swatch / foreground-secondary — 160×197
+        - F `119:7439` Meta — 158×123
+  - F `117:734` Group / Borders & surfaces — 1472×241
+    - F `117:736` Swatches — 1472×213
+      - F `117:737` Swatch / border — 160×165
+        - F `117:739` Meta — 158×91
+      - F `117:743` Swatch / input — 160×213
+        - F `117:745` Meta — 158×139
+      - F `117:749` Swatch / border-strong — 160×197
+        - F `117:751` Meta — 158×123
+      - F `117:755` Swatch / surface-subtle — 160×181
+        - F `117:757` Meta — 158×107
+      - F `117:761` Swatch / ring — 160×149
+        - F `117:763` Meta — 158×75
+      - F `117:767` Swatch / overlay — 160×181
+        - F `117:769` Meta — 158×107
+      - F `119:7443` Swatch / app-background — 160×165
+        - F `119:7445` Meta — 158×91
+  - F `131:7559` Group / Accent · Signal green — 1472×358
+    - F `131:7561` Swatches — 1472×330
+      - F `131:7562` Swatch / accent/50 — 160×149
+        - F `131:7564` Meta — 158×75
+      - F `131:7604` Swatch / accent/100 — 160×149
+        - F `131:7606` Meta — 158×75
+      - F `131:7610` Swatch / accent/200 — 160×149
+        - F `131:7612` Meta — 158×75
+      - F `131:7616` Swatch / accent/300 — 160×149
+        - F `131:7618` Meta — 158×75
+      - F `131:7622` Swatch / accent/400 — 160×149
+        - F `131:7624` Meta — 158×75
+      - F `131:7628` Swatch / accent/500 — 160×165
+        - F `131:7630` Meta — 158×91
+      - F `131:7634` Swatch / accent/600 — 160×149
+        - F `131:7636` Meta — 158×75
+      - F `131:7640` Swatch / accent/700 — 160×149
+        - F `131:7642` Meta — 158×75
+      - F `131:7646` Swatch / accent/800 — 160×149
+        - F `131:7648` Meta — 158×75
+      - F `131:7652` Swatch / accent/900 — 160×149
+        - F `131:7654` Meta — 158×75
+      - F `131:7658` Swatch / accent/950 — 160×149
+        - F `131:7660` Meta — 158×75
+  - F `117:773` Group / Brand & success — 1472×241
+    - F `117:775` Swatches — 1472×213
+      - F `117:776` Swatch / brand — 160×213
+        - F `117:778` Meta — 158×139
+      - F `117:782` Swatch / brand-foreground — 160×181
+        - F `117:784` Meta — 158×107
+      - F `117:788` Swatch / success — 160×181
+        - F `117:790` Meta — 158×107
+      - F `117:794` Swatch / success-foreground — 160×165
+        - F `117:796` Meta — 158×91
+      - F `117:800` Swatch / success-subtle — 160×181
+        - F `117:802` Meta — 158×107
+      - F `117:806` Swatch / success-border — 160×165
+        - F `117:808` Meta — 158×91
+      - F `119:7449` Swatch / success-strong — 160×197
+        - F `119:7451` Meta — 158×123
+  - F `117:812` Group / Warning — 1472×225
+    - F `117:814` Swatches — 1472×197
+      - F `117:815` Swatch / warning — 160×165
+        - F `117:817` Meta — 158×91
+      - F `117:821` Swatch / warning-foreground — 160×165
+        - F `117:823` Meta — 158×91
+      - F `117:827` Swatch / warning-subtle — 160×197
+        - F `117:829` Meta — 158×123
+      - F `117:833` Swatch / warning-border — 160×165
+        - F `117:835` Meta — 158×91
+  - F `117:839` Group / Destructive — 1472×209
+    - F `117:841` Swatches — 1472×181
+      - F `117:842` Swatch / destructive — 160×181
+        - F `117:844` Meta — 158×107
+      - F `117:848` Swatch / destructive-subtle — 160×181
+        - F `117:850` Meta — 158×107
+      - F `117:854` Swatch / destructive-muted — 160×165
+        - F `117:856` Meta — 158×91
+      - F `117:860` Swatch / destructive-border — 160×181
+        - F `117:862` Meta — 158×107
+      - F `119:7456` Swatch / destructive-strong — 160×181
+        - F `119:7458` Meta — 158×107
+  - F `117:866` Group / Chart · GitHub heatmap — 1472×193
+    - F `117:868` Swatches — 1472×165
+      - F `117:869` Swatch / chart/heat-0 — 160×165
+        - F `117:871` Meta — 158×91
+      - F `117:875` Swatch / chart/heat-1 — 160×165
+        - F `117:877` Meta — 158×91
+      - F `117:881` Swatch / chart/heat-2 — 160×165
+        - F `117:883` Meta — 158×91
+      - F `117:887` Swatch / chart/heat-3 — 160×165
+        - F `117:889` Meta — 158×91
+      - F `117:893` Swatch / chart/heat-4 — 160×165
+        - F `117:895` Meta — 158×91
+- F `117:899` Foundations · Typography — 1600×4302
+  - F `117:900` Header — 1472×106
+  - F `117:904` Type / Display/404/Desktop — 1472×223
+    - F `117:905` Meta — 280×49
+  - F `117:909` Type / Display/404/Tablet — 1472×205
+    - F `117:910` Meta — 280×49
+  - F `117:914` Type / Display/Wordmark/Desktop — 1472×178
+    - F `117:915` Meta — 280×49
+  - F `117:919` Type / Display/Wordmark/Tablet — 1472×170
+    - F `117:920` Meta — 280×49
+  - F `117:924` Type / Display/404/Mobile — 1472×152
+    - F `117:925` Meta — 280×49
+  - F `117:929` Type / Display/Wordmark/Mobile — 1472×97
+    - F `117:930` Meta — 280×49
+  - F `117:934` Type / Display/Email/Desktop — 1472×99
+    - F `117:935` Meta — 280×35
+  - F `117:939` Type / Display/Email/Tablet — 1472×82
+    - F `117:940` Meta — 280×35
+  - F `117:944` Type / Display/Email/Mobile — 1472×64
+    - F `117:945` Meta — 280×35
+  - F `117:949` Type / Display/Initials L — 1472×64
+    - F `117:950` Meta — 280×35
+  - F `117:954` Type / Display/Initials M — 1472×64
+    - F `117:955` Meta — 280×35
+  - F `117:959` Type / Display/Initials S — 1472×64
+    - F `117:960` Meta — 280×35
+  - F `117:964` Type / Heading/H1 — 1472×77
+    - F `117:965` Meta — 280×35
+  - F `117:969` Type / Heading/H2 — 1472×65
+    - F `117:970` Meta — 280×35
+  - F `117:974` Type / Heading/Admin Page — 1472×64
+    - F `117:975` Meta — 280×35
+  - F `117:979` Type / Heading/H3 — 1472×64
+    - F `117:980` Meta — 280×35
+  - F `117:984` Type / Heading/H4 — 1472×64
+    - F `117:985` Meta — 280×35
+  - F `117:989` Type / Body/Large — 1472×64
+    - F `117:990` Meta — 280×35
+  - F `117:994` Type / Body/Default — 1472×64
+    - F `117:995` Meta — 280×35
+  - F `117:999` Type / Body/Small — 1472×64
+    - F `117:1000` Meta — 280×35
+  - F `117:1004` Type / Label/Default — 1472×64
+    - F `117:1005` Meta — 280×35
+  - F `117:1009` Type / Label/Strong — 1472×64
+    - F `117:1010` Meta — 280×35
+  - F `117:1014` Type / Label/Nav — 1472×64
+    - F `117:1015` Meta — 280×35
+  - F `117:1019` Type / Label/Small — 1472×64
+    - F `117:1020` Meta — 280×35
+  - F `117:1024` Type / Label/XSmall — 1472×64
+    - F `117:1025` Meta — 280×35
+  - F `117:1029` Type / Label/Badge — 1472×64
+    - F `117:1030` Meta — 280×35
+  - F `117:1034` Type / Label/Group — 1472×64
+    - F `117:1035` Meta — 280×35
+  - F `117:1039` Type / Label/Badge Small — 1472×64
+    - F `117:1040` Meta — 280×35
+  - F `117:1044` Type / Caption — 1472×64
+    - F `117:1045` Meta — 280×35
+  - F `117:1049` Type / Mono/Input — 1472×64
+    - F `117:1050` Meta — 280×35
+  - F `117:1054` Type / Mono/Input Mobile — 1472×64
+    - F `117:1055` Meta — 280×35
+  - F `117:1059` Type / Mono/Small — 1472×64
+    - F `117:1060` Meta — 280×35
+  - F `117:1064` Type / Mono/Small Strong — 1472×64
+    - F `117:1065` Meta — 280×35
+  - F `117:1069` Type / Mono/Eyebrow — 1472×64
+    - F `117:1070` Meta — 280×35
+  - F `117:1074` Type / Mono/XSmall — 1472×64
+    - F `117:1075` Meta — 280×35
+- F `118:2` Foundations · Spacing — 1600×1118
+  - F `118:3` Header — 1472×106
+  - F `118:7` Space / space/0-5 — 1472×20
+    - F `118:8` Label — 220×20
+  - F `118:12` Space / space/1 — 1472×20
+    - F `118:13` Label — 220×20
+  - F `118:17` Space / space/1-5 — 1472×20
+    - F `118:18` Label — 220×20
+  - F `118:22` Space / space/2 — 1472×20
+    - F `118:23` Label — 220×20
+  - F `118:27` Space / space/2-5 — 1472×20
+    - F `118:28` Label — 220×20
+  - F `118:32` Space / space/3 — 1472×20
+    - F `118:33` Label — 220×20
+  - F `118:37` Space / space/3-5 — 1472×20
+    - F `118:38` Label — 220×20
+  - F `118:42` Space / space/4 — 1472×20
+    - F `118:43` Label — 220×20
+  - F `118:47` Space / space/5 — 1472×20
+    - F `118:48` Label — 220×20
+  - F `118:52` Space / space/6 — 1472×20
+    - F `118:53` Label — 220×20
+  - F `118:57` Space / space/7 — 1472×20
+    - F `118:58` Label — 220×20
+  - F `118:62` Space / space/8 — 1472×20
+    - F `118:63` Label — 220×20
+  - F `118:67` Space / space/10 — 1472×20
+    - F `118:68` Label — 220×20
+  - F `118:72` Space / space/12 — 1472×20
+    - F `118:73` Label — 220×20
+  - F `118:77` Space / space/14 — 1472×20
+    - F `118:78` Label — 220×20
+  - F `118:82` Space / space/16 — 1472×20
+    - F `118:83` Label — 220×20
+  - F `118:87` Space / space/20 — 1472×20
+    - F `118:88` Label — 220×20
+- F `118:92` Foundations · Radius — 1600×449
+  - F `118:93` Header — 1472×106
+  - F `118:97` Row — 1472×183
+    - F `118:98` Radius / radius/xs — 120×183
+    - F `118:102` Radius / radius/sm — 120×167
+    - F `118:106` Radius / radius/md — 120×167
+    - F `118:110` Radius / radius/lg — 120×167
+    - F `118:114` Radius / radius/xl — 120×167
+    - F `118:118` Radius / radius/2xl — 120×183
+    - F `118:122` Radius / radius/3xl — 120×167
+    - F `118:126` Radius / radius/full — 120×167
+- F `118:130` Foundations · Elevation — 1600×558
+  - F `118:131` Header — 1472×106
+  - F `118:135` Row — 1472×292
+    - F `118:136` Effect / Shadow/xs — 230×81
+    - F `118:139` Effect / Shadow/sm — 230×81
+    - F `118:142` Effect / Shadow/md — 230×97
+    - F `118:145` Effect / Shadow/lg — 230×97
+    - F `118:148` Effect / Shadow/sheet — 230×81
+    - F `118:151` Effect / Shadow/top — 230×81
+    - F `118:154` Effect / Focus/ring — 230×99
+    - F `118:157` Effect / Focus/ring-error — 230×83
+- F `118:319` Foundations · Icons — 1600×684
+  - F `118:320` Header — 1472×106
+  - F `118:324` Grid — 1472×418
+    - F `118:325` Tile / mail-01 — 130×74
+      - I `118:326` Icon / mail-01 — 24×24
+    - F `118:330` Tile / file-01 — 130×74
+      - I `118:331` Icon / file-01 — 24×24
+    - F `118:336` Tile / github — 130×74
+      - I `118:337` Icon / github — 24×24
+    - F `118:341` Tile / linkedin — 130×74
+      - I `118:342` Icon / linkedin — 24×24
+    - F `118:348` Tile / facebook-01 — 130×74
+      - I `118:349` Icon / facebook-01 — 24×24
+    - F `118:353` Tile / copy-01 — 130×74
+      - I `118:354` Icon / copy-01 — 24×24
+    - F `118:358` Tile / arrow-up-right-01 — 130×74
+      - I `118:359` Icon / arrow-up-right-01 — 24×24
+    - F `118:362` Tile / arrow-right-02 — 130×74
+      - I `118:363` Icon / arrow-right-02 — 24×24
+    - F `118:367` Tile / location-01 — 130×74
+      - I `118:368` Icon / location-01 — 24×24
+    - F `118:372` Tile / globe-02 — 130×74
+      - I `118:373` Icon / globe-02 — 24×24
+    - F `118:379` Tile / refresh — 130×74
+      - I `118:380` Icon / refresh — 24×24
+    - F `118:383` Tile / arrow-down-01 — 130×74
+      - I `118:384` Icon / arrow-down-01 — 24×24
+    - F `118:387` Tile / arrow-up-01 — 130×74
+      - I `118:388` Icon / arrow-up-01 — 24×24
+    - F `118:391` Tile / dashboard-square-01 — 130×74
+      - I `118:392` Icon / dashboard-square-01 — 24×24
+    - F `118:398` Tile / layers-01 — 130×74
+      - I `118:399` Icon / layers-01 — 24×24
+    - F `118:404` Tile / user — 130×74
+      - I `118:405` Icon / user — 24×24
+    - F `118:409` Tile / briefcase-01 — 130×74
+      - I `118:410` Icon / briefcase-01 — 24×24
+    - F `118:416` Tile / code-folder — 130×74
+      - I `118:417` Icon / code-folder — 24×24
+    - F `118:423` Tile / mortarboard-01 — 130×74
+      - I `118:424` Icon / mortarboard-01 — 24×24
+    - F `118:429` Tile / code — 130×74
+      - I `118:430` Icon / code — 24×24
+    - F `118:434` Tile / note-edit — 130×74
+      - I `118:435` Icon / note-edit — 24×24
+    - F `118:441` Tile / inbox — 130×74
+      - I `118:442` Icon / inbox — 24×24
+    - F `118:446` Tile / settings-01 — 130×74
+      - I `118:447` Icon / settings-01 — 24×24
+    - F `118:451` Tile / logout-01 — 130×74
+      - I `118:452` Icon / logout-01 — 24×24
+    - F `118:456` Tile / search-01 — 130×74
+      - I `118:457` Icon / search-01 — 24×24
+    - F `118:461` Tile / drag-drop-vertical — 130×74
+      - I `118:462` Icon / drag-drop-vertical — 24×24
+    - F `118:470` Tile / view — 130×74
+      - I `118:471` Icon / view — 24×24
+    - F `118:475` Tile / more-horizontal — 130×74
+      - I `118:476` Icon / more-horizontal — 24×24
+    - F `118:479` Tile / plus-sign — 130×74
+      - I `118:480` Icon / plus-sign — 24×24
+    - F `118:483` Tile / calendar-03 — 130×74
+      - I `118:484` Icon / calendar-03 — 24×24
+    - F `118:490` Tile / upload-04 — 130×74
+      - I `118:491` Icon / upload-04 — 24×24
+    - F `118:495` Tile / checkmark-circle-02 — 130×74
+      - I `118:496` Icon / checkmark-circle-02 — 24×24
+    - F `118:500` Tile / alert-circle — 130×74
+      - I `118:501` Icon / alert-circle — 24×24
+    - F `118:506` Tile / delete-02 — 130×74
+      - I `118:507` Icon / delete-02 — 24×24
+    - F `118:512` Tile / pencil-edit-02 — 130×74
+      - I `118:513` Icon / pencil-edit-02 — 24×24
+    - F `118:517` Tile / laptop — 130×74
+      - I `118:518` Icon / laptop — 24×24
+    - F `118:522` Tile / smartphone — 130×74
+      - I `118:523` Icon / smartphone — 24×24
+    - F `118:527` Tile / cancel-01 — 130×74
+      - I `118:528` Icon / cancel-01 — 24×24
+    - F `118:532` Tile / lock — 130×74
+      - I `118:533` Icon / lock — 24×24
+    - F `118:537` Tile / sent — 130×74
+      - I `118:538` Icon / sent — 24×24
+    - F `118:542` Tile / link-01 — 130×74
+      - I `118:543` Icon / link-01 — 24×24
+    - F `118:547` Tile / image-01 — 130×74
+      - I `118:548` Icon / image-01 — 24×24
+    - F `118:553` Tile / menu-01 — 130×74
+      - I `118:554` Icon / menu-01 — 24×24
+    - F `118:559` Tile / tick-02 — 130×74
+      - I `118:560` Icon / tick-02 — 24×24
+    - F `118:563` Tile / arrow-left-01 — 130×74
+      - I `118:564` Icon / arrow-left-01 — 24×24
+- F `118:567` Foundations · Do & don’t — 1600×1042
+  - F `118:568` Header — 1472×70
+  - F `118:571` Pairs — 1472×812
+    - F `118:572` Pair — 1472×199
+      - F `118:573` Do — 726×199
+        - F `118:574` Example — 676×80
+          - F `118:575` x — 181×40
+            - I `118:576` Button — 96×40
+            - I `118:586` Button — 77×38
+        - F `118:596` Verdict — 45×19
+          - I `118:597` Icon / checkmark-circle-02 — 18×18
+      - F `118:602` Don’t — 726×197
+        - F `118:603` Example — 676×78
+          - F `118:604` x — 179×38
+            - I `118:605` Button — 94×38
+            - I `118:613` Button — 77×38
+        - F `118:621` Verdict — 62×19
+          - I `118:622` Icon / cancel-01 — 18×18
+    - F `118:627` Pair — 1472×179
+      - F `118:628` Do — 726×179
+        - F `118:629` Example — 676×60
+          - F `118:630` x — 199×20
+            - I `118:632` Badge / Count — 20×18
+            - I `118:635` Badge / Count — 20×18
+        - F `118:637` Verdict — 45×19
+          - I `118:638` Icon / checkmark-circle-02 — 18×18
+      - F `118:643` Don’t — 726×179
+        - F `118:644` Example — 676×60
+          - F `118:645` x — 199×20
+            - I `118:647` Badge / Count — 20×18
+            - I `118:650` Badge / Count — 20×18
+        - F `118:652` Verdict — 62×19
+          - I `118:653` Icon / cancel-01 — 18×18
+    - F `118:658` Pair — 1472×199
+      - F `118:659` Do — 726×199
+        - F `118:660` Example — 676×80
+          - F `118:661` x — 216×40
+            - I `118:662` Button — 77×40
+            - I `118:670` Button — 131×38
+        - F `118:680` Verdict — 45×19
+          - I `118:681` Icon / checkmark-circle-02 — 18×18
+      - F `118:686` Don’t — 726×199
+        - F `118:687` Example — 676×80
+          - F `118:688` x — 109×40
+            - I `118:689` Button — 51×40
+            - I `118:697` Button — 50×38
+        - F `118:705` Verdict — 62×19
+          - I `118:706` Icon / cancel-01 — 18×18
+    - F `118:711` Pair — 1472×175
+      - F `118:712` Do — 726×175
+        - F `118:713` Example — 676×56
+        - F `118:715` Verdict — 45×19
+          - I `118:716` Icon / checkmark-circle-02 — 18×18
+      - F `118:721` Don’t — 726×175
+        - F `118:722` Example — 676×56
+        - F `118:724` Verdict — 62×19
+          - I `118:725` Icon / cancel-01 — 18×18
+- C `2062:14008` Foundations · Themes — 1600×2221

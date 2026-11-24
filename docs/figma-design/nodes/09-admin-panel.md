@@ -1,0 +1,2108 @@
+# Figma nodes: 09 · Admin panel
+
+Page node `74:647` ([open](https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=74-647)). 2102 container nodes. Snapshot taken 2026-11-24 via the local Figma desktop MCP.
+
+Link template: `https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=<id with ":" replaced by "-">`. Legend: `F` frame, `S` section, `C` component (symbol), `I` instance; indentation shows nesting; sizes are width × height in px.
+
+- S `85:648` Admin components (app shell) — 4208×1656
+  - F `85:679` Admin / Nav Item — 736×68
+    - C `85:649` State=Default — 224×36
+    - C `85:659` State=Hover — 224×36
+    - C `85:669` State=Active — 224×35
+  - F `87:837` Admin / Save Bar — 808×274
+    - C `87:730` State=Dirty — 760×62
+    - C `87:765` State=Saving — 760×62
+    - C `87:806` State=Saved — 760×62
+  - C `89:893` Admin / Sidebar — 256×900
+  - C `89:1060` Admin / Topbar — 1184×64
+  - F `107:4776` Admin / Mobile App Bar — 422×240
+    - C `107:4750` Type=Root — 390×96
+    - C `107:4763` Type=Detail — 390×96
+  - F `107:4909` Admin / Mobile Tab Bar — 422×456
+    - C `107:4777` Active=Overview — 390×94
+    - C `107:4810` Active=Content — 390×94
+    - C `107:4843` Active=Inbox — 390×94
+    - C `107:4876` Active=Site — 390×94
+  - F `107:4960` Admin / Mobile Action Bar — 422×266
+    - C `107:4910` State=Dirty — 390×109
+    - C `107:4935` State=Saved — 390×109
+  - F `152:6663` Admin / Gallery Item — 1260×256
+    - C `152:6406` State=Default — 212×183
+    - C `152:6584` State=Hover — 212×183
+    - C `152:6612` State=Dragging — 218×190
+    - C `152:6630` State=Uploading — 212×183
+    - C `152:6644` State=Error — 212×183
+- S `102:4970` 01 · Foundation — 6320×1160
+  - F `90:817` Admin v2 — Shell (template) — 1440×900
+    - I `90:818` Admin / Sidebar — 256×900
+    - F `90:931` Main — 1184×900
+      - I `90:932` Admin / Topbar — 1184×64
+      - F `90:955` Content — 1184×836
+        - F `90:967` Page header — 1104×58
+          - F `90:968` Title block — 944×58
+          - F `90:971` Actions — 144×38
+            - I `90:956` Button / Primary action — 144×38
+        - F `90:972` Slot — 1104×674
+  - F `101:4707` Admin v2 — Sign in — 1440×900
+    - F `101:4708` Card — 400×468
+      - F `101:4710` Heading — 334×58
+      - I `101:4713` Field / Email — 334×68
+      - I `101:4730` Input — 334×68
+      - F `101:4748` Remember — 307×22
+        - I `116:5414` Checkbox — 18×18
+      - I `101:4753` Button / Sign in — 334×38
+  - F `101:4764` Admin v2 — Sign in · 2-step code — 1440×900
+    - F `101:4765` Card — 400×380
+      - F `101:4802` Key icon — 48×48
+        - I `101:4803` Icon / lock — 24×24
+      - F `101:4767` Heading — 334×80
+      - F `101:4806` Code — 334×52
+        - F `101:4807` Digit 1 — 49×52
+        - F `101:4809` Digit 2 — 49×52
+        - F `101:4811` Digit 3 — 49×52
+        - F `101:4813` Digit 4 — 49×52
+        - F `101:4814` Digit 5 — 49×52
+        - F `101:4815` Digit 6 — 49×52
+      - I `101:4816` Button / Verify — 334×38
+      - F `101:4826` Alt — 334×16
+  - F `102:4977` Admin v2 — UX decisions — 1440×588
+    - F `102:4980` Grid — 1342×388
+      - F `102:4981` Decision / Navigation — 320×176
+      - F `102:4985` Decision / Saving — 320×170
+      - F `102:4989` Decision / Forms — 320×170
+      - F `102:4993` Decision / Confidence — 320×154
+      - F `102:4997` Decision / Lists — 320×154
+      - F `102:5001` Decision / Inbox — 320×154
+      - F `102:5005` Decision / Small entities — 320×154
+      - F `102:5009` Decision / Feedback & access — 320×192
+- S `102:4971` 02 · Overview & site — 6340×2894
+  - C `2062:7232` Admin v2 — Overview — 1440×942
+  - F `91:1178` Admin v2 — Sections & layout — 1440×900
+    - I `91:1179` Admin / Sidebar — 256×900
+    - F `91:1299` Main — 1184×845
+      - I `91:1300` Admin / Topbar — 1184×64
+      - F `91:1323` Content — 1184×781
+        - F `91:1339` Page header — 1104×58
+          - F `91:1340` Title block — 715×58
+          - F `91:1343` Actions — 373×40
+            - F `91:1324` Autosave — 191×16
+              - I `91:1325` Icon / checkmark-circle-02 — 16×16
+            - I `91:1329` Button / Preview homepage — 174×40
+        - F `91:1344` Columns — 1104×619
+          - F `91:1345` Card / Sections — 720×619
+            - F `91:1346` List header — 718×41
+            - F `91:1349` Row / Hero — 718×63
+              - I `91:1350` Locked — 18×18
+              - F `91:1354` Icon wrap — 34×34
+                - I `91:1355` Icon / user — 18×18
+              - F `91:1358` Stack — 378×37
+                - F `91:1360` Meta row — 166×16
+              - F `91:1362` Always shown — 95×24
+              - I `91:1364` Button / Edit — 80×38
+            - F `91:1376` Row / Experience — 718×63
+              - I `91:1377` Drag handle — 18×18
+              - F `91:1385` Icon wrap — 34×34
+                - I `91:1386` Icon / briefcase-01 — 18×18
+              - F `91:1391` Stack — 437×37
+                - F `91:1393` Meta row — 95×16
+              - I `91:1395` Switch — 36×20
+              - I `91:1397` Button / Edit — 80×38
+            - F `91:1440` Row / GitHub contributions — 718×63
+              - I `91:1441` Drag handle — 18×18
+              - F `91:1449` Icon wrap — 34×34
+                - I `91:1450` Icon / github — 18×18
+              - F `91:1453` Stack — 437×37
+                - F `91:1455` Meta row — 212×16
+              - I `91:1457` Switch — 36×20
+              - I `91:1459` Button / Edit — 80×38
+            - F `121:910` Drop slot — 718×73
+              - F `121:911` Slot — 702×60
+            - F `91:1469` Row / Tech stack — 718×63
+              - I `91:1470` Drag handle — 18×18
+              - F `91:1478` Icon wrap — 34×34
+                - I `91:1479` Icon / code — 18×18
+              - F `91:1482` Stack — 437×37
+                - F `91:1484` Meta row — 157×16
+                  - I `91:1485` Icon / alert-circle — 14×14
+              - I `91:1490` Switch — 36×20
+              - I `91:1492` Button / Edit — 80×38
+            - F `91:1502` Row / Education — 718×63
+              - I `91:1503` Drag handle — 18×18
+              - F `91:1511` Icon wrap — 34×34
+                - I `91:1512` Icon / mortarboard-01 — 18×18
+              - F `91:1516` Stack — 437×37
+                - F `91:1518` Meta row — 38×16
+              - I `91:1520` Switch — 36×20
+              - I `91:1522` Button / Edit — 80×38
+            - F `91:1532` Row / Blog — 718×63
+              - I `91:1533` Drag handle — 18×18
+              - F `91:1541` Icon wrap — 34×34
+                - I `91:1542` Icon / note-edit — 18×18
+              - F `91:1547` Stack — 437×37
+                - F `91:1549` Meta row — 42×16
+              - I `91:1551` Switch — 36×20
+              - I `91:1553` Button / Edit — 80×38
+            - F `91:1563` Row / Let’s Talk — 718×63
+              - I `91:1564` Drag handle — 18×18
+              - F `91:1572` Icon wrap — 34×34
+                - I `91:1573` Icon / mail-01 — 18×18
+              - F `91:1576` Stack — 437×37
+                - F `91:1578` Meta row — 147×16
+              - I `91:1580` Switch — 36×20
+              - I `91:1582` Button / Edit — 80×38
+            - F `91:1592` Row / Testimonials — 718×62
+              - I `91:1593` Drag handle — 18×18
+              - F `91:1601` Icon wrap — 34×34
+                - I `91:1602` Icon / user — 18×18
+              - F `91:1605` Stack — 437×37
+                - F `91:1607` Meta row — 49×16
+              - I `91:1618` Switch — 36×20
+              - I `91:1620` Button / Edit — 80×38
+            - F `91:1409` Row / Projects — 692×64
+              - I `91:1410` Drag handle — 18×18
+              - F `91:1418` Icon wrap — 34×34
+                - I `91:1419` Icon / code-folder — 18×18
+              - F `91:1424` Stack — 409×37
+                - F `91:1426` Meta row — 108×16
+              - I `91:1428` Switch — 36×20
+              - I `91:1430` Button / Edit — 80×38
+          - F `91:1630` Right — 360×577
+            - F `91:1631` Card / Live order — 360×503
+              - F `121:7028` Mini page — 318×402
+                - F `121:7029` Navbar — 302×20
+                  - F `121:7032` Spacer — 198×1
+                - F `121:7034` Block / Hero — 302×44
+                  - F `121:7037` Hint — 48×12
+                - F `121:7040` Block / Experience — 302×30
+                - F `121:7044` Block / GitHub — 302×30
+                - F `121:7048` Block / Projects — 302×30
+                  - F `121:7051` Tag — 53×20
+                - F `121:7053` Block / Tech stack — 302×30
+                - F `121:7057` Block / Education — 302×30
+                - F `121:7061` Block / Blog — 302×30
+                - F `121:7065` Block / Let’s Talk — 302×30
+                - F `121:7069` Block / Testimonials — 302×30
+                - F `121:7074` Footer — 302×22
+            - F `91:1652` Tip — 360×58
+              - I `91:1653` Icon / alert-circle — 18×18
+  - F `99:3409` Admin v2 — Settings — 1440×2634
+    - I `99:3410` Admin / Sidebar — 256×2634
+    - F `99:3529` Main — 1184×2634
+      - I `99:3530` Admin / Topbar — 1184×64
+      - F `99:3553` Content — 1184×2570
+        - F `99:3554` Page header — 1104×58
+        - F `99:3557` Columns — 1104×2408
+          - F `99:3558` Settings nav — 200×225
+            - F `99:3559` Sub / General — 200×35
+            - F `99:3561` Sub / SEO & sharing — 200×36
+            - F `99:3563` Sub / Contact form — 200×36
+            - F `99:3565` Sub / Account & security — 200×36
+            - F `2092:16771` Sub / Storage — 200×36
+            - F `99:3567` Sub / Backup & maintenance — 200×36
+          - F `99:3569` Sections — 872×2408
+            - F `99:3570` Settings / General — 872×351
+              - F `99:3571` Header — 870×70
+              - F `99:3574` Body — 870×216
+                - F `99:3605` Row — 822×90
+                  - I `99:3575` Field / Site title — 403×68
+                  - I `99:3590` Field / Contact email — 403×90
+                - F `99:3606` Domain — 822×62
+                  - I `99:3607` Icon / globe-02 — 20×20
+                  - F `99:3612` Stack — 656×36
+                  - F `99:3615` Connected — 92×24
+              - F `105:4610` Footer — 870×63
+                - I `99:3618` Button / Save general — 111×38
+            - F `99:3628` Settings / SEO & sharing — 872×463
+              - F `99:3629` Header — 870×70
+              - F `99:3632` Body — 870×328
+                - F `99:3633` Two columns — 822×284
+                  - F `99:3634` Fields — 498×220
+                    - I `99:3635` Field / Meta title — 498×68
+                    - I `99:3648` Textarea — 498×134
+                  - F `99:3655` Share card — 300×284
+                    - F `99:3657` Card — 300×210
+                      - I `2095:17177` OG Image — 298×150
+                      - F `99:3661` Meta — 298×58
+                    - F `99:3664` Actions — 215×40
+                      - I `99:3665` Button / Replace image — 147×40
+              - F `105:4611` Footer — 870×63
+                - I `99:3676` Button / Save SEO — 89×38
+            - F `99:3684` Settings / Contact form — 872×352
+              - F `99:3685` Header — 870×70
+              - F `99:3688` Body — 870×280
+                - F `99:3689` Toggle / Email me for every new message — 822×36
+                  - F `99:3690` Stack — 770×36
+                  - I `99:3693` Switch — 36×20
+                - F `99:3695` Toggle / Spam protection — 822×36
+                  - F `99:3696` Stack — 770×36
+                  - I `99:3699` Switch — 36×20
+                - F `99:3701` Toggle / Auto-reply to the sender — 822×36
+                  - F `99:3702` Stack — 770×36
+                  - I `99:3705` Switch — 36×20
+                - F `99:3707` Field / Topics — 822×68
+                  - F `99:3709` Chip input — 822×44
+                    - I `99:3710` Chip — 56×26
+                    - I `99:3715` Chip — 94×26
+                    - I `99:3720` Chip — 117×26
+                    - I `99:3725` Chip — 91×26
+                    - I `99:3730` Chip — 117×26
+            - F `99:3735` Settings / Account & security — 872×357
+              - F `99:3736` Header — 870×70
+              - F `99:3739` Body — 870×285
+                - F `99:3740` Account row — 822×40
+                  - F `99:3741` Stack — 642×36
+                  - I `99:3744` Button / Change password — 168×40
+                - F `99:3754` Toggle / Two-step verification — 822×36
+                  - F `99:3755` Stack — 770×36
+                  - I `99:3758` Switch — 36×20
+                - F `99:3760` Sessions — 822×125
+                  - F `99:3761` Session / MacBook · Chrome — 820×61
+                    - I `99:3762` Icon / laptop — 20×20
+                    - F `99:3765` Stack — 668×36
+                    - F `99:3768` This device — 80×20
+                  - F `99:3770` Session / iPhone · Safari — 820×62
+                    - I `99:3771` Icon / smartphone — 20×20
+                    - F `99:3774` Stack — 665×36
+                    - I `99:3777` Button / Sign out — 83×38
+            - F `2092:16773` Settings / Storage — 872×573
+              - F `2092:16774` Header — 870×70
+              - F `2092:16777` Body — 870×436
+                - F `2092:16781` Connection — 822×62
+                  - I `2092:16782` Icon / image-01 — 20×20
+                  - F `2092:16783` Stack — 656×36
+                  - F `2092:16786` Connected — 92×24
+                - F `2092:16778` Row / Account & bucket — 822×90
+                  - I `2092:16795` Field / Account ID — 403×90
+                  - I `2092:16810` Field / Bucket — 403×90
+                - F `2092:16842` Row / Keys — 822×90
+                  - I `2092:16845` Field / Access key ID — 403×90
+                  - I `2092:16858` Field / Secret access key — 403×90
+                - I `2092:16891` Field / Public base URL — 822×90
+              - F `2092:16789` Footer — 870×65
+                - I `2092:16915` Button / Test connection — 158×40
+                - I `2092:16790` Button / Save storage — 112×38
+            - F `99:3787` Settings / Backup & maintenance — 872×212
+              - F `99:3788` Header — 870×70
+              - F `99:3791` Body — 870×140
+                - F `99:3792` Export row — 822×40
+                  - F `99:3793` Stack — 711×36
+                  - I `99:3796` Button / Export — 99×40
+                - F `99:3806` Toggle / Maintenance mode — 822×36
+                  - F `99:3807` Stack — 770×36
+                  - I `99:3810` Switch — 36×20
+  - F `2088:16351` Admin v2 — SEO — 1440×1948
+    - I `2088:16352` Admin / Sidebar — 256×1948
+    - F `2088:16353` Main — 1184×1948
+      - I `2088:16354` Admin / Topbar — 1184×64
+      - F `2088:16355` Content — 1184×1884
+        - F `2088:16621` Header row — 1104×58
+          - F `2088:16356` Page header — 565×58
+          - F `2088:16622` Actions — 310×40
+            - I `2088:16623` Button / Search Console — 155×40
+            - I `2088:16632` Button / Run SEO check — 147×38
+        - F `2088:16643` Stats — 1104×128
+          - I `2088:16644` Stat / SEO score — 264×128
+          - I `2088:16654` Stat / Pages in Google — 264×128
+          - I `2088:16666` Stat / Search clicks · 28 days — 264×128
+          - I `2088:16676` Stat / Avg. position — 264×128
+        - F `2088:16686` Row · Issues & preview — 1104×422
+          - F `2088:16687` SEO / Issues to fix — 680×422
+            - F `2088:16688` Header — 678×70
+            - F `2088:16691` Body — 678×350
+              - F `2089:16543` List — 678×305
+                - F `2088:16715` Issue / 2 project pages have no meta description — 678×86
+                  - F `2088:16716` Icon tile — 36×36
+                    - I `2088:16717` Icon / alert-circle — 18×18
+                  - F `2088:16721` Stack — 419×53
+                  - I `2088:16724` Button / Write descriptions — 147×40
+                - F `2088:16732` Issue / 1 blog title is longer than 60 characters — 678×73
+                  - F `2088:16733` Icon tile — 36×36
+                    - I `2088:16734` Icon / note-edit — 18×18
+                  - F `2088:16739` Stack — 455×37
+                  - I `2088:16742` Button / Shorten title — 111×40
+                - F `2088:16750` Issue / 4 gallery images have no alt text — 678×73
+                  - F `2088:16751` Icon tile — 36×36
+                    - I `2088:16752` Icon / image-01 — 18×18
+                  - F `2088:16756` Stack — 462×37
+                  - I `2088:16759` Button / Add alt text — 104×40
+                - F `2090:16612` Issue / Experience page has no social image — 678×73
+                  - F `2090:16613` Icon tile — 36×36
+                    - I `2090:16614` Icon / image-01 — 18×18
+                  - F `2090:16615` Stack — 448×37
+                  - I `2090:16618` Button / Upload image — 118×40
+              - F `2088:16767` Footer — 678×40
+                - I `2088:16768` Icon / checkmark-circle-02 — 16×16
+          - F `2088:16772` SEO / Google preview — 408×422
+            - F `2088:16773` Header — 406×70
+            - F `2088:16776` Body — 406×350
+              - I `2088:16800` Segmented Control — 358×40
+              - F `2088:16807` Search result — 358×166
+                - F `2088:16808` Site — 155×34
+                  - F `2088:16809` Favicon — 26×26
+                  - F `2088:16811` Stack — 119×34
+              - F `2088:16816` Length meters — 358×68
+                - F `2088:16817` Meter / Title — 358×28
+                  - F `2088:16818` Labels — 358×18
+                  - F `2088:16821` Track — 358×4
+                - F `2088:16823` Meter / Description — 358×28
+                  - F `2088:16824` Labels — 358×18
+                  - F `2088:16827` Track — 358×4
+        - F `2089:16544` Pages table — 1104×587
+          - F `2089:16545` Header — 1102×70
+          - F `2089:16548` Body — 1102×515
+            - F `2089:16572` Toolbar — 1102×66
+              - F `2089:16573` Tabs — 272×43
+                - I `2089:16574` Tab — 52×43
+                - I `2089:16578` Tab — 106×42
+                - I `2089:16582` Tab — 74×42
+              - I `2089:16586` Search Field — 240×36
+            - F `2089:16593` Head — 1102×37
+              - F `2089:16594` Page — 380×16
+              - F `2089:16596` Meta title — 150×16
+              - F `2089:16598` Description — 150×16
+              - F `2089:16600` Status — 170×16
+              - F `2089:16602` In Google — 84×16
+              - F `2089:16604` Action — 40×16
+            - F `2089:16605` Row / Home — 1102×62
+              - F `2089:16606` Page — 380×37
+              - F `2089:16609` Meta title — 150×25
+                - F `2089:16610` Length — 150×25
+                  - F `2089:16612` Track — 96×4
+              - F `2089:16614` Description — 150×25
+                - F `2089:16615` Length — 150×25
+                  - F `2089:16617` Track — 96×4
+              - F `2089:16619` Status — 170×20
+                - F `2089:16620` Status / Good — 57×20
+              - F `2089:16623` In Google — 84×20
+                - I `2089:16624` Switch — 36×20
+              - F `2089:16626` Action — 40×32
+                - I `2089:16627` Edit — 32×32
+            - F `2089:16633` Row / About — 1102×62
+              - F `2089:16634` Page — 380×37
+              - F `2089:16637` Meta title — 150×25
+                - F `2089:16638` Length — 150×25
+                  - F `2089:16640` Track — 96×4
+              - F `2089:16642` Description — 150×25
+                - F `2089:16643` Length — 150×25
+                  - F `2089:16645` Track — 96×4
+              - F `2089:16647` Status — 170×20
+                - F `2089:16648` Status / Good — 57×20
+              - F `2089:16651` In Google — 84×20
+                - I `2089:16652` Switch — 36×20
+              - F `2089:16654` Action — 40×32
+                - I `2089:16655` Edit — 32×32
+            - F `2089:16659` Row / Projects — 1102×62
+              - F `2089:16660` Page — 380×37
+              - F `2089:16663` Meta title — 150×25
+                - F `2089:16664` Length — 150×25
+                  - F `2089:16666` Track — 96×4
+              - F `2089:16668` Description — 150×25
+                - F `2089:16669` Length — 150×25
+                  - F `2089:16671` Track — 96×4
+              - F `2089:16673` Status — 170×20
+                - F `2089:16674` Status / Good — 57×20
+              - F `2089:16677` In Google — 84×20
+                - I `2089:16678` Switch — 36×20
+              - F `2089:16680` Action — 40×32
+                - I `2089:16681` Edit — 32×32
+            - F `2089:16685` Row / Canvasly — case study — 1102×62
+              - F `2089:16686` Page — 380×37
+              - F `2089:16689` Meta title — 150×25
+                - F `2089:16690` Length — 150×25
+                  - F `2089:16692` Track — 96×4
+              - F `2089:16694` Description — 150×25
+                - F `2089:16695` Length — 150×25
+                  - F `2089:16697` Track — 96×4
+              - F `2089:16698` Status — 170×20
+                - F `2089:16699` Status / No description — 107×20
+              - F `2089:16702` In Google — 84×20
+                - I `2089:16703` Switch — 36×20
+              - F `2089:16705` Action — 40×32
+                - I `2089:16706` Edit — 32×32
+            - F `2089:16710` Row / Automating frontend work with Claude Code and MCP — 1102×62
+              - F `2089:16711` Page — 380×37
+              - F `2089:16714` Meta title — 150×25
+                - F `2089:16715` Length — 150×25
+                  - F `2089:16717` Track — 96×4
+              - F `2089:16719` Description — 150×25
+                - F `2089:16720` Length — 150×25
+                  - F `2089:16722` Track — 96×4
+              - F `2089:16724` Status — 170×20
+                - F `2089:16725` Status / Title too long — 99×20
+              - F `2089:16728` In Google — 84×20
+                - I `2089:16729` Switch — 36×20
+              - F `2089:16731` Action — 40×32
+                - I `2089:16732` Edit — 32×32
+            - F `2089:16736` Row / Privacy policy — 1102×62
+              - F `2089:16737` Page — 380×37
+              - F `2089:16740` Meta title — 150×25
+                - F `2089:16741` Length — 150×25
+                  - F `2089:16743` Track — 96×4
+              - F `2089:16745` Description — 150×25
+                - F `2089:16746` Length — 150×25
+                  - F `2089:16748` Track — 96×4
+              - F `2089:16750` Status — 170×20
+                - F `2089:16751` Status / Hidden from Google — 134×20
+              - F `2089:16754` In Google — 84×20
+                - I `2089:16755` Switch — 36×20
+              - F `2089:16757` Action — 40×32
+                - I `2089:16758` Edit — 32×32
+            - F `2089:16762` Footer — 1102×40
+        - F `2089:16765` Row · Defaults & technical — 1104×513
+          - F `2089:16766` SEO / Defaults — 544×513
+            - F `2089:16767` Header — 542×70
+            - F `2089:16770` Body — 542×378
+              - I `2089:16789` Input — 494×90
+              - I `2089:16804` Textarea — 494×134
+              - F `2089:16811` Social image — 494×74
+                - I `2095:17452` OG Image — 96×48
+                - F `2089:16814` Stack — 237×37
+                - I `2089:16817` Button / Replace — 107×40
+            - F `2089:16787` Footer — 542×63
+              - I `2089:16788` Button / Save defaults — 115×38
+          - F `2089:16838` SEO / Technical — 544×513
+            - F `2089:16839` Header — 542×70
+            - F `2089:16842` Body — 542×330
+              - F `2089:16866` Toggle / Auto-generate sitemap.xml — 494×36
+                - F `2089:16867` Stack — 442×36
+                - I `2089:16870` Switch — 36×20
+              - F `2089:16872` Toggle / Let search engines index the site — 494×36
+                - F `2089:16873` Stack — 442×36
+                - I `2089:16876` Switch — 36×20
+              - F `2089:16878` Toggle / Structured data (Person schema) — 494×36
+                - F `2089:16879` Stack — 442×36
+                - I `2089:16882` Switch — 36×20
+              - F `2089:16884` Toggle / Canonical URLs — 494×36
+                - F `2089:16885` Stack — 442×36
+                - I `2089:16888` Switch — 36×20
+              - F `2089:16890` Search Console — 494×62
+                - I `2089:16891` Icon / search-01 — 20×20
+                - F `2089:16892` Stack — 328×36
+                - F `2089:16895` Connected — 92×24
+- S `102:4972` 03 · Content · Profile & experience — 8040×3488
+  - F `96:2488` Admin v2 — Profile & hero — 1440×1912
+    - I `96:2489` Admin / Sidebar — 256×1912
+    - F `96:2608` Main — 1184×1912
+      - I `96:2609` Admin / Topbar — 1184×64
+      - F `96:2632` Content — 1184×1848
+        - F `96:2642` Page header — 1104×58
+          - F `96:2643` Title block — 957×58
+          - F `96:2646` Actions — 131×40
+            - I `96:2633` Button / View on site — 131×40
+        - F `96:2647` Columns — 1104×1614
+          - F `96:2648` Form — 720×1614
+            - F `96:2649` Card / Identity — 720×740
+              - F `96:2650` Card header — 718×52
+              - F `96:2652` Body — 718×686
+                - F `96:2653` Photo — 670×72
+                  - F `96:2655` Stack — 362×52
+                  - I `96:2658` Button / Remove — 81×38
+                  - I `96:2668` Button / Replace — 107×40
+                - F `96:2678` Field / Cover background — 670×228
+                  - F `134:1380` Label row — 670×18
+                  - F `134:1383` Selector — 670×178
+                    - I `134:1522` Active background preview — 668×112
+                    - F `134:1536` Live tag — 106×24
+                    - F `134:1539` Info — 668×64
+                      - F `134:1540` Stack — 314×37
+                      - I `134:1543` Button / Customize — 122×38
+                      - I `134:1555` Button / Change background — 182×40
+                - F `96:2732` Row — 670×68
+                  - I `96:2702` Field / Full name — 327×68
+                  - I `96:2717` Field / Location — 327×68
+                - F `96:2746` Row — 670×90
+                  - I `96:2733` Field / Headline — 670×90
+                - F `96:2747` Status badge — 670×104
+                  - F `96:2748` Stack — 450×74
+                    - F `96:2750` Badge preview — 186×28
+                  - F `96:2754` Options — 170×50
+                    - F `96:2755` Opt / Show badge — 170×20
+                      - I `96:2757` Switch — 36×20
+                    - F `96:2759` Opt / Open to work — 170×20
+                      - I `96:2761` Switch — 36×20
+            - F `96:2763` Card / Bio — 720×250
+              - F `96:2764` Card header — 718×70
+              - F `96:2767` Body — 718×178
+                - I `96:2768` Textarea — 670×134
+            - F `96:2775` Card / Buttons & links — 720×584
+              - F `96:2776` Card header — 718×70
+              - F `96:2779` Body — 718×512
+                - F `96:2806` Row — 670×90
+                  - I `96:2780` Field / Primary button — 327×90
+                  - I `96:2793` Field / Secondary button — 327×90
+                - F `96:2807` Resume file — 670×66
+                  - F `96:2808` Icon wrap — 36×36
+                    - I `96:2809` Icon / file-01 — 20×20
+                  - F `96:2813` Stack — 351×36
+                  - I `96:2816` Button / Preview — 104×38
+                  - I `96:2826` Button / Replace — 107×40
+                - F `96:2836` Social links — 670×272
+                  - F `96:2837` Label row — 670×18
+                  - F `96:2840` Link / github — 670×44
+                    - I `96:2841` Icon / drag-drop-vertical — 18×18
+                    - F `96:2848` Box — 596×44
+                      - I `96:2849` Icon / github — 18×18
+                    - I `96:2853` Switch — 36×20
+                  - F `96:2855` Link / linkedin — 670×44
+                    - I `96:2856` Icon / drag-drop-vertical — 18×18
+                    - F `96:2863` Box — 596×44
+                      - I `96:2864` Icon / linkedin — 18×18
+                    - I `96:2870` Switch — 36×20
+                  - F `96:2872` Link / facebook-01 — 670×44
+                    - I `96:2873` Icon / drag-drop-vertical — 18×18
+                    - F `96:2880` Box — 596×44
+                      - I `96:2881` Icon / facebook-01 — 18×18
+                    - I `96:2885` Switch — 36×20
+                  - F `96:2887` Link / mail-01 — 670×44
+                    - I `96:2888` Icon / drag-drop-vertical — 18×18
+                    - F `96:2895` Box — 596×44
+                      - I `96:2896` Icon / mail-01 — 18×18
+                    - I `96:2900` Switch — 36×20
+                  - I `96:2902` Button / Add link — 104×38
+          - F `96:2911` Preview column — 360×537
+            - F `96:2912` Card / Hero preview — 360×393
+              - F `96:2913` Header — 358×51
+              - F `96:2915` Stage — 358×340
+                - I `134:1677` Cover — 358×84
+                - F `96:2917` Hero body — 358×288
+                  - F `96:2919` Avatar wrap — 64×64
+                  - F `96:2920` Badge preview — 186×28
+                  - F `96:2925` Socials — 130×28
+                    - F `96:2926` S — 28×28
+                      - I `96:2927` Icon / github — 14×14
+                    - F `96:2930` S — 28×28
+                      - I `96:2931` Icon / linkedin — 14×14
+                    - F `96:2936` S — 28×28
+                      - I `96:2937` Icon / facebook-01 — 14×14
+                    - F `96:2940` S — 28×28
+                      - I `96:2941` Icon / mail-01 — 14×14
+                  - F `96:2945` Buttons — 190×30
+                    - F `96:2946` Primary — 87×28
+                    - F `96:2948` Secondary — 97×30
+            - F `96:2950` Card / Search preview — 360×128
+    - I `96:2955` Admin / Save Bar — 760×62
+  - F `92:1451` Admin v2 — Experience — 1440×900
+    - I `92:1452` Admin / Sidebar — 256×900
+    - F `92:1573` Main — 1184×576
+      - I `92:1574` Admin / Topbar — 1184×64
+      - F `92:1597` Content — 1184×512
+        - F `92:1619` Page header — 1104×58
+          - F `92:1620` Title block — 774×58
+          - F `92:1623` Actions — 314×40
+            - I `92:1598` Button / Preview section — 155×40
+            - I `92:1608` Button / Add experience — 151×38
+        - F `92:1624` List area — 1104×350
+          - F `92:1625` Toolbar — 1104×45
+            - F `92:1626` Tabs — 820×43
+              - I `92:1627` Tab / All — 46×43
+              - I `92:1631` Tab / Published — 95×42
+              - I `92:1635` Tab / Drafts — 71×42
+            - F `92:1644` Search wrap — 260×44
+              - I `116:5481` Search — 260×36
+          - F `92:1645` Card / Experience list — 1104×257
+            - F `92:1646` Table head — 1102×37
+              - F `92:1647` Col / blank — 74×16
+              - F `92:1648` Col / Role — 392×16
+              - F `92:1650` Col / Period — 220×16
+              - F `92:1652` Col / Status — 110×16
+              - F `92:1654` Col / Updated — 110×16
+              - F `92:1656` Col / blank — 84×16
+            - F `92:1657` Row / Software Engineer · Kestrel Labs — 1102×73
+              - F `92:1658` Lead — 74×40
+                - I `92:1659` Icon / drag-drop-vertical — 18×18
+                - F `92:1666` Logo — 40×40
+              - F `92:1668` Role — 384×37
+              - F `92:1671` Period — 220×20
+              - F `92:1673` Status — 110×22
+                - I `92:1674` Badge / Status — 86×22
+              - F `92:1677` Updated — 110×20
+              - F `92:1679` Row actions — 92×44
+                - I `92:1680` Icon button / Edit — 44×44
+                - I `92:1686` Icon button / More — 44×44
+            - F `92:1691` Row / Software Engineer · Halcyon Software — 1102×73
+              - F `92:1692` Lead — 74×40
+                - I `92:1693` Icon / drag-drop-vertical — 18×18
+                - F `92:1700` Logo — 40×40
+              - F `92:1702` Role — 384×37
+              - F `92:1705` Period — 220×20
+              - F `92:1707` Status — 110×22
+                - I `92:1708` Badge / Status — 86×22
+              - F `92:1711` Updated — 110×20
+              - F `92:1713` Row actions — 92×44
+                - I `92:1714` Icon button / Edit — 44×44
+                - I `92:1720` Icon button / More — 44×44
+            - F `92:1725` Row / Jr. Software Engineer · Halcyon Software — 1102×72
+              - F `92:1726` Lead — 74×40
+                - I `92:1727` Icon / drag-drop-vertical — 18×18
+                - F `92:1734` Logo — 40×40
+              - F `92:1736` Role — 384×37
+              - F `92:1739` Period — 220×20
+              - F `92:1741` Status — 110×22
+                - I `92:1742` Badge / Status — 86×22
+              - F `92:1745` Updated — 110×20
+              - F `92:1747` Row actions — 92×44
+                - I `92:1748` Icon button / Edit — 44×44
+                - I `92:1754` Icon button / More — 44×44
+          - F `92:1790` Footnote — 564×16
+            - I `92:1791` Icon / alert-circle — 16×16
+    - I `116:5653` Row menu (open) — 210×189
+  - C `2062:8518` Admin v2 — Edit experience — 1440×3228
+  - F `100:5184` Admin v2 — Edit experience · Leave without saving — 1440×3228
+    - I `100:5185` Admin / Sidebar — 256×3228
+    - F `100:5186` Main — 1184×3228
+      - I `100:5187` Admin / Topbar — 1184×64
+      - F `100:5188` Content — 1184×3164
+        - F `105:4597` Header group — 1104×90
+          - F `100:5189` Back link — 106×18
+            - I `100:5190` Icon / arrow-left-01 — 16×16
+          - F `100:5192` Page header — 1104×60
+            - F `100:5193` Title block — 905×60
+              - F `100:5195` Meta — 329×22
+                - I `100:5196` Badge / Status — 86×22
+            - F `100:5198` Actions — 183×44
+              - I `100:5199` Button / View on site — 131×40
+              - I `100:5200` Icon button / More — 44×44
+        - F `100:5201` Columns — 1104×2898
+          - F `100:5202` Form — 720×2898
+            - F `100:5203` Card / Basics — 720×540
+              - F `100:5204` Card header — 718×70
+              - F `100:5207` Body — 718×468
+                - F `100:5208` Row — 670×68
+                  - I `100:5209` Field / Role — 327×68
+                  - I `100:5210` Field / Company — 327×68
+                - F `100:5211` Row — 670×68
+                  - I `100:5212` Field / Location — 327×68
+                  - I `100:5213` Field / Employment type — 327×68
+                - F `100:5214` Row — 670×90
+                  - I `100:5215` Field / Start date — 327×68
+                  - I `100:5216` Field / End date — 327×90
+                - F `100:5217` Toggle / I currently work here — 670×36
+                  - F `100:5218` Stack — 618×36
+                  - I `100:5221` Switch — 36×20
+                - F `100:5222` Company logo — 670×82
+                  - F `100:5223` Logo — 48×48
+                  - F `100:5225` Stack — 352×52
+                  - I `100:5228` Button / Remove — 81×38
+                  - I `100:5229` Button / Replace — 107×40
+            - F `100:5230` Card / Content — 720×736
+              - F `100:5231` Card header — 718×70
+              - F `100:5234` Body — 718×664
+                - I `100:5235` Textarea — 670×134
+                - F `100:5236` Field / Details — 670×204
+                  - F `100:5237` Label row — 670×18
+                  - F `100:5240` Editor — 670×180
+                    - F `100:5241` Toolbar — 668×39
+                      - F `100:5242` Tool / Paragraph ▾ — 86×26
+                      - F `100:5245` Tool / B — 24×24
+                      - F `100:5247` Tool / I — 20×26
+                      - F `100:5249` Tool / U — 26×26
+                      - F `100:5252` Tool / • List — 50×26
+                      - F `100:5254` Tool / 1. List — 50×26
+                      - F `100:5257` Tool / Link — 28×24
+                        - I `100:5258` Icon / link-01 — 16×16
+                      - F `100:5259` Tool / Image — 28×24
+                        - I `100:5260` Icon / image-01 — 16×16
+                      - F `100:5261` Tool / Code — 28×24
+                        - I `100:5262` Icon / code — 16×16
+                    - F `100:5263` Document — 668×139
+                - F `100:5268` Field / Skills — 670×132
+                  - F `100:5269` Label row — 670×18
+                  - F `100:5272` Chip input — 670×76
+                    - I `100:5273` Chip — 77×26
+                    - I `100:5274` Chip — 101×26
+                    - I `100:5275` Chip — 132×26
+                    - I `100:5276` Chip — 169×26
+                    - I `100:5277` Chip — 63×26
+                    - I `100:5278` Chip — 113×26
+                    - I `100:5279` Chip — 93×26
+                    - I `100:5280` Chip — 113×26
+                    - F `100:5281` Typing — 28×22
+                  - F `100:5284` Suggestions — 577×26
+                    - F `100:5286` Suggestion / React — 68×26
+                      - I `100:5287` Icon / plus-sign — 12×12
+                    - F `100:5289` Suggestion / React Native — 106×26
+                      - I `100:5290` Icon / plus-sign — 12×12
+                    - F `100:5292` Suggestion / Redux — 70×26
+                      - I `100:5293` Icon / plus-sign — 12×12
+                - F `100:5296` Field / Detail page URL — 670×90
+                  - F `100:5298` Box — 670×44
+                    - F `100:5299` Prefix — 197×42
+                    - F `100:5301` Value — 471×42
+                      - I `100:5303` Icon / checkmark-circle-02 — 16×16
+            - F `153:1113` Card / Gallery — 720×876
+              - F `153:1114` Card header — 718×70
+              - F `153:1117` Body — 718×804
+                - F `153:1118` Dropzone — 670×87
+                  - F `153:1119` Icon — 44×44
+                    - I `153:1120` Icon / upload-04 — 20×20
+                  - F `153:1121` Stack — 417×53
+                  - I `153:1124` Button / Upload photos — 147×40
+                - F `153:1125` Label row — 670×20
+                - F `153:1129` Grid (drag to reorder) — 670×589
+                  - I `153:1130` Admin / Gallery Item — 212×183
+                  - I `153:1131` Admin / Gallery Item — 212×183
+                  - F `153:1132` Drop placeholder — 212×183
+                  - I `153:1134` Admin / Gallery Item — 212×183
+                  - I `153:1135` Admin / Gallery Item — 212×183
+                  - I `153:1136` Admin / Gallery Item — 212×183
+                  - I `153:1137` Admin / Gallery Item — 212×183
+                  - I `153:1138` Admin / Gallery Item — 212×183
+            - F `2093:16885` Card / Search & sharing — 720×382
+              - F `2093:16886` Card header — 718×52
+              - F `2093:16888` Body — 718×328
+                - F `2093:16899` Two columns — 670×284
+                  - F `2093:16900` Fields — 386×242
+                    - I `2093:16901` Field / Meta title — 386×90
+                    - I `2093:16902` Textarea — 386×134
+                  - F `2093:16903` Share card — 260×284
+                    - F `2093:16905` Card — 260×210
+                      - I `2095:17287` OG Image — 258×150
+                      - F `2093:16909` Meta — 258×58
+                    - F `2093:16912` Actions — 215×40
+                      - I `2093:16913` Button / Replace image — 147×40
+            - F `100:5305` Card / Visibility — 720×190
+              - F `100:5306` Card header — 718×52
+              - F `100:5308` Body — 718×136
+                - F `100:5309` Toggle / Show on homepage — 670×36
+                  - F `100:5310` Stack — 618×36
+                  - I `100:5313` Switch — 36×20
+                - F `100:5314` Toggle / Show “View details” link — 670×36
+                  - F `100:5315` Stack — 618×36
+                  - I `100:5318` Switch — 36×20
+            - F `100:5319` Card / Danger zone — 720×74
+              - F `100:5320` Stack — 563×36
+              - I `100:5323` Button / Delete — 99×40
+          - F `100:5324` Preview column — 360×534
+            - F `100:5325` Card / Live preview — 360×310
+              - F `100:5326` Header — 358×61
+                - F `100:5328` Device toggle — 70×28
+                  - F `100:5329` Option / laptop — 32×24
+                    - I `100:5330` Icon / laptop — 16×16
+                  - F `100:5331` Option / smartphone — 32×24
+                    - I `100:5332` Icon / smartphone — 16×16
+              - F `100:5333` Stage — 358×209
+                - F `100:5334` Experience card preview — 326×177
+                  - F `100:5335` Top — 292×35
+                    - F `100:5336` Logo — 32×32
+                    - F `100:5338` Title — 250×35
+                  - F `100:5343` Chips — 292×20
+                    - F `100:5344` Chip — 52×20
+                    - F `100:5346` Chip — 73×20
+                    - F `100:5348` Chip — 103×20
+                    - F `100:5350` Chip — 26×20
+              - F `100:5352` Footer — 358×38
+                - I `100:5353` Icon / refresh — 14×14
+            - F `100:5355` Card / Ready to publish — 360×208
+              - F `100:5357` Check — 188×16
+                - I `100:5358` Icon / checkmark-circle-02 — 16×16
+              - F `100:5360` Check — 206×16
+                - I `100:5361` Icon / checkmark-circle-02 — 16×16
+              - F `100:5363` Check — 160×16
+                - I `100:5364` Icon / checkmark-circle-02 — 16×16
+              - F `100:5366` Check — 107×16
+                - I `100:5367` Icon / checkmark-circle-02 — 16×16
+              - F `100:5369` Check — 106×16
+                - I `100:5370` Icon / checkmark-circle-02 — 16×16
+              - F `153:1425` Check — 218×16
+                - I `153:1426` Icon / alert-circle — 16×16
+    - I `100:5372` Admin / Save Bar — 760×62
+    - I `100:5374` Dialog — 440×184
+  - F `135:4979` Admin v2 — Profile & hero · Choose cover background — 1440×1912
+    - I `135:4980` Admin / Sidebar — 256×1912
+    - F `135:4981` Main — 1184×1912
+      - I `135:4982` Admin / Topbar — 1184×64
+      - F `135:4983` Content — 1184×1848
+        - F `135:4984` Page header — 1104×58
+          - F `135:4985` Title block — 957×58
+          - F `135:4988` Actions — 131×40
+            - I `135:4989` Button / View on site — 131×40
+        - F `135:4990` Columns — 1104×1614
+          - F `135:4991` Form — 720×1614
+            - F `135:4992` Card / Identity — 720×740
+              - F `135:4993` Card header — 718×52
+              - F `135:4995` Body — 718×686
+                - F `135:4996` Photo — 670×72
+                  - F `135:4998` Stack — 362×52
+                  - I `135:5001` Button / Remove — 81×38
+                  - I `135:5002` Button / Replace — 107×40
+                - F `135:5003` Field / Cover background — 670×228
+                  - F `135:5004` Label row — 670×18
+                  - F `135:5007` Selector — 670×178
+                    - I `135:5008` Active background preview — 668×112
+                    - F `135:5009` Live tag — 106×24
+                    - F `135:5012` Info — 668×64
+                      - F `135:5013` Stack — 314×37
+                      - I `135:5016` Button / Customize — 122×38
+                      - I `135:5017` Button / Change background — 182×40
+                - F `135:5019` Row — 670×68
+                  - I `135:5020` Field / Full name — 327×68
+                  - I `135:5021` Field / Location — 327×68
+                - F `135:5022` Row — 670×90
+                  - I `135:5023` Field / Headline — 670×90
+                - F `135:5024` Status badge — 670×104
+                  - F `135:5025` Stack — 450×74
+                    - F `135:5027` Badge preview — 186×28
+                  - F `135:5031` Options — 170×50
+                    - F `135:5032` Opt / Show badge — 170×20
+                      - I `135:5034` Switch — 36×20
+                    - F `135:5035` Opt / Open to work — 170×20
+                      - I `135:5037` Switch — 36×20
+            - F `135:5038` Card / Bio — 720×250
+              - F `135:5039` Card header — 718×70
+              - F `135:5042` Body — 718×178
+                - I `135:5043` Textarea — 670×134
+            - F `135:5044` Card / Buttons & links — 720×584
+              - F `135:5045` Card header — 718×70
+              - F `135:5048` Body — 718×512
+                - F `135:5049` Row — 670×90
+                  - I `135:5050` Field / Primary button — 327×90
+                  - I `135:5051` Field / Secondary button — 327×90
+                - F `135:5052` Resume file — 670×66
+                  - F `135:5053` Icon wrap — 36×36
+                    - I `135:5054` Icon / file-01 — 20×20
+                  - F `135:5055` Stack — 351×36
+                  - I `135:5058` Button / Preview — 104×38
+                  - I `135:5059` Button / Replace — 107×40
+                - F `135:5060` Social links — 670×272
+                  - F `135:5061` Label row — 670×18
+                  - F `135:5064` Link / github — 670×44
+                    - I `135:5065` Icon / drag-drop-vertical — 18×18
+                    - F `135:5066` Box — 596×44
+                      - I `135:5067` Icon / github — 18×18
+                    - I `135:5069` Switch — 36×20
+                  - F `135:5070` Link / linkedin — 670×44
+                    - I `135:5071` Icon / drag-drop-vertical — 18×18
+                    - F `135:5072` Box — 596×44
+                      - I `135:5073` Icon / linkedin — 18×18
+                    - I `135:5075` Switch — 36×20
+                  - F `135:5076` Link / facebook-01 — 670×44
+                    - I `135:5077` Icon / drag-drop-vertical — 18×18
+                    - F `135:5078` Box — 596×44
+                      - I `135:5079` Icon / facebook-01 — 18×18
+                    - I `135:5081` Switch — 36×20
+                  - F `135:5082` Link / mail-01 — 670×44
+                    - I `135:5083` Icon / drag-drop-vertical — 18×18
+                    - F `135:5084` Box — 596×44
+                      - I `135:5085` Icon / mail-01 — 18×18
+                    - I `135:5087` Switch — 36×20
+                  - I `135:5088` Button / Add link — 104×38
+          - F `135:5089` Preview column — 360×537
+            - F `135:5090` Card / Hero preview — 360×393
+              - F `135:5091` Header — 358×51
+              - F `135:5093` Stage — 358×340
+                - I `135:5094` Cover — 358×84
+                - F `135:5095` Hero body — 358×288
+                  - F `135:5096` Avatar wrap — 64×64
+                  - F `135:5098` Badge preview — 186×28
+                  - F `135:5103` Socials — 130×28
+                    - F `135:5104` S — 28×28
+                      - I `135:5105` Icon / github — 14×14
+                    - F `135:5106` S — 28×28
+                      - I `135:5107` Icon / linkedin — 14×14
+                    - F `135:5108` S — 28×28
+                      - I `135:5109` Icon / facebook-01 — 14×14
+                    - F `135:5110` S — 28×28
+                      - I `135:5111` Icon / mail-01 — 14×14
+                  - F `135:5113` Buttons — 190×30
+                    - F `135:5114` Primary — 87×28
+                    - F `135:5116` Secondary — 97×30
+            - F `135:5118` Card / Search preview — 360×128
+    - F `135:5256` Dialog / Cover background — 1160×780
+      - F `135:5257` Header — 1160×86
+        - F `135:5258` Title — 1068×50
+        - F `135:5261` Close — 36×36
+          - I `135:5262` Icon / cancel-01 — 20×20
+      - F `135:5265` Toolbar — 1160×53
+        - I `135:5266` Search Field — 240×36
+        - F `135:5273` Categories — 709×32
+          - F `135:5274` Chip / All — 56×30
+          - F `135:5277` Chip / Lines & waves — 126×32
+          - F `135:5280` Chip / Light & rays — 112×32
+          - F `135:5283` Chip / Particles — 90×32
+          - F `135:5286` Chip / Grids — 68×32
+          - F `135:5289` Chip / Liquid — 78×32
+          - F `135:5292` Chip / Retro — 69×32
+        - F `135:5295` Interactive filter — 139×20
+          - I `135:5297` Switch — 36×20
+      - F `135:5299` Body — 1160×572
+        - F `135:5300` Grid (scrolls) — 820×572
+          - F `135:5301` Grid — 776×643
+            - F `135:5323` Tile / Pattern Waves — 176×145
+              - F `135:5324` Thumb — 176×101
+                - I `135:5325` Cover BG / Pattern Waves — 176×99
+                - F `135:5339` Active — 60×20
+              - F `135:5342` Meta — 176×36
+            - F `135:5345` Tile / Aurora — 176×148
+              - F `135:5346` Thumb — 176×103
+                - I `135:5347` Cover BG / Aurora — 176×99
+                - F `135:5358` Selected — 22×22
+                  - I `135:5359` Icon / tick-02 — 14×14
+              - F `135:5361` Meta — 176×37
+            - F `135:5364` Tile / Silk — 176×145
+              - F `135:5365` Thumb — 176×101
+                - I `135:5366` Cover BG / Silk — 176×99
+              - F `135:5379` Meta — 176×36
+            - F `135:5382` Tile / Light Rays — 176×145
+              - F `135:5383` Thumb — 176×101
+                - I `135:5384` Cover BG / Light Rays — 176×99
+              - F `135:5393` Meta — 176×36
+            - F `135:5396` Tile / Dot Grid — 176×145
+              - F `135:5397` Thumb — 176×101
+                - I `135:5398` Cover BG / Dot Grid — 176×99
+              - F `135:5663` Meta — 176×36
+            - F `135:5666` Tile / Gradient Waves — 176×145
+              - F `135:5667` Thumb — 176×101
+                - I `135:5668` Cover BG / Gradient Waves — 176×99
+              - F `135:5677` Meta — 176×36
+            - F `135:5680` Tile / Particles — 176×145
+              - F `135:5681` Thumb — 176×101
+                - I `135:5682` Cover BG / Particles — 176×99
+              - F `135:5753` Meta — 176×36
+            - F `135:5756` Tile / Liquid Ether — 176×145
+              - F `135:5757` Thumb — 176×101
+                - I `135:5758` Cover BG / Liquid Ether — 176×99
+              - F `135:5763` Meta — 176×36
+            - F `135:5766` Tile / Grid Scan — 176×145
+              - F `135:5767` Thumb — 176×101
+                - I `135:5768` Cover BG / Grid Scan — 176×99
+              - F `135:5881` Meta — 176×36
+            - F `135:5884` Tile / Threads — 176×145
+              - F `135:5885` Thumb — 176×101
+                - I `135:5886` Cover BG / Threads — 176×99
+              - F `135:5894` Meta — 176×36
+            - F `135:5897` Tile / Soft Aurora — 176×145
+              - F `135:5898` Thumb — 176×101
+                - I `135:5899` Cover BG / Soft Aurora — 176×99
+              - F `135:5906` Meta — 176×36
+            - F `135:5909` Tile / Faulty Terminal — 176×145
+              - F `135:5910` Thumb — 176×101
+                - I `135:5911` Cover BG / Faulty Terminal — 176×99
+              - F `135:5966` Meta — 176×36
+            - F `135:5969` Tile / Iridescence — 176×145
+              - F `135:5970` Thumb — 176×101
+                - I `135:5971` Cover BG / Iridescence — 176×99
+              - F `135:5976` Meta — 176×36
+            - F `135:5979` Tile / Galaxy — 176×145
+              - F `135:5980` Thumb — 176×101
+                - I `135:5981` Cover BG / Galaxy — 176×99
+              - F `135:6052` Meta — 176×36
+            - F `135:6055` Tile / Beams — 176×145
+              - F `135:6056` Thumb — 176×101
+                - I `135:6057` Cover BG / Beams — 176×99
+              - F `135:6066` Meta — 176×36
+            - F `135:6069` Tile / Ripple Grid — 176×145
+              - F `135:6070` Thumb — 176×101
+                - I `135:6071` Cover BG / Ripple Grid — 176×99
+              - F `135:6163` Meta — 176×36
+        - F `135:6167` Details — 340×572
+          - F `135:6168` Preview — 299×169
+            - I `135:6169` Cover BG / Aurora — 300×169
+            - F `135:6180` Play — 151×24
+          - F `135:6182` Stack — 299×67
+          - F `135:6187` Toggle / Use brand colors — 299×52
+            - F `135:6188` Stack — 251×52
+            - I `135:6191` Switch — 36×20
+          - F `135:6193` Slider / Speed — 299×32
+            - F `135:6194` Row — 299×18
+            - F `135:6197` Track — 299×6
+          - F `135:6200` Slider / Intensity — 299×32
+            - F `135:6201` Row — 299×18
+            - F `135:6204` Track — 299×6
+          - F `135:6207` Toggle / Pause when off screen — 299×52
+            - F `135:6208` Stack — 251×52
+            - I `135:6211` Switch — 36×20
+          - F `135:6213` Note — 299×54
+            - I `135:6214` Icon / alert-circle — 16×16
+      - F `135:6219` Footer — 1160×69
+        - F `135:6220` Current — 909×18
+        - I `135:6223` Button / Cancel — 77×40
+        - I `135:6233` Button / Apply Aurora — 110×38
+- S `102:4973` 04 · Content · Projects, education, tech — 6320×3578
+  - F `94:1950` Admin v2 — Projects — 1440×900
+    - I `94:1951` Admin / Sidebar — 256×900
+    - F `94:2072` Main — 1184×762
+      - I `94:2073` Admin / Topbar — 1184×64
+      - F `94:2096` Content — 1184×698
+        - F `94:2122` Page header — 1104×58
+          - F `94:2123` Title block — 846×58
+          - F `94:2126` Actions — 242×40
+            - I `94:2097` Button / Reorder — 107×40
+            - I `94:2111` Button / Add project — 127×38
+        - F `94:2127` List area — 1104×536
+          - F `94:2128` Toolbar — 1104×45
+            - F `94:2129` Tabs — 774×43
+              - I `94:2130` Tab — 46×43
+              - I `94:2134` Tab — 96×42
+              - I `94:2138` Tab — 68×42
+            - F `94:2142` Tools — 318×44
+              - I `116:5488` Search — 240×36
+              - F `94:2148` View toggle — 70×36
+                - F `94:2149` Option / menu-01 — 32×32
+                  - I `94:2150` Icon / menu-01 — 16×16
+                - F `94:2154` Option / dashboard-square-01 — 32×32
+                  - I `94:2155` Icon / dashboard-square-01 — 16×16
+          - F `94:2160` Bulk actions (1 selected) — 1104×42
+            - F `94:2162` Bulk / Publish — 87×30
+              - I `94:2163` Icon / checkmark-circle-02 — 16×16
+            - F `94:2167` Bulk / Move to drafts — 130×30
+              - I `94:2168` Icon / note-edit — 16×16
+            - F `94:2174` Bulk / Delete — 83×30
+              - I `94:2175` Icon / delete-02 — 16×16
+            - F `94:2180` Clear — 28×28
+              - I `94:2181` Icon / cancel-01 — 16×16
+          - F `94:2184` Card / Projects table — 1104×385
+            - F `94:2185` Table head — 1102×39
+              - I `116:5419` Checkbox — 18×18
+              - F `94:2187` Col / Project — 420×16
+              - F `94:2189` Col / Tags — 230×16
+              - F `94:2191` Col / Status — 110×16
+              - F `94:2193` Col / Updated — 100×16
+              - F `94:2195` Col / actions — 112×16
+            - F `94:2196` Row / Skyvoya — 1102×69
+              - I `116:5422` Checkbox — 18×18
+              - F `94:2198` Project — 420×44
+                - F `94:2199` Thumbnail — 72×44
+                - F `94:2200` Stack — 334×40
+                  - F `94:2201` Title row — 156×22
+                    - F `94:2203` On homepage — 93×22
+              - F `94:2206` Tags — 230×20
+                - F `94:2207` Tag — 52×20
+                - F `94:2209` Tag — 85×20
+              - F `94:2212` Status — 110×22
+                - I `94:2213` Badge / Status — 86×22
+              - F `94:2216` Updated — 100×20
+              - F `94:2218` Row actions — 112×44
+                - I `94:2219` Icon button / Edit — 44×44
+                - I `94:2225` Icon button / More — 44×44
+            - F `94:2230` Row / Tripwell — 1102×69
+              - I `116:5425` Checkbox — 18×18
+              - F `94:2234` Project — 420×44
+                - F `94:2235` Thumbnail — 72×44
+                - F `94:2236` Stack — 334×40
+                  - F `94:2237` Title row — 153×22
+                    - F `94:2239` On homepage — 93×22
+              - F `94:2242` Tags — 230×20
+                - F `94:2243` Tag — 52×20
+                - F `94:2245` Tag — 60×20
+              - F `94:2248` Status — 110×22
+                - I `94:2249` Badge / Status — 86×22
+              - F `94:2252` Updated — 100×20
+              - F `94:2254` Row actions — 112×44
+                - I `94:2255` Icon button / Edit — 44×44
+                - I `94:2261` Icon button / More — 44×44
+            - F `94:2266` Row / Canvasly — 1102×69
+              - I `116:5430` Checkbox — 18×18
+              - F `94:2268` Project — 420×44
+                - F `94:2269` Thumbnail — 72×44
+                - F `94:2270` Stack — 334×40
+                  - F `94:2271` Title row — 162×22
+                    - F `94:2273` On homepage — 93×22
+              - F `94:2276` Tags — 230×20
+                - F `94:2277` Tag — 52×20
+                - F `94:2279` Tag — 46×20
+              - F `94:2282` Status — 110×22
+                - I `94:2283` Badge / Status — 86×22
+              - F `94:2286` Updated — 100×20
+              - F `94:2288` Row actions — 112×44
+                - I `94:2289` Icon button / Edit — 44×44
+                - I `94:2295` Icon button / More — 44×44
+            - F `94:2300` Row / Basketly — 1102×69
+              - I `116:5433` Checkbox — 18×18
+              - F `94:2302` Project — 420×44
+                - F `94:2303` Thumbnail — 72×44
+                - F `94:2304` Stack — 334×40
+                  - F `94:2305` Title row — 159×22
+                    - F `94:2307` On homepage — 93×22
+              - F `94:2310` Tags — 230×20
+                - F `94:2311` Tag — 80×20
+                - F `94:2313` Tag — 86×20
+              - F `94:2316` Status — 110×22
+                - I `94:2317` Badge / Status — 86×22
+              - F `94:2320` Updated — 100×20
+              - F `94:2322` Row actions — 112×44
+                - I `94:2323` Icon button / Edit — 44×44
+                - I `94:2329` Icon button / More — 44×44
+            - F `94:2334` Row / Mobile app (new) — 1102×68
+              - I `116:5436` Checkbox — 18×18
+              - F `94:2336` Project — 420×44
+                - F `94:2337` Thumbnail — 72×44
+                  - I `94:2338` Icon / image-01 — 18×18
+                - F `94:2342` Stack — 334×37
+                  - F `94:2343` Title row — 116×19
+                  - F `94:2345` Warning — 223×16
+                    - I `94:2346` Icon / alert-circle — 14×14
+              - F `94:2351` Tags — 230×20
+              - F `94:2353` Status — 110×22
+                - I `94:2354` Badge / Status — 59×22
+              - F `94:2357` Updated — 100×20
+              - F `94:2359` Row actions — 112×40
+                - I `94:2360` Button / Continue — 116×40
+          - F `94:2370` Table footer — 1104×16
+  - F `97:2996` Admin v2 — Education — 1440×900
+    - I `97:2997` Admin / Sidebar — 256×900
+    - F `97:3117` Main — 1184×344
+      - I `97:3118` Admin / Topbar — 1184×64
+      - F `97:3137` Content — 1184×280
+        - F `97:3147` Page header — 1104×58
+          - F `97:3148` Title block — 943×58
+          - F `97:3151` Actions — 145×38
+            - I `97:3138` Button / Add education — 145×38
+        - F `97:3152` Card / Education list — 1104×78
+          - F `97:3153` Row / BSc CSE — 1102×76
+            - I `97:3154` Icon / drag-drop-vertical — 18×18
+            - F `97:3161` Icon wrap — 40×40
+              - I `97:3162` Icon / mortarboard-01 — 20×20
+            - F `97:3166` Stack — 725×37
+            - I `97:3170` Badge / Status — 86×22
+            - I `97:3173` Icon button / Edit — 44×44
+        - F `97:3179` Tip — 537×16
+          - I `97:3180` Icon / alert-circle — 16×16
+    - F `97:3186` Sheet / Edit education — 480×900
+      - F `97:3187` Sheet header — 480×79
+        - F `97:3188` Stack — 392×42
+        - F `97:3191` Close — 36×36
+          - I `97:3192` Icon / cancel-01 — 20×20
+      - F `97:3195` Sheet body — 480×752
+        - F `97:3196` Type — 432×64
+          - I `116:5439` Segmented — 432×40
+        - I `97:3205` Field / Degree — 432×68
+        - I `97:3218` Field / Institution — 432×68
+        - I `97:3231` Field / Location — 432×68
+        - F `97:3246` Years — 432×68
+          - I `97:3247` Field / Start year — 210×68
+          - I `97:3260` Field / End year — 210×68
+        - I `97:3273` Field / Result (optional) — 432×90
+        - F `97:3286` Toggle / Show — 432×36
+          - F `97:3287` Stack — 384×36
+          - I `97:3290` Switch — 36×20
+      - F `97:3292` Sheet footer — 480×69
+        - I `97:3293` Button / Delete — 97×38
+        - F `97:3306` Spacer — 117×1
+        - I `97:3307` Button / Cancel — 77×40
+        - I `97:3315` Button / Save changes — 117×38
+  - F `97:2615` Admin v2 — Tech stack — 1440×1208
+    - I `97:2616` Admin / Sidebar — 256×1208
+    - F `97:2735` Main — 1184×1208
+      - I `97:2736` Admin / Topbar — 1184×64
+      - F `97:2759` Content — 1184×1144
+        - F `97:2780` Page header — 1104×58
+          - F `97:2781` Title block — 807×58
+          - F `97:2784` Actions — 281×40
+            - I `97:2760` Button / Add group — 121×40
+            - I `97:2769` Button / Add technology — 152×38
+        - F `97:2785` Banner / Missing logos — 1104×66
+          - I `97:2786` Icon / alert-circle — 20×20
+          - F `97:2790` Stack — 892×37
+          - I `97:2793` Button / Upload logos — 138×40
+        - F `97:2803` Columns — 1104×892
+          - F `97:2804` Groups — 720×892
+            - F `97:2805` Group / Frontend — 720×221
+              - F `97:2806` Group header — 718×65
+                - I `97:2807` Icon / drag-drop-vertical — 18×18
+                - F `97:2816` Spacer — 488×1
+                - F `105:4598` More — 32×32
+                  - I `105:4599` Icon / more-horizontal — 20×20
+              - F `97:2822` Grid — 718×154
+                - F `97:2823` Tech / Next.js — 104×122
+                  - F `97:2824` Logo — 40×40
+                    - I `97:2825` Icon / upload-04 — 18×18
+                - F `97:2830` Tech / React — 104×122
+                  - F `97:2831` Logo — 40×40
+                - F `97:2834` Tech / TypeScript — 104×122
+                  - F `97:2835` Logo — 40×40
+                - F `97:2838` Tech / Tailwind CSS — 104×122
+                  - F `97:2839` Logo — 40×40
+                - F `97:2842` Tech / shadcn/ui — 104×122
+                  - F `97:2843` Logo — 40×40
+                - F `97:2846` Add tile — 104×122
+                  - I `97:2847` Icon / plus-sign — 20×20
+            - F `97:2850` Group / Backend & data — 720×221
+              - F `97:2851` Group header — 718×65
+                - I `97:2852` Icon / drag-drop-vertical — 18×18
+                - F `97:2861` Spacer — 437×1
+                - F `105:4601` More — 32×32
+                  - I `105:4602` Icon / more-horizontal — 20×20
+              - F `97:2867` Grid — 718×154
+                - F `97:2868` Tech / Node.js — 104×122
+                  - F `97:2869` Logo — 40×40
+                    - I `97:2870` Icon / upload-04 — 18×18
+                - F `97:2875` Tech / PostgreSQL — 104×122
+                  - F `97:2876` Logo — 40×40
+                    - I `97:2877` Icon / upload-04 — 18×18
+                - F `97:2882` Add tile — 104×122
+                  - I `97:2883` Icon / plus-sign — 20×20
+            - F `97:2886` Group / Tools — 720×195
+              - F `97:2887` Group header — 718×65
+                - I `97:2888` Icon / drag-drop-vertical — 18×18
+                - F `97:2897` Spacer — 518×1
+                - F `105:4604` More — 32×32
+                  - I `105:4605` Icon / more-horizontal — 20×20
+              - F `97:2903` Grid — 718×128
+                - F `97:2904` Tech / Figma — 104×96
+                  - F `97:2905` Logo — 40×40
+                - F `97:2908` Tech / GitHub — 104×96
+                  - F `97:2909` Logo — 40×40
+                    - I `97:2910` Icon / github — 28×28
+                - F `97:2914` Tech / VS Code — 104×96
+                  - F `97:2915` Logo — 40×40
+                - F `97:2918` Add tile — 104×96
+                  - I `97:2919` Icon / plus-sign — 20×20
+            - F `97:2922` Group / AI — 720×195
+              - F `97:2923` Group header — 718×65
+                - I `97:2924` Icon / drag-drop-vertical — 18×18
+                - F `97:2933` Spacer — 543×1
+                - F `105:4607` More — 32×32
+                  - I `105:4608` Icon / more-horizontal — 20×20
+              - F `97:2939` Grid — 718×128
+                - F `97:2940` Tech / Claude — 104×96
+                  - F `97:2941` Logo — 40×40
+                - F `97:2944` Tech / OpenAI — 104×96
+                  - F `97:2945` Logo — 40×40
+                - F `97:2948` Tech / Gemini — 104×96
+                  - F `97:2949` Logo — 40×40
+                - F `97:2952` Tech / MCP — 104×96
+                  - F `97:2953` Logo — 40×40
+                - F `97:2956` Add tile — 104×96
+                  - I `97:2957` Icon / plus-sign — 20×20
+          - F `97:2960` Settings column — 360×317
+            - F `97:2961` Card / Display — 360×317
+              - F `97:2963` Toggle / Auto-scroll — 318×52
+                - F `97:2964` Stack — 270×52
+                - I `97:2967` Switch — 36×20
+              - F `97:2969` Toggle / Show names — 318×36
+                - F `97:2970` Stack — 270×36
+                - I `97:2973` Switch — 36×20
+              - F `97:2975` Toggle / Grayscale until hover — 318×36
+                - F `97:2976` Stack — 270×36
+                - I `97:2979` Switch — 36×20
+              - I `97:2981` Field / Scroll speed — 318×68
+  - F `163:6719` Admin v2 — Edit project — 1440×3318
+    - I `163:6720` Admin / Sidebar — 256×3318
+    - F `163:6721` Main — 1184×3318
+      - I `163:6722` Admin / Topbar — 1184×64
+      - F `163:6723` Content — 1184×3254
+        - F `163:6724` Header group — 1104×90
+          - F `163:6725` Back link — 89×18
+            - I `163:6726` Icon / arrow-left-01 — 16×16
+          - F `163:6728` Page header — 1104×60
+            - F `163:6729` Title block — 905×60
+              - F `163:6731` Meta — 329×22
+                - I `163:6732` Badge / Status — 86×22
+            - F `163:6734` Actions — 183×44
+              - I `163:6735` Button / View on site — 131×40
+              - I `163:6736` Icon button / More — 44×44
+        - F `163:6737` Columns — 1104×2988
+          - F `163:6738` Form — 720×2988
+            - F `163:6739` Card / Basics — 720×552
+              - F `163:6740` Card header — 718×70
+              - F `163:6743` Body — 718×480
+                - F `163:6744` Row — 670×68
+                  - I `163:6745` Field / Role — 327×68
+                  - I `163:6746` Field / Company — 327×68
+                - F `163:6747` Row — 670×68
+                  - I `163:6748` Field / Location — 327×68
+                  - I `163:6749` Field / Employment type — 327×68
+                - F `163:6750` Row — 670×90
+                  - I `163:6751` Field / Start date — 327×68
+                  - I `163:6752` Field / End date — 327×90
+                - F `163:6753` Toggle / I currently work here — 670×36
+                  - F `163:6754` Stack — 618×36
+                  - I `163:6757` Switch — 36×20
+                - F `163:6758` Cover image — 670×94
+                  - F `163:6759` Logo — 96×64
+                  - F `163:6761` Stack — 304×52
+                  - I `163:6764` Button / Remove — 81×38
+                  - I `163:6765` Button / Replace — 107×40
+            - F `163:6766` Card / Content — 720×814
+              - F `163:6767` Card header — 718×70
+              - F `163:6770` Body — 718×742
+                - I `163:6771` Textarea — 670×134
+                - I `165:528` Field / Impact — 670×90
+                - F `163:6772` Field / Details — 670×204
+                  - F `163:6773` Label row — 670×18
+                  - F `163:6776` Editor — 670×180
+                    - F `163:6777` Toolbar — 668×39
+                      - F `163:6778` Tool / Paragraph ▾ — 86×26
+                      - F `163:6781` Tool / B — 24×24
+                      - F `163:6783` Tool / I — 20×26
+                      - F `163:6785` Tool / U — 26×26
+                      - F `163:6788` Tool / • List — 50×26
+                      - F `163:6790` Tool / 1. List — 50×26
+                      - F `163:6793` Tool / Link — 28×24
+                        - I `163:6794` Icon / link-01 — 16×16
+                      - F `163:6795` Tool / Image — 28×24
+                        - I `163:6796` Icon / image-01 — 16×16
+                      - F `163:6797` Tool / Code — 28×24
+                        - I `163:6798` Icon / code — 16×16
+                    - F `163:6799` Document — 668×139
+                - F `163:6804` Field / Skills — 670×100
+                  - F `163:6805` Label row — 670×18
+                  - F `163:6808` Chip input — 670×44
+                    - I `163:6809` Chip — 77×26
+                    - I `163:6810` Chip — 113×26
+                    - I `163:6811` Chip — 101×26
+                    - I `163:6812` Chip — 111×26
+                    - F `163:6817` Typing — 28×22
+                  - F `163:6820` Suggestions — 635×26
+                    - F `163:6822` Suggestion / React — 82×26
+                      - I `163:6823` Icon / plus-sign — 12×12
+                    - F `163:6825` Suggestion / React Native — 104×26
+                      - I `163:6826` Icon / plus-sign — 12×12
+                    - F `163:6828` Suggestion / Redux — 116×26
+                      - I `163:6829` Icon / plus-sign — 12×12
+                - F `163:6832` Field / Detail page URL — 670×90
+                  - F `163:6834` Box — 670×44
+                    - F `163:6835` Prefix — 179×42
+                    - F `163:6837` Value — 489×42
+                      - I `163:6839` Icon / checkmark-circle-02 — 16×16
+            - F `163:6841` Card / Gallery — 720×876
+              - F `163:6842` Card header — 718×70
+              - F `163:6845` Body — 718×804
+                - F `163:6846` Dropzone — 670×87
+                  - F `163:6847` Icon — 44×44
+                    - I `163:6848` Icon / upload-04 — 20×20
+                  - F `163:6849` Stack — 417×53
+                  - I `163:6852` Button / Upload photos — 147×40
+                - F `163:6853` Label row — 670×20
+                - F `163:6857` Grid (drag to reorder) — 670×589
+                  - I `163:6858` Admin / Gallery Item — 212×183
+                  - I `163:6859` Admin / Gallery Item — 212×183
+                  - F `163:6860` Drop placeholder — 212×183
+                  - I `163:6862` Admin / Gallery Item — 212×183
+                  - I `163:6863` Admin / Gallery Item — 212×183
+                  - I `163:6864` Admin / Gallery Item — 212×183
+                  - I `163:6865` Admin / Gallery Item — 212×183
+                  - I `163:6866` Admin / Gallery Item — 212×183
+            - F `2093:16938` Card / Search & sharing — 720×382
+              - F `2093:16939` Card header — 718×52
+              - F `2093:16941` Body — 718×328
+                - F `2093:16952` Two columns — 670×284
+                  - F `2093:16953` Fields — 386×242
+                    - I `2093:16954` Field / Meta title — 386×90
+                    - I `2093:16955` Textarea — 386×134
+                  - F `2093:16956` Share card — 260×284
+                    - F `2093:16958` Card — 260×210
+                      - I `2095:17342` OG Image — 258×150
+                      - F `2093:16962` Meta — 258×58
+                    - F `2093:16965` Actions — 215×40
+                      - I `2093:16966` Button / Replace image — 147×40
+            - F `163:6868` Card / Visibility — 720×190
+              - F `163:6869` Card header — 718×52
+              - F `163:6871` Body — 718×136
+                - F `163:6872` Toggle / Show on homepage — 670×36
+                  - F `163:6873` Stack — 618×36
+                  - I `163:6876` Switch — 36×20
+                - F `163:6877` Toggle / Show “View details” link — 670×36
+                  - F `163:6878` Stack — 618×36
+                  - I `163:6881` Switch — 36×20
+            - F `163:6882` Card / Danger zone — 720×74
+              - F `163:6883` Stack — 563×36
+              - I `163:6886` Button / Delete — 99×40
+          - F `163:6887` Preview column — 360×518
+            - F `163:6888` Card / Live preview — 360×294
+              - F `163:6889` Header — 358×61
+                - F `163:6891` Device toggle — 70×28
+                  - F `163:6892` Option / laptop — 32×24
+                    - I `163:6893` Icon / laptop — 16×16
+                  - F `163:6894` Option / smartphone — 32×24
+                    - I `163:6895` Icon / smartphone — 16×16
+              - F `163:6896` Stage — 358×193
+                - F `163:6897` Experience card preview — 326×161
+                  - F `163:6898` Top — 292×35
+                    - F `163:6899` Logo — 32×32
+                    - F `163:6901` Title — 250×35
+                  - F `163:6906` Chips — 292×20
+                    - F `163:6907` Chip — 52×20
+                    - F `163:6909` Chip — 85×20
+                    - F `163:6911` Chip — 73×20
+                    - F `163:6913` Chip — 24×20
+              - F `163:6915` Footer — 358×38
+                - I `163:6916` Icon / refresh — 14×14
+            - F `163:6918` Card / Ready to publish — 360×208
+              - F `163:6920` Check — 135×16
+                - I `163:6921` Icon / checkmark-circle-02 — 16×16
+              - F `163:6923` Check — 201×16
+                - I `163:6924` Icon / checkmark-circle-02 — 16×16
+              - F `163:6926` Check — 150×16
+                - I `163:6927` Icon / checkmark-circle-02 — 16×16
+              - F `163:6929` Check — 144×16
+                - I `163:6930` Icon / checkmark-circle-02 — 16×16
+              - F `163:6932` Check — 131×16
+                - I `163:6933` Icon / checkmark-circle-02 — 16×16
+              - F `163:6935` Check — 218×16
+                - I `163:6936` Icon / alert-circle — 16×16
+    - I `163:6938` Admin / Save Bar — 760×62
+- S `102:4974` 05 · Content · Blog — 3200×1765
+  - F `98:3032` Admin v2 — Blog — 1440×900
+    - I `98:3033` Admin / Sidebar — 256×900
+    - F `98:3154` Main — 1184×708
+      - I `98:3155` Admin / Topbar — 1184×64
+      - F `98:3178` Content — 1184×644
+        - F `98:3191` Page header — 1104×58
+          - F `98:3192` Title block — 958×58
+          - F `98:3195` Actions — 130×38
+            - I `98:3179` Button / Write a post — 130×38
+        - F `98:3196` Toolbar — 1104×45
+          - F `98:3197` Tabs — 832×43
+            - I `98:3198` Tab — 47×43
+            - I `98:3202` Tab — 95×42
+            - I `98:3206` Tab — 101×42
+            - I `98:3210` Tab — 68×42
+          - F `98:3214` Search wrap — 260×44
+            - I `116:5495` Search — 260×36
+        - F `98:3220` Card / Posts — 1104×413
+          - F `98:3221` Post / Building a design system with shadcn/ui and Tailwind — 1102×93
+            - F `98:3222` Stack — 832×60
+              - F `98:3223` Title row — 412×20
+                - F `98:3224` Pinned — 52×20
+            - F `98:3229` Status — 110×22
+              - I `98:3230` Badge / Status — 86×22
+            - F `98:3233` Row actions — 92×44
+              - I `98:3234` Icon button / Edit — 44×44
+              - I `98:3240` Icon button / More — 44×44
+          - F `98:3245` Post / Automating frontend work with Claude Code and MCP — 1102×92
+            - F `98:3246` Stack — 832×59
+              - F `98:3247` Title row — 358×19
+            - F `98:3251` Status — 110×22
+              - I `98:3252` Badge / Status — 86×22
+            - F `98:3255` Row actions — 92×44
+              - I `98:3256` Icon button / Edit — 44×44
+              - I `98:3262` Icon button / More — 44×44
+          - F `98:3267` Post / Cutting initial page load by 30% in a Next.js app — 1102×92
+            - F `98:3268` Stack — 832×59
+              - F `98:3269` Title row — 313×19
+            - F `98:3273` Status — 110×22
+              - I `98:3274` Badge / Status — 86×22
+            - F `98:3277` Row actions — 92×44
+              - I `98:3278` Icon button / Edit — 44×44
+              - I `98:3284` Icon button / More — 44×44
+          - F `98:3289` Post / Zustand vs Redux for a booking flow — 1102×91
+            - F `98:3290` Stack — 763×59
+              - F `98:3291` Title row — 240×19
+            - F `98:3295` Status — 110×22
+              - I `98:3296` Badge / Status — 59×22
+            - F `98:3299` Row actions — 161×40
+              - I `98:3300` Button / Continue writing — 161×40
+          - F `98:3310` More posts — 1102×43
+  - F `98:3312` Admin v2 — Write post — 1440×1505
+    - I `98:3313` Admin / Sidebar — 256×1505
+    - F `98:3434` Main — 1184×1505
+      - I `98:3435` Admin / Topbar — 1184×64
+      - F `98:3454` Content — 1184×1441
+        - F `98:3455` Editor bar — 1184×65
+          - F `98:3456` Back — 73×18
+            - I `98:3457` Icon / arrow-left-01 — 16×16
+          - F `98:3460` Save status — 718×16
+            - I `98:3461` Icon / checkmark-circle-02 — 14×14
+          - I `98:3465` Button / Preview — 104×38
+          - I `98:3477` Button / Schedule — 116×40
+          - I `98:3489` Button / Publish — 77×38
+        - F `98:3497` Editor body — 1184×1376
+          - F `98:3498` Writing canvas — 844×1376
+            - F `98:3499` Cover drop — 684×120
+              - I `98:3500` Icon / image-01 — 20×20
+            - F `98:3506` Floating toolbar — 214×34
+              - F `98:3507` Tool / H2 — 33×26
+              - F `98:3509` Tool / B — 24×24
+              - F `98:3511` Tool / I — 20×26
+              - F `98:3513` Tool / Link — 41×26
+              - F `98:3515` Tool / Code — 49×26
+              - F `98:3517` Tool / “ ” — 29×26
+            - F `98:3522` Slash menu hint — 384×24
+              - F `98:3523` Plus — 24×24
+                - I `98:3524` Icon / plus-sign — 14×14
+          - F `98:3527` Post settings — 340×1376
+            - F `98:3529` Status — 291×22
+              - I `98:3531` Badge / Status — 59×22
+            - I `98:3534` Field / URL slug — 291×106
+            - I `98:3551` Field / Publish date — 291×68
+            - I `98:3568` Textarea — 291×134
+            - F `98:3575` Field / Tags — 291×68
+              - F `98:3577` Chip input — 291×44
+                - I `98:3578` Chip — 152×26
+                - I `98:3583` Chip — 70×26
+            - F `98:3588` Options — 291×54
+              - F `98:3589` Opt / Pin to top of Blog — 291×20
+                - I `98:3591` Switch — 36×20
+              - F `98:3593` Opt / Show on homepage — 291×20
+                - I `98:3595` Switch — 36×20
+            - F `2094:16890` Search & sharing — 291×557
+              - F `2094:16891` Heading — 291×37
+              - I `2094:16894` Field / Meta title — 291×90
+              - I `2094:16909` Field / Meta description — 291×134
+              - F `2094:16916` OG image — 291×227
+                - F `2094:16917` Label row — 291×18
+                - I `2095:17397` OG Image — 291×153
+                - F `2094:16923` Source — 291×40
+                  - I `2094:16925` Button / Upload — 102×40
+            - F `98:3597` Before publishing — 291×140
+              - F `98:3599` Check — 50×16
+                - I `98:3600` Icon / checkmark-circle-02 — 16×16
+              - F `98:3604` Check — 128×16
+                - I `98:3605` Icon / checkmark-circle-02 — 16×16
+              - F `98:3609` Check — 68×16
+                - I `98:3610` Icon / alert-circle — 16×16
+              - F `98:3615` Check — 153×16
+                - I `98:3616` Icon / alert-circle — 16×16
+- S `102:4975` 06 · Inbox — 4760×1187
+  - F `95:2162` Admin v2 — Messages — 1440×927
+    - I `95:2163` Admin / Sidebar — 256×927
+    - F `95:2283` Main — 1184×927
+      - I `95:2284` Admin / Topbar — 1184×64
+      - F `95:2307` Content — 1184×863
+        - F `95:2319` Page header — 1104×58
+          - F `95:2320` Title block — 939×58
+          - F `95:2323` Actions — 149×38
+            - I `95:2308` Button / Mark all as read — 149×38
+        - F `95:2324` Toolbar — 1104×45
+          - F `95:2325` Tabs — 812×43
+            - I `95:2326` Tab — 58×42
+            - I `95:2330` Tab — 64×42
+            - I `95:2334` Tab — 46×43
+          - F `95:2338` Search wrap — 280×44
+            - I `116:5502` Search — 280×36
+        - F `95:2344` Inbox — 1104×640
+          - F `95:2345` List pane — 380×638
+            - F `95:2346` Message / Sample sender A — 379×100
+              - I `116:5619` Avatar — 36×36
+              - F `95:2350` Stack — 299×71
+                - F `95:2351` Top — 299×19
+                - F `95:2356` Tag — 35×22
+            - F `95:2358` Message / Sample sender B — 379×100
+              - I `116:5621` Avatar — 36×36
+              - F `95:2361` Stack — 299×71
+                - F `95:2362` Top — 299×19
+                - F `95:2367` Tag — 70×22
+            - F `95:2369` Message / Sample sender C — 379×99
+              - I `116:5623` Avatar — 36×36
+              - F `95:2372` Stack — 299×70
+                - F `95:2373` Top — 299×18
+                - F `95:2377` Tag — 47×22
+            - F `95:2379` Message / Sample sender D — 379×99
+              - I `116:5625` Avatar — 36×36
+              - F `95:2382` Stack — 299×70
+                - F `95:2383` Top — 299×18
+                - F `95:2387` Tag — 47×22
+          - F `95:2389` Detail pane — 722×638
+            - F `95:2390` Detail header — 722×85
+              - I `116:5627` Avatar — 44×44
+              - F `95:2393` Who — 413×48
+                - F `95:2394` Name row — 225×24
+                  - I `95:2396` Badge / Status — 55×22
+                - F `95:2399` Email row — 174×22
+                  - I `95:2401` Icon / copy-01 — 14×14
+              - I `95:2404` Button / Mark as done — 139×40
+              - I `95:2414` Icon button / Delete — 44×44
+            - F `95:2421` Body — 722×553
+              - F `95:2422` Meta — 364×36
+                - F `95:2423` Meta / Received — 74×36
+                - F `95:2426` Meta / Via — 87×36
+                - F `95:2429` Meta / Topic — 36×36
+                - F `95:2432` Meta / Completed — 71×36
+              - F `95:2435` Message — 674×77
+              - F `95:2438` Reply composer — 674×220
+                - F `95:2439` To — 672×39
+                  - F `95:2442` Spacer — 309×1
+                - F `95:2444` Text area — 672×120
+                - F `95:2446` Composer footer — 672×59
+                  - F `95:2447` Templates — 355×26
+                    - F `95:2449` Quick reply — 144×26
+                    - F `95:2451` Quick reply — 130×26
+                  - I `95:2455` Button / Open in mail app — 156×38
+                  - I `95:2464` Button / Send reply — 121×38
+              - F `95:2476` Hint — 367×16
+                - I `95:2477` Icon / alert-circle — 14×14
+  - F `100:4755` Admin v2 — Messages · Confirm delete — 1440×927
+    - I `100:4756` Admin / Sidebar — 256×927
+    - F `100:4757` Main — 1184×927
+      - I `100:4758` Admin / Topbar — 1184×64
+      - F `100:4759` Content — 1184×863
+        - F `100:4760` Page header — 1104×58
+          - F `100:4761` Title block — 939×58
+          - F `100:4764` Actions — 149×38
+            - I `100:4765` Button / Mark all as read — 149×38
+        - F `100:4766` Toolbar — 1104×45
+          - F `100:4767` Tabs — 812×43
+            - I `100:4768` Tab — 58×42
+            - I `100:4769` Tab — 64×42
+            - I `100:4770` Tab — 46×43
+          - F `100:4771` Search wrap — 280×44
+            - I `116:5509` Search — 280×36
+        - F `100:4775` Inbox — 1104×640
+          - F `100:4776` List pane — 380×638
+            - F `100:4777` Message / Sample sender A — 379×100
+              - I `116:5629` Avatar — 36×36
+              - F `100:4781` Stack — 299×71
+                - F `100:4782` Top — 299×19
+                - F `100:4787` Tag — 35×22
+            - F `100:4789` Message / Sample sender B — 379×100
+              - I `116:5631` Avatar — 36×36
+              - F `100:4792` Stack — 299×71
+                - F `100:4793` Top — 299×19
+                - F `100:4798` Tag — 70×22
+            - F `100:4800` Message / Sample sender C — 379×99
+              - I `116:5633` Avatar — 36×36
+              - F `100:4803` Stack — 299×70
+                - F `100:4804` Top — 299×18
+                - F `100:4808` Tag — 47×22
+            - F `100:4810` Message / Sample sender D — 379×99
+              - I `116:5635` Avatar — 36×36
+              - F `100:4813` Stack — 299×70
+                - F `100:4814` Top — 299×18
+                - F `100:4818` Tag — 47×22
+          - F `100:4820` Detail pane — 722×638
+            - F `100:4821` Detail header — 722×85
+              - I `116:5637` Avatar — 44×44
+              - F `100:4824` Who — 413×48
+                - F `100:4825` Name row — 225×24
+                  - I `100:4827` Badge / Status — 55×22
+                - F `100:4828` Email row — 174×22
+                  - I `100:4830` Icon / copy-01 — 14×14
+              - I `100:4831` Button / Mark as done — 139×40
+              - I `100:4832` Icon button / Delete — 44×44
+            - F `100:4833` Body — 722×553
+              - F `100:4834` Meta — 364×36
+                - F `100:4835` Meta / Received — 74×36
+                - F `100:4838` Meta / Via — 87×36
+                - F `100:4841` Meta / Topic — 36×36
+                - F `100:4844` Meta / Completed — 71×36
+              - F `100:4847` Message — 674×77
+              - F `100:4850` Reply composer — 674×220
+                - F `100:4851` To — 672×39
+                  - F `100:4854` Spacer — 309×1
+                - F `100:4856` Text area — 672×120
+                - F `100:4858` Composer footer — 672×59
+                  - F `100:4859` Templates — 355×26
+                    - F `100:4861` Quick reply — 144×26
+                    - F `100:4863` Quick reply — 130×26
+                  - I `100:4865` Button / Open in mail app — 156×38
+                  - I `100:4866` Button / Send reply — 121×38
+              - F `100:4867` Hint — 367×16
+                - I `100:4868` Icon / alert-circle — 14×14
+    - I `100:4871` Dialog — 440×184
+  - F `100:4890` Admin v2 — Messages · Deleted (toast) — 1440×927
+    - I `100:4891` Admin / Sidebar — 256×927
+    - F `100:4892` Main — 1184×927
+      - I `100:4893` Admin / Topbar — 1184×64
+      - F `100:4894` Content — 1184×863
+        - F `100:4895` Page header — 1104×58
+          - F `100:4896` Title block — 939×58
+          - F `100:4899` Actions — 149×38
+            - I `100:4900` Button / Mark all as read — 149×38
+        - F `100:4901` Toolbar — 1104×45
+          - F `100:4902` Tabs — 812×43
+            - I `100:4903` Tab — 58×42
+            - I `100:4904` Tab — 64×42
+            - I `100:4905` Tab — 46×43
+          - F `100:4906` Search wrap — 280×44
+            - I `116:5516` Search — 280×36
+        - F `100:4910` Inbox — 1104×640
+          - F `100:4911` List pane — 380×638
+            - F `100:4924` Message / Sample sender B — 379×100
+              - I `116:5639` Avatar — 36×36
+              - F `100:4927` Stack — 299×71
+                - F `100:4928` Top — 299×19
+                - F `100:4933` Tag — 70×22
+            - F `100:4935` Message / Sample sender C — 379×99
+              - I `116:5641` Avatar — 36×36
+              - F `100:4938` Stack — 299×70
+                - F `100:4939` Top — 299×18
+                - F `100:4943` Tag — 47×22
+            - F `100:4945` Message / Sample sender D — 379×99
+              - I `116:5643` Avatar — 36×36
+              - F `100:4948` Stack — 299×70
+                - F `100:4949` Top — 299×18
+                - F `100:4953` Tag — 47×22
+          - F `100:4955` Detail pane — 722×638
+            - F `100:4956` Detail header — 722×85
+              - I `116:5645` Avatar — 44×44
+              - F `100:4959` Who — 413×48
+                - F `100:4960` Name row — 225×24
+                  - I `100:4962` Badge / Status — 55×22
+                - F `100:4963` Email row — 174×22
+                  - I `100:4965` Icon / copy-01 — 14×14
+              - I `100:4966` Button / Mark as done — 139×40
+              - I `100:4967` Icon button / Delete — 44×44
+            - F `100:4968` Body — 722×553
+              - F `100:4969` Meta — 364×36
+                - F `100:4970` Meta / Received — 74×36
+                - F `100:4973` Meta / Via — 87×36
+                - F `100:4976` Meta / Topic — 36×36
+                - F `100:4979` Meta / Completed — 71×36
+              - F `100:4982` Message — 674×77
+              - F `100:4985` Reply composer — 674×220
+                - F `100:4986` To — 672×39
+                  - F `100:4989` Spacer — 309×1
+                - F `100:4991` Text area — 672×120
+                - F `100:4993` Composer footer — 672×59
+                  - F `100:4994` Templates — 355×26
+                    - F `100:4996` Quick reply — 144×26
+                    - F `100:4998` Quick reply — 130×26
+                  - I `100:5000` Button / Open in mail app — 156×38
+                  - I `100:5001` Button / Send reply — 121×38
+              - F `100:5002` Hint — 367×16
+                - I `100:5003` Icon / alert-circle — 14×14
+    - I `100:5173` Toast — 360×65
+- S `102:4976` 07 · States & feedback — 1640×1629
+  - F `101:4462` Admin v2 — States & feedback — 1440×1369
+    - F `101:4465` Grid — 1328×1139
+      - F `101:4466` Tile / Empty · Messages — 650×379
+        - F `101:4467` Label — 650×34
+        - F `101:4470` Stage — 650×333
+          - I `101:4471` Empty State — 520×283
+      - F `101:4484` Tile / Empty · Projects (first run) — 650×377
+        - F `101:4485` Label — 650×34
+        - F `101:4488` Stage — 650×331
+          - I `101:4489` Empty State — 520×281
+      - F `101:4522` Tile / Loading — 650×354
+        - F `101:4523` Label — 650×34
+        - F `101:4526` Stage — 650×308
+          - F `101:4527` Skeleton list — 600×258
+            - I `101:4528` Skeleton Row — 598×64
+            - I `101:4535` Skeleton Row — 598×64
+            - I `101:4542` Skeleton Row — 598×64
+            - I `101:4549` Skeleton Row — 598×64
+      - F `101:4556` Tile / Validation — 650×338
+        - F `101:4557` Label — 650×34
+        - F `101:4560` Stage — 650×292
+          - I `101:4561` Field / Role — 600×90
+          - I `101:4581` Field / Detail page URL — 600×90
+          - F `101:4598` Error summary — 600×38
+            - I `101:4599` Icon / alert-circle — 16×16
+      - F `101:4604` Tile / Toasts — 650×331
+        - F `101:4605` Label — 650×34
+        - F `101:4608` Stage — 650×285
+          - I `101:4609` Toast — 360×65
+          - I `101:4620` Toast — 360×65
+          - I `101:4632` Toast — 360×81
+      - F `101:4643` Tile / Connection & saving — 650×358
+        - F `101:4644` Label — 650×34
+        - F `101:4647` Stage — 650×312
+          - F `101:4648` Offline banner — 600×40
+            - I `101:4649` Icon / alert-circle — 16×16
+          - I `101:4654` Admin / Save Bar — 600×62
+          - I `101:4671` Admin / Save Bar — 600×62
+          - I `101:4688` Admin / Save Bar — 600×62
+- S `108:4654` 08 · Mobile admin — 5760×1104
+  - C `2062:12568` Mobile — Overview — 390×844
+  - C `2062:12638` Mobile — Content — 390×844
+  - F `108:4921` Mobile — Create (sheet) — 390×844
+    - I `108:4922` Admin / Mobile App Bar — 390×96
+    - F `108:4923` Content — 390×654
+      - F `108:4924` Label / Homepage sections — 358×16
+      - F `108:4926` Content types — 358×373
+        - F `108:4927` Row / Profile & hero — 356×62
+          - F `108:4928` Icon wrap — 36×36
+            - I `108:4929` Icon / user — 20×20
+          - F `108:4930` Stack — 252×37
+          - I `108:4933` Icon / arrow-right-02 — 18×18
+        - F `108:4934` Row / Experience — 356×62
+          - F `108:4935` Icon wrap — 36×36
+            - I `108:4936` Icon / briefcase-01 — 20×20
+          - F `108:4937` Stack — 217×37
+          - F `108:4940` Count — 23×20
+          - I `108:4942` Icon / arrow-right-02 — 18×18
+        - F `108:4943` Row / Projects — 356×62
+          - F `108:4944` Icon wrap — 36×36
+            - I `108:4945` Icon / code-folder — 20×20
+          - F `108:4946` Stack — 217×37
+          - F `108:4949` Count — 23×20
+          - I `108:4951` Icon / arrow-right-02 — 18×18
+        - F `108:4952` Row / Education — 356×62
+          - F `108:4953` Icon wrap — 36×36
+            - I `108:4954` Icon / mortarboard-01 — 20×20
+          - F `108:4955` Stack — 219×37
+          - F `108:4958` Count — 21×20
+          - I `108:4960` Icon / arrow-right-02 — 18×18
+        - F `108:4961` Row / Tech stack — 356×62
+          - F `108:4962` Icon wrap — 36×36
+            - I `108:4963` Icon / code — 20×20
+          - F `108:4964` Stack — 211×37
+          - F `108:4967` Count — 29×20
+          - I `108:4969` Icon / arrow-right-02 — 18×18
+        - F `108:4970` Row / Blog — 356×61
+          - F `108:4971` Icon wrap — 36×36
+            - I `108:4972` Icon / note-edit — 20×20
+          - F `108:4973` Stack — 216×37
+          - F `108:4976` Count — 24×20
+          - I `108:4978` Icon / arrow-right-02 — 18×18
+      - F `108:4979` Tip — 358×16
+        - I `108:4980` Icon / laptop — 16×16
+    - I `108:4982` Admin / Mobile Tab Bar — 390×94
+    - F `108:5064` Bottom sheet — 390×434
+      - F `108:5065` Grabber — 366×17
+      - F `108:5067` Title — 366×45
+      - F `108:5070` Item / Experience — 366×66
+        - F `108:5071` Icon wrap — 36×36
+          - I `108:5072` Icon / briefcase-01 — 20×20
+        - F `108:5077` Stack — 292×38
+      - F `108:5080` Item / Project — 366×66
+        - F `108:5081` Icon wrap — 36×36
+          - I `108:5082` Icon / code-folder — 20×20
+        - F `108:5087` Stack — 292×38
+      - F `108:5090` Item / Blog post — 366×66
+        - F `108:5091` Icon wrap — 36×36
+          - I `108:5092` Icon / note-edit — 20×20
+        - F `108:5097` Stack — 292×38
+      - F `108:5100` Item / Education — 366×66
+        - F `108:5101` Icon wrap — 36×36
+          - I `108:5102` Icon / mortarboard-01 — 20×20
+        - F `108:5106` Stack — 292×38
+      - F `108:5109` Item / Technology — 366×66
+        - F `108:5110` Icon wrap — 36×36
+          - I `108:5111` Icon / code — 20×20
+        - F `108:5114` Stack — 292×38
+  - F `108:5117` Mobile — Experience — 390×844
+    - I `108:5118` Admin / Mobile App Bar — 390×96
+    - F `108:5131` Content — 390×654
+      - I `116:5446` Filter — 358×40
+      - F `108:5173` Card / Software Engineer · Kestrel Labs — 358×106
+        - F `108:5174` Top — 334×44
+          - F `108:5175` Logo — 44×44
+          - F `108:5177` Stack — 226×37
+          - F `108:5180` More — 40×40
+            - I `108:5181` Icon / more-horizontal — 22×22
+        - F `108:5183` Bottom — 334×22
+          - I `108:5185` Badge / Status — 86×22
+      - F `108:5188` Card / Software Engineer · Halcyon Software — 358×106
+        - F `108:5189` Top — 334×44
+          - F `108:5190` Logo — 44×44
+          - F `108:5192` Stack — 226×37
+          - F `108:5195` More — 40×40
+            - I `108:5196` Icon / more-horizontal — 22×22
+        - F `108:5198` Bottom — 334×22
+          - I `108:5200` Badge / Status — 86×22
+      - F `108:5203` Card / Jr. Software Engineer · Halcyon Software — 358×106
+        - F `108:5204` Top — 334×44
+          - F `108:5205` Logo — 44×44
+          - F `108:5207` Stack — 226×37
+          - F `108:5210` More — 40×40
+            - I `108:5211` Icon / more-horizontal — 22×22
+        - F `108:5213` Bottom — 334×22
+          - I `108:5215` Badge / Status — 86×22
+      - F `108:5218` Hint — 186×16
+        - I `108:5219` Icon / drag-drop-vertical — 16×16
+    - I `108:5132` Admin / Mobile Tab Bar — 390×94
+  - F `108:5227` Mobile — Experience · Actions (sheet) — 390×844
+    - I `108:5228` Admin / Mobile App Bar — 390×96
+    - F `108:5229` Content — 390×654
+      - I `116:5453` Filter — 358×40
+      - F `108:5237` Card / Software Engineer · Kestrel Labs — 358×106
+        - F `108:5238` Top — 334×44
+          - F `108:5239` Logo — 44×44
+          - F `108:5241` Stack — 226×37
+          - F `108:5244` More — 40×40
+            - I `108:5245` Icon / more-horizontal — 22×22
+        - F `108:5246` Bottom — 334×22
+          - I `108:5248` Badge / Status — 86×22
+      - F `108:5249` Card / Software Engineer · Halcyon Software — 358×106
+        - F `108:5250` Top — 334×44
+          - F `108:5251` Logo — 44×44
+          - F `108:5253` Stack — 226×37
+          - F `108:5256` More — 40×40
+            - I `108:5257` Icon / more-horizontal — 22×22
+        - F `108:5258` Bottom — 334×22
+          - I `108:5260` Badge / Status — 86×22
+      - F `108:5261` Card / Jr. Software Engineer · Halcyon Software — 358×106
+        - F `108:5262` Top — 334×44
+          - F `108:5263` Logo — 44×44
+          - F `108:5265` Stack — 226×37
+          - F `108:5268` More — 40×40
+            - I `108:5269` Icon / more-horizontal — 22×22
+        - F `108:5270` Bottom — 334×22
+          - I `108:5272` Badge / Status — 86×22
+      - F `108:5273` Hint — 186×16
+        - I `108:5274` Icon / drag-drop-vertical — 16×16
+    - I `108:5276` Admin / Mobile Tab Bar — 390×94
+    - F `108:5278` Bottom sheet — 390×367
+      - F `108:5279` Grabber — 366×17
+      - F `108:5281` Title — 366×45
+      - F `108:5284` Item / Edit — 366×50
+        - I `108:5285` Icon / pencil-edit-02 — 22×22
+        - F `108:5288` Edit — 306×20
+      - F `108:5290` Item / View on site — 366×50
+        - I `108:5291` Icon / view — 22×22
+        - F `108:5294` View on site — 306×20
+      - F `108:5296` Item / Duplicate — 366×50
+        - I `108:5297` Icon / copy-01 — 22×22
+        - F `108:5300` Duplicate — 306×20
+      - F `108:5302` Item / Move to drafts — 366×50
+        - I `108:5303` Icon / note-edit — 22×22
+        - F `108:5308` Move to drafts — 306×20
+      - F `108:5311` Sep — 366×13
+      - F `108:5312` Item / Delete — 366×50
+        - I `108:5313` Icon / delete-02 — 22×22
+        - F `108:5317` Delete — 306×20
+  - F `109:4940` Mobile — Edit experience — 390×844
+    - I `109:4941` Admin / Mobile App Bar — 390×96
+    - F `109:4954` Content — 390×639
+      - F `109:4957` Status — 320×22
+        - I `109:4958` Badge / Status — 86×22
+      - F `109:4962` Label / Basics — 358×16
+      - F `109:4964` Card / Basics — 358×322
+        - I `109:4965` Field / Role — 324×68
+        - I `109:4980` Field / Company — 324×68
+        - F `109:4993` Dates — 324×68
+          - I `109:4994` Field / Start — 157×68
+          - I `109:5011` Field / End — 157×68
+        - F `109:5031` Toggle / Current — 324×36
+          - F `109:5032` Stack — 276×36
+          - I `109:5035` Switch — 36×20
+      - F `109:5037` Label / Summary — 358×16
+      - F `109:5039` Card / Summary — 358×190
+        - I `109:5040` Textarea — 324×156
+      - F `109:5047` Desktop link — 358×63
+        - I `109:5048` Icon / laptop — 20×20
+        - F `109:5051` Stack — 272×37
+        - I `109:5054` Icon / arrow-right-02 — 18×18
+    - I `109:4927` Admin / Mobile Action Bar — 390×109
+  - F `109:5057` Mobile — Projects — 390×844
+    - I `109:5058` Admin / Mobile App Bar — 390×96
+    - F `109:5071` Content — 390×654
+      - I `116:5460` Filter — 358×40
+      - F `109:5113` Card / Mobile app (new) — 358×87
+        - F `109:5114` Thumbnail — 64×64
+          - I `109:5115` Icon / image-01 — 22×22
+        - F `109:5119` Stack — 210×65
+          - I `109:5122` Badge / Status — 59×22
+        - F `109:5125` More — 40×40
+          - I `109:5126` Icon / more-horizontal — 22×22
+      - F `109:5128` Card / Skyvoya — 358×87
+        - F `109:5129` Thumbnail — 64×64
+        - F `109:5130` Stack — 210×65
+          - I `109:5133` Badge / Status — 86×22
+        - F `109:5136` More — 40×40
+          - I `109:5137` Icon / more-horizontal — 22×22
+      - F `109:5139` Card / Tripwell — 358×87
+        - F `109:5140` Thumbnail — 64×64
+        - F `109:5141` Stack — 210×65
+          - I `109:5144` Badge / Status — 86×22
+        - F `109:5147` More — 40×40
+          - I `109:5148` Icon / more-horizontal — 22×22
+      - F `109:5150` Card / Canvasly — 358×87
+        - F `109:5151` Thumbnail — 64×64
+        - F `109:5152` Stack — 210×65
+          - I `109:5155` Badge / Status — 86×22
+        - F `109:5158` More — 40×40
+          - I `109:5159` Icon / more-horizontal — 22×22
+    - I `109:5072` Admin / Mobile Tab Bar — 390×94
+  - C `2062:13711` Mobile — Messages — 390×844
+  - F `109:5263` Mobile — Message detail — 390×844
+    - I `109:5264` Admin / Mobile App Bar — 390×96
+    - F `109:5277` Content — 390×613
+      - F `109:5281` Sender — 358×52
+        - I `116:5651` Avatar — 52×52
+        - F `109:5284` Stack — 294×48
+          - F `109:5285` Name row — 225×24
+            - I `109:5287` Badge / Status — 55×22
+          - F `109:5290` Email — 174×22
+            - I `109:5292` Icon / copy-01 — 14×14
+      - F `109:5295` Meta — 358×26
+        - F `109:5296` Chip — 91×26
+        - F `109:5298` Chip — 102×26
+        - F `109:5300` Chip — 43×26
+      - F `109:5302` Message — 358×73
+      - F `109:5305` Actions — 358×44
+        - F `109:5306` Action / Mark as done — 175×44
+          - I `109:5307` Icon / checkmark-circle-02 — 18×18
+        - F `109:5311` Action / Open in mail — 175×44
+          - I `109:5312` Icon / mail-01 — 18×18
+    - F `109:5250` Composer — 390×135
+      - F `109:5251` Quick replies — 366×38
+        - F `109:5252` Quick reply — 152×38
+        - F `109:5254` Quick reply — 138×38
+      - F `109:5256` Input row — 366×46
+        - F `109:5257` Field — 314×46
+        - F `109:5259` Send — 44×44
+          - I `109:5260` Icon / sent — 20×20
+  - F `109:5316` Mobile — Site — 390×844
+    - I `109:5317` Admin / Mobile App Bar — 390×96
+    - F `109:5330` Content — 390×654
+      - F `109:5364` Site status — 358×63
+        - F `109:5366` Stack — 276×37
+        - I `109:5369` Icon / arrow-up-right-01 — 20×20
+      - F `109:5372` Label / Homepage sections — 358×16
+      - F `109:5374` Sections — 358×366
+        - F `109:5375` Row / Hero — 356×52
+          - I `109:5376` Icon / lock — 20×20
+          - I `109:5379` Icon / user — 20×20
+        - F `109:5384` Row / Experience — 356×52
+          - I `109:5385` Icon / drag-drop-vertical — 20×20
+          - I `109:5392` Icon / briefcase-01 — 20×20
+          - I `109:5398` Switch — 36×20
+        - F `109:5400` Row / Projects — 356×52
+          - I `109:5401` Icon / drag-drop-vertical — 20×20
+          - I `109:5408` Icon / code-folder — 20×20
+          - I `109:5414` Switch — 36×20
+        - F `109:5416` Row / GitHub — 356×52
+          - I `109:5417` Icon / drag-drop-vertical — 20×20
+          - I `109:5424` Icon / github — 20×20
+          - I `109:5428` Switch — 36×20
+        - F `109:5430` Row / Tech stack — 356×52
+          - I `109:5431` Icon / drag-drop-vertical — 20×20
+          - I `109:5438` Icon / code — 20×20
+          - I `109:5442` Switch — 36×20
+        - F `109:5444` Row / Blog — 356×52
+          - I `109:5445` Icon / drag-drop-vertical — 20×20
+          - I `109:5452` Icon / note-edit — 20×20
+          - I `109:5458` Switch — 36×20
+        - F `109:5460` Row / Testimonials — 356×52
+          - I `109:5461` Icon / drag-drop-vertical — 20×20
+          - I `109:5468` Icon / user — 20×20
+          - I `109:5472` Switch — 36×20
+      - F `109:5474` Label / Settings — 358×16
+      - F `109:5476` Settings links — 358×148
+        - F `109:5477` Row / SEO & sharing — 356×49
+          - I `109:5478` Icon / globe-02 — 20×20
+          - I `109:5484` Icon / arrow-right-02 — 18×18
+        - F `109:5487` Row / Contact form — 356×49
+          - I `109:5488` Icon / mail-01 — 20×20
+          - I `109:5492` Icon / arrow-right-02 — 18×18
+        - F `109:5495` Row / Account & security — 356×48
+          - I `109:5496` Icon / lock — 20×20
+          - I `109:5500` Icon / arrow-right-02 — 18×18
+    - I `109:5331` Admin / Mobile Tab Bar — 390×94
+  - F `135:6425` Mobile — Cover background — 390×844
+    - I `135:6426` Admin / Mobile App Bar — 390×96
+    - F `135:6439` Content — 390×633
+      - I `135:6440` Search Field — 358×36
+      - F `135:6447` Categories (scroll) — 358×36
+        - F `135:6448` Chip / All · 64 — 64×34
+        - F `135:6450` Chip / Lines & waves — 111×36
+        - F `135:6452` Chip / Light & rays — 97×36
+        - F `135:6454` Chip / Particles — 80×36
+        - F `135:6456` Chip / Grids — 59×36
+      - F `135:6458` Grid — 358×543
+        - F `135:6459` Tile / Pattern Waves — 173×123
+          - F `135:6460` Thumb — 173×99
+            - I `135:6461` Cover BG / Pattern Waves — 173×97
+            - F `135:6475` Active — 60×20
+        - F `135:6479` Tile / Aurora — 173×126
+          - F `135:6480` Thumb — 173×101
+            - I `135:6481` Cover BG / Aurora — 173×97
+            - F `135:6492` Selected — 22×22
+              - I `135:6493` Icon / tick-02 — 14×14
+        - F `135:6496` Tile / Silk — 173×123
+          - F `135:6497` Thumb — 173×99
+            - I `135:6498` Cover BG / Silk — 173×97
+        - F `135:6512` Tile / Light Rays — 173×123
+          - F `135:6513` Thumb — 173×99
+            - I `135:6514` Cover BG / Light Rays — 173×97
+        - F `135:6524` Tile / Dot Grid — 173×123
+          - F `135:6525` Thumb — 173×99
+            - I `135:6526` Cover BG / Dot Grid — 173×97
+        - F `135:6792` Tile / Gradient Waves — 173×123
+          - F `135:6793` Thumb — 173×99
+            - I `135:6794` Cover BG / Gradient Waves — 173×97
+        - F `135:6804` Tile / Particles — 173×123
+          - F `135:6805` Thumb — 173×99
+            - I `135:6806` Cover BG / Particles — 173×97
+        - F `135:6878` Tile / Liquid Ether — 173×123
+          - F `135:6879` Thumb — 173×99
+            - I `135:6880` Cover BG / Liquid Ether — 173×97
+    - F `135:6886` Apply bar — 390×115
+      - F `135:6887` Status — 264×16
+      - F `135:6890` Buttons — 358×46
+        - I `135:6891` Button / Customize — 176×46
+        - I `135:6899` Button / Apply Aurora — 174×44
+  - C `2062:13710` Mobile — Edit experience · Gallery — 390×844

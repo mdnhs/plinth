@@ -1,0 +1,250 @@
+# Figma nodes: 03 · Components
+
+Page node `67:1340` ([open](https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=67-1340)). 244 container nodes. Snapshot taken 2026-11-24 via the local Figma desktop MCP.
+
+Link template: `https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=<id with ":" replaced by "-">`. Legend: `F` frame, `S` section, `C` component (symbol), `I` instance; indentation shows nesting; sizes are width × height in px.
+
+- S `67:1500` Foundations · Icons — 760×352
+  - F `64:919` Icons (Hugeicons · stroke-rounded) — 600×192
+    - C `64:923` Icon / mail-01 — 24×24
+    - C `64:928` Icon / file-01 — 24×24
+    - C `64:932` Icon / github — 24×24
+    - C `64:938` Icon / linkedin — 24×24
+    - C `64:942` Icon / facebook-01 — 24×24
+    - C `64:946` Icon / copy-01 — 24×24
+    - C `64:949` Icon / arrow-up-right-01 — 24×24
+    - C `64:953` Icon / arrow-right-02 — 24×24
+    - C `64:957` Icon / location-01 — 24×24
+    - C `64:963` Icon / globe-02 — 24×24
+    - C `64:966` Icon / refresh — 24×24
+    - C `64:969` Icon / arrow-down-01 — 24×24
+    - C `64:972` Icon / arrow-up-01 — 24×24
+    - C `84:652` Icon / dashboard-square-01 — 24×24
+    - C `84:657` Icon / layers-01 — 24×24
+    - C `84:661` Icon / user — 24×24
+    - C `84:667` Icon / briefcase-01 — 24×24
+    - C `84:673` Icon / code-folder — 24×24
+    - C `84:678` Icon / mortarboard-01 — 24×24
+    - C `84:682` Icon / code — 24×24
+    - C `84:688` Icon / note-edit — 24×24
+    - C `84:692` Icon / inbox — 24×24
+    - C `84:696` Icon / settings-01 — 24×24
+    - C `84:700` Icon / logout-01 — 24×24
+    - C `84:704` Icon / search-01 — 24×24
+    - C `84:712` Icon / drag-drop-vertical — 24×24
+    - C `84:716` Icon / view — 24×24
+    - C `84:719` Icon / more-horizontal — 24×24
+    - C `84:722` Icon / plus-sign — 24×24
+    - C `84:728` Icon / calendar-03 — 24×24
+    - C `84:732` Icon / upload-04 — 24×24
+    - C `84:736` Icon / checkmark-circle-02 — 24×24
+    - C `84:741` Icon / alert-circle — 24×24
+    - C `84:746` Icon / delete-02 — 24×24
+    - C `84:750` Icon / pencil-edit-02 — 24×24
+    - C `84:754` Icon / laptop — 24×24
+    - C `84:758` Icon / smartphone — 24×24
+    - C `84:762` Icon / cancel-01 — 24×24
+    - C `84:766` Icon / lock — 24×24
+    - C `84:770` Icon / sent — 24×24
+    - C `84:774` Icon / link-01 — 24×24
+    - C `84:779` Icon / image-01 — 24×24
+    - C `84:784` Icon / menu-01 — 24×24
+    - C `84:787` Icon / tick-02 — 24×24
+    - C `84:790` Icon / arrow-left-01 — 24×24
+- S `67:1501` Navigation & layout — 2080×710
+  - F `39:235` Nav Link — 281×78
+    - C `39:231` State=Default — 49×44
+    - C `39:233` State=Active — 52×45
+    - C `60:366` State=Hover — 49×44
+    - C `60:368` State=Focus — 51×46
+  - F `64:1542` Text Link — 414×69
+    - C `64:1530` State=Default — 100×19
+    - C `64:1534` State=Hover — 100×19
+    - C `64:1538` State=Focus — 102×21
+  - C `55:275` Section Header — 894×110
+  - C `55:286` Divider / Hatch — 1920×24
+- S `67:1502` Actions & feedback — 924×712
+  - F `59:441` Button — 764×216
+    - C `59:366` Variant=Primary, State=Default — 98×38
+    - C `59:371` Variant=Primary, State=Hover — 98×38
+    - C `59:376` Variant=Primary, State=Focus — 98×38
+    - C `59:381` Variant=Primary, State=Pressed — 98×38
+    - C `59:386` Variant=Primary, State=Disabled — 98×38
+    - C `59:391` Variant=Outline, State=Default — 100×40
+    - C `59:396` Variant=Outline, State=Hover — 100×40
+    - C `59:401` Variant=Outline, State=Focus — 100×40
+    - C `59:406` Variant=Outline, State=Pressed — 100×40
+    - C `59:411` Variant=Outline, State=Disabled — 100×40
+    - C `59:416` Variant=Ghost, State=Default — 98×38
+    - C `59:421` Variant=Ghost, State=Hover — 98×38
+    - C `59:426` Variant=Ghost, State=Focus — 100×40
+    - C `59:431` Variant=Ghost, State=Pressed — 98×38
+    - C `59:436` Variant=Ghost, State=Disabled — 98×38
+    - C `85:697` Variant=Destructive, State=Default — 98×38
+    - C `85:701` Variant=Destructive, State=Hover — 98×38
+    - C `85:705` Variant=Destructive, State=Disabled — 98×38
+  - F `59:458` Icon Button — 776×92
+    - C `59:442` Size=Large, State=Default — 44×44
+    - C `59:446` Size=Large, State=Hover — 44×44
+    - C `59:450` Size=Large, State=Focus — 44×44
+    - C `59:454` Size=Large, State=Pressed — 44×44
+    - C `114:7120` Size=Medium, State=Default — 40×40
+    - C `114:7124` Size=Medium, State=Hover — 40×40
+    - C `114:7128` Size=Medium, State=Focus — 40×40
+    - C `114:7132` Size=Medium, State=Pressed — 40×40
+    - C `114:7136` Size=Small, State=Default — 32×32
+    - C `114:7140` Size=Small, State=Hover — 32×32
+    - C `114:7144` Size=Small, State=Focus — 32×32
+    - C `114:7148` Size=Small, State=Pressed — 32×32
+  - C `59:459` Toast / Copied — 216×46
+- S `67:1503` Content cards — 1480×1518
+  - F `20:32` Experience Card — 808×440
+    - C `20:2` State=Open — 760×224
+    - C `20:22` State=Closed — 760×144
+  - F `32:115` Project Card — 1320×498
+    - C `32:40` State=Default — 408×450
+    - C `32:65` State=Hover — 408×450
+    - C `32:90` State=Dimmed — 408×450
+  - F `60:377` Blog Post Row — 862×278
+    - C `41:236` State=Default — 830×115
+    - C `60:370` State=Hover — 830×115
+- S `114:7117` Forms & inputs — 2345×840
+  - F `87:717` Input — 1736×130
+    - C `87:661` State=Default — 320×90
+    - C `87:674` State=Focus — 320×90
+    - C `87:687` State=Error — 320×90
+    - C `170:159` State=Error focus — 320×90
+    - C `87:704` State=Disabled — 320×90
+  - C `87:718` Textarea — 480×134
+  - C `87:725` Chip — 77×26
+  - F `74:653` Switch — 120×52
+    - C `74:649` State=On — 36×20
+    - C `74:651` State=Off — 36×20
+  - F `115:752` Checkbox — 688×70
+    - C `115:737` State=Unchecked — 142×22
+    - C `115:740` State=Checked — 142×22
+    - C `115:745` State=Indeterminate — 142×22
+    - C `115:749` State=Disabled — 142×22
+  - F `115:759` Radio — 220×70
+    - C `115:753` State=Unchecked — 74×22
+    - C `115:756` State=Checked — 74×22
+  - C `115:760` Search Field — 280×36
+  - F `115:788` Segmented Control — 368×216
+    - C `115:767` Active=1 — 320×40
+    - C `115:774` Active=2 — 320×40
+    - C `115:781` Active=3 — 320×40
+- S `114:7118` Overlays & feedback — 2400×833
+  - F `87:872` Toast — 408×275
+    - C `87:838` Type=Success — 360×65
+    - C `87:849` Type=Error — 360×65
+    - C `87:861` Type=Info — 360×65
+  - C `87:873` Dialog — 440×184
+  - C `87:904` Empty State — 520×283
+  - C `87:921` Skeleton Row — 760×64
+  - F `116:759` Menu Item — 232×158
+    - C `116:740` State=Default — 200×34
+    - C `116:746` State=Hover — 200×34
+    - C `116:752` State=Destructive — 200×34
+  - C `116:762` Dropdown Menu — 210×189
+  - C `116:805` Tooltip — 82×33
+  - C `116:809` Bottom Sheet — 390×286
+- S `114:7119` Data display — 2400×328
+  - F `74:679` Badge / Status — 338×54
+    - C `74:667` Status=Published — 86×22
+    - C `74:670` Status=Draft — 59×22
+    - C `74:673` Status=Hidden — 70×22
+    - C `74:676` Status=New — 55×22
+  - C `85:689` Stat Card — 260×128
+  - F `85:688` Tab — 158×75
+    - C `85:680` State=Default — 51×42
+    - C `85:684` State=Active — 51×43
+  - F `115:793` Badge / Count — 112×66
+    - C `115:789` Tone=Brand — 20×18
+    - C `115:791` Tone=Neutral — 20×18
+  - F `115:848` Avatar — 504×96
+    - C `115:836` Type=Image, Size=24 — 24×24
+    - C `115:837` Type=Image, Size=32 — 32×32
+    - C `115:838` Type=Image, Size=40 — 40×40
+    - C `115:839` Type=Image, Size=48 — 48×48
+    - C `115:840` Type=Initials, Size=24 — 24×24
+    - C `115:842` Type=Initials, Size=32 — 32×32
+    - C `115:844` Type=Initials, Size=40 — 40×40
+    - C `115:846` Type=Initials, Size=48 — 48×48
+- S `133:312` Cover backgrounds (React Bits) — 2888×2476
+  - C `133:314` Cover BG / Flux Lines — 320×180
+  - C `133:326` Cover BG / Pattern Waves — 320×180
+  - C `133:340` Cover BG / Micro Slats — 320×180
+  - C `133:348` Cover BG / Shape Waves — 320×180
+  - C `133:357` Cover BG / Gradient Waves — 320×180
+  - C `133:366` Cover BG / Web Threads — 320×180
+  - C `133:378` Cover BG / Topography — 320×180
+  - C `133:389` Cover BG / Sliced Waves — 320×180
+  - C `133:402` Cover BG / Floating Lines — 320×180
+  - C `133:410` Cover BG / Line Waves — 320×180
+  - C `133:418` Cover BG / Plasma Wave — 320×180
+  - C `133:425` Cover BG / Waves — 320×180
+  - C `133:438` Cover BG / Threads — 320×180
+  - C `133:446` Cover BG / Magnet Lines — 320×180
+  - C `133:453` Cover BG / Ghost Fibers — 320×180
+  - C `133:466` Cover BG / Silk — 320×180
+  - C `133:480` Cover BG / Light Tunnel — 320×180
+  - C `133:491` Cover BG / Lightfall — 320×180
+  - C `133:500` Cover BG / Prism — 320×180
+  - C `133:507` Cover BG / Dark Veil — 320×180
+  - C `133:519` Cover BG / Light Pillar — 320×180
+  - C `133:527` Cover BG / Side Rays — 320×180
+  - C `133:534` Cover BG / Light Rays — 320×180
+  - C `133:543` Cover BG / Soft Aurora — 320×180
+  - C `133:550` Cover BG / Aurora — 320×180
+  - C `133:561` Cover BG / Prismatic Burst — 320×180
+  - C `133:572` Cover BG / Beams — 320×180
+  - C `133:581` Cover BG / Gradient Blinds — 320×180
+  - C `133:591` Cover BG / Hyperspeed — 320×180
+  - C `133:600` Cover BG / Lightning — 320×180
+  - C `133:610` Cover BG / Orb — 320×180
+  - C `133:624` Cover BG / Magic Rings — 320×180
+  - C `133:641` Cover BG / Antigravity — 320×180
+  - C `133:712` Cover BG / Particles — 320×180
+  - C `133:783` Cover BG / Pixel Snow — 320×180
+  - C `133:854` Cover BG / Galaxy — 320×180
+  - C `133:925` Cover BG / Dot Field — 320×180
+  - C `133:1190` Cover BG / Dot Grid — 320×180
+  - C `133:1455` Cover BG / Ballpit — 320×180
+  - C `133:1526` Cover BG / Pixel Blast — 320×180
+  - C `133:1598` Cover BG / Holo Mosaic — 320×180
+  - C `133:1719` Cover BG / Acid Squares — 320×180
+  - C `133:1832` Cover BG / Grid Scan — 320×180
+  - C `133:1945` Cover BG / Ripple Grid — 320×180
+  - C `133:2037` Cover BG / Grid Distortion — 320×180
+  - C `133:2150` Cover BG / Grid Motion — 320×180
+  - C `133:2263` Cover BG / Shape Grid — 320×180
+  - C `133:2331` Cover BG / Liquid Ether — 320×180
+  - C `133:2336` Cover BG / Ferrofluid — 320×180
+  - C `133:2341` Cover BG / Molten Metal — 320×180
+  - C `133:2346` Cover BG / Color Bends — 320×180
+  - C `133:2351` Cover BG / Plasma — 320×180
+  - C `133:2356` Cover BG / Grainient — 320×180
+  - C `133:2361` Cover BG / Iridescence — 320×180
+  - C `133:2366` Cover BG / Liquid Chrome — 320×180
+  - C `133:2371` Cover BG / Balatro — 320×180
+  - C `133:2376` Cover BG / Aero Shards — 320×180
+  - C `133:2382` Cover BG / Gradient ASCII — 320×180
+  - C `133:2437` Cover BG / CRT Warp — 320×180
+  - C `133:2492` Cover BG / Scanner — 320×180
+  - C `133:2547` Cover BG / Radar — 320×180
+  - C `133:2602` Cover BG / Dither — 320×180
+  - C `133:2657` Cover BG / Faulty Terminal — 320×180
+  - C `133:2712` Cover BG / Letter Glitch — 320×180
+- S `150:312` Navigation · Sticky (on scroll) — 1664×1768
+  - F `150:488` Sticky Navbar / Desktop — 960×520
+    - C `150:354` Active=Experience — 896×56
+    - C `150:379` Active=Projects — 896×56
+    - C `150:406` Active=GitHub — 896×56
+    - C `150:433` Active=Stack — 896×56
+    - C `150:460` Active=Education — 896×56
+    - C `150:487` Active=Blog — 896×56
+  - F `150:536` Sticky Navbar / Mobile — 884×908
+    - C `150:534` State=Closed — 390×56
+    - C `158:432` State=Open — 390×844
+  - C `150:549` Back to Top — 83×78
+- C `2095:9965` OG Image / Default — 298×150

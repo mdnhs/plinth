@@ -1,0 +1,153 @@
+# Figma nodes: 08 · States & flows
+
+Page node `67:1339` ([open](https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=67-1339)). 147 container nodes. Snapshot taken 2026-11-24 via the local Figma desktop MCP.
+
+Link template: `https://www.figma.com/design/bzm1eqfWbHOL4v1d5t1ezK/Plinth?node-id=<id with ":" replaced by "-">`. Legend: `F` frame, `S` section, `C` component (symbol), `I` instance; indentation shows nesting; sizes are width × height in px.
+
+- S `46:256` Interaction states & flows — 1600×4770
+  - F `32:226` Projects / Hover state preview — 894×1056
+    - F `32:228` Project grid — 830×958
+      - I `32:229` Project Card — 408×472
+      - I `32:254` Project Card — 408×472
+      - I `32:279` Project Card — 408×472
+      - I `32:304` Project Card — 408×472
+  - F `37:231` Let's Talk / Form steps & states — 894×1139
+    - F `37:246` Drop a line (step 2 of 3) — 830×159
+      - F `37:247` Form header — 830×16
+      - F `37:251` Input — 830×61
+        - F `37:253` Next button — 36×36
+          - F `37:254` icon/arrow-right-02 — 18×18
+    - F `37:258` Step gap — 10×24
+    - F `38:232` Drop a line (step 2 of 3) / Error — 830×192
+      - F `38:233` Form header — 830×16
+      - F `38:237` Input — 830×62
+        - F `38:239` Next button — 36×36
+          - F `38:240` icon/arrow-right-02 — 18×18
+      - F `38:246` Error message — 355×18
+        - F `38:247` icon/alert-circle — 16×16
+    - F `38:245` Step gap — 10×24
+    - F `37:233` Drop a line (step 3 of 3) — 830×159
+      - F `37:234` Form header — 830×16
+      - F `37:238` Input — 830×61
+        - F `37:240` Next button — 36×36
+          - F `37:241` icon/arrow-right-02 — 18×18
+    - F `60:390` Step gap — 10×24
+    - F `60:378` Drop a line (step 3) / Sending — 830×159
+      - F `60:379` Form header — 830×16
+      - F `60:383` Input — 830×61
+        - F `60:385` Next button — 105×36
+          - F `60:391` icon/loading-03 (spin) — 16×16
+    - F `60:401` Step gap — 10×24
+    - F `60:402` Drop a line / Success — 830×148
+      - F `60:403` Header — 320×28
+        - F `60:404` Check — 28×28
+          - F `60:405` icon/tick-02 — 16×16
+  - F `64:1498` Skip link / keyboard focus — 1264×165
+    - F `64:1500` Row / Navbar — 1200×69
+      - F `64:1501` Inner (max-w-4xl 896) — 896×68
+        - F `64:1502` Navbar — 894×68
+          - F `64:1503` Brand — 93×32
+          - F `64:1506` Nav actions — 244×40
+            - I `64:1507` Button / Resume — 108×40
+            - I `64:1508` Button / Contact Me — 128×38
+      - I `64:1509` Skip to content (shown on keyboard focus) — 125×38
+  - F `65:5014` Tech Stack / Reduced motion — 896×288
+    - F `65:5016` Static grid — 832×192
+      - F `65:5017` Tech / React — 92×92
+        - F `65:5018` logo/React — 36×36
+      - F `65:5024` Tech / TypeScript — 92×92
+        - F `65:5025` logo/TypeScript — 36×36
+      - F `65:5030` Tech / Tailwind CSS — 92×92
+        - F `65:5031` logo/Tailwind CSS — 36×36
+      - F `65:5035` Tech / shadcn/ui — 92×92
+        - F `65:5036` logo/shadcn/ui — 36×36
+      - F `65:5040` Tech / HTML5 — 92×92
+        - F `65:5041` logo/HTML5 — 36×36
+      - F `65:5045` Tech / CSS3 — 92×92
+        - F `65:5046` logo/CSS3 — 36×36
+      - F `65:5050` Tech / Figma — 92×92
+        - F `65:5051` logo/Figma — 36×36
+      - F `65:5058` Tech / GitHub — 92×92
+        - F `65:5059` logo/GitHub — 36×36
+      - F `65:5062` Tech / npm — 92×92
+        - F `65:5063` logo/npm — 36×36
+      - F `65:5067` Tech / VS Code — 92×92
+        - F `65:5068` logo/VS Code — 36×36
+      - F `65:5071` Tech / Claude — 92×92
+        - F `65:5072` logo/Claude — 36×36
+      - F `65:5075` Tech / OpenAI — 92×92
+        - F `65:5076` logo/OpenAI — 36×36
+      - F `65:5084` Tech / Gemini — 92×92
+        - F `65:5085` logo/Gemini — 36×36
+      - F `65:5088` Tech / MCP — 92×92
+        - F `65:5089` logo/MCP — 36×36
+  - F `146:8706` Blog / Hover thumbnail preview — 894×435
+    - I `146:8708` Blog Post Row — 830×115
+    - I `146:8716` Blog Post Row — 830×115
+    - I `146:8731` Blog Post Row — 830×115
+  - C `2062:13849` Experience / Gallery lightbox — Desktop — 1440×900
+- S `56:774` Data states (loading · empty · error · edge cases · rich text) — 1056×4984
+  - C `2062:13855` Projects / Loading — 896×918
+  - F `56:358` Experience / Loading — 896×364
+    - F `56:360` Skeleton row — 832×122
+      - F `56:362` Card — 776×122
+    - F `56:367` Skeleton row — 832×122
+      - F `56:369` Card — 776×122
+  - F `56:374` GitHub / Loading — 896×262
+    - F `56:376` Contribution card — 832×162
+      - F `56:377` Heatmap skeleton — 792×102
+      - F `56:749` Footer — 794×12
+  - F `56:752` GitHub / Error — 896×305
+    - F `56:754` Error card — 832×205
+      - F `56:757` Actions — 209×42
+        - F `56:758` Button / Outline / Retry — 88×36
+          - F `56:759` icon/refresh — 16×16
+        - F `56:762` Link / View on GitHub — 113×34
+  - C `2062:13856` Blog / Empty — 896×303
+  - F `58:303` Edge cases (long / missing content) — 896×1049
+    - F `58:305` Cards — 830×484
+      - I `58:306` Long title + many tags — 408×484
+      - I `58:331` No screenshot — 408×472
+    - F `58:356` No logo + long company — 832×258
+      - F `58:357` Rail — 40×258
+        - F `58:358` Company logo — 40×40
+      - F `58:360` Content — 776×258
+        - I `58:361` Experience Card — 776×166
+        - F `58:362` Tags — 776×54
+          - F `58:363` Badge / React — 54×24
+          - F `58:365` Badge / Next.js — 69×24
+          - F `58:367` Badge / TypeScript — 90×24
+          - F `58:369` Badge / Node.js — 69×24
+          - F `58:371` Badge / REST APIs — 83×24
+          - F `58:373` Badge / GraphQL — 69×24
+          - F `58:375` Badge / WebSockets — 90×24
+          - F `58:377` Badge / PostgreSQL — 90×24
+          - F `58:379` Badge / GitHub Actions — 119×24
+          - F `58:381` Badge / MCP — 40×24
+    - I `58:394` Blog Post Row — 832×139
+  - F `58:401` Rich text style guide (backend content) — 896×903
+    - F `58:404` Spec / h2 → Heading/H3 — 832×24
+    - F `58:407` Spec / h3 → Heading/H4 — 832×19
+    - F `58:410` Spec / p · strong · a — 832×48
+    - F `58:413` Spec / ul — 832×72
+    - F `58:416` Spec / ol — 832×72
+    - F `58:420` Spec / blockquote — 832×28
+      - F `58:418` Blockquote — 658×28
+    - F `58:425` Spec / code (inline) — 832×20
+      - F `58:422` Inline code — 658×20
+        - F `58:423` code — 77×20
+    - F `58:429` Spec / pre > code — 832×78
+      - F `58:427` Code block — 658×78
+    - F `58:434` Spec / img + figcaption — 832×264
+      - F `58:431` Figure — 658×264
+- S `124:340` Navigation on scroll — 2800×1096
+  - F `124:341` Sticky navbar · Desktop (scrolled to Projects) — 1440×420
+    - I `150:776` Sticky Navbar / Desktop — 1440×56
+    - F `124:371` Page content (faded) — 1440×364
+      - F `124:372` Content — 896×300
+        - F `124:374` Cards — 832×180
+  - F `124:379` Sticky navbar · Mobile (closed) — 390×844
+    - I `150:800` Sticky Navbar / Mobile — 390×56
+  - F `124:391` Sticky navbar · Mobile (section menu open) — 390×844
+    - I `158:764` Sticky Navbar / Mobile — 390×844
+  - I `150:850` Back to Top — 83×78
