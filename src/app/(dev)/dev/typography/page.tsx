@@ -47,6 +47,15 @@ export default function TypographyPage() {
           Plinth {name}
         </p>
       ))}
+      <p data-probe="font-display" className="font-display">
+        probe
+      </p>
+      <p data-probe="font-sans" className="font-sans">
+        probe
+      </p>
+      <p data-probe="font-mono" className="font-mono">
+        probe
+      </p>
     </main>
   );
 }

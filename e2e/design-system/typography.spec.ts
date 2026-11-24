@@ -109,33 +109,56 @@ test.describe("[DSN-004] fonts and text styles", () => {
   test("the three families are loaded", async ({ page }) => {
     await page.goto("/dev/typography");
     await page.evaluate(() => document.fonts.ready);
-    for (const [family, weight] of [
-      [B, 700],
-      [M, 400],
-      [G, 400],
+    const faces = await page.evaluate(() =>
+      [...document.fonts].map((f) => ({ family: f.family, status: f.status })),
+    );
+    for (const [label, re] of [
+      [B, /bricolage/i],
+      [M, /manrope/i],
+      [G, /geist.?mono/i],
     ] as const) {
-      const ok = await page.evaluate(([f, w]) => document.fonts.check(`${w} 16px "${f}"`), [
-        family,
-        weight,
-      ] as const);
-      expect(ok, family).toBe(true);
+      const real = faces.filter((f) => re.test(f.family) && !/fallback/i.test(f.family));
+      expect(real.length, `${label} FontFace entries`).toBeGreaterThan(0);
+      expect(
+        real.some((f) => f.status === "loaded"),
+        `${label} loaded: ${JSON.stringify(real)}`,
+      ).toBe(true);
+    }
+  });
+
+  test("Tailwind font utilities resolve to the loaded fonts", async ({ page }) => {
+    await page.goto("/dev/typography");
+    for (const [id, family] of [
+      ["font-display", B],
+      ["font-sans", M],
+      ["font-mono", G],
+    ] as const) {
+      const got = await page
+        .locator(`[data-probe="${id}"]`)
+        .evaluate((el) => getComputedStyle(el).fontFamily);
+      expect(got, id).toContain(family.split(" ")[0]);
     }
   });
 
   test("font loading causes no layout shift", async ({ page }) => {
     await page.addInitScript(() => {
-      (window as unknown as { __cls: number }).__cls = 0;
+      const w = window as unknown as { __cls: number };
+      w.__cls = 0;
       new PerformanceObserver((list) => {
         for (const e of list.getEntries() as unknown as {
           value: number;
           hadRecentInput: boolean;
         }[])
-          if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
+          if (!e.hadRecentInput) w.__cls += e.value;
       }).observe({ type: "layout-shift", buffered: true });
     });
-    await page.goto("/dev/typography");
+    await page.goto("/dev/typography", { waitUntil: "load" });
+    await page.waitForLoadState("networkidle");
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(500);
+    // Let any pending layout-shift entries be delivered before reading the total.
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBe(0);
   });
 });
