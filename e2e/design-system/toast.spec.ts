@@ -181,6 +181,62 @@ test.describe("toast() and Toaster", () => {
     await expect(region(page).locator('[data-slot="toast"]')).toHaveCount(0);
   });
 
+  // Review round 1: removing the toast under the pointer or with the focus must not leave timers paused.
+  const gone = (page: Page) => expect(region(page).locator('[data-slot="toast"]')).toHaveCount(0);
+
+  test("[DSN-068] after a mouse click on Dismiss, the next toast still auto-dismisses after 5s", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/dev/components#toast");
+    await page.getByRole("button", { name: "Show info toast" }).click();
+    await region(page).getByRole("button", { name: "Dismiss notification" }).click();
+    await gone(page);
+    await page.getByRole("button", { name: "Show success toast" }).click();
+    await expect(region(page).getByRole("status")).toBeVisible();
+    await page.clock.runFor(5100);
+    await gone(page);
+  });
+
+  test("[DSN-068] after Enter on Undo or Dismiss, focus returns and the next toast auto-dismisses", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/dev/components#toast");
+    const opener = page.getByRole("button", { name: "Show success toast" });
+    for (const name of ["Undo", "Dismiss notification"]) {
+      await opener.focus();
+      await page.keyboard.press("Enter");
+      await region(page).getByRole("button", { name }).focus();
+      await page.keyboard.press("Enter");
+      await gone(page);
+      await expect(opener).toBeFocused();
+      await page.getByRole("button", { name: "Show info toast" }).click();
+      await expect(region(page).getByRole("status")).toBeVisible();
+      await page.mouse.move(0, 0);
+      await page.clock.runFor(5100);
+      await gone(page);
+    }
+  });
+
+  test("[DSN-068] when the toast under the pointer is removed, the remaining toast's timer resumes", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/dev/components#toast");
+    await page.getByRole("button", { name: "Show info toast" }).click();
+    await page.getByRole("button", { name: "Show success toast" }).click();
+    await settle(page);
+    const toasts = region(page).locator('[data-slot="toast"]');
+    // Hover the upper toast, then dismiss it from the keyboard: the pointer stays over the empty space.
+    await toasts.first().hover();
+    await toasts.first().getByRole("button", { name: "Dismiss notification" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(toasts).toHaveCount(1);
+    await page.clock.runFor(5100);
+    await gone(page);
+  });
+
   test("[DSN-068] the dismiss button removes the toast", async ({ page }) => {
     await page.goto("/dev/components#toast");
     await page.getByRole("button", { name: "Show info toast" }).click();

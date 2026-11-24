@@ -1,15 +1,30 @@
 // client: subscribes to the toast store and runs the dismiss timers
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FocusEvent,
+  type PointerEvent,
+} from "react";
 import { Toast } from "./toast";
 import { getServerToasts, getToasts, subscribe, toast, type ToastItem } from "./toast-store";
 
 /** Figma Toast description: "bottom-right on desktop, 5s". */
 export const TOAST_DURATION = 5000;
 
-function ToasterItem({ item, paused }: { item: ToastItem; paused: boolean }) {
+type ItemProps = {
+  item: ToastItem;
+  paused: boolean;
+  /** Removes the toast; if the focus was inside it, gives the focus back (see Toaster). */
+  onRemove: (id: string, hadFocus: boolean) => void;
+};
+
+function ToasterItem({ item, paused, onRemove }: ItemProps) {
   const remaining = useRef(TOAST_DURATION);
+  const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (paused) return;
     const start = Date.now();
@@ -20,8 +35,10 @@ function ToasterItem({ item, paused }: { item: ToastItem; paused: boolean }) {
     };
   }, [paused, item.id]);
   const { id, action, ...props } = item;
+  const remove = () => onRemove(id, !!ref.current?.contains(document.activeElement));
   return (
     <li
+      ref={ref}
       data-slot="toaster-item"
       className="pointer-events-auto flex justify-end motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2"
     >
@@ -33,12 +50,12 @@ function ToasterItem({ item, paused }: { item: ToastItem; paused: boolean }) {
                 label: action.label,
                 onClick: () => {
                   action.onClick();
-                  toast.dismiss(id);
+                  remove();
                 },
               }
             : undefined
         }
-        onDismiss={() => toast.dismiss(id)}
+        onDismiss={remove}
       />
     </li>
   );
@@ -50,29 +67,82 @@ function ToasterItem({ item, paused }: { item: ToastItem; paused: boolean }) {
  * width with 16px margins. The region is always in the DOM so screen readers register the live region
  * before the first toast arrives. Hovering or focusing any toast pauses every timer (the remaining time
  * is kept). Entry animation only without reduced motion (motion-safe).
+ * A removed node sends no blur or pointerleave, so after every change of the list the pause state is
+ * recomputed from the DOM: focus from document.activeElement, hover from the element under the last
+ * pointer position (the region and list are pointer-events: none, so empty space is not "inside").
+ * Removing the toast that holds the focus returns it to where it was before it entered the toasts.
  */
 export function Toaster() {
   const items = useSyncExternalStore(subscribe, getToasts, getServerToasts);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const region = ref.current;
+    if (!region) return;
+    const p = pointer.current;
+    const under = p ? (document.elementFromPoint?.(p.x, p.y) ?? null) : null;
+    setHovered(!!under && region.contains(under));
+    setFocused(region.contains(document.activeElement));
+  }, [items]);
+
+  // The pointer position is tracked on the whole page (a toast may appear under a stale position), and
+  // any pointer movement outside the toasts ends the hover, even if React sees no leave.
+  useEffect(() => {
+    const onMove = (e: globalThis.PointerEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+      if (!ref.current?.contains(e.target as Node)) setHovered(false);
+    };
+    document.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerdown", onMove, { passive: true });
+    return () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerdown", onMove);
+    };
+  }, []);
+
+  const track = (e: PointerEvent<HTMLElement>) => {
+    pointer.current = { x: e.clientX, y: e.clientY };
+  };
+  const onFocus = (e: FocusEvent<HTMLElement>) => {
+    setFocused(true);
+    const from = e.relatedTarget as HTMLElement | null;
+    if (from && !e.currentTarget.contains(from)) returnFocus.current = from;
+  };
   const onBlur = (e: FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
   };
+  const onRemove = (id: string, hadFocus: boolean) => {
+    toast.dismiss(id);
+    const target = returnFocus.current;
+    if (hadFocus && target?.isConnected) target.focus();
+  };
+
   return (
     <section
+      ref={ref}
       aria-label="Notifications"
       aria-live="polite"
       aria-relevant="additions text"
       data-slot="toaster"
       className="pointer-events-none fixed right-space-6 bottom-space-6 z-50 max-sm:right-space-4 max-sm:bottom-space-4 max-sm:left-space-4"
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      onPointerEnter={(e) => {
+        track(e);
+        setHovered(true);
+      }}
+      onPointerLeave={(e) => {
+        track(e);
+        setHovered(false);
+      }}
+      onFocus={onFocus}
       onBlur={onBlur}
     >
       <ol className="flex flex-col gap-space-4">
         {items.map((item) => (
-          <ToasterItem key={item.id} item={item} paused={hovered || focused} />
+          <ToasterItem key={item.id} item={item} paused={hovered || focused} onRemove={onRemove} />
         ))}
       </ol>
     </section>

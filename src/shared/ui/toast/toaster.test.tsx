@@ -86,6 +86,60 @@ describe("toast() and Toaster", () => {
     expect(within(region()).queryByRole("status")).toBeNull();
   });
 
+  // Review round 1: removing the hovered or focused toast must not leave the timers paused.
+  const expectNextToastAutoDismisses = () => {
+    act(() => void toast({ type: "info", title: "Next" }));
+    expect(within(region()).queryByRole("status")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(5000));
+    expect(within(region()).queryByRole("status")).toBeNull();
+  };
+
+  it("[DSN-068] after a mouse click on Dismiss, the next toast still auto-dismisses", () => {
+    render(<Toaster />);
+    act(() => void toast({ type: "info", title: "First" }));
+    const close = screen.getByRole("button", { name: "Dismiss notification" });
+    act(() => close.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+    act(() => close.focus());
+    act(() => close.click());
+    expectNextToastAutoDismisses();
+  });
+
+  it("[DSN-068] after Undo or Dismiss from the keyboard, the next toast still auto-dismisses and focus returns", () => {
+    render(
+      <>
+        <button type="button">opener</button>
+        <Toaster />
+      </>,
+    );
+    const opener = screen.getByRole("button", { name: "opener" });
+    act(() => opener.focus());
+    act(() => void toast({ type: "info", title: "A", action: { label: "Undo", onClick() {} } }));
+    act(() => screen.getByRole("button", { name: "Undo" }).focus());
+    act(() => screen.getByRole("button", { name: "Undo" }).click());
+    expect(document.activeElement).toBe(opener);
+    expectNextToastAutoDismisses();
+
+    act(() => void toast({ type: "info", title: "B" }));
+    act(() => screen.getByRole("button", { name: "Dismiss notification" }).focus());
+    act(() => screen.getByRole("button", { name: "Dismiss notification" }).click());
+    expect(document.activeElement).toBe(opener);
+    expectNextToastAutoDismisses();
+  });
+
+  it("[DSN-068] when the toast under the pointer is removed, the other toasts' timers resume", () => {
+    render(<Toaster />);
+    let first = "";
+    act(() => {
+      first = toast({ type: "info", title: "Hovered" });
+      toast({ type: "info", title: "Other" });
+    });
+    const hovered = within(region()).getAllByRole("status")[0]!;
+    act(() => hovered.dispatchEvent(new PointerEvent("pointerover", { bubbles: true })));
+    act(() => toast.dismiss(first));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(within(region()).queryByRole("status")).toBeNull();
+  });
+
   it("[DSN-068] the dismiss button and toast.dismiss(id) remove a toast; the action runs then dismisses", () => {
     const undo = vi.fn();
     render(<Toaster />);
