@@ -171,3 +171,52 @@ test("[DSN-039] edge 58:394: a long title and excerpt stay on one line each, the
   ).toEqual(["nowrap", 22]);
   expect(await r.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
+
+for (const [variant, color] of [
+  ["default", "muted-foreground"],
+  ["hover", "foreground"],
+] as const) {
+  test(`[DSN-040] ${variant}: the 20px arrow is ${color} at Figma's right inset`, async ({
+    page,
+  }) => {
+    await force(page, variant, light);
+    const r = row(page, variant);
+    const svg = r.locator("> svg");
+    // Hover is lost when the theme reloads the page, so Dark and violet are checked at rest only.
+    for (const theme of variant === "hover" ? [light] : themes)
+      await expectMatchesFigma(svg, { width: 20, height: 20, color }, theme);
+    const [a, b] = await Promise.all([svg.boundingBox(), r.boundingBox()]);
+    // Figma: arrow x 810..830 at rest; hover has 12px side padding.
+    expect(b!.x + b!.width - (a!.x + a!.width)).toBe(variant === "hover" ? 12 : 0);
+    const stroke = await svg
+      .locator("path")
+      .first()
+      .evaluate((el) => getComputedStyle(el).stroke);
+    expect(stroke).toBe(await svg.evaluate((el) => getComputedStyle(el).color));
+  });
+}
+
+test("[DSN-040] the thumbnail image is the local asset, object-fit cover, filling its 208x139 bordered box", async ({
+  page,
+}) => {
+  await force(page, "hover", light);
+  const thumb = row(page, "hover").locator("[data-slot=thumbnail]");
+  const img = thumb.locator("img");
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).not.toBe("");
+  const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc);
+  expect(src).toMatch(
+    /(\/design-system\/blog-thumbnail\.png|\/_next\/image\?url=%2Fdesign-system%2Fblog-thumbnail\.png)/,
+  );
+  expect(new URL(src).origin).toBe("http://localhost:3101");
+  expect(await img.evaluate((el) => getComputedStyle(el).objectFit)).toBe("cover");
+  // Layout size (the thumbnail is rotated, so bounding boxes are not used): 1px border, inset-0 picture.
+  const sizes = await img.evaluate((el: HTMLImageElement) => [
+    el.offsetWidth,
+    el.offsetHeight,
+    el.offsetLeft,
+    el.offsetTop,
+    (el.parentElement as HTMLElement).offsetWidth,
+    (el.parentElement as HTMLElement).offsetHeight,
+  ]);
+  expect(sizes).toEqual([206, 137, 0, 0, 208, 139]);
+});

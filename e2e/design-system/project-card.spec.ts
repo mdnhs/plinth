@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import { applyTheme, type E2eTheme } from "../support/theme";
@@ -214,4 +214,128 @@ test("[DSN-037] tag, count and impact widths are Figma's whole-pixel widths roun
     expect(w).toBeGreaterThan(figma[i]! - 1);
     expect(w).toBeLessThanOrEqual(figma[i]!);
   });
+});
+
+const localSrc = (name: string) =>
+  new RegExp(`(/design-system/${name}|/_next/image\\?url=%2Fdesign-system%2F${name})`);
+
+/** Layout box of an element relative to the top-left corner of another, measured in one page task. */
+async function offsetIn(inner: Locator, outer: Locator) {
+  const handle = await outer.elementHandle();
+  return inner.evaluate((el, o) => {
+    const i = el.getBoundingClientRect();
+    const r = (o as HTMLElement).getBoundingClientRect();
+    return { x: i.x - r.x, y: i.y - r.y, width: i.width, height: i.height };
+  }, handle);
+}
+
+async function loadedSrc(img: Locator) {
+  // Scroll the card, never the image: scrolling the image would scroll the overflow-hidden media panel.
+  await img.locator("xpath=ancestor::article").scrollIntoViewIfNeeded();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.currentSrc)).not.toBe("");
+  return img.evaluate((el: HTMLImageElement) => el.currentSrc);
+}
+
+test("[DSN-037] the screenshot image is the local asset, object-fit cover, filling its 336x196 bordered box at (28, 68)", async ({
+  page,
+}) => {
+  await force(page, "default", light);
+  const c = card(page, "default");
+  const img = c.locator("[data-slot=screenshot] img");
+  expect(await loadedSrc(img)).toMatch(localSrc("project-screenshot\\.png"));
+  expect(await img.evaluate((el) => getComputedStyle(el).objectFit)).toBe("cover");
+  const box = c.locator("[data-slot=screenshot]");
+  // Figma: the picture is `inset-0` inside the 336x196 frame whose 1px border is inside the box.
+  expect(await offsetIn(img, box)).toEqual({ x: 1, y: 1, width: 334, height: 194 });
+  expect(await offsetIn(box, c.locator("[data-slot=media]"))).toEqual({
+    x: 28,
+    y: 68,
+    width: 336,
+    height: 196,
+  });
+});
+
+test("[DSN-037] the hover wave is the local asset, object-fit cover, exactly the 390x248 media panel", async ({
+  page,
+}) => {
+  await force(page, "hover", light);
+  const c = card(page, "hover");
+  const img = c.locator("[data-slot=wave]");
+  expect(await loadedSrc(img)).toMatch(localSrc("project-wave\\.jpg"));
+  expect(await img.evaluate((el) => getComputedStyle(el).objectFit)).toBe("cover");
+  expect(await offsetIn(img, c.locator("[data-slot=media]"))).toEqual({
+    x: 0,
+    y: 0,
+    width: 390,
+    height: 248,
+  });
+  expect(await img.evaluate((el) => el.getAttribute("sizes"))).toBe("390px");
+});
+
+test("[DSN-037] no image URL on the cards points at Figma or another host", async ({ page }) => {
+  await page.goto("/dev/components#project-card");
+  const srcs = await page
+    .locator('[data-figma^="project-card-"] img')
+    .evaluateAll((els) => els.map((el) => (el as HTMLImageElement).src));
+  expect(srcs.length).toBeGreaterThan(0);
+  for (const src of srcs) expect(new URL(src).origin).toBe("http://localhost:3101");
+  expect(srcs.join()).not.toMatch(/figma/i);
+});
+
+test("[DSN-037] the 6x6 impact dot is a full-radius accent-500 circle and the pill has no border", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#project-card");
+  const c = card(page, "default");
+  for (const theme of themes) {
+    // accent-500 is the `brand` token (the accent ramp's 500 step).
+    await expectMatchesFigma(
+      c.locator("[data-slot=dot]"),
+      { width: 6, height: 6, radius: 9999, background: "brand" },
+      theme,
+    );
+  }
+  const widths = await c
+    .locator("[data-slot=impact]")
+    .evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(widths).toBe("0px");
+});
+
+test("[DSN-037] the open arrow is 18px and foreground at rest, primary-foreground when hovered", async ({
+  page,
+}) => {
+  for (const [variant, color] of [
+    ["default", "foreground"],
+    ["hover", "primary-foreground"],
+  ] as const) {
+    await force(page, variant, light);
+    await expectMatchesFigma(
+      card(page, variant).locator("[data-slot=open] svg"),
+      { width: 18, height: 18, color },
+      light,
+    );
+  }
+});
+
+test("[DSN-038] where hover does not exist the wave is not displayed and never requested", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 900, height: 900 },
+  });
+  const page = await context.newPage();
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.goto("http://localhost:3101/dev/components#project-card");
+  await page.waitForLoadState("networkidle");
+  const wave = page.locator('[data-figma="project-card-default"] [data-slot=wave]');
+  await page.locator('[data-figma="project-card-default"]').scrollIntoViewIfNeeded();
+  expect(await wave.evaluate((el) => getComputedStyle(el).display)).toBe("none");
+  await page.waitForTimeout(500);
+  expect(requests.filter((u) => u.includes("project-wave"))).toEqual([]);
+  // Control: the screenshot is requested on the same page.
+  expect(requests.some((u) => u.includes("project-screenshot"))).toBe(true);
+  await context.close();
 });

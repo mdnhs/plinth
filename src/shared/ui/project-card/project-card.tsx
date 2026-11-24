@@ -55,9 +55,10 @@ export function ProjectCard({
           data-slot="wave"
           src="/design-system/project-wave.jpg"
           alt=""
+          sizes="390px"
           width={1264}
           height={848}
-          className="pointer-events-none absolute inset-0 size-full rounded-lg object-cover opacity-0 group-hover/card:opacity-100"
+          className="pointer-events-none absolute inset-0 size-full rounded-lg object-cover opacity-0 [@media(hover:none)]:hidden group-hover/card:opacity-100"
         />
         <p
           data-slot="media-title"
@@ -117,7 +118,11 @@ export function ProjectCard({
             data-slot="impact"
             className="flex max-w-full items-center gap-[6px] self-start overflow-hidden rounded-full bg-brand-subtle py-[3px] pr-space-2-5 pl-space-2"
           >
-            <span className="size-[6px] shrink-0 rounded-full bg-accent-500" aria-hidden="true" />
+            <span
+              data-slot="dot"
+              className="size-[6px] shrink-0 rounded-full bg-accent-500"
+              aria-hidden="true"
+            />
             <span className="text-label-small truncate whitespace-nowrap text-brand-foreground">
               {impact}
             </span>
