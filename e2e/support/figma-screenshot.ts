@@ -190,6 +190,9 @@ export async function compareWithFigma(
     );
   const expected = readFileSync(file);
   await locator.page().evaluate(() => document.fonts.ready);
+  // Scroll first: locator.screenshot() scrolls an element that is not fully in view, and the mask boxes
+  // (maskOutside, maskElements) are measured after it, so `box` must be taken at the same scroll position.
+  await locator.scrollIntoViewIfNeeded();
   const restore = await snapToPixelGrid(locator);
   try {
     const box = await locator.boundingBox();
