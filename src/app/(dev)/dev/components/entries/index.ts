@@ -3,7 +3,11 @@
 // state (Light, Dark and accents come from the theme switcher), then register it below.
 import { createElement, type ReactNode } from "react";
 import { CalibrationEntry } from "./calibration";
+import { DividerHatchEntry } from "./divider-hatch";
 import { IconsEntry } from "./icons";
+import { NavLinkEntry } from "./nav-link";
+import { SectionHeaderEntry } from "./section-header";
+import { TextLinkEntry } from "./text-link";
 import { ScalesEntry } from "./scales";
 import { TypographyEntry } from "./typography";
 
@@ -39,5 +43,9 @@ registerEntry("icons", createElement(IconsEntry));
 // TEMPORARY (DSN-010): hand-built Button/Input used to calibrate the screenshot tolerance. Remove
 // when the real Button (Task 8) and Input (Task 10) replace them as calibration subjects.
 registerEntry("calibration", createElement(CalibrationEntry), "Calibration (temporary)");
+registerEntry("nav-link", createElement(NavLinkEntry));
+registerEntry("text-link", createElement(TextLinkEntry));
+registerEntry("section-header", createElement(SectionHeaderEntry));
+registerEntry("divider-hatch", createElement(DividerHatchEntry));
 
 export const galleryEntries = registry.entries;

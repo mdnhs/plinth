@@ -17,7 +17,8 @@ test("[DSN-009] /dev/components returns 200 with a titled section per registered
   for (const id of ids) {
     const section = page.locator(`section#${id}`);
     await expect(section, id).toHaveCount(1);
-    await expect(section.getByRole("heading", { level: 2 }), id).toBeVisible();
+    // The first h2 is the entry title; entries may contain their own headings (Section Header).
+    await expect(section.getByRole("heading", { level: 2 }).first(), id).toBeVisible();
   }
   expect(await page.locator("main section[id]").count()).toBe(ids.length);
 });

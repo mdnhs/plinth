@@ -1,4 +1,57 @@
 [
-  { "name": "calibration-button", "nodeId": "59:366", "project": "design-system" },
-  { "name": "calibration-input", "nodeId": "87:661", "project": "design-system" }
+  {
+    "name": "calibration-button",
+    "nodeId": "59:366",
+    "project": "design-system"
+  },
+  {
+    "name": "calibration-input",
+    "nodeId": "87:661",
+    "project": "design-system"
+  },
+  {
+    "name": "nav-link-default",
+    "nodeId": "39:231",
+    "project": "design-system"
+  },
+  {
+    "name": "nav-link-active",
+    "nodeId": "39:233",
+    "project": "design-system"
+  },
+  {
+    "name": "nav-link-hover",
+    "nodeId": "60:366",
+    "project": "design-system"
+  },
+  {
+    "name": "nav-link-focus",
+    "nodeId": "60:368",
+    "project": "design-system"
+  },
+  {
+    "name": "text-link-default",
+    "nodeId": "64:1530",
+    "project": "design-system"
+  },
+  {
+    "name": "text-link-hover",
+    "nodeId": "64:1534",
+    "project": "design-system"
+  },
+  {
+    "name": "text-link-focus",
+    "nodeId": "64:1538",
+    "project": "design-system"
+  },
+  {
+    "name": "section-header",
+    "nodeId": "55:275",
+    "project": "design-system"
+  },
+  {
+    "name": "divider-hatch",
+    "nodeId": "55:286",
+    "project": "design-system"
+  }
 ]

@@ -39,7 +39,9 @@ describe("component gallery route", () => {
     for (const entry of galleryEntries()) {
       const section = document.querySelector(`section#${entry.name}`) as HTMLElement | null;
       expect(section, entry.name).not.toBeNull();
-      expect(within(section!).getByRole("heading", { level: 2 }).textContent).toBe(entry.title);
+      expect(within(section!).getAllByRole("heading", { level: 2 })[0]?.textContent).toBe(
+        entry.title,
+      );
     }
     expect(screen.getByRole("navigation", { name: "Gallery entries" })).toBeTruthy();
   });
