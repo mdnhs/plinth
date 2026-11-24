@@ -1,0 +1,1 @@
+{"var(--primary-foreground)":"#fafafa","Label/Small":"Font(family: \"Manrope\", style: Medium, size: 13, weight: 500, lineHeight: 100, letterSpacing: 0)","var(--space-2)":"8","var(--space-4)":"16","var(--space-2-5)":"10","var(--radius-md)":"8","var(--primary)":"#18181b"}

@@ -1,0 +1,14 @@
+// SYNTHETIC fixture in the documented get_design_context shape (React + Tailwind, data-node-id per
+// layer). On 2026-11-25 the local desktop MCP never answered get_design_context (timed out at 290 s
+// for 59:366, 87:661 and 64:976), so no real output could be captured. Replace with a real result
+// from `.superpowers/figma/59-366.txt` once the call returns.
+export default function Button() {
+  return (
+    <div className="bg-[var(--primary,#18181b)] content-stretch flex gap-[var(--space-2,8px)] items-center justify-center px-[var(--space-4,16px)] py-[var(--space-2-5,10px)] relative rounded-[var(--radius-md,8px)]" data-name="Variant=Primary, State=Default" data-node-id="59:366">
+      <p className="font-['Manrope:Medium',sans-serif] font-medium leading-[normal] relative shrink-0 text-[13px] text-[color:var(--primary-foreground,#fafafa)] whitespace-pre" data-node-id="59:367">
+        Button
+      </p>
+      <div className="relative shrink-0 size-[16px]" data-name="Trailing icon" data-node-id="64:976" />
+    </div>
+  );
+}

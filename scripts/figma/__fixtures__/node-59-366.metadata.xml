@@ -1,0 +1,5 @@
+<symbol id="59:366" name="Variant=Primary, State=Default" x="24" y="24" width="98" height="38">
+  <instance id="64:973" name="Leading icon" x="5" y="11" width="16" height="16" hidden="true" />
+  <text id="59:367" name="Label" x="16" y="10" width="42" height="18" />
+  <instance id="64:976" name="Trailing icon" x="66" y="11" width="16" height="16" />
+</symbol>
