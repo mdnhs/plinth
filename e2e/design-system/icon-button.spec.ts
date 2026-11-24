@@ -73,3 +73,16 @@ for (const size of ["lg", "md", "sm"] as const) {
     expect(await target.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(RING);
   });
 }
+
+test("[DSN-027] the Large 22px glyph keeps a 1.5px rendered stroke like Figma", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#icon-button");
+  const svg = button(page, "lg-default").locator("svg");
+  const rendered = await svg.evaluate((el) => {
+    const stroke = parseFloat(el.querySelector("[stroke-width]")!.getAttribute("stroke-width")!);
+    const scale = el.getBoundingClientRect().width / 24;
+    return stroke * scale;
+  });
+  expect(rendered).toBeCloseTo(1.5, 2);
+});

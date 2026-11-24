@@ -22,16 +22,23 @@ describe("Icon", () => {
   });
 
   it.each([
-    [16, "2.25"],
-    [20, "1.8"],
-    [24, "1.5"],
+    [14, 36 / 14],
+    [16, 2.25],
+    [20, 1.8],
+    [22, 36 / 22],
+    [24, 1.5],
   ] as const)(
     "[DSN-008] at size %i the stroke still renders 1.5px like Figma (stroke-width %s in the 24 viewBox)",
     (size, width) => {
       const { container } = render(<Icon name="arrow-right-02" size={size} />);
       const strokes = container.querySelectorAll("svg [stroke-width]");
       expect(strokes.length).toBeGreaterThan(0);
-      for (const el of strokes) expect(el.getAttribute("stroke-width")).toBe(width);
+      for (const el of strokes) {
+        const w = Number(el.getAttribute("stroke-width"));
+        expect(w).toBeCloseTo(width, 6);
+        // Rendered stroke = attribute x (rendered size / 24 viewBox) = 1.5px.
+        expect((w * size) / 24).toBeCloseTo(1.5, 6);
+      }
     },
   );
 
