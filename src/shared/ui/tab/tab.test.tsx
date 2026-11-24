@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
 import { describe, expect, it, vi } from "vitest";
-import { Tab, Tabs } from "./tab";
+import { Tab, Tabs, __resetTabsWarningsForTests } from "./tab";
 
 function Live({ onChange }: { onChange?: (v: string) => void }) {
   const [v, setV] = useState("all");
@@ -111,24 +110,6 @@ describe("Tab", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it("[DSN-098] with no selected tab the first tab is the tab stop and arrow keys still work", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
-    render(
-      <Tabs value="none" onValueChange={onChange} label="Nothing selected">
-        <Tab value="a">A</Tab>
-        <Tab value="b">B</Tab>
-      </Tabs>,
-    );
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.getAttribute("tabindex"))).toEqual(["0", "-1"]);
-    await user.tab();
-    expect(document.activeElement).toBe(tabs[0]);
-    await user.keyboard("{ArrowRight}");
-    expect(document.activeElement).toBe(tabs[1]);
-    expect(onChange).toHaveBeenLastCalledWith("b");
-  });
-
   it("[DSN-098] a tab without a value can be reached by arrow keys and activated through its own onClick", async () => {
     const onClick = vi.fn();
     const user = userEvent.setup();
@@ -146,7 +127,7 @@ describe("Tab", () => {
 
   const stops = () => screen.getAllByRole("tab").map((t) => t.getAttribute("tabindex"));
 
-  it("[DSN-098] exactly one tab stop at every step while the controlled value goes none -> b -> none", () => {
+  it("[DSN-098] exactly one tab stop at every step while the controlled value goes a -> b -> c -> a", () => {
     function Harness({ value }: { value: string }) {
       return (
         <Tabs value={value} onValueChange={() => {}}>
@@ -156,44 +137,81 @@ describe("Tab", () => {
         </Tabs>
       );
     }
-    const { rerender } = render(<Harness value="none" />);
+    const { rerender } = render(<Harness value="a" />);
     expect(stops()).toEqual(["0", "-1", "-1"]);
     rerender(<Harness value="b" />);
     expect(stops()).toEqual(["-1", "0", "-1"]);
-    rerender(<Harness value="none" />);
-    expect(stops()).toEqual(["0", "-1", "-1"]);
     rerender(<Harness value="c" />);
     expect(stops()).toEqual(["-1", "-1", "0"]);
+    rerender(<Harness value="a" />);
+    expect(stops()).toEqual(["0", "-1", "-1"]);
   });
 
-  it("[DSN-098] the server render already has exactly one tab stop (with and without a selection)", () => {
-    const html = (value: string) =>
-      renderToStaticMarkup(
-        <Tabs value={value} onValueChange={() => {}}>
+  it("[DSN-098] clicking, Enter and Space on the focused selected tab keep the same focused node (no remount)", async () => {
+    const user = userEvent.setup();
+    render(<Live />);
+    await user.tab();
+    const node = document.activeElement;
+    expect(node).toBe(screen.getByRole("tab", { name: /All/ }));
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(node);
+    await user.keyboard(" ");
+    expect(document.activeElement).toBe(node);
+    await user.click(node as HTMLElement);
+    expect(document.activeElement).toBe(node);
+    // Moving selection by arrow keys keeps one stable node per tab as well.
+    const unread = screen.getByRole("tab", { name: /Unread/ });
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: /Unread/ })).toBe(unread);
+    expect(document.activeElement).toBe(unread);
+  });
+
+  describe("misuse warnings", () => {
+    it("[DSN-098] a value that matches no tab warns exactly once, a re-render does not warn again", () => {
+      __resetTabsWarningsForTests();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const ui = (
+        <Tabs value="none" onValueChange={() => {}}>
           <Tab value="a">A</Tab>
           <Tab value="b">B</Tab>
+        </Tabs>
+      );
+      const { rerender } = render(ui);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]![0])).toContain("matches no <Tab value>");
+      rerender(ui);
+      rerender(
+        <Tabs value="still-none" onValueChange={() => {}}>
+          <Tab value="a">A</Tab>
         </Tabs>,
       );
-    expect(html("none").match(/tabindex="0"/g)).toHaveLength(1);
-    expect(html("b").match(/tabindex="0"/g)).toHaveLength(1);
-    expect(html("b")).toMatch(
-      /aria-selected="true"[^>]*tabindex="0"|tabindex="0"[^>]*aria-selected="true"/,
-    );
-  });
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
 
-  it("[DSN-098] the missing-value warning is logged once, not on every render", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { rerender } = render(
-      <Tabs value="a" onValueChange={() => {}}>
-        <Tab>X</Tab>
-      </Tabs>,
-    );
-    rerender(
-      <Tabs value="a" onValueChange={() => {}}>
-        <Tab>X</Tab>
-      </Tabs>,
-    );
-    expect(warn.mock.calls.length).toBeLessThanOrEqual(1);
-    warn.mockRestore();
+    it("[DSN-098] a Tab without a value inside Tabs warns exactly once", () => {
+      __resetTabsWarningsForTests();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const ui = (
+        <Tabs value="a" onValueChange={() => {}}>
+          <Tab value="a">A</Tab>
+          <Tab>B</Tab>
+          <Tab>C</Tab>
+        </Tabs>
+      );
+      const { rerender } = render(ui);
+      rerender(ui);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]![0])).toContain("needs a `value`");
+      warn.mockRestore();
+    });
+
+    it("[DSN-098] a valid tablist does not warn", () => {
+      __resetTabsWarningsForTests();
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      render(<Live />);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
   });
 });

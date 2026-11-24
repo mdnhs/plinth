@@ -2,36 +2,27 @@
 "use client";
 
 import {
-  Children,
-  Fragment,
   createContext,
-  isValidElement,
   useContext,
+  useEffect,
+  useRef,
   type ComponentProps,
   type KeyboardEvent,
-  type ReactElement,
   type ReactNode,
 } from "react";
 
 type TabsContextValue = { value: string; onValueChange: (value: string) => void };
 const TabsContext = createContext<TabsContextValue | null>(null);
 
-/** True inside the one Tab that is the tab stop while no tab is selected. */
-const FallbackStop = createContext(false);
-
-/** The children as a flat list (arrays and fragments unwrapped), in render order. */
-function flatten(children: ReactNode): ReactNode[] {
-  return Children.toArray(children).flatMap((c) =>
-    isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment
-      ? flatten(c.props.children)
-      : [c],
-  );
-}
-
-const isTab = (n: ReactNode): n is ReactElement<TabProps> => isValidElement(n) && n.type === Tab;
-
 /** Misuse warnings already logged (one per kind, not per render). */
 const warned = new Set<string>();
+const warnOnce = (kind: string, message: string) => {
+  if (warned.has(kind)) return;
+  warned.add(kind);
+  console.warn(message);
+};
+/** Test hook: forget the logged warnings. */
+export const __resetTabsWarningsForTests = () => warned.clear();
 
 type TabsProps = {
   value: string;
@@ -42,18 +33,27 @@ type TabsProps = {
 };
 
 /*
- * The tablist (WAI-ARIA tabs, automatic activation: a tab is selected when it gets focus). Roving tabindex:
- * only the selected tab is in the tab order; Arrow Left/Right and Up/Down move to the previous/next tab
+ * The tablist (WAI-ARIA tabs, automatic activation: a tab is selected when it gets focus). `value` must match
+ * one of the tabs' `value`s and every tab needs a `value` (a dev warning says so, once); an unselected tablist
+ * has no tab stop by design. Roving tabindex: only the selected tab is in the tab order; Arrow Left/Right and Up/Down move to the previous/next tab
  * (wrapping), Home and End to the first and last. Figma has no tab-row node, so the 20px gap is ours.
  */
 export function Tabs({ value, onValueChange, label, children }: TabsProps) {
-  const items = flatten(children);
-  const tabs = items.filter(isTab);
-  // Roving tabindex fallback, computed in render (so the server render has a tab stop too): when no tab
-  // matches `value`, the first enabled tab is the stop. A re-render with a selection flips it back to -1.
-  const fallbackIndex = tabs.some((t) => t.props.value === value)
-    ? -1
-    : items.indexOf(tabs.find((t) => !t.props.disabled) as ReactElement);
+  const list = useRef<HTMLDivElement>(null);
+  // Dev diagnostic only (no DOM writes): after every render check the tablist's own tabs.
+  useEffect(() => {
+    const tabs = Array.from(list.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []);
+    if (tabs.some((t) => t.dataset.value === undefined))
+      warnOnce(
+        "no-value",
+        "<Tab> inside <Tabs> needs a `value`; without it the tab can never be selected.",
+      );
+    if (tabs.length && !tabs.some((t) => t.getAttribute("aria-selected") === "true"))
+      warnOnce(
+        "no-match",
+        `<Tabs value="${value}"> matches no <Tab value>; the tablist has no selected tab and no tab stop.`,
+      );
+  });
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(
@@ -73,28 +73,21 @@ export function Tabs({ value, onValueChange, label, children }: TabsProps) {
     event.preventDefault();
     const next = tabs[(targets[event.key]! + tabs.length) % tabs.length]!;
     next.focus();
-    // Automatic activation through the tab's own click handler, so a tab needs no `value` to be reachable.
+    // Automatic activation through the tab's own click handler, so any tab is reachable.
     next.click();
   };
 
   return (
     <TabsContext.Provider value={{ value, onValueChange }}>
       <div
+        ref={list}
         role="tablist"
         aria-label={label}
         data-slot="tabs"
         onKeyDown={onKeyDown}
         className="flex items-end gap-space-5"
       >
-        {items.map((item, i) =>
-          i === fallbackIndex ? (
-            <FallbackStop.Provider key={i} value={true}>
-              {item}
-            </FallbackStop.Provider>
-          ) : (
-            item
-          ),
-        )}
+        {children}
       </div>
     </TabsContext.Provider>
   );
@@ -122,20 +115,16 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
  */
 export function Tab({ active, value, count, children, className, onClick, ...props }: TabProps) {
   const ctx = useContext(TabsContext);
-  const fallbackStop = useContext(FallbackStop);
-  if (ctx && value === undefined && !warned.has("no-value")) {
-    warned.add("no-value");
-    console.warn("<Tab> inside <Tabs> needs a `value`; without it the tab can never be selected.");
-  }
   const selected = value !== undefined && ctx ? ctx.value === value : !!active;
   return (
     <button
       type="button"
       role="tab"
       aria-selected={selected}
-      tabIndex={ctx ? (selected || fallbackStop ? 0 : -1) : undefined}
+      tabIndex={ctx ? (selected ? 0 : -1) : undefined}
       data-slot="tab"
       data-state={selected ? "active" : "default"}
+      data-value={value}
       {...props}
       onClick={(event) => {
         onClick?.(event);

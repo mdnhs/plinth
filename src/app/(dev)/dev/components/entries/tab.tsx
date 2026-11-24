@@ -13,27 +13,18 @@ const noop = () => {};
 // Each node sits in its own one-tab tablist (a tab needs one); the tablist adds no size.
 export function TabEntry() {
   const [live, setLive] = useState("all");
-  const [fallback, setFallback] = useState("none");
   return (
     <div className="flex flex-col items-start gap-space-4">
-      <div data-figma="tab-default" className={`flex w-fit ${pin}`}>
-        <Tabs value="other" onValueChange={noop} label="Default">
-          <Tab value="all" count={12}>
-            All
-          </Tab>
-        </Tabs>
+      {/* Default is shown unselected for the visual comparison only: the plain Tab primitive, inert and hidden
+          from assistive tech, not a (invalid) tablist without a selected tab. */}
+      <div data-figma="tab-default" className={`flex w-fit ${pin}`} inert aria-hidden="true">
+        <Tab count={12}>All</Tab>
       </div>
       <div data-figma="tab-active" className={`flex w-fit ${pin}`}>
         <Tabs value="all" onValueChange={noop} label="Active">
           <Tab value="all" count={12}>
             All
           </Tab>
-        </Tabs>
-      </div>
-      <div data-figma="tab-fallback" className="flex w-fit">
-        <Tabs value={fallback} onValueChange={setFallback} label="Nothing selected yet">
-          <Tab value="first">First</Tab>
-          <Tab value="second">Second</Tab>
         </Tabs>
       </div>
       <div data-figma="tab-live" className="flex w-fit">

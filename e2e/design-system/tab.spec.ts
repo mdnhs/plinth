@@ -129,36 +129,38 @@ test("[DSN-098] with forced colors the selected tab keeps its 2px underline (not
   await expect(tab(page, "active")).toHaveAttribute("aria-selected", "true");
 });
 
-test("[DSN-098] the Tab key from the page reaches a tablist with no selected tab (first tab is the stop)", async ({
+test("[DSN-098] the live tablist has exactly one tab stop initially and after every arrow-key selection", async ({
   page,
 }) => {
   await page.goto("/dev/components#tab");
-  const first = tab(page, "default");
-  await expect(first).toHaveAttribute("tabindex", "0");
-  await first.evaluate((el) => {
-    // Start just before it: focus the previous focusable element, then press Tab.
-    const prev = document.createElement("button");
-    prev.id = "tab-probe";
-    el.closest("[data-figma]")!.before(prev);
-    prev.focus();
-  });
-  await page.keyboard.press("Tab");
-  await expect(first).toBeFocused();
+  const tabs = frame(page, "live").locator('[role="tab"]');
+  const stops = () => frame(page, "live").locator('[role="tab"][tabindex="0"]').count();
+  expect(await stops()).toBe(1);
+  await tabs.first().focus();
+  for (const [key, index] of [
+    ["ArrowRight", 1],
+    ["End", 2],
+    ["ArrowRight", 0],
+    ["ArrowLeft", 2],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(tabs.nth(index)).toBeFocused();
+    await expect(tabs.nth(index)).toHaveAttribute("tabindex", "0");
+    expect(await stops()).toBe(1);
+  }
 });
 
-test("[DSN-098] with no selection the controlled tablist has one tab stop, and still exactly one after arrow-key selection", async ({
+test("[DSN-098] clicking the focused selected tab keeps focus on the same element", async ({
   page,
 }) => {
   await page.goto("/dev/components#tab");
-  const tabs = frame(page, "fallback").locator('[role="tab"]');
-  const stops = () => frame(page, "fallback").locator('[role="tab"][tabindex="0"]').count();
-  expect(await stops()).toBe(1);
-  await expect(tabs.first()).toHaveAttribute("tabindex", "0");
-  await tabs.first().focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(tabs.nth(1)).toBeFocused();
-  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-  expect(await stops()).toBe(1);
-  await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
-  await expect(tabs.first()).toHaveAttribute("tabindex", "-1");
+  const first = live(page, "All");
+  await first.focus();
+  await first.evaluate((el) => ((window as unknown as { __tab: Element }).__tab = el));
+  await first.click();
+  await page.keyboard.press("Enter");
+  expect(await first.evaluate((el) => (window as unknown as { __tab: Element }).__tab === el)).toBe(
+    true,
+  );
+  await expect(first).toBeFocused();
 });
