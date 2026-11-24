@@ -41,4 +41,17 @@ describe("findUncovered", () => {
     });
     expect(result.map((r) => r.id)).toEqual(["EXP-002"]);
   });
+
+  it("[TOOL-007] a spec marked as a draft is not enforced yet", async () => {
+    expect(await findUncovered(opts("specs-draft", "tests-partial"))).toEqual([]);
+  });
+
+  it("[TOOL-008] a spec marked in progress is not enforced until it is marked done", async () => {
+    expect(await findUncovered(opts("specs-inprogress", "tests-partial"))).toEqual([]);
+  });
+
+  it("[TOOL-009] a spec marked done is enforced", async () => {
+    const result = await findUncovered(opts("specs-done", "tests-partial"));
+    expect(result.map((r) => r.id)).toEqual(["EXP-002"]);
+  });
 });

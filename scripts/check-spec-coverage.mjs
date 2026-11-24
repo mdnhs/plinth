@@ -42,7 +42,10 @@ export async function findUncovered({ specRoot, testRoots, testFileSuffixes = DE
   const declared = new Map();
   const duplicates = new Set();
   for (const file of specFiles) {
-    for (const line of (await readFile(file, "utf8")).split("\n")) {
+    const content = await readFile(file, "utf8");
+    // Only specs marked "Status: done" are enforced; draft and in-progress specs are skipped.
+    if (/^\**\s*Status:\s*(draft|in[ -]progress)/im.test(content)) continue;
+    for (const line of content.split("\n")) {
       const id = CASE_LINE.exec(line)?.[1];
       if (!id) continue;
       if (declared.has(id)) duplicates.add(id);

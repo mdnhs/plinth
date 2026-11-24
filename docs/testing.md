@@ -18,3 +18,6 @@ Every feature spec (`docs/features/<feature>/spec.md`) lists cases as `- **EXP-0
 4. axe reports no violations on the slice's pages and components.
 5. Metadata, Open Graph and JSON-LD are asserted for public pages.
 6. Checked locally with the Chrome DevTools MCP against the local build. Deploys happen once per phase, not per slice (`docs/git-workflow.md`).
+
+## Spec status
+A feature spec starts with a `**Status: ...**` line. `draft` (waiting for the owner) and `in progress` (approved, being built) are not enforced by `pnpm check:spec-coverage`. Set `Status: done` when the slice is finished; from then on every case id must have a passing test, and the slice cannot be merged to `main` otherwise.
