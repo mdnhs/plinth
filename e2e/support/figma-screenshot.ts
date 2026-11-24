@@ -173,6 +173,7 @@ export async function compareWithFigma(
   options: {
     maskText?: boolean;
     maskOutside?: Locator;
+    maskElements?: Locator[];
     maskImages?: boolean;
     imagePad?: number;
     cornerCap?: number;
@@ -226,6 +227,23 @@ export async function compareWithFigma(
       ].map(([sx, sy]) => ({ x: sx!, y: sy!, width: r, height: r }));
       text.push(...toPixelRects([...bands, ...squares], scale, 0, width, height));
     }
+    for (const el of options.maskElements ?? []) {
+      // A child Figma places on a half pixel (an odd-width item centred in an even-width column) is
+      // drawn with blended edge columns in Figma, while Chrome snaps its border and fill to whole pixels.
+      // Its border box is masked here; its values and position are checked by the strict layer and the
+      // spec, and its pixels by the component's own baseline.
+      const r = await el.boundingBox();
+      if (!r) throw new Error(`${el} is not visible`);
+      text.push(
+        ...toPixelRects(
+          [{ x: r.x - box.x, y: r.y - box.y, width: r.width, height: r.height }],
+          scale,
+          1,
+          width,
+          height,
+        ),
+      );
+    }
     if (options.maskImages) {
       // Raster pictures are resampled (and, for Figma image fills, filtered) differently by Figma and
       // Chrome, so every visible <img> is masked; the box, radius, border and shadow around it are
@@ -235,6 +253,8 @@ export async function compareWithFigma(
       );
     }
     const shapes = await shapeRegions(locator);
+    // Icons inside masked elements are not compared, so they get no allowance either.
+    for (const el of options.maskElements ?? []) shapes.icons -= await el.locator("svg").count();
     const corners = shapes.corners.flatMap((c) =>
       toPixelRects([c], scale, 0, width, height).map((r) => ({
         ...r,
@@ -276,6 +296,7 @@ export async function expectScreenshotMatchesFigma(
   name: string,
   /**
    * maskOutside: compare only this element inside the frame (the rest is masked).
+   * maskElements: mask these elements' border boxes (+1px), for a child Figma draws on a half pixel.
    * maskImages: mask the visible <img> boxes (resampling and Figma image-fill filters differ), grown by
    * imagePad px for a drop shadow around them (Figma's shadow bleed renders darker than Chrome's).
    * iconBudget: allowance per icon (default 4; measured 15 to 21 differing pixels on a diagonal 18px arrow).
@@ -283,6 +304,7 @@ export async function expectScreenshotMatchesFigma(
    */
   options: {
     maskOutside?: Locator;
+    maskElements?: Locator[];
     maskImages?: boolean;
     imagePad?: number;
     cornerCap?: number;
