@@ -4,7 +4,10 @@
 import { createElement, type ReactNode } from "react";
 import { CalibrationEntry } from "./calibration";
 import { ButtonEntry } from "./button";
+import { BlogPostRowEntry } from "./blog-post-row";
 import { CopiedToastEntry } from "./copied-toast";
+import { ExperienceCardEntry } from "./experience-card";
+import { ProjectCardEntry } from "./project-card";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
 import { IconsEntry } from "./icons";
@@ -53,5 +56,8 @@ registerEntry("divider-hatch", createElement(DividerHatchEntry));
 registerEntry("button", createElement(ButtonEntry));
 registerEntry("icon-button", createElement(IconButtonEntry));
 registerEntry("copied-toast", createElement(CopiedToastEntry));
+registerEntry("experience-card", createElement(ExperienceCardEntry));
+registerEntry("project-card", createElement(ProjectCardEntry));
+registerEntry("blog-post-row", createElement(BlogPostRowEntry));
 
 export const galleryEntries = registry.entries;

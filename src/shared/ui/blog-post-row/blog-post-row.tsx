@@ -1,0 +1,72 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { ImageSource } from "@/shared/lib/image-source";
+import { Icon } from "@/shared/ui/icon/icon";
+
+type BlogPostRowProps = {
+  title: string;
+  date: string;
+  readTime: string;
+  href: string;
+  /** One-line excerpt under the title. */
+  excerpt?: string;
+  /** Cover image lifted on hover (Figma 146:8706); hidden on touch devices. */
+  thumbnail?: ImageSource;
+};
+
+/*
+ * Figma Blog Post Row 60:377 (830 wide): one link, bottom border, padding 20 (Hover: 12 horizontally, bg
+ * muted), gap 24. Stack gap 6: meta (Mono/Small muted), title (Heading/H3, one line, underlined on hover),
+ * excerpt (Body/Small muted, one line); a 20px arrow; the 208x139 thumbnail (radius xl, Shadow/lg) sits
+ * 64px from the right edge at rest; on hover it is rotated 3deg and moved to the Figma offsets (centre 6.35px
+ * below the row centre, 67.79px from the right: 60.5 + the rotated box's 3.5px overhang plus Figma's 64.29). Hover reserves 228px at the right of the stack.
+ * Plain class strings, not cn (tailwind-merge drops text style utilities next to colours).
+ */
+export function BlogPostRow({ title, date, readTime, href, excerpt, thumbnail }: BlogPostRowProps) {
+  return (
+    <Link
+      href={href}
+      className={
+        "group/row relative flex w-full items-center gap-space-6 border-b border-border py-space-5 outline-none hover:bg-muted hover:px-space-3 focus-visible:bg-muted focus-visible:px-space-3 focus-visible:ring-focus"
+      }
+    >
+      <div
+        className={
+          "flex min-w-0 flex-1 flex-col gap-space-1-5 overflow-hidden" +
+          (thumbnail ? " group-hover/row:pr-[228px] group-focus-visible/row:pr-[228px]" : "")
+        }
+      >
+        <p className="text-mono-small whitespace-pre text-muted-foreground">
+          {`${date}  ·  ${readTime}`}
+        </p>
+        <h3 className="text-heading-h3 min-w-full truncate text-foreground group-hover/row:underline group-focus-visible/row:underline">
+          {title}
+        </h3>
+        {excerpt ? (
+          <p className="text-body-small min-w-full truncate text-muted-foreground">{excerpt}</p>
+        ) : null}
+      </div>
+      <Icon
+        name="arrow-up-right-01"
+        size={20}
+        className="text-muted-foreground group-hover/row:text-foreground group-focus-visible/row:text-foreground"
+      />
+      {thumbnail ? (
+        <div
+          data-slot="thumbnail"
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[calc(50%+0.5px)] right-[64px] h-[139px] w-[208px] -translate-y-1/2 rounded-xl border border-border opacity-0 shadow-lg group-hover/row:top-[calc(50%+6.35px)] group-hover/row:right-[67.79px] group-hover/row:rotate-3 group-hover/row:opacity-100 group-focus-visible/row:top-[calc(50%+6.35px)] group-focus-visible/row:right-[67.79px] group-focus-visible/row:rotate-3 group-focus-visible/row:opacity-100 [@media(hover:none)]:hidden"
+        >
+          <Image
+            src={thumbnail.src}
+            width={thumbnail.width}
+            height={thumbnail.height}
+            alt=""
+            sizes="208px"
+            className="size-full rounded-xl object-cover"
+          />
+        </div>
+      ) : null}
+    </Link>
+  );
+}
