@@ -73,6 +73,23 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/shared/ui/icon/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@hugeicons/*"],
+              message: "Import icons only through src/shared/ui/icon (the Icon wrapper).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/server/env.ts", "**/*.test.{ts,tsx}"],
     rules: { "no-restricted-properties": "off" },
   },

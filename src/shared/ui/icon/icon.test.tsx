@@ -1,0 +1,60 @@
+import { render } from "@testing-library/react";
+import { axe } from "vitest-axe";
+import { describe, expect, it } from "vitest";
+import { Icon } from "./icon";
+import { iconNames } from "./icons";
+
+describe("Icon", () => {
+  it("[DSN-011] exposes the 45 Figma icon names", () => {
+    expect(iconNames).toHaveLength(45);
+  });
+
+  it("[DSN-011] every name renders an svg with stroke width 1.5", () => {
+    for (const name of iconNames) {
+      const { container, unmount } = render(<Icon name={name} />);
+      const svg = container.querySelector("svg");
+      expect(svg, name).not.toBeNull();
+      const strokes = svg!.querySelectorAll("[stroke-width]");
+      expect(strokes.length, name).toBeGreaterThan(0);
+      for (const el of strokes) expect(el.getAttribute("stroke-width"), name).toBe("1.5");
+      unmount();
+    }
+  });
+
+  it("[DSN-011] an unknown name is a type error", () => {
+    // @ts-expect-error "not-an-icon" is not an IconName
+    const node = <Icon name="not-an-icon" />;
+    expect(node).toBeDefined();
+  });
+
+  it("[DSN-011] is decorative by default and labelled when label is given", () => {
+    const { container, rerender } = render(<Icon name="mail-01" />);
+    const svg = () => container.querySelector("svg")!;
+    expect(svg().getAttribute("aria-hidden")).toBe("true");
+    expect(svg().getAttribute("role")).toBeNull();
+    rerender(<Icon name="mail-01" label="Email" />);
+    expect(svg().getAttribute("role")).toBe("img");
+    expect(svg().getAttribute("aria-label")).toBe("Email");
+    expect(svg().getAttribute("aria-hidden")).toBeNull();
+  });
+
+  it("[DSN-011] size defaults to 24 and accepts 16 and 20", () => {
+    const { container, rerender } = render(<Icon name="user" />);
+    const svg = () => container.querySelector("svg")!;
+    expect(svg().getAttribute("width")).toBe("24");
+    rerender(<Icon name="user" size={16} />);
+    expect(svg().getAttribute("width")).toBe("16");
+    rerender(<Icon name="user" size={20} />);
+    expect(svg().getAttribute("height")).toBe("20");
+  });
+
+  it("[DSN-011] passes axe, decorative and labelled", async () => {
+    const { container } = render(
+      <main>
+        <Icon name="mail-01" />
+        <Icon name="user" label="Profile" />
+      </main>,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
