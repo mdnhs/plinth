@@ -99,20 +99,30 @@ describe("compareFigma", () => {
   it("[DSN-009] Tailwind's empty shadow layers are ignored", () => {
     const empty = "rgba(0, 0, 0, 0) 0px 0px 0px 0px";
     const shadow = `${empty}, ${empty}, ${empty}, ${empty}, rgba(0, 0, 0, 0.08) 0px 1px 2px 0px`;
-    expect(compareFigma({ ...button, boxShadow: shadow }, { shadow: "xs" }, light, data)).toEqual(
-      [],
-    );
+    expect(
+      compareFigma({ ...button, boxShadow: shadow }, { shadow: "xs", radius: 8 }, light, data),
+    ).toEqual([]);
   });
 
   it("[DSN-009] a column flex container reads its gap from row-gap", () => {
     const column = { ...button, flexDirection: "column", rowGap: "6px", columnGap: "normal" };
-    expect(compareFigma(column, { gap: 6 }, light, data)).toEqual([]);
+    expect(compareFigma(column, { gap: 6, radius: 8 }, light, data)).toEqual([]);
   });
 
   it("[DSN-009] transparent background is rgba(0, 0, 0, 0)", () => {
     const ghost = { ...button, background: "rgba(0, 0, 0, 0)" };
-    expect(compareFigma(ghost, { background: "transparent" }, light, data)).toEqual([]);
-    expect(compareFigma(button, { background: "transparent" }, light, data)).toHaveLength(1);
+    expect(compareFigma(ghost, { background: "transparent", radius: 8 }, light, data)).toEqual([]);
+    expect(
+      compareFigma(button, { background: "transparent", radius: 8 }, light, data),
+    ).toHaveLength(1);
+  });
+
+  it("[DSN-009] a rounded element without a Figma radius fails loudly", () => {
+    const problems = compareFigma(button, { width: 98 }, light, data);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^radius: .*no radius/);
+    const square = { ...button, radius: ["0px", "0px", "0px", "0px"] as Measured["radius"] };
+    expect(compareFigma(square, { width: 98 }, light, data)).toEqual([]);
   });
 
   it("[DSN-009] an unknown accent is rejected", () => {

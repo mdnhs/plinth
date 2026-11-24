@@ -130,8 +130,14 @@ export function compareFigma(
     const gap = m.flexDirection.startsWith("column") ? m.rowGap : m.columnGap;
     if (!near(toPx(gap), e.gap)) fail("gap", e.gap, gap);
   }
-  if (e.radius !== undefined && !m.radius.every((r) => near(toPx(r), e.radius!)))
-    fail("radius", e.radius, m.radius);
+  if (e.radius !== undefined) {
+    if (!m.radius.every((r) => near(toPx(r), e.radius!))) fail("radius", e.radius, m.radius);
+  } else if (m.radius.some((r) => toPx(r) > 0)) {
+    // The visual layer tolerates corner anti-aliasing, so the radius must be pinned here.
+    problems.push(
+      `radius: the element is rounded (${m.radius.join(" ")}) but the Figma values give no radius; add radius to the .figma.ts variant`,
+    );
+  }
   if (e.border) {
     if (!m.borderWidth.every((w) => near(toPx(w), e.border!.width)))
       fail("border width", e.border.width, m.borderWidth);

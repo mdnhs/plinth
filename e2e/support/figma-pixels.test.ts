@@ -4,6 +4,7 @@ import {
   BASE_BUDGET,
   compareOutsideText,
   cornerBudget,
+  onArcBand,
   otherBudget,
   toPixelRects,
   type Regions,
@@ -81,25 +82,104 @@ describe("compareOutsideText (visual layer)", () => {
     expect(otherBudget(2)).toBe(BASE_BUDGET + 8);
   });
 
-  it("[DSN-010] corner zones have their own budget of 2 x radius", () => {
-    const corner = { x: 0, y: 0, width: 8, height: 8, radius: 8 };
-    const speck = (n: number): [number, number, number, number, Rgb] => [0, 0, n, 1, ink];
-    const ok = compareOutsideText(png(30, 30, white, [speck(8)]), png(30, 30, white), {
+  it("[DSN-010] only the corner arc band gets an allowance of min(12, ceil(1.5 r))", () => {
+    const corner = { x: 0, y: 0, width: 8, height: 8, radius: 8, cx: 8, cy: 8 };
+    expect([cornerBudget(4), cornerBudget(8), cornerBudget(16)]).toEqual([6, 12, 12]);
+    // Band pixels of the top-left corner, then a pixel in the square but off the band.
+    const band: [number, number][] = [];
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 8; x++) if (onArcBand(corner, x, y)) band.push([x, y]);
+    expect(onArcBand(corner, 0, 0)).toBe(false);
+    expect(onArcBand(corner, 7, 7)).toBe(false);
+    const paint = (pts: [number, number][]) =>
+      png(
+        30,
+        30,
+        white,
+        pts.map(([x, y]) => [x, y, 1, 1, ink] as [number, number, number, number, Rgb]),
+      );
+    const ok = compareOutsideText(paint(band.slice(0, 12)), png(30, 30, white), {
       ...none,
       corners: [corner],
     });
-    expect(ok.corners[0]).toMatchObject({ pixels: 8, budget: cornerBudget(8) });
+    expect(ok.corners[0]).toMatchObject({ pixels: 12, budget: 12 });
     expect(ok.otherPixels).toBe(0);
     expect(ok.pass).toBe(true);
-    const tooMany = png(30, 30, white, [[0, 0, 8, 3, ink]]);
-    expect(
-      compareOutsideText(tooMany, png(30, 30, white), { ...none, corners: [corner] }).pass,
-    ).toBe(false);
+    const over = compareOutsideText(paint(band.slice(0, 13)), png(30, 30, white), {
+      ...none,
+      corners: [corner],
+    });
+    expect(over.pass).toBe(false);
+    // Off the band, inside the square: counted against the base budget, not the corner.
+    const offBand = compareOutsideText(paint([[7, 7]]), png(30, 30, white), {
+      ...none,
+      corners: [corner],
+    });
+    expect(offBand.otherPixels).toBe(1);
   });
 
   it("[DSN-010] toPixelRects pads, scales, rounds outward and clips", () => {
     expect(toPixelRects([{ x: 2.4, y: 0.5, width: 10, height: 5 }], 2, 1, 20, 12)).toEqual([
       { x: 2, y: 0, width: 18, height: 12 },
     ]);
+  });
+});
+
+describe("fully rounded elements (corner arcs only absorb anti-aliasing)", () => {
+  const S = 32;
+  const R = S / 2;
+  const ring: Rgb = [138, 138, 148];
+  const fill: Rgb = [244, 244, 245];
+
+  /**
+   * A 32px circle (1px ring, filled inside, white outside) rendered with n x n supersampling, so two
+   * different n give the small anti-aliasing differences two renderers produce. Optional glyph bar.
+   */
+  function circle(n: number, opts: { ring?: boolean; glyph?: boolean } = {}) {
+    const img = new PNG({ width: S, height: S });
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const acc: [number, number, number] = [0, 0, 0];
+        for (let sy = 0; sy < n; sy++)
+          for (let sx = 0; sx < n; sx++) {
+            const px = x + (sx + 0.5) / n;
+            const py = y + (sy + 0.5) / n;
+            const d = Math.hypot(px - R, py - R);
+            let c: Rgb = d > R ? white : d > R - 1 && opts.ring !== false ? ring : fill;
+            if (opts.glyph !== false && d <= R - 1 && px >= 10 && px < 22 && py >= 15 && py < 17)
+              c = ink;
+            acc[0] += c[0];
+            acc[1] += c[1];
+            acc[2] += c[2];
+          }
+        img.data.set([...acc.map((v) => Math.round(v / (n * n))), 255], (y * S + x) * 4);
+      }
+    return PNG.sync.write(img);
+  }
+
+  const corners = [
+    { x: 0, y: 0, width: R, height: R, radius: R, cx: R, cy: R },
+    { x: R, y: 0, width: R, height: R, radius: R, cx: R, cy: R },
+    { x: R, y: R, width: R, height: R, radius: R, cx: R, cy: R },
+    { x: 0, y: R, width: R, height: R, radius: R, cx: R, cy: R },
+  ];
+  const regions = { text: [], corners, icons: 0 };
+  const figma = circle(4);
+
+  it("[DSN-010] a correct circle with different anti-aliasing passes", () => {
+    const r = compareOutsideText(circle(5), figma, regions);
+    expect(r.pass, JSON.stringify(r.corners.map((c) => c.pixels))).toBe(true);
+  });
+
+  it("[DSN-010] a circle with its glyph removed fails (the centre is not a corner allowance)", () => {
+    const r = compareOutsideText(circle(5, { glyph: false }), figma, regions);
+    expect(r.pass).toBe(false);
+    expect(r.otherPixels).toBeGreaterThan(r.otherBudget);
+  });
+
+  it("[DSN-010] a circle missing its 1px ring fails", () => {
+    const r = compareOutsideText(circle(5, { ring: false }), figma, regions);
+    expect(r.pass).toBe(false);
+    expect(r.corners.some((c) => c.pixels > c.budget)).toBe(true);
   });
 });

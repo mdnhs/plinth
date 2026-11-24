@@ -6,23 +6,43 @@
 // shadows, spacing) must match with a small, feature-counted budget instead of an area ratio:
 //   - outside rounded corners: BASE_BUDGET + ICON_BUDGET per icon (the stroke ends of an icon differ by
 //     a few anti-aliased pixels between renderers);
-//   - inside each rounded-corner zone (a radius x radius square): 2 x radius pixels (corner arcs are
-//     anti-aliased differently; the radius value itself is checked by the strict layer).
+//   - on each rounded corner's arc band (pixels within ARC_BAND px of the corner circle's edge, inside
+//     the corner's radius x radius square): min(12, ceil(1.5 * r)) pixels per corner. Corner arcs
+//     are anti-aliased differently by Figma and Chrome; only that thin band gets an allowance, so the
+//     inside of a fully rounded element (icon, ring, fill) is held to the base budget. The radius value
+//     itself is checked by the strict layer.
 // Calibrated on 2026-11-25, see docs/testing.md "Visual tolerance calibration".
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
 /** Rectangle in screenshot pixels. */
 export type Rect = { x: number; y: number; width: number; height: number };
-/** A rounded-corner zone in screenshot pixels with the corner radius (px). */
-export type CornerZone = Rect & { radius: number };
+/**
+ * A rounded corner in screenshot pixels: its radius x radius square, the radius, and the centre of
+ * the corner circle (for rounded-full the radius is min(width, height) / 2).
+ */
+export type CornerZone = Rect & { radius: number; cx: number; cy: number };
 export type Regions = { text: Rect[]; corners: CornerZone[]; icons: number };
 
 /** Per-pixel YIQ threshold (pixelmatch). 0.01 still sees white -> zinc 50; 0.02 does not. */
 export const PIXEL_THRESHOLD = 0.01;
 export const BASE_BUDGET = 8;
 export const ICON_BUDGET = 4;
-export const cornerBudget = (radius: number) => 2 * Math.ceil(radius);
+/** Half-width of the anti-aliasing band around a corner arc, in px. */
+export const ARC_BAND = 1.5;
+/**
+ * Per-corner allowance on the arc band. Calibrated 2026-11-25: Chrome vs Figma at r = 8 differ by up to
+ * 8 band pixels per corner; a missing 1px ring on a 32px circle (r = 16) differs by 18-21 per corner.
+ */
+export const CORNER_CAP = 12;
+export const cornerBudget = (radius: number) => Math.min(CORNER_CAP, Math.ceil(1.5 * radius));
+
+/** True when the pixel (its centre) lies on the corner's arc band. */
+export function onArcBand(zone: CornerZone, x: number, y: number): boolean {
+  if (!inside(zone, x, y)) return false;
+  const d = Math.hypot(x + 0.5 - zone.cx, y + 0.5 - zone.cy);
+  return Math.abs(d - zone.radius) <= ARC_BAND;
+}
 export const otherBudget = (icons: number) => BASE_BUDGET + ICON_BUDGET * icons;
 
 export type PixelResult = {
@@ -30,7 +50,7 @@ export type PixelResult = {
   /** Differing non-text pixels outside corner zones, and their budget. */
   otherPixels: number;
   otherBudget: number;
-  /** Differing pixels per corner zone, with each zone's budget. */
+  /** Differing pixels on each corner's arc band, with its budget. */
   corners: { zone: CornerZone; pixels: number; budget: number }[];
   diffPixels: number;
   nonTextPixels: number;
@@ -40,6 +60,9 @@ export type PixelResult = {
   diff: PNG;
   pass: boolean;
 };
+
+const inside = (r: Rect, x: number, y: number) =>
+  x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
 
 /** Pads each CSS-px rect, scales it to screenshot pixels, rounds outward and clips to the image. */
 export function toPixelRects(rects: Rect[], scale: number, pad: number, w: number, h: number) {
@@ -60,9 +83,6 @@ export function maskOf(rects: Rect[], w: number, h: number): Uint8Array {
     for (let y = r.y; y < r.y + r.height; y++) mask.fill(1, y * w + r.x, y * w + r.x + r.width);
   return mask;
 }
-
-const inside = (r: Rect, x: number, y: number) =>
-  x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
 
 /** Compares two PNGs outside the text rects. Image size must match exactly. */
 export function compareOutsideText(
@@ -118,7 +138,7 @@ export function compareOutsideText(
     const x = i % w;
     const y = Math.floor(i / w);
     diffPixels++;
-    const corner = corners.find((c) => inside(c.zone, x, y));
+    const corner = corners.find((c) => onArcBand(c.zone, x, y));
     if (corner) corner.pixels++;
     else otherPixels++;
     box = box

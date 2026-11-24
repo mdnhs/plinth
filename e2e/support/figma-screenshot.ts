@@ -83,11 +83,22 @@ export function textRects(locator: Locator): Promise<Rect[]> {
   });
 }
 
-/** Rounded-corner zones (radius x radius squares, CSS px relative to the element) and icon count. */
+/**
+ * Rounded corners of painted elements (radius x radius square plus corner-circle centre, CSS px
+ * relative to the element) and the icon count.
+ */
 export function shapeRegions(locator: Locator): Promise<{ corners: CornerZone[]; icons: number }> {
   return locator.evaluate((root: HTMLElement) => {
     const origin = root.getBoundingClientRect();
-    const corners: { x: number; y: number; width: number; height: number; radius: number }[] = [];
+    const corners: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      radius: number;
+      cx: number;
+      cy: number;
+    }[] = [];
     for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
       const s = getComputedStyle(el);
       const painted =
@@ -107,12 +118,17 @@ export function shapeRegions(locator: Locator): Promise<{ corners: CornerZone[];
       radii.forEach(([value, cx, cy], i) => {
         const radius = Math.min(parseFloat(value) || 0, r.width / 2, r.height / 2);
         if (radius <= 0) return;
+        const left = i === 0 || i === 3;
+        const top = i < 2;
         corners.push({
-          x: i === 0 || i === 3 ? cx : cx - radius,
-          y: i < 2 ? cy : cy - radius,
+          x: left ? cx : cx - radius,
+          y: top ? cy : cy - radius,
           width: radius,
           height: radius,
           radius,
+          // Centre of the corner circle.
+          cx: left ? cx + radius : cx - radius,
+          cy: top ? cy + radius : cy - radius,
         });
       });
     }
@@ -155,7 +171,9 @@ export async function compareWithFigma(
     const corners = shapes.corners.flatMap((c) =>
       toPixelRects([c], scale, 0, width, height).map((r) => ({
         ...r,
-        radius: Math.round(c.radius * scale),
+        radius: c.radius * scale,
+        cx: c.cx * scale,
+        cy: c.cy * scale,
       })),
     );
     const result = compareOutsideText(actual, expected, { text, corners, icons: shapes.icons });
@@ -172,9 +190,13 @@ export async function compareWithFigma(
 }
 
 /**
- * Visual layer: the element must equal e2e/figma-baseline/<project>/<name>.png outside its text
- * (same pixel size; at most pixelBudget(non-text pixels) differing pixels at threshold 0.01).
- * Text is checked by expectMatchesFigma. On failure actual/expected/diff PNGs go to test-results.
+ * Visual layer: the element must equal e2e/figma-baseline/<project>/<name>.png outside its text:
+ * same pixel size, and at threshold 0.01 at most otherBudget(icons) differing pixels off the corner
+ * arcs plus cornerBudget(radius) on each rounded corner's anti-aliasing band (e2e/support/figma-pixels.ts).
+ * Text, and the radius value, are checked by expectMatchesFigma instead: give every `.figma.ts`
+ * variant its `radius`, and call expectMatchesFigma separately (own locator) for each rounded child
+ * element, such as an input's inner box, because the strict layer only measures the locator element.
+ * On failure actual/expected/diff PNGs go to the test output.
  */
 export async function expectScreenshotMatchesFigma(locator: Locator, name: string): Promise<void> {
   const r = await compareWithFigma(locator, name);
