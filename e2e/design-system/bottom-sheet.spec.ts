@@ -8,6 +8,7 @@ import {
 } from "../../src/shared/ui/bottom-sheet/bottom-sheet.figma";
 import { sheetFigma } from "../../src/shared/ui/sheet/sheet.figma";
 
+const RING = /color\(srgb 0\.133333 0\.772549 0\.368627 \/ 0\.3\) 0px 0px 0px 3px$/;
 const light: E2eTheme = { mode: "light", accent: "green" };
 const dark: E2eTheme = { mode: "dark", accent: "green" };
 const themes: E2eTheme[] = [light, dark, { mode: "light", accent: "violet" }];
@@ -116,12 +117,6 @@ test.describe("modal bottom sheet (390x844 screen)", () => {
     await page.keyboard.press("Enter");
     const items = modal(page).getByRole("button");
     await expect(items.first()).toBeFocused();
-    // Keyboard focus shows the Hover fill (the Menu Item rule).
-    await expectMatchesFigma(
-      items.first(),
-      { ...bottomSheetFigma.item, background: "muted" },
-      light,
-    );
     for (const i of [1, 2, 3, 0]) {
       await page.keyboard.press("Tab");
       await expect(items.nth(i)).toBeFocused();
@@ -131,6 +126,94 @@ test.describe("modal bottom sheet (390x844 screen)", () => {
     await page.keyboard.press("Escape");
     await expect(modal(page)).toHaveCount(0);
     await expect(trigger(page)).toBeFocused();
+  });
+
+  test("[DSN-089] Tab focus on a row shows the project ring and moves nothing", async ({
+    page,
+  }) => {
+    await page.goto("/dev/components#bottom-sheet");
+    await applyTheme(page, light);
+    await trigger(page).focus();
+    await page.keyboard.press("Enter");
+    const items = modal(page).getByRole("button");
+    await page.keyboard.press("Tab");
+    await expect(items.nth(1)).toBeFocused();
+    const row = items.nth(1);
+    const s = await row.evaluate((el) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--ring)";
+      document.body.append(probe);
+      const ring = getComputedStyle(probe).color;
+      probe.remove();
+      const c = getComputedStyle(el);
+      return { shadow: c.boxShadow, border: c.borderTopColor, width: c.borderTopWidth, ring };
+    });
+    expect(s.shadow).toMatch(RING);
+    expect([s.width, s.border]).toEqual(["1px", s.ring]);
+    // The ring border is absorbed by a -1px margin: the label and icon stay where Figma puts them, the
+    // focused row's outer box grows by 1px on each side and the next row does not move.
+    const label = async (i: number) =>
+      (await items.nth(i).locator('[data-slot="menu-item-label"]').boundingBox())!;
+    const rowBox = async (i: number) => (await items.nth(i).boundingBox())!;
+    const focused = { label: await label(1), row: await rowBox(1), next: await rowBox(2) };
+    await page.keyboard.press("Tab");
+    await expect(items.nth(2)).toBeFocused();
+    const rest = { row: await rowBox(1) };
+    expect(await label(1)).toEqual(focused.label);
+    expect([focused.row.x, focused.row.y, focused.row.width, focused.row.height]).toEqual([
+      rest.row.x - 1,
+      rest.row.y - 1,
+      rest.row.width + 2,
+      rest.row.height + 2,
+    ]);
+    expect([rest.row.width, rest.row.height]).toEqual([366, 46]);
+    expect(focused.next.y).toBe(rest.row.y + 46);
+  });
+
+  test("[DSN-089] forced colors: a focused row keeps a visible outline in a system colour", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto("/dev/components#bottom-sheet");
+    await trigger(page).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    const row = modal(page).getByRole("button").nth(1);
+    await expect(row).toBeFocused();
+    const o = await row.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { style: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor };
+    });
+    expect(o.style).toBe("solid");
+    expect(o.width).toBeGreaterThanOrEqual(2);
+    expect(o.color).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  });
+
+  test("[DSN-089] forced colors: the sheet keeps a top edge (the shadow is dropped), size unchanged", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto("/dev/components#bottom-sheet");
+    await trigger(page).click();
+    await expect(modal(page)).toBeVisible();
+    const e = await modal(page).evaluate((el) => {
+      const c = getComputedStyle(el);
+      return {
+        width: parseFloat(c.borderTopWidth),
+        color: c.borderTopColor,
+        style: c.borderTopStyle,
+      };
+    });
+    expect(e.width).toBeGreaterThanOrEqual(1);
+    expect(e.style).toBe("solid");
+    expect(e.color).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    const b = (await modal(page).boundingBox())!;
+    expect([b.width, b.height, b.y + b.height]).toEqual([390, 286, 844]);
+    // The title row does not move: the 1px edge comes out of the 8px top padding.
+    const grabber = (await modal(page)
+      .locator('[data-slot="bottom-sheet-grabber"]')
+      .boundingBox())!;
+    expect(grabber.y - b.y).toBe(8);
   });
 
   test("[DSN-089] a row or a tap on the scrim closes it and returns focus; scroll is locked meanwhile", async ({

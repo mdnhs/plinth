@@ -12,9 +12,10 @@ import type { IconName } from "@/shared/ui/icon/icons";
  * (Caption `muted-foreground`, ⌘E) exists in the node; it is off in every instance, so it is not built.
  * Description: "Row inside Dropdown Menu or Bottom Sheet. Destructive items go last, after a separator."
  * Keyboard focus: Figma has no Focus node. In a Radix menu the focused row is the highlighted row (Radix
- * also focuses the row under the pointer), so focus shows the Hover fill, not the project ring: a
- * :focus-visible ring would also appear on mouse hover, because Radix opens the menu without focusing the
- * trigger (docs/figma-issues.md). Forced colors: the highlight uses Highlight.
+ * also focuses the row under the pointer, and opens the menu without focusing the trigger), so a menu row
+ * shows focus as the Hover fill, not the project ring, which would also appear under the mouse
+ * (docs/figma-issues.md). Rows that are plain Tab-navigated buttons (BottomSheetItem) add the ring
+ * themselves. Forced colors: the highlight uses Highlight.
  * Plain strings, not cn: tailwind-merge would drop text-label-small next to a text colour.
  */
 /** `sheet`: the taller row of the Bottom Sheet (116:809 overrides the padding to 14/10: 46 high). */
@@ -22,7 +23,7 @@ export const menuItemClasses = (destructive: boolean, size: "menu" | "sheet" = "
   [
     "flex cursor-default items-center gap-space-2-5 rounded-sm px-space-2-5 text-left text-label-small leading-[18px] outline-none select-none",
     size === "sheet" ? "py-space-3-5" : "py-space-2",
-    "hover:bg-muted focus-visible:bg-muted data-[highlighted]:bg-muted",
+    "hover:bg-muted data-[highlighted]:bg-muted",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
     "forced-colors:data-[highlighted]:bg-[Highlight] forced-colors:data-[highlighted]:text-[HighlightText]",
     destructive ? "text-destructive" : "text-foreground",

@@ -39,6 +39,7 @@ function Items({ deleteIcon }: { deleteIcon: IconName }) {
 // Radix moves focus into an opening menu; the static instance must not take focus on page load (it would
 // keep Tab inside it for every gallery spec). `onOpenAutoFocus` is Radix's internal content prop, not in the
 // public DropdownMenuContent type, so it is passed untyped here, in the gallery only.
+// TODO: relies on Radix's internal MenuContentImpl prop `onOpenAutoFocus`; re-check on every radix-ui upgrade.
 const keepFocus = { onOpenAutoFocus: (e: Event) => e.preventDefault() } as object;
 
 // Figma Dropdown Menu 116:762 (210x189), render 250x229: the menu at (20, 12) on the canvas grey (`border`)

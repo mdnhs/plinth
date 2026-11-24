@@ -68,15 +68,14 @@ test("[DSN-078] the icon and the label sit at the Figma positions", async ({ pag
   }
 });
 
-test("[DSN-080] keyboard focus shows the Hover fill (the highlight) without changing the row", async ({
+test("[DSN-080] the menu highlight (data-highlighted, set by Radix on the focused row) shows the Hover fill", async ({
   page,
 }) => {
   await page.goto("/dev/components#menu-item");
+  await page.mouse.move(0, 0);
   const el = item(page, "default");
-  await el.evaluate((e) => e.setAttribute("tabindex", "-1"));
   const before = (await el.boundingBox())!;
-  await page.keyboard.press("Tab"); // keyboard modality, so :focus-visible applies to focus()
-  await el.focus();
+  await el.evaluate((e) => e.setAttribute("data-highlighted", ""));
   await expectMatchesFigma(el, menuItemFigma.hover, light);
   expect(await el.evaluate((e) => getComputedStyle(e).boxShadow)).toBe("none");
   expect(await el.boundingBox()).toEqual(before);

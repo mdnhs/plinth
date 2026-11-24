@@ -57,6 +57,15 @@ type BottomSheetItemProps = Omit<ComponentProps<"button">, "children"> & {
   children: ReactNode;
 };
 
+/*
+ * The rows are plain buttons reached with Tab (no Radix highlight), so keyboard focus shows the project
+ * ring: the 3px accent shadow plus the 1px `ring` border, which the -1px margin absorbs (the label, the icon
+ * and the next row do not move; the Nav Link pattern). Forced colors drop the shadow, so a 2px Highlight
+ * outline marks focus there.
+ */
+const sheetRowFocus =
+  "shrink-0 cursor-pointer focus-visible:-m-px focus-visible:ring-focus forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-[Highlight]";
+
 /** A row of the Bottom Sheet: the Menu Item look (46 high) as a button that runs and closes the sheet. */
 export function BottomSheetItem({
   destructive = false,
@@ -72,7 +81,7 @@ export function BottomSheetItem({
         type={type}
         data-slot="menu-item"
         data-destructive={destructive ? "" : undefined}
-        className={[menuItemClasses(destructive, "sheet"), "shrink-0 cursor-pointer", className]
+        className={[menuItemClasses(destructive, "sheet"), sheetRowFocus, className]
           .filter(Boolean)
           .join(" ")}
         {...props}
