@@ -121,3 +121,32 @@ test("[DSN-053] disabled is announced, not focusable, 50% opacity (no Figma node
   await sw.click({ force: true });
   await expect(sw).toHaveAttribute("aria-checked", "false");
 });
+
+test("[DSN-053] forced colors: both tracks have a visible border, On differs from Off, the thumb differs from the track", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/dev/components#switch");
+  const read = (v: string) =>
+    track(page, v).evaluate((el) => {
+      const c = getComputedStyle(el);
+      const t = getComputedStyle(el.querySelector('[data-slot="switch-thumb"]')!);
+      return {
+        w: c.borderTopWidth,
+        color: c.borderTopColor,
+        bg: c.backgroundColor,
+        thumb: t.backgroundColor,
+        width: el.getBoundingClientRect().width,
+        height: el.getBoundingClientRect().height,
+      };
+    });
+  const on = await read("on");
+  const off = await read("off");
+  for (const r of [on, off]) {
+    expect(parseFloat(r.w)).toBeGreaterThanOrEqual(1);
+    expect(r.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect([r.width, r.height]).toEqual([36, 20]);
+    expect(r.thumb).not.toBe(r.bg);
+  }
+  expect(on.bg).not.toBe(off.bg);
+});

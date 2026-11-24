@@ -20,7 +20,9 @@ type CheckboxProps = {
  * an 8x2 dash (radius 1) in `primary-foreground`. Disabled (node, unchecked): `muted` fill, same border,
  * label muted-foreground, no opacity. A disabled checked or indeterminate box has no node: it keeps its
  * fill at 50% opacity. Label Body/Small 14 / 22, gap 8. Indeterminate reports aria-checked="mixed"
- * (Radix); clicking it reports true.
+ * (Radix); clicking it reports true. The ring-focus shadow is combined with the stroke for a focused unchecked box
+ * (ring-focus alone would be overridden by the stroke shadow). Forced colors (Windows High Contrast): real 1px
+ * CanvasText border, Highlight fill when checked or indeterminate, HighlightText tick and dash.
  */
 export function Checkbox({ checked, onCheckedChange, label, disabled }: CheckboxProps) {
   const id = useId();
@@ -32,13 +34,13 @@ export function Checkbox({ checked, onCheckedChange, label, disabled }: Checkbox
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
         disabled={disabled}
-        className="flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-xs bg-background text-primary-foreground outline-none focus-visible:ring-focus disabled:cursor-not-allowed data-[state=checked]:bg-primary data-[state=checked]:disabled:opacity-50 data-[state=indeterminate]:bg-primary data-[state=indeterminate]:disabled:opacity-50 data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input)] data-[state=unchecked]:disabled:bg-muted"
+        className="flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-xs bg-background text-primary-foreground outline-none focus-visible:ring-focus disabled:cursor-not-allowed data-[state=checked]:bg-primary data-[state=checked]:disabled:opacity-50 data-[state=indeterminate]:bg-primary data-[state=indeterminate]:disabled:opacity-50 data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input)] focus-visible:data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input),0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:text-[HighlightText] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=indeterminate]:bg-[Highlight] forced-colors:disabled:border-[GrayText] data-[state=unchecked]:disabled:bg-muted"
       >
         <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="flex">
           {checked === "indeterminate" ? (
             <span
               data-slot="checkbox-dash"
-              className="h-0.5 w-2 rounded-[1px] bg-primary-foreground"
+              className="h-0.5 w-2 rounded-[1px] bg-primary-foreground forced-colors:bg-[HighlightText]"
             />
           ) : (
             <Icon name="tick-02" size={14} />

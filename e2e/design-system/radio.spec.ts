@@ -100,3 +100,57 @@ test("[DSN-059] disabled is announced and not selectable (no Figma node: muted f
   await d.click({ force: true });
   await expect(d).not.toBeChecked();
 });
+
+test("[DSN-059] a keyboard-focused UNCHECKED radio keeps the 1.5px stroke and shows the 3px accent ring and ring border", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#radio");
+  const c = circle(page, "unchecked");
+  await c.focus();
+  await expect(c).toBeFocused();
+  const s = await c.evaluate((el) => {
+    const st = getComputedStyle(el);
+    return { shadow: st.boxShadow, border: st.borderTopWidth };
+  });
+  expect(s.shadow).toMatch(RING);
+  expect(s.shadow).toMatch(/0px 0px 0px 1\.5px inset/);
+  expect(s.border).toBe("1px");
+});
+
+test("[DSN-059] a focused CHECKED radio keeps its 8px dot at (5, 5)", async ({ page }) => {
+  await page.goto("/dev/components#radio");
+  const c = circle(page, "checked");
+  await c.focus();
+  const b = (await c.boundingBox())!;
+  const d = (await c.locator('[data-slot="radio-dot"]').boundingBox())!;
+  expect([d.x - b.x, d.y - b.y, d.width]).toEqual([5, 5, 8]);
+});
+
+test("[DSN-059] forced colors: unchecked has a visible border, checked has a system-colour disc and a different dot", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/dev/components#radio");
+  const read = (s: string) =>
+    circle(page, s).evaluate((el) => {
+      const c = getComputedStyle(el);
+      return {
+        w: c.borderTopWidth,
+        color: c.borderTopColor,
+        bg: c.backgroundColor,
+        size: el.getBoundingClientRect().width,
+      };
+    });
+  const un = await read("unchecked");
+  const ck = await read("checked");
+  for (const r of [un, ck]) {
+    expect(parseFloat(r.w)).toBeGreaterThanOrEqual(1);
+    expect(r.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect(r.size).toBe(18);
+  }
+  expect(ck.bg).not.toBe(un.bg);
+  const dot = await circle(page, "checked")
+    .locator('[data-slot="radio-dot"]')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(dot).not.toBe(ck.bg);
+});

@@ -18,7 +18,8 @@ type SwitchProps = {
  * The node has no label and no Disabled or Focus variant: the label (Body/Small, gap 8, as in Checkbox),
  * the 50% disabled opacity and the project ring-focus are additions (docs/figma-issues.md).
  * The thumb is positioned from the padding box, so the 1px border the ring adds on focus is compensated
- * for the On state (it has no border at rest).
+ * for the On state (it has no border at rest), and in forced colors (CanvasText border, Highlight On track,
+ * HighlightText / CanvasText thumb).
  */
 export function Switch({ checked, onCheckedChange, label, disabled }: SwitchProps) {
   const id = useId();
@@ -30,18 +31,18 @@ export function Switch({ checked, onCheckedChange, label, disabled }: SwitchProp
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full bg-muted outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand data-[state=checked]:focus-visible:[&>span]:top-px data-[state=checked]:focus-visible:[&>span]:left-[17px] data-[state=unchecked]:border data-[state=unchecked]:border-input"
+        className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full bg-muted outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand data-[state=checked]:focus-visible:[&>span]:top-px data-[state=checked]:focus-visible:[&>span]:left-[17px] data-[state=unchecked]:border data-[state=unchecked]:border-input forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:[&>span]:top-px forced-colors:data-[state=checked]:[&>span]:left-[17px]"
       >
         <SwitchPrimitive.Thumb
           data-slot="switch-thumb"
-          className="pointer-events-none absolute block size-4 rounded-full shadow-xs data-[state=checked]:top-0.5 data-[state=checked]:left-[18px] data-[state=checked]:bg-background data-[state=unchecked]:top-px data-[state=unchecked]:left-0.5 data-[state=unchecked]:bg-input"
+          className="pointer-events-none absolute block size-4 rounded-full shadow-xs data-[state=checked]:top-0.5 data-[state=checked]:left-[18px] data-[state=checked]:bg-background forced-colors:data-[state=checked]:bg-[HighlightText] forced-colors:data-[state=unchecked]:bg-[CanvasText] data-[state=unchecked]:top-px data-[state=unchecked]:left-0.5 data-[state=unchecked]:bg-input"
         />
       </SwitchPrimitive.Root>
       <label
         htmlFor={id}
         data-slot="switch-label"
-        className={`cursor-pointer text-body-small leading-[22px] whitespace-nowrap ${
-          disabled ? "cursor-not-allowed text-muted-foreground" : "text-foreground"
+        className={`text-body-small leading-[22px] whitespace-nowrap ${
+          disabled ? "cursor-not-allowed text-muted-foreground" : "cursor-pointer text-foreground"
         }`}
       >
         {label}

@@ -123,3 +123,65 @@ test("[DSN-056] disabled is announced and not focusable; a disabled checked box 
   await expect(dc).toBeDisabled();
   expect(await dc.evaluate((el) => getComputedStyle(el).opacity)).toBe("0.5");
 });
+
+test("[DSN-056] a keyboard-focused UNCHECKED checkbox keeps the 1.5px stroke and shows the 3px accent ring and ring border", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#checkbox");
+  const b = box(page, "unchecked");
+  await b.focus();
+  await expect(b).toBeFocused();
+  const s = await b.evaluate((el) => {
+    const c = getComputedStyle(el);
+    return { shadow: c.boxShadow, border: c.borderTopWidth, borderColor: c.borderTopColor };
+  });
+  expect(s.shadow).toMatch(RING);
+  expect(s.shadow).toMatch(/0px 0px 0px 1\.5px inset/);
+  expect(s.border).toBe("1px");
+  const ring = await page.evaluate(() => {
+    const p = document.createElement("div");
+    p.style.color = "var(--ring)";
+    document.body.append(p);
+    const c = getComputedStyle(p).color;
+    p.remove();
+    return c;
+  });
+  expect(s.borderColor).toBe(ring);
+});
+
+test("[DSN-056] forced colors: the boxes keep visible system-colour borders and checked differs from unchecked", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/dev/components#checkbox");
+  const read = (s: string) =>
+    box(page, s).evaluate((el) => {
+      const c = getComputedStyle(el);
+      return {
+        w: c.borderTopWidth,
+        color: c.borderTopColor,
+        bg: c.backgroundColor,
+        box: el.getBoundingClientRect().width,
+      };
+    });
+  const un = await read("unchecked");
+  const ck = await read("checked");
+  const ind = await read("indeterminate");
+  for (const r of [un, ck, ind]) {
+    expect(parseFloat(r.w)).toBeGreaterThanOrEqual(1);
+    expect(r.color).not.toBe("rgba(0, 0, 0, 0)");
+    expect(r.box).toBe(18);
+  }
+  // Checked and Indeterminate are filled with a system colour; Unchecked is not (different background).
+  expect(ck.bg).not.toBe(un.bg);
+  expect(ind.bg).not.toBe(un.bg);
+  // The tick and the dash are drawn in a system colour that differs from the fill.
+  const tick = await box(page, "checked")
+    .locator("svg")
+    .evaluate((el) => getComputedStyle(el).color);
+  expect(tick).not.toBe(ck.bg);
+  const dash = await box(page, "indeterminate")
+    .locator('[data-slot="checkbox-dash"]')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(dash).not.toBe(ind.bg);
+});
