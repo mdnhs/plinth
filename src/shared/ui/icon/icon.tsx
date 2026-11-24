@@ -4,7 +4,7 @@ import { icons, type IconName } from "./icons";
 
 type IconProps = {
   name: IconName;
-  size?: 16 | 20 | 24;
+  size?: 14 | 16 | 20 | 22 | 24;
   className?: string;
   /** Accessible name. Without it the icon is decorative and hidden from assistive tech. */
   label?: string;

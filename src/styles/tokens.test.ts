@@ -88,6 +88,7 @@ describe("design tokens", () => {
     expect(open.sort()).toEqual(
       [
         "chart-heat-0",
+        "destructive-disabled",
         "destructive-muted",
         "destructive-strong",
         "overlay",
