@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
@@ -141,5 +142,58 @@ describe("Tab", () => {
     await user.keyboard("{ArrowRight}");
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "B" }));
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  const stops = () => screen.getAllByRole("tab").map((t) => t.getAttribute("tabindex"));
+
+  it("[DSN-098] exactly one tab stop at every step while the controlled value goes none -> b -> none", () => {
+    function Harness({ value }: { value: string }) {
+      return (
+        <Tabs value={value} onValueChange={() => {}}>
+          <Tab value="a">A</Tab>
+          <Tab value="b">B</Tab>
+          <Tab value="c">C</Tab>
+        </Tabs>
+      );
+    }
+    const { rerender } = render(<Harness value="none" />);
+    expect(stops()).toEqual(["0", "-1", "-1"]);
+    rerender(<Harness value="b" />);
+    expect(stops()).toEqual(["-1", "0", "-1"]);
+    rerender(<Harness value="none" />);
+    expect(stops()).toEqual(["0", "-1", "-1"]);
+    rerender(<Harness value="c" />);
+    expect(stops()).toEqual(["-1", "-1", "0"]);
+  });
+
+  it("[DSN-098] the server render already has exactly one tab stop (with and without a selection)", () => {
+    const html = (value: string) =>
+      renderToStaticMarkup(
+        <Tabs value={value} onValueChange={() => {}}>
+          <Tab value="a">A</Tab>
+          <Tab value="b">B</Tab>
+        </Tabs>,
+      );
+    expect(html("none").match(/tabindex="0"/g)).toHaveLength(1);
+    expect(html("b").match(/tabindex="0"/g)).toHaveLength(1);
+    expect(html("b")).toMatch(
+      /aria-selected="true"[^>]*tabindex="0"|tabindex="0"[^>]*aria-selected="true"/,
+    );
+  });
+
+  it("[DSN-098] the missing-value warning is logged once, not on every render", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { rerender } = render(
+      <Tabs value="a" onValueChange={() => {}}>
+        <Tab>X</Tab>
+      </Tabs>,
+    );
+    rerender(
+      <Tabs value="a" onValueChange={() => {}}>
+        <Tab>X</Tab>
+      </Tabs>,
+    );
+    expect(warn.mock.calls.length).toBeLessThanOrEqual(1);
+    warn.mockRestore();
   });
 });

@@ -2,17 +2,36 @@
 "use client";
 
 import {
+  Children,
+  Fragment,
   createContext,
+  isValidElement,
   useContext,
-  useLayoutEffect,
-  useRef,
   type ComponentProps,
   type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
 } from "react";
 
 type TabsContextValue = { value: string; onValueChange: (value: string) => void };
 const TabsContext = createContext<TabsContextValue | null>(null);
+
+/** True inside the one Tab that is the tab stop while no tab is selected. */
+const FallbackStop = createContext(false);
+
+/** The children as a flat list (arrays and fragments unwrapped), in render order. */
+function flatten(children: ReactNode): ReactNode[] {
+  return Children.toArray(children).flatMap((c) =>
+    isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment
+      ? flatten(c.props.children)
+      : [c],
+  );
+}
+
+const isTab = (n: ReactNode): n is ReactElement<TabProps> => isValidElement(n) && n.type === Tab;
+
+/** Misuse warnings already logged (one per kind, not per render). */
+const warned = new Set<string>();
 
 type TabsProps = {
   value: string;
@@ -28,16 +47,14 @@ type TabsProps = {
  * (wrapping), Home and End to the first and last. Figma has no tab-row node, so the 20px gap is ours.
  */
 export function Tabs({ value, onValueChange, label, children }: TabsProps) {
-  const list = useRef<HTMLDivElement>(null);
-  // Roving tabindex fallback: when no tab is selected (`value` matches none) the tablist would have no tab
-  // stop, so the first enabled tab becomes it. Only the tabindex attribute changes; the look does not.
-  useLayoutEffect(() => {
-    const tabs = Array.from(
-      list.current?.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])') ?? [],
-    );
-    if (tabs.length && !tabs.some((t) => t.getAttribute("aria-selected") === "true"))
-      tabs[0]!.tabIndex = 0;
-  });
+  const items = flatten(children);
+  const tabs = items.filter(isTab);
+  // Roving tabindex fallback, computed in render (so the server render has a tab stop too): when no tab
+  // matches `value`, the first enabled tab is the stop. A re-render with a selection flips it back to -1.
+  const fallbackIndex = tabs.some((t) => t.props.value === value)
+    ? -1
+    : items.indexOf(tabs.find((t) => !t.props.disabled) as ReactElement);
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const tabs = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]:not([disabled])'),
@@ -63,14 +80,21 @@ export function Tabs({ value, onValueChange, label, children }: TabsProps) {
   return (
     <TabsContext.Provider value={{ value, onValueChange }}>
       <div
-        ref={list}
         role="tablist"
         aria-label={label}
         data-slot="tabs"
         onKeyDown={onKeyDown}
         className="flex items-end gap-space-5"
       >
-        {children}
+        {items.map((item, i) =>
+          i === fallbackIndex ? (
+            <FallbackStop.Provider key={i} value={true}>
+              {item}
+            </FallbackStop.Provider>
+          ) : (
+            item
+          ),
+        )}
       </div>
     </TabsContext.Provider>
   );
@@ -98,15 +122,18 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
  */
 export function Tab({ active, value, count, children, className, onClick, ...props }: TabProps) {
   const ctx = useContext(TabsContext);
-  if (ctx && value === undefined)
+  const fallbackStop = useContext(FallbackStop);
+  if (ctx && value === undefined && !warned.has("no-value")) {
+    warned.add("no-value");
     console.warn("<Tab> inside <Tabs> needs a `value`; without it the tab can never be selected.");
+  }
   const selected = value !== undefined && ctx ? ctx.value === value : !!active;
   return (
     <button
       type="button"
       role="tab"
       aria-selected={selected}
-      tabIndex={ctx ? (selected ? 0 : -1) : undefined}
+      tabIndex={ctx ? (selected || fallbackStop ? 0 : -1) : undefined}
       data-slot="tab"
       data-state={selected ? "active" : "default"}
       {...props}

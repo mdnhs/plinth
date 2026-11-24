@@ -145,3 +145,20 @@ test("[DSN-098] the Tab key from the page reaches a tablist with no selected tab
   await page.keyboard.press("Tab");
   await expect(first).toBeFocused();
 });
+
+test("[DSN-098] with no selection the controlled tablist has one tab stop, and still exactly one after arrow-key selection", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#tab");
+  const tabs = frame(page, "fallback").locator('[role="tab"]');
+  const stops = () => frame(page, "fallback").locator('[role="tab"][tabindex="0"]').count();
+  expect(await stops()).toBe(1);
+  await expect(tabs.first()).toHaveAttribute("tabindex", "0");
+  await tabs.first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  expect(await stops()).toBe(1);
+  await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
+  await expect(tabs.first()).toHaveAttribute("tabindex", "-1");
+});
