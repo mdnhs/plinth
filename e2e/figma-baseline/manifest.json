@@ -383,5 +383,10 @@
     "name": "dropdown-menu",
     "nodeId": "116:762",
     "project": "design-system"
+  },
+  {
+    "name": "tooltip",
+    "nodeId": "116:805",
+    "project": "design-system"
   }
 ]
