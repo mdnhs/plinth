@@ -24,6 +24,11 @@ import { DropdownMenuEntry } from "./dropdown-menu";
 import { TooltipEntry } from "./tooltip";
 import { SheetEntry } from "./sheet";
 import { BottomSheetEntry } from "./bottom-sheet";
+import { StatusBadgeEntry } from "./status-badge";
+import { StatCardEntry } from "./stat-card";
+import { TabEntry } from "./tab";
+import { CountBadgeEntry } from "./count-badge";
+import { AvatarEntry } from "./avatar";
 import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
@@ -93,5 +98,10 @@ registerEntry("dropdown-menu", createElement(DropdownMenuEntry), "Dropdown menu"
 registerEntry("tooltip", createElement(TooltipEntry));
 registerEntry("sheet", createElement(SheetEntry));
 registerEntry("bottom-sheet", createElement(BottomSheetEntry), "Bottom sheet");
+registerEntry("status-badge", createElement(StatusBadgeEntry), "Status badge");
+registerEntry("stat-card", createElement(StatCardEntry), "Stat card");
+registerEntry("tab", createElement(TabEntry));
+registerEntry("count-badge", createElement(CountBadgeEntry), "Count badge");
+registerEntry("avatar", createElement(AvatarEntry));
 
 export const galleryEntries = registry.entries;

@@ -398,5 +398,90 @@
     "name": "sheet-right",
     "nodeId": "2025:1981",
     "project": "design-system"
+  },
+  {
+    "name": "status-published",
+    "nodeId": "74:667",
+    "project": "design-system"
+  },
+  {
+    "name": "status-draft",
+    "nodeId": "74:670",
+    "project": "design-system"
+  },
+  {
+    "name": "status-hidden",
+    "nodeId": "74:673",
+    "project": "design-system"
+  },
+  {
+    "name": "status-new",
+    "nodeId": "74:676",
+    "project": "design-system"
+  },
+  {
+    "name": "stat-card",
+    "nodeId": "85:689",
+    "project": "design-system"
+  },
+  {
+    "name": "tab-default",
+    "nodeId": "85:680",
+    "project": "design-system"
+  },
+  {
+    "name": "tab-active",
+    "nodeId": "85:684",
+    "project": "design-system"
+  },
+  {
+    "name": "count-badge-brand",
+    "nodeId": "115:789",
+    "project": "design-system"
+  },
+  {
+    "name": "count-badge-neutral",
+    "nodeId": "115:791",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-image-24",
+    "nodeId": "115:836",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-image-32",
+    "nodeId": "115:837",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-image-40",
+    "nodeId": "115:838",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-image-48",
+    "nodeId": "115:839",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-initials-24",
+    "nodeId": "115:840",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-initials-32",
+    "nodeId": "115:842",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-initials-40",
+    "nodeId": "115:844",
+    "project": "design-system"
+  },
+  {
+    "name": "avatar-initials-48",
+    "nodeId": "115:846",
+    "project": "design-system"
   }
 ]
