@@ -3,6 +3,9 @@
 // state (Light, Dark and accents come from the theme switcher), then register it below.
 import { createElement, type ReactNode } from "react";
 import { CalibrationEntry } from "./calibration";
+import { ButtonEntry } from "./button";
+import { CopiedToastEntry } from "./copied-toast";
+import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
 import { IconsEntry } from "./icons";
 import { NavLinkEntry } from "./nav-link";
@@ -40,12 +43,15 @@ export const registerEntry = registry.registerEntry;
 registerEntry("typography", createElement(TypographyEntry));
 registerEntry("scales", createElement(ScalesEntry), "Spacing, radius and elevation");
 registerEntry("icons", createElement(IconsEntry));
-// TEMPORARY (DSN-010): hand-built Button/Input used to calibrate the screenshot tolerance. Remove
-// when the real Button (Task 8) and Input (Task 10) replace them as calibration subjects.
+// TEMPORARY (DSN-010): the real Button (Task 8) and a hand-built Input used to calibrate the screenshot
+// tolerance. Remove when the real Input (Task 10) replaces the Input subject.
 registerEntry("calibration", createElement(CalibrationEntry), "Calibration (temporary)");
 registerEntry("nav-link", createElement(NavLinkEntry));
 registerEntry("text-link", createElement(TextLinkEntry));
 registerEntry("section-header", createElement(SectionHeaderEntry));
 registerEntry("divider-hatch", createElement(DividerHatchEntry));
+registerEntry("button", createElement(ButtonEntry));
+registerEntry("icon-button", createElement(IconButtonEntry));
+registerEntry("copied-toast", createElement(CopiedToastEntry));
 
 export const galleryEntries = registry.entries;

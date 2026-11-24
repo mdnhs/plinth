@@ -1,18 +1,19 @@
-// TEMPORARY (DSN-010): hand-built copies of Figma Button `59:366` and Input `87:661`, used only to
-// calibrate the screenshot tolerance (e2e/design-system/calibration.spec.ts) before the real
-// components exist. Task 8 (Button) and Task 10 (Input) replace them and delete this entry.
+// TEMPORARY (DSN-010): the Button subject is now the REAL Button (Task 8) rendering Figma `59:366`; the
+// Input subject is still a hand-built copy of `87:661`, used only to calibrate the screenshot tolerance
+// (e2e/design-system/calibration.spec.ts). Task 10 replaces the Input and deletes this entry.
 import type { CSSProperties } from "react";
-import { Icon } from "@/shared/ui/icon/icon";
-
-const button =
-  "inline-flex items-center gap-space-2 rounded-md bg-primary px-space-4 py-space-2-5 text-label-small text-primary-foreground";
+import { Button } from "@/shared/ui/button";
 
 function CalibrationButton(props: { id: string; style?: CSSProperties; noIcon?: boolean }) {
   return (
-    <button type="button" data-calibration={props.id} className={button} style={props.style}>
+    <Button
+      data-calibration={props.id}
+      style={props.style}
+      trailingIcon={props.noIcon ? undefined : "arrow-right-02"}
+    >
       Button
-      {props.noIcon ? <span className="size-4" /> : <Icon name="arrow-right-02" size={16} />}
-    </button>
+      {props.noIcon ? <span className="size-4" /> : null}
+    </Button>
   );
 }
 

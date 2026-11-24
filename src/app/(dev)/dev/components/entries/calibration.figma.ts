@@ -1,6 +1,6 @@
 // TEMPORARY (DSN-010): Figma values of the two calibration subjects. Button: `59:366`
 // (Variant=Primary, State=Default); Input: `87:661` (State=Default). Read with `pnpm figma:node`
-// (get_metadata + get_variable_defs). Removed with the calibration entry by Task 8/10.
+// (get_metadata + get_variable_defs). The Button entry is rendered by the real Button since Task 8; removed with the calibration entry by Task 10.
 import type { ComponentFigma } from "@/shared/lib/figma-types";
 
 export const calibrationFigma = {
