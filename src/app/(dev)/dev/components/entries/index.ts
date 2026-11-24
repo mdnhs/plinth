@@ -8,6 +8,10 @@ import { BlogPostRowEntry } from "./blog-post-row";
 import { CopiedToastEntry } from "./copied-toast";
 import { ExperienceCardEntry } from "./experience-card";
 import { ProjectCardEntry } from "./project-card";
+import { ChipEntry } from "./chip";
+import { InputEntry } from "./input";
+import { SearchFieldEntry } from "./search-field";
+import { TextareaEntry } from "./textarea";
 import { IconButtonEntry } from "./icon-button";
 import { DividerHatchEntry } from "./divider-hatch";
 import { IconsEntry } from "./icons";
@@ -46,8 +50,8 @@ export const registerEntry = registry.registerEntry;
 registerEntry("typography", createElement(TypographyEntry));
 registerEntry("scales", createElement(ScalesEntry), "Spacing, radius and elevation");
 registerEntry("icons", createElement(IconsEntry));
-// TEMPORARY (DSN-010): the real Button (Task 8) and a hand-built Input used to calibrate the screenshot
-// tolerance. Remove when the real Input (Task 10) replaces the Input subject.
+// TEMPORARY (DSN-010): the real Button (Task 8) and the real Input (Task 10) with defect probes, used to
+// calibrate the screenshot tolerance.
 registerEntry("calibration", createElement(CalibrationEntry), "Calibration (temporary)");
 registerEntry("nav-link", createElement(NavLinkEntry));
 registerEntry("text-link", createElement(TextLinkEntry));
@@ -59,5 +63,9 @@ registerEntry("copied-toast", createElement(CopiedToastEntry));
 registerEntry("experience-card", createElement(ExperienceCardEntry));
 registerEntry("project-card", createElement(ProjectCardEntry));
 registerEntry("blog-post-row", createElement(BlogPostRowEntry));
+registerEntry("input", createElement(InputEntry));
+registerEntry("textarea", createElement(TextareaEntry));
+registerEntry("chip", createElement(ChipEntry));
+registerEntry("search-field", createElement(SearchFieldEntry), "Search field");
 
 export const galleryEntries = registry.entries;

@@ -1,8 +1,9 @@
-// TEMPORARY (DSN-010): the Button subject is now the REAL Button (Task 8) rendering Figma `59:366`; the
-// Input subject is still a hand-built copy of `87:661`, used only to calibrate the screenshot tolerance
-// (e2e/design-system/calibration.spec.ts). Task 10 replaces the Input and deletes this entry.
+// TEMPORARY (DSN-010): the real Button (Task 8) and the real Input (Task 10) rendering Figma `59:366` and
+// `87:661`, plus one-defect probes, used only to calibrate the screenshot tolerance
+// (e2e/design-system/calibration.spec.ts).
 import type { CSSProperties } from "react";
 import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
 
 function CalibrationButton(props: { id: string; style?: CSSProperties; noIcon?: boolean }) {
   return (
@@ -17,30 +18,15 @@ function CalibrationButton(props: { id: string; style?: CSSProperties; noIcon?: 
   );
 }
 
-/*
- * Label and helper boxes are pinned to the Figma heights (18 and 16): Chrome's `normal` line height for
- * Manrope is 1.366 (17.76 and 16.39 px), Figma's auto line height rounds to whole pixels. The real
- * Input (Task 10) has to settle this; see docs/testing.md "Calibration".
- */
-function CalibrationInput(props: { id: string; style?: CSSProperties; noBorder?: boolean }) {
-  const inputId = `calibration-${props.id}`;
+function CalibrationInput(props: { id: string; style?: CSSProperties; boxStyle?: CSSProperties }) {
   return (
-    <div
-      data-calibration={props.id}
-      className="flex w-80 flex-col gap-space-1-5"
-      style={props.style}
-    >
-      <label htmlFor={inputId} className="h-[18px] text-label-small text-foreground">
-        Role
-      </label>
-      <input
-        id={inputId}
-        data-calibration={`${props.id}-box`}
-        readOnly
-        value="Software Engineer"
-        className={`w-full rounded-md border ${props.noBorder ? "border-transparent" : "border-input"} bg-background px-space-3 py-space-2-5 text-body-small text-foreground`}
+    <div data-calibration={props.id} className="w-80" style={props.style}>
+      <Input
+        label="Role"
+        defaultValue="Software Engineer"
+        helper="Shown on the card under your name."
+        style={props.boxStyle}
       />
-      <p className="h-4 text-caption text-muted-foreground">Shown on the card under your name.</p>
     </div>
   );
 }
@@ -63,7 +49,7 @@ export function CalibrationEntry() {
       <CalibrationButton id="button-no-icon" noIcon />
       <CalibrationInput id="input" />
       {/* Visual-layer proof: a missing 1px border (same size, transparent) must fail. */}
-      <CalibrationInput id="input-no-border" noBorder />
+      <CalibrationInput id="input-no-border" boxStyle={{ borderColor: "transparent" }} />
       {/* Tolerance proof: background one palette step darker (white -> zinc 50) must fail too. */}
       <CalibrationInput
         id="input-off-by-one"

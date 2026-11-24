@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { compareWithFigma, expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 
 // DSN-010: visual layer calibration against the Figma baselines written by `pnpm figma:baselines`
-// (Button 59:366, Input 87:661). Text is masked (checked by the strict layer); everything else must
+// (Button 59:366, real Input 87:661). Text is masked (checked by the strict layer); everything else must
 // match within the counted budgets of e2e/support/figma-pixels.ts. See docs/testing.md.
-// TEMPORARY subjects: the hand-built calibration entry; Task 8/10 move this onto the real Button/Input.
+// Subjects: the real Button and the real Input (Task 8, Task 10) in the calibration entry, with defect probes.
 
 const subject = (page: Page, id: string) => page.locator(`[data-calibration="${id}"]`);
 
@@ -17,7 +17,7 @@ test("[DSN-010] the calibration Button matches Figma 59:366 outside its text", a
 });
 
 test("[DSN-010] the calibration Input matches Figma 87:661 outside its text", async ({ page }) => {
-  await expectScreenshotMatchesFigma(subject(page, "input"), "calibration-input");
+  await expectScreenshotMatchesFigma(subject(page, "input"), "input-default");
 });
 
 test.describe("[DSN-010] the visual layer catches non-text defects", () => {
@@ -28,12 +28,8 @@ test.describe("[DSN-010] the visual layer catches non-text defects", () => {
       "calibration-button",
     ],
     ["trailing icon missing", "button-no-icon", "calibration-button"],
-    [
-      "background one palette step darker (white -> zinc 50)",
-      "input-off-by-one",
-      "calibration-input",
-    ],
-    ["1px border missing (transparent, same size)", "input-no-border", "calibration-input"],
+    ["background one palette step darker (white -> zinc 50)", "input-off-by-one", "input-default"],
+    ["1px border missing (transparent, same size)", "input-no-border", "input-default"],
   ] as const;
   for (const [label, id, baseline] of cases) {
     test(label, async ({ page }) => {
@@ -49,7 +45,7 @@ test("[DSN-010] text-only differences do not fail: unmasked they exceed the budg
 }) => {
   for (const [id, baseline] of [
     ["button", "calibration-button"],
-    ["input", "calibration-input"],
+    ["input", "input-default"],
   ] as const) {
     const masked = await compareWithFigma(subject(page, id), baseline);
     expect(masked.pass, id).toBe(true);
