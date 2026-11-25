@@ -5,6 +5,7 @@ import {
   publicSettingsRoutes,
   type SettingsDeps,
 } from "@/features/site-settings";
+import { adminStorageRoutes, type StorageDeps } from "@/features/storage";
 import { checkDb } from "./db/health";
 import {
   errorHandler,
@@ -19,10 +20,12 @@ type AppDeps = {
   auth?: () => Auth;
   /** Site settings collaborators (database, key source, public read); tests bind them to the test database. */
   settings?: SettingsDeps;
+  /** Storage collaborators (driver, rate limit); tests pass fakes. */
+  storage?: StorageDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
-export function createApp({ auth = getAuth, settings = {} }: AppDeps = {}) {
+export function createApp({ auth = getAuth, settings = {}, storage = {} }: AppDeps = {}) {
   return (
     new Hono<AppEnv>({ strict: false })
       .basePath("/api")
@@ -40,6 +43,7 @@ export function createApp({ auth = getAuth, settings = {} }: AppDeps = {}) {
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/settings", adminSettingsRoutes(auth, settings))
+      .route("/admin/storage", adminStorageRoutes(auth, storage))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

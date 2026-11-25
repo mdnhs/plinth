@@ -2,7 +2,7 @@ import type { Context, ErrorHandler, NotFoundHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { RevalidateFailedError } from "../cache/commit";
-import { VersionConflictError } from "../errors";
+import { StorageNotConfiguredError, VersionConflictError } from "../errors";
 import type { AppEnv } from "./types";
 
 /** The single API error shape: `{ error: { code, message, requestId, ...extra } }`. */
@@ -44,6 +44,9 @@ export const errorHandler: ErrorHandler<AppEnv> = (error, c) => {
       "version_conflict",
       "This was changed elsewhere. Reload and try again.",
     );
+  }
+  if (error instanceof StorageNotConfiguredError) {
+    return apiError(c, 409, "storage_not_configured", error.message);
   }
   if (error instanceof RevalidateFailedError) {
     // The write stands; only the cache refresh failed, so the client should retry.

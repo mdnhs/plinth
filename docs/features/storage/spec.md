@@ -10,3 +10,7 @@ Feature code `MED` (driver part only). Source: design spec 8b. Upload UI, sharp 
 - **MED-004** `POST /api/admin/storage/test` (owner only) runs `test()` and returns that result; `POST /api/admin/storage/presign` validates content type (jpeg, png, webp, avif, svg is rejected) and size (max 10 MB) and returns a presigned PUT; key names are server generated (`uploads/<yyyy>/<uuid>.<ext>`), never from the client.
 - **MED-005** The exact CORS rule for the bucket is generated from `NEXT_PUBLIC_SITE_URL` and returned by `GET /api/admin/storage/cors-rule`.
 - **MED-006** Tests use an in-memory fake driver; one optional live test (skipped without credentials in the test database) round-trips an object.
+
+## Notes
+- R2 presigned URLs cannot enforce a maximum size. The route validates the client-declared `size` (1 byte to 10 MB) and signs it as the exact `Content-Length` (with `Content-Type`), so a differing upload is rejected by R2. A post-upload size and type check (HEAD plus magic bytes) belongs to the media slice.
+- The live test (`[MED-006]`, `R2_LIVE_TEST=1` plus `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) is manual and runs against a scratch bucket only.
