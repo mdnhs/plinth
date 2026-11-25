@@ -115,7 +115,10 @@ function buildAuth({ db, secret, baseURL, trustedOrigins = [], production }: Aut
       disableCSRFCheck: false,
       useSecureCookies: production,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: production },
-      // Vercel overwrites x-forwarded-for with the client address (same key as clientKey in server/middleware).
+      // Vercel overwrites x-forwarded-for with the client address. Not the same key as clientKey in
+      // server/middleware: Better Auth keys IPv6 addresses by their /64 prefix, and a header with several values (or
+      // none valid) falls into one shared no-trusted-ip bucket, where clientKey takes the first value. Harmless on
+      // Vercel, which always sends exactly one address.
       ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
     },
     rateLimit: {

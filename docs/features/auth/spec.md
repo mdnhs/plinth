@@ -13,7 +13,7 @@ Single owner. Email and password plus TOTP only. No email service, public sign-u
 
 ## Server
 
-- **AUTH-001** Better Auth is mounted under `/api/auth/*` inside the Hono app, with the Drizzle adapter and the project database; session cookie is `httpOnly`, `secure` in production, `sameSite=lax`.
+- **AUTH-001** Better Auth is mounted under `/api/auth/*` inside the Hono app, with the Drizzle adapter and the project database; session cookie is `httpOnly`, `secure` in production, `sameSite=lax`. Its responses keep Better Auth's own error body `{ code, message }` (the PLT-002 exception: its client parses it); only a 429 is re-shaped into the API's `rate_limited` error, and every auth response carries `x-request-id`.
 - **AUTH-002** Public sign-up is disabled: `POST /api/auth/sign-up/email` returns an error and creates no user.
 - **AUTH-003** Sign-in with a correct password for an owner who has TOTP enabled does not create a session; it returns a two-factor challenge. A correct TOTP code then creates the session; a wrong code does not.
 - **AUTH-004** Backup codes: enabling TOTP returns 10 single-use backup codes once; each code works once and then fails.

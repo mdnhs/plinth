@@ -9,7 +9,7 @@ The shared server plumbing every feature builds on: the Hono app contract, middl
 ## API contract and middleware
 
 - **PLT-001** Every response carries an `x-request-id` header. An incoming valid `x-request-id` (8 to 64 chars of `[A-Za-z0-9_-]`) is reused; otherwise a new id is generated.
-- **PLT-002** Every API error uses one JSON shape `{ "error": { "code", "message", "requestId" } }`. Unknown route gives 404 `not_found`; thrown errors give 500 `internal` with no stack or internal message; the cause is logged with the request id.
+- **PLT-002** Every API error uses one JSON shape `{ "error": { "code", "message", "requestId" } }`. Unknown route gives 404 `not_found`; thrown errors give 500 `internal` with no stack or internal message; the cause is logged with the request id. Exception: `/api/auth/*` keeps Better Auth's own error body `{ code, message }` (its client parses that shape), except a 429, which is re-shaped into `rate_limited`; auth responses still carry `x-request-id` (PLT-001).
 - **PLT-003** A Zod validation failure gives 400 `validation_failed` with `issues: [{ path, message }]` and never echoes secret fields.
 - **PLT-004** A coarse in-memory rate limit applies to all `/api/*` routes (default 120 requests per minute per client key); the 121st request gets 429 `rate_limited` with `retry-after`. `/api/health` is exempt.
 - **PLT-005** The client key is the first address of `x-forwarded-for` (Vercel), then `x-real-ip`, then `"unknown"`; a spoofed header cannot reset a window created by the platform-set value (documented in code; tests cover precedence).

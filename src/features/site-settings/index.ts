@@ -12,6 +12,8 @@ export {
   type SecretKey,
 } from "./schemas/settings";
 export { getSiteSettings, updateSiteSettings } from "./server/service";
+/** Uncached read for server code that must never use a stale copy (storage credentials). */
+export { readSiteSettings } from "./server/queries";
 export {
   publicSettingsRoutes,
   adminSettingsRoutes,

@@ -101,6 +101,7 @@ Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_P
 | `0000_empty_wonder_man.sql` | Creates `site_settings` (single row: check constraint on `id`, `version`, theme, title, description, storage fields), `secret` (encrypted values by key) and `rate_limit` (Postgres limiter windows). |
 | `0001_past_shaman.sql` | Adds `rate_limit.expires_at` (bounded cleanup of expired windows, PLT-008). |
 | `0002_curved_spirit.sql` | Creates the Better Auth tables `user`, `session`, `account`, `verification`, `two_factor` with their foreign keys and indexes. |
+| `0003_nifty_boomerang.sql` | Adds the index `rate_limit_expires_at_idx` on `rate_limit(expires_at)` for the bounded cleanup (PLT-008). |
 
 None of them has been applied to the `production` or `preview` branch yet; that is part of the owner-approved phase-end deploy (step 1 of the deploy checklist, before the build).
 
@@ -125,9 +126,14 @@ Budgets are code constants in `src/server/rate-limit/budgets.ts`; they are not s
 ## Environment check and the build-time database probe
 The app validates the four variables on first use (`src/server/env.ts`); the owner scripts use the same check. `pnpm e2e` first probes its database (`assertE2eDatabaseReady`, `scripts/lib/probe-settings-table.mjs`) and fails with the fix to run when `site_settings` is missing, because the production build prerenders `/` from it. No other variable (`E2E_PORT`, `E2E_DEV_PORT`, `TEST_DATABASE_URL`, `R2_LIVE_TEST`) is app configuration; they are test-runner settings.
 
+## First deploy traps
+- **The production owner needs production's `BETTER_AUTH_SECRET`.** `owner:create` encrypts the TOTP secret and backup codes with the `BETTER_AUTH_SECRET` of the env file it reads. Run with the local secret (different from Vercel's), the owner exists but the deployed app cannot decrypt the TOTP secret, so the second factor always fails. Recommended: keep the production values in a separate git-ignored file (for example `.env.production.local` holding the four variables with production's `DATABASE_URL` and `BETTER_AUTH_SECRET`) and run `pnpm exec tsx scripts/owner-create.ts --env-file .env.production.local` (the same for `scripts/owner-reset.ts`). `pnpm owner:create` itself always reads `.env.local`.
+- **Sign-in on preview deployments.** Each preview deploy has its own URL, but `BETTER_AUTH_URL` / `NEXT_PUBLIC_SITE_URL` name one origin, and the origin checks (Better Auth on `/api/auth/*`, `requireOwner` on admin mutations) trust only those. Sign-in and admin writes on a per-deploy preview URL therefore fail (403 or Better Auth's invalid-origin error); test the admin on the origin the variables name.
+- **`revalidate_failed` means the save happened.** A 500 `revalidate_failed` from a settings write means the row was written and its `version` was bumped; only the cache refresh failed. The admin UI must reload the settings (new `version`) before retrying, otherwise the retry gets 409 `version_conflict`.
+
 ## Owner decisions pending
 - **HSTS `includeSubDomains` and `preload`.** The header is `Strict-Transport-Security: max-age=63072000` (two years) only. `includeSubDomains` would force HTTPS on every subdomain of the custom domain (including ones not served by this app), and `preload` is a near-permanent commitment submitted to browser lists. Decide once the custom domain is chosen; until then neither is sent.
 - **Migrations in the build command.** Migrations are a manual, reviewed step that must run before every build on a database (see "Deploying"). Running `pnpm db:migrate` inside the Vercel build command would remove the manual step but apply unreviewed SQL on each deploy; not done unless the owner decides otherwise.
-- **Phase-end deploy.** Apply migrations `0000`..`0002` to the `production` and `preview` branches, deploy once, create the owner with `pnpm owner:create` against production, and run the deploy checklist's theme check. Only when the owner asks.
+- **Phase-end deploy.** Apply migrations `0000`..`0003` to the `production` and `preview` branches, deploy once, create the owner with `pnpm owner:create` against production, and run the deploy checklist's theme check. Only when the owner asks.
 - **Client address behind another host.** The sign-in limits trust `x-forwarded-for` as set by Vercel. Moving to another host or adding a proxy needs a decision on the client key first.
 - **Default Open Graph image.** It is a placeholder until the per-page OG slice (OD-48 in `docs/figma-issues.md`).

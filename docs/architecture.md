@@ -69,7 +69,8 @@ Every `/api/*` route is Hono, composed in `createApp()` (`src/server/app.ts`) wi
 `errorHandler` (via `notFound`/`onError`).
 
 - **Request id (PLT-001):** a valid incoming `x-request-id` (8 to 64 of `[A-Za-z0-9_-]`) is reused, otherwise a UUID is generated. It is set on `c` as `requestId` and on every response, errors included.
-- **One error shape (PLT-002):** `{ "error": { "code", "message", "requestId" } }`, built only by `apiError(c, status, code, message, extra?)`. Unknown route is 404 `not_found`; any thrown error is 500 `internal` with no stack or message (the cause is logged with the request id); a 4xx `HTTPException` (e.g. malformed JSON) is 400 `bad_request`.
+- **One error shape (PLT-002):** `{ "error": { "code", "message", "requestId" } }`, built only by `apiError(c, status, code, message, extra?)`. Unknown route is 404 `not_found`; any thrown error is 500 `internal` with no stack or message (the cause is logged with the request id); a 4xx `HTTPException` keeps its status and maps 401, 403, 404, 413 and 429 to `unauthorized`, `forbidden`, `not_found`, `payload_too_large` and `rate_limited`, any other 4xx (e.g. malformed JSON, 400) to `bad_request`, never forwarding the library message.
+- **Exception, `/api/auth/*`:** Better Auth's responses keep its own error body `{ code, message }`, because its client parses that shape; only its 429 is re-shaped into `rate_limited` with `retry-after`. `authRoutes` copies the response to add `x-request-id`, so auth responses carry the request id like every other route.
 - **Validation (PLT-003):** use `validate(target, zodSchema)` before the handler. Failure is 400 `validation_failed` with `error.issues: [{ path, message }]`. Issues touching secret-looking fields (password, token, code, key, ...) are redacted to `path: ["[redacted]"]`, `message: "Invalid value"`, so neither names nor values are echoed.
 - **Coarse rate limit (PLT-004/005):** in-memory, per server instance, 120 requests per 60 s per client key on `/api/*`, `/api/health` exempt; the next request gets 429 `rate_limited` with `retry-after`. Client key is the first `x-forwarded-for` address (platform-set), then `x-real-ip`, then `"unknown"`. This only blunts floods; precise budgets (auth, totp, contact, upload) use the Postgres limiter (PLT-006+).
 - **Types:** `AppEnv` (`Variables: { requestId; owner? }`) is the Hono generic for every app and sub-router; import everything through `src/server/middleware/index.ts`.
@@ -79,7 +80,7 @@ Every `/api/*` route is Hono, composed in `createApp()` (`src/server/app.ts`) wi
 - Every tag comes from `cacheTags` / `tagFor` in `src/server/cache/tags.ts`; no tag string is written anywhere else.
 - Mutations go through `commitAndRevalidate(tags, work)`: `work` runs once, then each tag (deduplicated) is revalidated.
 - API used (Next 16.4 docs): `revalidateTag(tag, { expire: 0 })`. `updateTag` is Server Action only, so it cannot be used in Hono route handlers. The single-argument `revalidateTag` is deprecated, and `profile="max"` serves stale content while refreshing, which breaks read-your-writes. `{ expire: 0 }` expires the entry at once, so the next read waits for fresh data.
-- If a tag fails, the remaining tags are still attempted, then `RevalidateFailedError` is thrown. The error handler answers 500 `revalidate_failed` ("saved but refresh failed"): the write stands and the client retries. If `work` throws, nothing is revalidated and the error propagates unchanged.
+- If a tag fails, the remaining tags are still attempted, then `RevalidateFailedError` is thrown. The error handler answers 500 `revalidate_failed` ("saved but refresh failed"): the write stands (for settings the `version` was bumped), so the client reloads before it retries. If `work` throws, nothing is revalidated and the error propagates unchanged.
 - Site settings: pages read `getSiteSettings()` (a `'use cache'` entry tagged `site-settings`, `cacheLife("max")`), which a settings write expires at once. The public JSON route `GET /api/settings/public` also sends `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`, so CDN copies may lag a save by up to 60 s plus 300 s stale-while-revalidate; it is eventually consistent by design and pages never depend on it.
 
 ## SEO and security headers
@@ -103,13 +104,15 @@ The state at the end of Phase 2 (server side only; the admin screens come in Pha
 | `POST /api/admin/storage/test`, `POST /api/admin/storage/presign`, `GET /api/admin/storage/cors-rule` | owner | `src/features/storage` |
 
 Every `/api/admin/*` router takes `requireOwner` (401 `unauthorized` without a session); a route-table test fails
-when one does not (AUTH-007). Mutating admin requests from a foreign `Origin` are rejected by Better Auth's origin
-check against exactly the origins of `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` (AUTH-009).
+when one does not (AUTH-007). Mutating admin requests (any method but GET, HEAD, OPTIONS) without an `Origin` or from
+a foreign one are rejected by `requireOwner` itself with 403 `forbidden`: it asks Better Auth's `isTrustedOrigin`,
+which trusts exactly the origins of `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` (AUTH-009). Better Auth's own
+origin check covers only `/api/auth/*`.
 
 **Database (`src/server/db`).** One pooled `pg` client per process (`getDb()`, `max: 10`, attached to Vercel with
 `attachDatabasePool`; `DATABASE_URL` is the Neon `-pooler` URL). Tables: `site_settings` (one row, `id = 1` by
 constraint, optimistic `version`), `secret`, `rate_limit` and the Better Auth tables `user`, `session`, `account`,
-`verification`, `two_factor`. Migrations `0000`..`0002` are listed in `docs/deployment.md` ("Database migrations").
+`verification`, `two_factor`. Migrations `0000`..`0003` are listed in `docs/deployment.md` ("Database migrations").
 
 **Auth (`src/features/auth`).** Better Auth with the Drizzle adapter, email and password plus the `twoFactor`
 plugin (TOTP and 10 backup codes; a password-only sign-in never creates a session). Session cookie `httpOnly`,

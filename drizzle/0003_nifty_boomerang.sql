@@ -1,0 +1,1 @@
+CREATE INDEX "rate_limit_expires_at_idx" ON "rate_limit" USING btree ("expires_at");

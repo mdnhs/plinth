@@ -88,6 +88,13 @@ describe.skipIf(Boolean(notReady))("base schema on the test database", () => {
     expect(await db.select().from(siteSettings)).toHaveLength(1);
   });
 
+  it("[PLT-008] rate_limit has an index on expires_at for the bounded cleanup", async () => {
+    const { rows } = await pool.query<{ indexdef: string }>(
+      "select indexdef from pg_indexes where tablename = 'rate_limit'",
+    );
+    expect(rows.some((r) => /\(expires_at\)/.test(r.indexdef))).toBe(true);
+  });
+
   it("[PLT-010] updated_at moves forward on every update", async () => {
     await seed(db);
     const [before] = await db.select().from(siteSettings);

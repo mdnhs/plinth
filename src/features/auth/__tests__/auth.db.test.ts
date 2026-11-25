@@ -158,6 +158,31 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
     expect(await db.select().from(userTable).where(eq(userTable.email, email))).toHaveLength(0);
   });
 
+  it("[PLT-002] /api/auth errors keep Better Auth's own shape and still carry x-request-id", async () => {
+    const id = "auth-request-id-0001";
+    const res = await app.request("/api/auth/sign-up/email", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": randomIp(),
+        "x-request-id": id,
+      },
+      body: JSON.stringify({ email: randomEmail(), password: randomPassword(), name: "Intruder" }),
+    });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.headers.get("x-request-id")).toBe(id);
+    const body = (await res.json()) as Record<string, unknown>;
+    // The documented exception: Better Auth's client parses `{ code, message }`, so it is not wrapped in `error`.
+    expect(body.error).toBeUndefined();
+    expect(typeof body.code).toBe("string");
+    expect(typeof body.message).toBe("string");
+
+    const ok = await app.request("/api/auth/get-session", {
+      headers: { "x-forwarded-for": randomIp() },
+    });
+    expect(ok.headers.get("x-request-id")).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  });
+
   it("[AUTH-003] a correct password returns a TOTP challenge without a session; only a correct code signs in", async () => {
     const owner = await createTestOwner(auth);
     const { res, cookie, ip } = await challenge(owner);
