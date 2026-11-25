@@ -51,6 +51,30 @@ It asks for a new password (hidden, twice), replaces the password and the TOTP s
 Generate a new value, `vercel env add` it for both environments with `--force` (or remove and add), redeploy. Sessions are signed with it, so all sessions end. The owner's TOTP secret and backup codes are also encrypted with it, so after a rotation the owner can no longer pass the second factor: run `pnpm owner:reset` right after rotating (with the new secret in `.env.local`), otherwise nobody can reach the admin. Other secrets stored encrypted in the database (such as the GitHub token and R2 keys) must be re-entered in the admin.
 
 ## Deploying
+
+**Hard requirement: apply migrations to the target database before any build on it.** `next build` prerenders `/`
+with the owner's saved theme, read from `site_settings` (docs/architecture.md, "Theme on the server"). That holds
+for every database a build uses: the Neon `production` branch (production deploys), the `preview` branch (each
+preview deploy) and the local `.env.local` database (`pnpm build`, `pnpm verify`, `pnpm dev`'s `/`). Run
+`pnpm db:migrate` against it first (see "Database migrations" below).
+
+- What fails otherwise: the build fails fast, by design, with `relation "site_settings" does not exist` while
+  prerendering `/`. On Vercel the failed deployment is not promoted, so the previous deployment stays live.
+- Why there is no default-theme fallback: a fallback would bake the default theme into a static shell that is
+  cached until the next settings save (`cacheLife("max")`), so the live site would silently show the wrong theme.
+  A failed build is visible and safe; a wrong cached theme is neither.
+- Running migrations inside the Vercel build command (for example `pnpm db:migrate && next build`) is an owner
+  decision and is not done: migrations stay a manual, reviewed step.
+
+**Deploy checklist**
+
+1. `pnpm db:migrate` on the target branch (production, or preview for a preview deploy).
+2. Deploy (commands below).
+3. After the first deploy with the database theme (and after any change to caching): sign in to the admin, save a
+   theme once, and confirm that `/` on the Vercel URL shows the new theme on the next request (raw HTML:
+   `class="… dark"` / `data-accent`). This checks tag revalidation across Vercel's instances and cache, which local
+   `next start` cannot prove.
+
 - Preview: `pnpm dlx vercel@latest deploy --yes --scope sleep-sheet`.
 - Check a preview that sits behind Vercel Authentication: `pnpm dlx vercel@latest curl /api/health --deployment <url> --scope sleep-sheet -- -s -i`.
 - Production: `vercel deploy --prod` (not run yet; the `plinth.vercel.app` alias only works after the first production deployment).

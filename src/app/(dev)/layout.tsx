@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import "../globals.css";
 import { getRequestTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
@@ -15,7 +16,9 @@ export const instant = false;
  * Root layout of the dev-only routes (/dev/..., the component gallery): the theme comes from the `plinth-mode` /
  * `plinth-accent` cookies the ThemeSwitcher writes (DSN-007, SET-011), never from the saved settings.
  */
-export default async function DevLayout({ children }: LayoutProps<"/">) {
+// Not LayoutProps<"/">: this layout sits at "/" only as a route-group root and wraps /dev/* alone; it uses no
+// params, so the plain children prop is the exact contract.
+export default async function DevLayout({ children }: { children: ReactNode }) {
   const { className, "data-accent": accent } = themeAttributes(await getRequestTheme());
   return (
     <html lang="en" className={htmlClassName(className)} data-accent={accent}>

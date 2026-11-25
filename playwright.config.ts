@@ -1,13 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 import { devOrigin, devPort, e2eAuthSecret, prodOrigin, prodPort } from "./e2e/support/servers";
-import { e2eTestDatabaseUrl } from "./e2e/support/test-db";
+import { assertE2eDatabaseReady, e2eTestDatabaseUrl } from "./e2e/support/test-db";
 import { viewports } from "./e2e/support/viewports";
 
 // The production server runs against the Neon test branch (never the .env.local database), so the platform
 // specs can save settings through the admin API and read them back from the built site (SET-009..012). Its
 // build prerenders the public static shell from that database, so the branch must be migrated
-// (`pnpm db:migrate:test`). Without a test URL it falls back to the inherited DATABASE_URL and those specs skip.
+// (`pnpm db:migrate:test`). Without a test URL the server uses the inherited DATABASE_URL (shell or .env.local),
+// which must then be migrated too; the platform theme specs skip. Playwright starts no test until every webServer
+// is up, so an unusable database stops the whole run: assertE2eDatabaseReady says so up front.
 const testDatabaseUrl = e2eTestDatabaseUrl();
+assertE2eDatabaseReady(testDatabaseUrl);
 const productionServerEnv: Record<string, string> = {
   ...(process.env as Record<string, string>),
   BETTER_AUTH_URL: prodOrigin,

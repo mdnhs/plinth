@@ -2,8 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSiteSettings = vi.fn();
 const cookies = vi.fn();
+const headers = vi.fn();
+const draftMode = vi.fn();
 vi.mock("@/features/site-settings", () => ({ getSiteSettings: () => getSiteSettings() }));
-vi.mock("next/headers", () => ({ cookies: () => cookies() }));
+vi.mock("next/headers", () => ({
+  cookies: () => cookies(),
+  headers: () => headers(),
+  draftMode: () => draftMode(),
+}));
 
 const { getPublicTheme, getRequestTheme, publicThemeFrom } = await import("./theme");
 
@@ -14,6 +20,8 @@ const jar = (values: Record<string, string>) => ({
 beforeEach(() => {
   getSiteSettings.mockReset();
   cookies.mockReset();
+  headers.mockReset();
+  draftMode.mockReset();
 });
 
 describe("getPublicTheme", () => {
@@ -27,21 +35,32 @@ describe("getPublicTheme", () => {
     await expect(getPublicTheme()).resolves.toEqual({ mode: "system", accent: "green" });
   });
 
-  it("[SET-010] reads no cookies or headers", async () => {
+  it("[SET-010] never touches request data: it works when cookies(), headers() and draftMode() would throw", async () => {
+    const outsideRequest = () => {
+      throw new Error("request data read during prerendering");
+    };
+    cookies.mockImplementation(outsideRequest);
+    headers.mockImplementation(outsideRequest);
+    draftMode.mockImplementation(outsideRequest);
     getSiteSettings.mockResolvedValue({ mode: "light", accent: "rose" });
-    await getPublicTheme();
+    await expect(getPublicTheme()).resolves.toEqual({ mode: "light", accent: "rose" });
     expect(cookies).not.toHaveBeenCalled();
+    expect(headers).not.toHaveBeenCalled();
+    expect(draftMode).not.toHaveBeenCalled();
   });
 
-  it("[SET-012] the mapping follows whatever the settings read returns next", () => {
-    expect(publicThemeFrom({ mode: "light", accent: "blue" })).toEqual({
-      mode: "light",
-      accent: "blue",
-    });
-    expect(publicThemeFrom({ mode: "dark", accent: "orange" })).toEqual({
-      mode: "dark",
-      accent: "orange",
-    });
+  it("[SET-012] each call reads settings again, so a revalidated cache entry is picked up", async () => {
+    getSiteSettings.mockResolvedValueOnce({ mode: "light", accent: "blue" });
+    getSiteSettings.mockResolvedValueOnce({ mode: "dark", accent: "orange" });
+    await expect(getPublicTheme()).resolves.toEqual({ mode: "light", accent: "blue" });
+    await expect(getPublicTheme()).resolves.toEqual({ mode: "dark", accent: "orange" });
+    expect(getSiteSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it("[SET-009] passes only mode and accent on (no other settings field reaches the layout)", () => {
+    expect(
+      publicThemeFrom({ mode: "dark", accent: "orange", title: "t", version: 2 } as never),
+    ).toStrictEqual({ mode: "dark", accent: "orange" });
   });
 });
 

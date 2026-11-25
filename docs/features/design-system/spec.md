@@ -14,7 +14,7 @@ Every component case means: implemented from the Figma node, using tokens and sh
 - **DSN-004** Fonts Bricolage Grotesque, Manrope and Geist Mono load through `next/font` with the variation settings Figma uses (`opsz 14, wdth 100` for Bricolage); no layout shift.
 - **DSN-005** Every text style in `analysis.md` (35) exists as a utility with exact size, line-height, weight and letter-spacing.
 - **DSN-006** Spacing scale `space/0-5..20`, radius scale `radius/xs..full` (base 10 px) and the 8 elevation/focus effects match Figma exactly and are available as theme values.
-- **DSN-007** Theme mode and accent are applied on the server (no flash) and can be changed without a reload; reduced-motion is respected globally.
+- **DSN-007** In the dev gallery and the admin (cookie override `plinth-mode` / `plinth-accent`), theme mode and accent are applied on the server (no flash) and can be changed without a reload; reduced-motion is respected globally. The public site theme (the owner's saved theme) is covered by SET-009..011 in `docs/features/site-settings/spec.md`.
 - **DSN-008** Hugeicons stroke-rounded icons (45 listed in Figma `Icons`) are available through one `Icon` wrapper with the 1.5 px stroke.
 - **DSN-009** A dev-only gallery route lists every component, variant and state, Light and Dark and each accent. In production it is not reachable: `src/proxy.ts` answers `/dev/*` with 404 (the route itself is still compiled), and `scripts/check-prod-routes.mjs` proves only that no gallery content is prerendered into the build.
 - **DSN-010** Visual comparison tolerance is calibrated once (documented in `docs/testing.md`) and the committed Figma baselines exist for every case below.

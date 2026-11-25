@@ -4,8 +4,8 @@
 pnpm only. `packageManager` is pinned in `package.json`; the `preinstall` guard (`scripts/guard-package-manager.mjs`) fails npm and yarn installs. Install with `corepack enable`, then `pnpm install`.
 
 ## Checks
-- `pnpm verify`: agent setup check, MCP config check, lint, typecheck (`next typegen` then `tsc`), unit tests, spec coverage, build.
-- `pnpm e2e`: Playwright at 1920, 1440, 768, 390 (builds and serves on port 3100).
+- `pnpm verify` = `pnpm verify:checks` (agent setup check, MCP config check, lint, typecheck (`next typegen` then `tsc`), unit tests, spec coverage) then `pnpm build`. The build needs a migrated database (it prerenders `/` from `site_settings`): run `pnpm db:migrate` on the `.env.local` database before the first build after a schema change. CI runs `verify:checks`, and builds once inside `pnpm e2e`.
+- `pnpm e2e`: Playwright at 1920, 1440, 768, 390 (builds against the test branch and serves on port 3100, see docs/testing.md).
 - `next.config.ts` validates the four deployment variables, so lint-free commands that load it (`typecheck`, `build`, `dev`) need them set (see `.env.example`).
 
 ## shadcn/ui

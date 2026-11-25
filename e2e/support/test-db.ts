@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 import { assertNotProduction } from "../../src/server/db/safe-target.mjs";
@@ -27,4 +28,34 @@ export function e2eTestDatabaseUrl(): string | undefined {
     ],
   });
   return testUrl;
+}
+
+/**
+ * Fails fast, with a message that says what to do, when the production webServer's database cannot serve the build:
+ * the build prerenders / from site_settings, and Playwright starts no test (gallery included) until every webServer
+ * is up, so without this the whole run dies on an opaque build error. Runs in the runner process only.
+ */
+export function assertE2eDatabaseReady(testUrl: string | undefined): void {
+  if (process.env.TEST_WORKER_INDEX !== undefined) return;
+  const url = testUrl ?? process.env.DATABASE_URL ?? readEnvFile(".env.local").DATABASE_URL;
+  const source = testUrl
+    ? "TEST_DATABASE_URL (run `pnpm db:migrate:test`)"
+    : "DATABASE_URL from the shell or .env.local, because no TEST_DATABASE_URL is set (add one to .env.test, or run `pnpm db:migrate` on that database)";
+  if (!url)
+    throw new Error(
+      "pnpm e2e needs a database for the production build: set TEST_DATABASE_URL in .env.test.",
+    );
+  try {
+    execFileSync("node", ["--no-warnings", "scripts/lib/probe-settings-table.mjs"], {
+      env: { ...process.env, PROBE_DATABASE_URL: url },
+      stdio: ["ignore", "ignore", "pipe"],
+      encoding: "utf8",
+    });
+  } catch (error) {
+    const reason = String((error as { stderr?: string }).stderr ?? "").trim() || "probe failed";
+    throw new Error(
+      `pnpm e2e cannot start: the production build prerenders / from site_settings, but the database it would use ` +
+        `is not ready (${reason}). Database: ${source}.`,
+    );
+  }
 }

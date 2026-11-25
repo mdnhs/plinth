@@ -63,11 +63,16 @@ const REQUEST_BOUND = [
   [/\bgetRequestTheme\b/, "getRequestTheme (cookie theme)"],
   [/export\s+const\s+instant\s*=\s*false/, "instant = false"],
 ];
+/** Drops block and line comments, so prose such as "no cookies() here" is not a finding ("://" is kept). */
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+}
+
 const siteDir = join(process.cwd(), "src", "app", "(site)");
 if (existsSync(siteDir)) {
   for (const file of files(siteDir)) {
     if (!/\.(ts|tsx)$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
-    const text = readFileSync(file, "utf8");
+    const text = stripComments(readFileSync(file, "utf8"));
     for (const [pattern, label] of REQUEST_BOUND)
       if (pattern.test(text))
         shellProblems.push(

@@ -172,7 +172,9 @@ test("[SET-011] override cookies never change the public theme; the dev gallery 
   expect(devTag).toContain('data-accent="violet"');
 });
 
-test("[DSN-007] production server HTML ignores a hostile theme cookie", async ({ request }) => {
+test("[SET-011] a hostile theme cookie on a public route is ignored and never reflected", async ({
+  request,
+}) => {
   await saveTheme({ mode: "light", accent: "green" });
   const { body, tag } = await homeHtml(
     request,
