@@ -21,6 +21,7 @@ import { user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import type { SiteTheme } from "../../src/shared/lib/theme";
 import { devOrigin, e2eAuthSecret, prodOrigin } from "../support/servers";
+import { homeOgImageUrl } from "../support/seo";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Theme on the production server (`pnpm build && pnpm start`, run by the viewport projects' webServer against the
@@ -248,4 +249,59 @@ test("[SET-009] system mode: no class from the server, the inline script sets it
   expect(light.log).not.toContain("html.class:dark");
   expect(light.problems, "no console errors or hydration warnings").toEqual([]);
   await light.context.close();
+});
+
+test("[SEO-007] system mode under the production CSP: no blocked script, the theme script still applies", async ({
+  browser,
+}) => {
+  await saveTheme({ mode: "system", accent: "green" });
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}`);
+  });
+  await page.addInitScript(() => {
+    const violations: string[] = [];
+    (window as unknown as { __csp: string[] }).__csp = violations;
+    document.addEventListener("securitypolicyviolation", (e) =>
+      violations.push(`${e.violatedDirective} ${e.blockedURI}`),
+    );
+  });
+  const res = await page.goto(`${prodOrigin}/`);
+  expect(res?.headers()["content-security-policy"]).toContain("script-src 'self' 'unsafe-inline'");
+  await page.waitForLoadState("load");
+  await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
+  // Next's inline flight scripts ran too: the page hydrated (a client navigation API exists only after it).
+  await expect
+    .poll(() =>
+      page.evaluate(() => Array.isArray((self as unknown as { __next_f?: unknown[] }).__next_f)),
+    )
+    .toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)).toEqual([]);
+  expect(problems, "no CSP or console errors").toEqual([]);
+  await context.close();
+});
+
+test("[SEO-005] the default OG image follows a saved accent (cached with the site-settings tag)", async ({
+  request,
+}) => {
+  const { PNG } = await import("pngjs");
+  // accent-500 of tokens.css (the og-image unit test ties the renderer's colours to the same tokens).
+  const accentHex = { orange: "#f97316", blue: "#3b82f6" };
+  const ogImageSize = { width: 1200, height: 630 };
+  const barPixel = async () => {
+    const res = await request.get(await homeOgImageUrl(request));
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+    const png = PNG.sync.read(await res.body());
+    expect({ width: png.width, height: png.height }).toEqual(ogImageSize);
+    const i = (315 * png.width + 12) * 4;
+    return `#${[0, 1, 2].map((k) => png.data[i + k]!.toString(16).padStart(2, "0")).join("")}`;
+  };
+  await saveTheme({ mode: "light", accent: "orange" });
+  expect(await barPixel()).toBe(accentHex.orange);
+  await saveTheme({ mode: "light", accent: "blue" });
+  expect(await barPixel()).toBe(accentHex.blue);
 });

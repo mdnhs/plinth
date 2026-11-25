@@ -1,0 +1,58 @@
+import { ImageResponse } from "next/og";
+import { getSiteSettings } from "@/features/site-settings";
+import type { ThemeAccent } from "@/shared/lib/theme";
+
+export const ogImageSize = { width: 1200, height: 630 } as const;
+export const ogImageContentType = "image/png";
+export const ogAccentBarWidth = 24;
+
+/** accent-500 of each accent (src/styles/tokens.css; a unit test keeps them equal). ImageResponse has no CSS vars. */
+export const accentHex: Record<ThemeAccent, string> = {
+  green: "#22c55e",
+  blue: "#3b82f6",
+  violet: "#8b5cf6",
+  orange: "#f97316",
+  rose: "#f43f5e",
+};
+
+type OgSettings = { title: string; description: string; accent: ThemeAccent };
+export type OgImageDeps = { getSettings?: () => Promise<OgSettings> };
+
+/**
+ * Default Open Graph image (SEO-005): site title, description and the active accent, 1200x630 PNG. It reads the
+ * cached settings (tag `site-settings`), so the prerendered image is regenerated when the settings change. Uses
+ * ImageResponse's bundled default font: nothing is fetched at request time.
+ */
+export async function defaultOgImage(deps: OgImageDeps = {}): Promise<ImageResponse> {
+  const { title, description, accent } = await (deps.getSettings ?? getSiteSettings)();
+  return new ImageResponse(
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        background: "#ffffff",
+      }}
+    >
+      <div style={{ width: ogAccentBarWidth, height: "100%", background: accentHex[accent] }} />
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          padding: "0 96px",
+          gap: 24,
+        }}
+      >
+        <div style={{ fontSize: 72, fontWeight: 700, color: "#09090b", lineHeight: 1.1 }}>
+          {title}
+        </div>
+        {description ? (
+          <div style={{ fontSize: 34, color: "#71717a", lineHeight: 1.4 }}>{description}</div>
+        ) : null}
+      </div>
+    </div>,
+    { ...ogImageSize },
+  );
+}

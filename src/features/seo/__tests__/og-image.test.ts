@@ -1,0 +1,55 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { PNG } from "pngjs";
+import { describe, expect, it } from "vitest";
+import { themeAccents } from "@/shared/lib/theme";
+import {
+  accentHex,
+  defaultOgImage,
+  ogAccentBarWidth,
+  ogImageContentType,
+  ogImageSize,
+} from "../server/og-image";
+
+const settings = {
+  title: "Alex Rivera",
+  description: "Product engineer.",
+  accent: "violet" as const,
+};
+
+function hexToRgb(hex: string) {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+describe("default Open Graph image", () => {
+  it("[SEO-005] renders a 1200x630 PNG from the site title, description and accent", async () => {
+    expect(ogImageSize).toEqual({ width: 1200, height: 630 });
+    expect(ogImageContentType).toBe("image/png");
+    const res = await defaultOgImage({ getSettings: async () => settings });
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const bytes = Buffer.from(await res.arrayBuffer());
+    // PNG signature, then the IHDR chunk with width and height.
+    expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(bytes.readUInt32BE(16)).toBe(1200);
+    expect(bytes.readUInt32BE(20)).toBe(630);
+    // The accent bar on the left edge is the active accent.
+    const png = PNG.sync.read(bytes);
+    const at = (x: number, y: number) => {
+      const i = (y * png.width + x) * 4;
+      return [png.data[i], png.data[i + 1], png.data[i + 2]];
+    };
+    expect(at(Math.floor(ogAccentBarWidth / 2), 315)).toEqual(hexToRgb(accentHex.violet));
+    expect(at(600, 5)).not.toEqual(hexToRgb(accentHex.violet));
+  });
+
+  it("[SEO-005] the accent colours equal accent-500 of every accent in tokens.css", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/tokens.css"), "utf8");
+    for (const accent of themeAccents) {
+      const block = css.match(new RegExp(`\\[data-accent="${accent}"\\]\\s*\\{([^}]*)\\}`))?.[1];
+      const value = block?.match(/--accent-500:\s*(#[0-9a-f]{6})/i)?.[1];
+      expect(value, accent).toBeDefined();
+      expect(accentHex[accent].toLowerCase(), accent).toBe(value!.toLowerCase());
+    }
+  });
+});

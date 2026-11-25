@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/utils";
 // Shared by the root layouts of the (site) and (dev) route groups (multiple root layouts, see
 // docs/architecture.md "Theme on the server"); a private folder, so it is never a route.
 
+// Dev gallery only: the public (site) layout builds its metadata from the site settings (features/seo).
 export const rootMetadata: Metadata = {
   title: "Plinth",
 };

@@ -2,9 +2,11 @@ import "../globals.css";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
 import { SystemThemeScript } from "@/shared/ui/theme-script";
-import { htmlClassName, rootMetadata, rootViewport } from "../_root/document";
+import { buildRootMetadata } from "@/features/seo";
+import { htmlClassName, rootViewport } from "../_root/document";
 
-export const metadata = rootMetadata;
+// Site-wide defaults from the cached settings (SEO-001, SEO-002): metadataBase, title template, description.
+export const generateMetadata = () => buildRootMetadata();
 export const viewport = rootViewport;
 
 /**

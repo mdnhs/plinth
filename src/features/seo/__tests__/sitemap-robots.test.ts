@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { buildRobots } from "../server/robots";
+import {
+  buildSitemap,
+  clearSitemapSourcesForTests,
+  registerSitemapSource,
+  staticSitemapPaths,
+} from "../server/sitemap-registry";
+
+const base = "https://alex.example";
+
+beforeEach(() => clearSitemapSourcesForTests());
+
+describe("sitemap", () => {
+  it("[SEO-003] lists the home page and the static pages as absolute URLs", async () => {
+    const entries = await buildSitemap(base);
+    expect(staticSitemapPaths).toContain("/");
+    expect(entries.map((e) => e.url)).toEqual(
+      staticSitemapPaths.map((p) => (p === "/" ? base : base + p)),
+    );
+    for (const e of entries) expect(e.url).toMatch(/^https:\/\/alex\.example(\/|$)/);
+  });
+
+  it("[SEO-003] includes every registered source, normalized and de-duplicated", async () => {
+    const lastModified = new Date("2026-11-01T00:00:00Z");
+    registerSitemapSource(async () => [
+      { path: "/projects/alpha/", lastModified },
+      { path: "/projects/beta?x=1" },
+    ]);
+    registerSitemapSource(async () => [{ path: "/" }, { path: "/projects/alpha" }]);
+    const entries = await buildSitemap(base);
+    const urls = entries.map((e) => e.url);
+    expect(urls).toEqual([
+      "https://alex.example",
+      "https://alex.example/projects/alpha",
+      "https://alex.example/projects/beta",
+    ]);
+    expect(entries.find((e) => e.url.endsWith("/alpha"))?.lastModified).toEqual(lastModified);
+  });
+
+  it("[SEO-003] a source path outside the site is rejected", async () => {
+    registerSitemapSource(async () => [{ path: "//evil.example/x" }]);
+    await expect(buildSitemap(base)).rejects.toThrow();
+  });
+});
+
+describe("robots", () => {
+  it("[SEO-004] allows the site, disallows /admin, /api and /dev, and points to the sitemap", () => {
+    expect(buildRobots(base)).toEqual({
+      rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/dev"] },
+      sitemap: "https://alex.example/sitemap.xml",
+    });
+  });
+});

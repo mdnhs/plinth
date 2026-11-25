@@ -10,6 +10,12 @@ export const systemThemeScript =
   'd.classList.toggle("dark",m.matches);' +
   'm.addEventListener("change",function(e){d.classList.toggle("dark",e.matches)})}catch(e){}})()';
 
+/**
+ * CSP source of `systemThemeScript` (sha256 of its exact text). A unit test recomputes it, so editing the script
+ * without updating this value fails. Not in the static CSP today (see src/server/security-headers.ts).
+ */
+export const systemThemeScriptHash = "sha256-/zC7OFXmmgzhO0NMokuFrf2qsTHi7eaGUVvvbiZWxmo=";
+
 export function SystemThemeScript() {
   return <script dangerouslySetInnerHTML={{ __html: systemThemeScript }} />;
 }
