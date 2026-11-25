@@ -1,0 +1,26 @@
+# Site settings and theme: spec
+
+Feature code `SET`. Source: design spec sections 7, 8b, 17b; Figma admin Settings screens are built in Phase 3. Phase 2 delivers data, service, API and the server-side theme.
+
+**Status: in progress**
+
+## Data and service
+
+- **SET-001** One `site_settings` row exists (enforced by a constraint); seed creates it with defaults (mode `system`, accent `green`, site title and description defaults come from the seed only).
+- **SET-002** `getSiteSettings()` is a cached server read tagged `site-settings`; it never throws when the row is missing (returns the documented defaults).
+- **SET-003** Updating settings validates with Zod (`mode` in light/dark/system, `accent` in the five accents, title 1 to 80 chars, description up to 200) and requires the current `version`; a stale `version` gives 409 `version_conflict` and changes nothing; success increments `version`.
+- **SET-004** After a successful update the public read reflects the change on the next request (test reads a public route after the save) and the response comes after revalidation (PLT-015).
+
+## API
+
+- **SET-005** `GET /api/settings/public` is public, returns only public fields (`mode`, `accent`, `title`, `description`) with `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`.
+- **SET-006** `GET /api/admin/settings` and `PATCH /api/admin/settings` require the owner (401 otherwise).
+- **SET-007** `PUT /api/admin/settings/secrets/:key` stores an encrypted secret for keys in an allow list (`github.token`, `storage.r2.secretAccessKey`); unknown key gives 400; `GET /api/admin/settings/secrets` returns `[{ key, configured, updatedAt }]` and never a value; `DELETE` removes it.
+- **SET-008** Storage settings (account id, bucket, access key id, public base URL) are plain fields in settings, validated (public base URL is https, bucket name rules); the secret access key goes through SET-007.
+
+## Theme without flash
+
+- **SET-009** Public pages render `<html class="dark?" data-accent>` from the saved database theme on the server; for `system` mode a tiny inline script in `<head>` sets the class from `prefers-color-scheme` before first paint, with no hydration mismatch.
+- **SET-010** The public site layout is cacheable: it does not read cookies or headers (a build-time test proves the home route has a prerendered static shell).
+- **SET-011** Dev gallery and admin keep the cookie override (`plinth-mode`, `plinth-accent`); the cookie never affects public routes (test: a public request with cookies still gets the database theme).
+- **SET-012** Changing the theme in settings revalidates `site-settings` so the next public request shows it.

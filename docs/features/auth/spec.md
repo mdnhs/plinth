@@ -1,0 +1,29 @@
+# Authentication: spec
+
+Feature code `AUTH`. Source: design spec sections 8, 8b, 18. UI (sign-in and TOTP screens) is built in Phase 3 from the Figma admin nodes; Phase 2 delivers the server side, scripts and tests.
+
+**Status: in progress**
+
+Single owner. Email and password plus TOTP only. No email service, public sign-up disabled.
+
+## Server
+
+- **AUTH-001** Better Auth is mounted under `/api/auth/*` inside the Hono app, with the Drizzle adapter and the project database; session cookie is `httpOnly`, `secure` in production, `sameSite=lax`.
+- **AUTH-002** Public sign-up is disabled: `POST /api/auth/sign-up/email` returns an error and creates no user.
+- **AUTH-003** Sign-in with a correct password for an owner who has TOTP enabled does not create a session; it returns a two-factor challenge. A correct TOTP code then creates the session; a wrong code does not.
+- **AUTH-004** Backup codes: enabling TOTP returns 10 single-use backup codes once; each code works once and then fails.
+- **AUTH-005** Sign-in is rate limited (`auth` budget) and TOTP verification (`totp` budget); the 6th failure in the window gets 429 `rate_limited`, also for a correct code.
+- **AUTH-006** Wrong email and wrong password give the same response and timing class (no account enumeration).
+- **AUTH-007** `requireOwner` Hono middleware: no session gives 401 `unauthorized`; a valid session passes and exposes `c.get("owner")`. Every `/api/admin/*` route uses it (a route-table test fails if an admin route lacks it).
+- **AUTH-008** Sessions expire after 30 days idle-extended every 24 hours; signing out invalidates the session server side.
+- **AUTH-009** Mutating admin requests from another origin are rejected (Better Auth origin check plus an explicit test with a foreign `Origin`).
+
+## Owner scripts
+
+- **AUTH-010** `pnpm owner:create` asks for email and password (or reads them from flags), creates the single owner, enables TOTP, prints the `otpauth://` URI and the 10 backup codes once, and refuses when an owner already exists.
+- **AUTH-011** `pnpm owner:reset` replaces the password and TOTP secret of the existing owner and invalidates all sessions; refuses when no owner exists; both scripts need only `DATABASE_URL` and `BETTER_AUTH_SECRET`.
+- **AUTH-012** Both scripts never print the password, and passwords shorter than 12 characters are rejected.
+
+## Owner sign-in locally (Phase 2 exit)
+
+- **AUTH-013** An end-to-end API test signs in with email, password and a generated TOTP code and reads `GET /api/admin/me` successfully; without the TOTP step it gets 401.
