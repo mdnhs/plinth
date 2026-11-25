@@ -221,6 +221,27 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     expect(next.status).toBe(200);
   });
 
+  it("[AUTH-004] two parallel uses of the same backup code: exactly one succeeds", async () => {
+    const owner = await createTestOwner(auth);
+    const code = owner.backupCodes[0]!;
+    const [a, b] = await Promise.all([challenge(owner), challenge(owner)]);
+    const results = await Promise.all([
+      post("/two-factor/verify-backup-code", { code }, { ip: a.ip, cookie: a.cookie }),
+      post("/two-factor/verify-backup-code", { code }, { ip: b.ip, cookie: b.cookie }),
+    ]);
+    expect(results.map((r) => r.status).filter((s) => s === 200)).toHaveLength(1);
+    expect(results.filter(sessionCookieSet)).toHaveLength(1);
+  });
+
+  it("[AUTH-005] a junk 5 KB path under /api/auth gets the normal 404, not a 500 from the limiter", async () => {
+    const res = await post(`/${"x".repeat(5000)}`, {});
+    expect(res.status).toBe(404);
+    const rows = await pool.query<{ len: number }>(
+      "select max(length(key)) as len from rate_limit",
+    );
+    expect(rows.rows[0]!.len).toBeLessThan(100);
+  });
+
   it("[AUTH-005] the 6th sign-in in the auth window gets 429 rate_limited, even with the right password", async () => {
     const owner = await createTestOwner(auth);
     const ip = randomIp();
@@ -267,27 +288,59 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
 
   it("[AUTH-006] wrong email and wrong password give the same status, body and timing class", async () => {
     const owner = await createTestOwner(auth);
-    const attempt = async (email: string, password: string) => {
+    // Time spent in the password KDF (scrypt) per request, measured inside the server: independent of Neon
+    // latency, which dominates the wall-clock time (both paths are mostly database round trips).
+    const password = (await auth.$context).password;
+    const original = { hash: password.hash, verify: password.verify };
+    let kdfMs = 0;
+    const timed =
+      <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+      async (...args: A) => {
+        const started = performance.now();
+        try {
+          return await fn(...args);
+        } finally {
+          kdfMs += performance.now() - started;
+        }
+      };
+    password.hash = timed(original.hash);
+    password.verify = timed(original.verify);
+    const attempt = async (email: string, pw: string) => {
+      kdfMs = 0;
       const started = performance.now();
-      const res = await post("/sign-in/email", { email, password });
-      return { status: res.status, body: await res.json(), ms: performance.now() - started };
+      const res = await post("/sign-in/email", { email, password: pw });
+      return { status: res.status, body: await res.json(), ms: performance.now() - started, kdfMs };
     };
+    const SAMPLES = 7;
     const unknown: Awaited<ReturnType<typeof attempt>>[] = [];
     const wrong: Awaited<ReturnType<typeof attempt>>[] = [];
-    for (let i = 0; i < 3; i++) {
-      unknown.push(await attempt(randomEmail(), owner.password));
-      wrong.push(await attempt(owner.email, `${owner.password}x`));
+    try {
+      for (let i = 0; i < SAMPLES; i++) {
+        // Interleaved, so a slow patch of latency or CPU hits both series alike.
+        unknown.push(await attempt(randomEmail(), owner.password));
+        wrong.push(await attempt(owner.email, `${owner.password}x`));
+      }
+    } finally {
+      Object.assign(password, original);
     }
     for (const r of [...unknown, ...wrong]) {
       expect(r.status).toBe(wrong[0]!.status);
       expect(r.body).toEqual(wrong[0]!.body);
     }
     expect(wrong[0]!.status).toBe(401);
-    // Same timing class: an unknown email still pays for a password hash.
-    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[1]!;
-    const ratio = median(unknown.map((r) => r.ms)) / median(wrong.map((r) => r.ms));
-    expect(ratio).toBeGreaterThan(0.5);
-    expect(ratio).toBeLessThan(2);
+    // Same timing class: an unknown email still pays for one KDF run (Better Auth hashes a dummy).
+    // Verified by mutation (2026-11-25, two runs each): normally KDF ratio 0.97 (about 42 ms of scrypt on both
+    // paths), wall ratio 0.74. With `emailAndPassword.password.hash` made instant (no dummy work) the KDF ratio
+    // was 0.00 and this test failed, while the wall ratio only moved to 0.53: wall clock alone cannot tell the
+    // two apart reliably, so it is kept only as a loose sanity bound.
+    const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+    const kdfRatio = median(unknown.map((r) => r.kdfMs)) / median(wrong.map((r) => r.kdfMs));
+    const wallRatio = median(unknown.map((r) => r.ms)) / median(wrong.map((r) => r.ms));
+    expect(median(wrong.map((r) => r.kdfMs))).toBeGreaterThan(5);
+    expect(kdfRatio).toBeGreaterThan(0.5);
+    expect(kdfRatio).toBeLessThan(2);
+    expect(wallRatio).toBeGreaterThan(0.25);
+    expect(wallRatio).toBeLessThan(4);
   });
 
   it("[AUTH-007] requireOwner gives 401 without a session and exposes the owner with one", async () => {

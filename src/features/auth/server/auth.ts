@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
@@ -31,7 +32,66 @@ const rule = ({ limit, windowSeconds }: { limit: number; windowSeconds: number }
   max: limit,
 });
 
-export function createAuth({ db, secret, baseURL, trustedOrigins = [], production }: AuthConfig) {
+const LIMITED_PATHS = {
+  "/sign-in/email": rule(budgets.auth),
+  "/two-factor/verify-totp": rule(budgets.totp),
+  "/two-factor/verify-backup-code": rule(budgets.totp),
+};
+const MAX_IP_LENGTH = 45; // longest textual IPv6 address
+
+/**
+ * Better Auth's limiter key is `<ip>|<raw request path>`, and the path is attacker-chosen. Keep the three limited
+ * paths as they are, collapse every other path to `other` (one bucket per client under the default 100/min rule),
+ * and hash an over-long address part, so junk paths can neither grow the table nor the btree key.
+ */
+export function boundedRateLimitKey(key: string): string {
+  const split = key.lastIndexOf("|");
+  const ip = split === -1 ? "" : key.slice(0, split);
+  const path = split === -1 ? key : key.slice(split + 1);
+  const safeIp =
+    ip.length <= MAX_IP_LENGTH
+      ? ip
+      : `h:${createHash("sha256").update(ip).digest("hex").slice(0, 32)}`;
+  return `${safeIp}|${Object.hasOwn(LIMITED_PATHS, path) ? path : "other"}`;
+}
+
+const origin = (url: string) => new URL(url).origin;
+const expectedOrigins = new WeakMap<object, string[]>();
+const checked = new WeakMap<object, Promise<void>>();
+
+/**
+ * Fails closed unless Better Auth trusts exactly BETTER_AUTH_URL's origin plus the configured ones (deduplicated).
+ * Better Auth also reads `BETTER_AUTH_TRUSTED_ORIGINS` from the environment; that would be a hidden fifth variable
+ * widening the CSRF check, so its presence (or any other extra origin) makes every auth request fail with 500.
+ * Memoized per instance.
+ */
+export function assertTrustedOrigins(auth: Auth): Promise<void> {
+  let pending = checked.get(auth);
+  if (!pending) {
+    pending = (async () => {
+      const expected = expectedOrigins.get(auth) ?? [];
+      const actual = [...new Set((await auth.$context).trustedOrigins.filter(Boolean))];
+      const extra = actual.filter((o) => !expected.includes(o));
+      const missing = expected.filter((o) => !actual.includes(o));
+      if (extra.length > 0 || missing.length > 0) {
+        throw new Error(
+          `Better Auth trusted origins differ from BETTER_AUTH_URL and NEXT_PUBLIC_SITE_URL (unset BETTER_AUTH_TRUSTED_ORIGINS): extra [${extra.join(", ")}], missing [${missing.join(", ")}]`,
+        );
+      }
+    })();
+    checked.set(auth, pending);
+  }
+  return pending;
+}
+
+export function createAuth(config: AuthConfig) {
+  const trusted = [...new Set((config.trustedOrigins ?? []).map(origin))];
+  const auth = buildAuth({ ...config, trustedOrigins: trusted });
+  expectedOrigins.set(auth, [...new Set([origin(config.baseURL), ...trusted])]);
+  return auth;
+}
+
+function buildAuth({ db, secret, baseURL, trustedOrigins = [], production }: AuthConfig) {
   return betterAuth({
     appName: DEFAULT_ISSUER,
     secret,
@@ -63,17 +123,13 @@ export function createAuth({ db, secret, baseURL, trustedOrigins = [], productio
       enabled: true,
       window: 60,
       max: 100,
-      customRules: {
-        "/sign-in/email": rule(budgets.auth),
-        "/two-factor/verify-totp": rule(budgets.totp),
-        "/two-factor/verify-backup-code": rule(budgets.totp),
-      },
-      // Counted in our Postgres limiter (one atomic upsert, PLT-006), keyed by Better Auth's ip+path key.
+      customRules: LIMITED_PATHS,
+      // Counted in our Postgres limiter (one atomic upsert, PLT-006), keyed by Better Auth's ip+path key, bounded.
       customStorage: {
         consume: async (key, { window, max }) => {
           const result = await rateLimit(
             "better-auth",
-            key,
+            boundedRateLimitKey(key),
             { limit: max, windowSeconds: window },
             { db },
           );
@@ -94,7 +150,7 @@ export function createAuth({ db, secret, baseURL, trustedOrigins = [], productio
   });
 }
 
-export type Auth = ReturnType<typeof createAuth>;
+export type Auth = ReturnType<typeof buildAuth>;
 
 let instance: Auth | undefined;
 

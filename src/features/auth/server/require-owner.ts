@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import { apiError, type AppEnv } from "@/server/middleware";
-import { getAuth, type Auth } from "./auth";
+import { assertTrustedOrigins, getAuth, type Auth } from "./auth";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const guards = new WeakSet<object>();
@@ -19,6 +19,7 @@ export function isOwnerGuard(handler: unknown): boolean {
 export function requireOwner(resolveAuth: () => Auth = getAuth): MiddlewareHandler<AppEnv> {
   const guard: MiddlewareHandler<AppEnv> = async (c, next) => {
     const auth = resolveAuth();
+    await assertTrustedOrigins(auth);
     const { headers, response } = await auth.api.getSession({
       headers: c.req.raw.headers,
       returnHeaders: true,

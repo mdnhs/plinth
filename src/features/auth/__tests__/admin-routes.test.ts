@@ -40,6 +40,18 @@ describe("admin route table", () => {
     expect(listAdminRoutes(app).every((r) => r.guarded)).toBe(true);
   });
 
+  it("[AUTH-007] routes of a mounted sub-app with its own onError (composed handlers) are seen through", () => {
+    const admin = new Hono<AppEnv>()
+      .get("/guarded", requireOwner(neverCalled), (c) => c.json({}))
+      .post("/open", (c) => c.json({}))
+      .onError((_error, c) => c.json({}, 500));
+    const app = new Hono<AppEnv>().basePath("/api").route("/admin", admin);
+    expect(listAdminRoutes(app)).toEqual([
+      { method: "GET", path: "/api/admin/guarded", guarded: true },
+      { method: "POST", path: "/api/admin/open", guarded: false },
+    ]);
+  });
+
   it("[AUTH-007] a route registered before the /admin/* guard is not guarded", () => {
     const app = new Hono<AppEnv>()
       .basePath("/api")

@@ -1,7 +1,21 @@
 import type { Hono } from "hono";
-import { isOwnerGuard } from "../server/require-owner";
+import { COMPOSED_HANDLER } from "hono/utils/constants";
+import { isOwnerGuard as isGuard } from "../server/require-owner";
 
 export type AdminRoute = { method: string; path: string; guarded: boolean };
+
+/**
+ * `app.route()` wraps a sub-app's handlers when that sub-app has its own onError (or the parent composes them);
+ * Hono keeps the original under COMPOSED_HANDLER, so unwrap before checking for the guard.
+ */
+function unwrap(handler: unknown): unknown {
+  let current = handler;
+  while (typeof current === "function" && COMPOSED_HANDLER in current) {
+    current = (current as unknown as Record<string, unknown>)[COMPOSED_HANDLER];
+  }
+  return current;
+}
+const isOwnerGuard = (handler: unknown) => isGuard(unwrap(handler));
 
 const ADMIN_PREFIX = "/api/admin";
 
