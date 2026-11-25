@@ -1,4 +1,4 @@
-/** The signed-in owner; filled in by the auth middleware (AUTH feature). */
+/** The signed-in owner, set by the auth feature's `requireOwner` middleware. */
 export type Owner = { id: string; email: string };
 
 export type AppEnv = {
