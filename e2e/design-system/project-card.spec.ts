@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "../support/gallery-test";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { devOrigin } from "../support/servers";
 import { applyTheme, type E2eTheme } from "../support/theme";
 import { projectCardFigma as f } from "../../src/shared/ui/project-card/project-card.figma";
 
@@ -278,7 +279,7 @@ test("[DSN-037] no image URL on the cards points at Figma or another host", asyn
     .locator('[data-figma^="project-card-"] img')
     .evaluateAll((els) => els.map((el) => (el as HTMLImageElement).src));
   expect(srcs.length).toBeGreaterThan(0);
-  for (const src of srcs) expect(new URL(src).origin).toBe("http://localhost:3101");
+  for (const src of srcs) expect(new URL(src).origin).toBe(devOrigin);
   expect(srcs.join()).not.toMatch(/figma/i);
 });
 
@@ -328,7 +329,7 @@ test("[DSN-038] where hover does not exist the wave is not displayed and never r
   const page = await context.newPage();
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
-  await page.goto("http://localhost:3101/dev/components#project-card");
+  await page.goto(`${devOrigin}/dev/components#project-card`);
   await page.waitForLoadState("networkidle");
   const wave = page.locator('[data-figma="project-card-default"] [data-slot=wave]');
   await page.locator('[data-figma="project-card-default"]').scrollIntoViewIfNeeded();

@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "../support/gallery-test";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { devOrigin } from "../support/servers";
 import { applyTheme, type E2eTheme } from "../support/theme";
 import { blogPostRowFigma as f } from "../../src/shared/ui/blog-post-row/blog-post-row.figma";
 
@@ -131,7 +132,7 @@ test("[DSN-041] touch devices show no thumbnail preview", async ({ browser }) =>
     viewport: { width: 900, height: 900 },
   });
   const page = await context.newPage();
-  await page.goto("http://localhost:3101/dev/components#blog-post-row");
+  await page.goto(`${devOrigin}/dev/components#blog-post-row`);
   const hidden = await page
     .locator('[data-figma="blog-post-row-default"] [data-slot=thumbnail]')
     .evaluate((el) => getComputedStyle(el).display);
@@ -207,7 +208,7 @@ test("[DSN-040] the thumbnail image is the local asset, object-fit cover, fillin
   expect(src).toMatch(
     /(\/design-system\/blog-thumbnail\.png|\/_next\/image\?url=%2Fdesign-system%2Fblog-thumbnail\.png)/,
   );
-  expect(new URL(src).origin).toBe("http://localhost:3101");
+  expect(new URL(src).origin).toBe(devOrigin);
   expect(await img.evaluate((el) => getComputedStyle(el).objectFit)).toBe("cover");
   // Layout size (the thumbnail is rotated, so bounding boxes are not used): 1px border, inset-0 picture.
   const sizes = await img.evaluate((el: HTMLImageElement) => [

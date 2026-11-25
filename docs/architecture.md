@@ -4,39 +4,50 @@ Decisions that shape the whole app. Add a section when a choice affects more tha
 
 ## Theme on the server
 
-**Where:** `getRequestTheme()` in `src/server/theme.ts` is the single source of the theme for a request.
-`src/app/layout.tsx` calls it and puts `class="dark"` (or no class) and `data-accent="<accent>"` on
-`<html>`. The pure model (`Theme`, `defaultTheme`, `parseTheme`, `themeAttributes`, cookie names) lives in
-`src/shared/lib/theme.ts` so the client `ThemeSwitcher` can share it.
+**Two root layouts (route groups).** There is no `src/app/layout.tsx`. The app has two root layouts, each with its
+own `<html>`/`<body>` (fonts, `globals.css`, metadata and viewport come from `src/app/_root/document.ts`):
 
-**Inputs today:** cookies `plinth-mode` (`light|dark`) and `plinth-accent`
-(`green|blue|violet|orange|rose`). `parseTheme` matches each value exactly against a fixed allow-list, so
-raw cookie text never reaches an attribute; anything else falls back to `light` / `green`.
-**Phase 2 precedence (one rule):** `getRequestTheme()` reads the owner's saved theme from the database.
-On the public site the database value always wins, so the owner controls the theme from the admin. The
-cookies apply only on dev/gallery routes and in admin preview. Do not read the theme anywhere else.
+- `src/app/(site)/layout.tsx`, the public site (`/` and every later public page). Theme: `getPublicTheme()`.
+- `src/app/(dev)/layout.tsx`, the dev-only routes (`/dev/...`, the component gallery). Theme: `getRequestTheme()`.
 
-**Why the layout blocks:** with `cacheComponents`, `cookies()` must be read inside `<Suspense>` or the
-segment must opt into blocking. Attributes on `<html>` cannot be behind `<Suspense>` (the document root
-cannot suspend). The Next.js docs offer two ways out:
+The admin (Phase 3) gets its own `(admin)` group and root layout with the cookie override (admin preview); it is
+not created before it has a page. Navigating between groups is a full page load (Next route-group caveat), which
+is fine: public, dev and admin never link to each other in-app. Unmatched URLs (and the proxy's
+`/_dev-route-disabled` rewrite) use Next's built-in 404, which needs no root layout.
 
-1. Prerender a default theme and fix it with a blocking inline script that reads the cookie before
-   paint, plus `suppressHydrationWarning` on `<html>`. Rejected: DSN-007 requires the **server HTML**
-   to carry the theme (no-JS visitors, crawlers and screenshots must see it).
-2. Read the cookie in the root layout and set `export const instant = false` there. **Chosen.**
+**Public theme (SET-009, SET-010).** `getPublicTheme()` (`src/server/theme.ts`) maps the owner's saved settings
+(`getSiteSettings()`, `'use cache'`, tag `site-settings`, `cacheLife("max")`) to `{ mode, accent }`. It reads no
+cookies or headers, so `/` is prerendered with a static shell (`○` in `next build`) that already carries
+`class="dark"` (or none) and `data-accent` on `<html>`: no-JS visitors, crawlers and screenshots see the theme.
+A settings save goes through `commitAndRevalidate` (`revalidateTag("site-settings", { expire: 0 })`), so the next
+request re-renders the shell with the new theme (read-your-writes, proven on `next start` by
+`e2e/platform/theme.spec.ts`).
 
-Without `instant = false` the build fails on `/_not-found` ("encountered uncached or runtime data during
-prerendering"), because every route inherits the root layout.
+- `system` mode: the server renders no `dark` class, and `<head>` gets `SystemThemeScript`
+  (`src/shared/ui/theme-script.tsx`, a server component that renders one inline script). The script runs while
+  `<head>` is parsed, before `<body>` exists, adds `dark` from `prefers-color-scheme` and follows later OS changes.
+  Because it changes `<html class>` before hydration, the layout sets `suppressHydrationWarning` on `<html>` in
+  `system` mode only (it covers that element's own attributes, nothing below). Light and dark ship no script.
+- **The build needs the database.** Prerendering `/` reads `site_settings`, so `next build` needs a reachable,
+  migrated `DATABASE_URL` (run migrations before the build when deploying). A failed read fails the build on
+  purpose: falling back to defaults would bake the wrong theme into a shell cached until the next save.
+- Guard: `scripts/check-prod-routes.mjs` (after `pnpm build`) fails when `/` is not prerendered with HTML, or when a
+  file under `src/app/(site)` uses `cookies()`, `headers()`, `draftMode()`, `getRequestTheme` or `instant = false`.
+  Proven to fire: with a `cookies()` read in the public theme the build itself fails ("uncached or runtime data
+  during prerendering"); with `instant = false` added, the route becomes `ƒ` and the check fails.
 
-**Trade-offs:**
+**Dev (and later admin) theme (DSN-007, SET-011).** `getRequestTheme()` reads the cookies `plinth-mode`
+(`light|dark`) and `plinth-accent` (`green|blue|violet|orange|rose`); `parseTheme` matches each value exactly
+against a fixed allow-list, so raw cookie text never reaches an attribute; anything else falls back to `light` /
+`green`. It never reads the saved settings. The `(dev)` root layout sets `export const instant = false`: attributes
+on `<html>` cannot be behind `<Suspense>`, so reading cookies there must block, and without it the build fails
+("encountered uncached or runtime data during prerendering"). That makes only the dev routes request-bound; the
+public group is a separate root layout and keeps its static shell. The cookies never affect public routes: the
+public layout does not read them, and the proxy matcher covers only `/dev`.
 
-- Every route is dynamic (`ƒ` in `next build`); there is no static shell. Each page is rendered per
-  request and the first byte waits for the root layout. This is cheap today (a cookie read) but the Phase
-  2 database read must stay fast (one small cached query).
-- `instant = false` on the root layout also disables static-shell validation for the whole app, and
-  client navigations through it may block. Child segments are still validated for instant navigation.
-- Reading the theme from the database in a later phase should use `"use cache"` with a tag that the
-  admin revalidates on save, so the per-request cost stays a cache hit.
+**Rejected:** one root layout reading cookies with `instant = false` (the Phase 1 setup): every route became dynamic
+and the public site had no static shell. Prerendering a default theme and fixing it with a cookie-reading script
+for every mode: the server HTML would not carry the saved theme (DSN-007).
 
 **Client switching:** `ThemeSwitcher` (`src/shared/ui/theme-switcher.tsx`, dev routes only for now) writes
 both cookies (`path=/; max-age=1 year; SameSite=Lax`) and toggles the attributes on

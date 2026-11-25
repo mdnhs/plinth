@@ -21,6 +21,6 @@ Feature code `SET`. Source: design spec sections 7, 8b, 17b; Figma admin Setting
 ## Theme without flash
 
 - **SET-009** Public pages render `<html class="dark?" data-accent>` from the saved database theme on the server; for `system` mode a tiny inline script in `<head>` sets the class from `prefers-color-scheme` before first paint, with no hydration mismatch.
-- **SET-010** The public site layout is cacheable: it does not read cookies or headers (a build-time test proves the home route has a prerendered static shell).
+- **SET-010** The public site layout is cacheable: it does not read cookies or headers (a build-time test proves the home route has a prerendered static shell: `scripts/check-prod-routes.mjs` after `pnpm build`). Consequence: `next build` needs a reachable, migrated database (see docs/architecture.md, "Theme on the server").
 - **SET-011** Dev gallery and admin keep the cookie override (`plinth-mode`, `plinth-accent`); the cookie never affects public routes (test: a public request with cookies still gets the database theme).
-- **SET-012** Changing the theme in settings revalidates `site-settings` so the next public request shows it.
+- **SET-012** Changing the theme in settings revalidates `site-settings` so the next public request shows it (unit level with a memoized stand-in for the cache; end to end on `next start` against the test branch in `e2e/platform/theme.spec.ts`).

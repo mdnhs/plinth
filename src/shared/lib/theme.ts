@@ -7,9 +7,14 @@ export type ThemeMode = (typeof themeModes)[number];
 export type ThemeAccent = (typeof themeAccents)[number];
 export type Theme = { mode: ThemeMode; accent: ThemeAccent };
 
+/** The owner's saved theme (site settings) may also follow the visitor's OS: `system`. */
+export const siteThemeModes = [...themeModes, "system"] as const;
+export type SiteThemeMode = (typeof siteThemeModes)[number];
+export type SiteTheme = { mode: SiteThemeMode; accent: ThemeAccent };
+
 export const defaultTheme: Theme = { mode: "light", accent: "green" };
 
-/** Visitor/dev override cookies. Phase 2 reads the owner's saved theme from the database first. */
+/** Dev/admin override cookies. Public pages ignore them and use the owner's saved theme (SET-011). */
 export const themeCookies = { mode: "plinth-mode", accent: "plinth-accent" } as const;
 
 function pick<T extends string>(allowed: readonly T[], raw: unknown, fallback: T): T {
@@ -26,7 +31,14 @@ export function parseTheme(raw: { mode?: string; accent?: string }): Theme {
   };
 }
 
-export function themeAttributes(theme: Theme): { className: string; "data-accent": string } {
+/**
+ * Attributes for `<html>`. `system` renders no class: the inline system-theme script (SystemThemeScript) adds
+ * `dark` from prefers-color-scheme before first paint.
+ */
+export function themeAttributes(theme: Theme | SiteTheme): {
+  className: string;
+  "data-accent": string;
+} {
   return {
     className: theme.mode === "dark" ? "dark" : "",
     "data-accent": theme.accent,

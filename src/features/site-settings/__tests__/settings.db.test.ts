@@ -21,6 +21,7 @@ vi.mock("next/cache", () => ({
 
 const { createApp } = await import("@/server/app");
 const { readSiteSettings } = await import("../server/queries");
+const { publicThemeFrom } = await import("@/server/theme");
 
 const testUrl = process.env.TEST_DATABASE_URL;
 
@@ -251,6 +252,19 @@ describe.skipIf(Boolean(notReady))(
       expect(res.status).toBe(200);
       expect(revalidateTag).toHaveBeenCalledWith("site-settings", { expire: 0 });
       expect((await (await request("/api/settings/public")).json()).accent).toBe("orange");
+    });
+
+    it("[SET-012] the public theme read after a theme PATCH is the new theme (no stale cached theme)", async () => {
+      await seed(db);
+      // getPublicTheme() is publicThemeFrom(await getSiteSettings()); getSettings stands in for the cached read.
+      expect(publicThemeFrom(await getSettings())).toEqual({ mode: "system", accent: "green" });
+      const res = await request("/api/admin/settings", {
+        method: "PATCH",
+        cookie,
+        body: { version: 1, mode: "dark", accent: "violet" },
+      });
+      expect(res.status).toBe(200);
+      expect(publicThemeFrom(await getSettings())).toEqual({ mode: "dark", accent: "violet" });
     });
 
     it("[SET-004] a revalidation failure after the write gives 500 revalidate_failed and the write stands", async () => {

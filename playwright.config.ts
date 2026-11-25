@@ -1,7 +1,20 @@
 import { defineConfig, devices } from "@playwright/test";
+import { devOrigin, devPort, e2eAuthSecret, prodOrigin, prodPort } from "./e2e/support/servers";
+import { e2eTestDatabaseUrl } from "./e2e/support/test-db";
 import { viewports } from "./e2e/support/viewports";
 
-const port = 3100;
+// The production server runs against the Neon test branch (never the .env.local database), so the platform
+// specs can save settings through the admin API and read them back from the built site (SET-009..012). Its
+// build prerenders the public static shell from that database, so the branch must be migrated
+// (`pnpm db:migrate:test`). Without a test URL it falls back to the inherited DATABASE_URL and those specs skip.
+const testDatabaseUrl = e2eTestDatabaseUrl();
+const productionServerEnv: Record<string, string> = {
+  ...(process.env as Record<string, string>),
+  BETTER_AUTH_URL: prodOrigin,
+  NEXT_PUBLIC_SITE_URL: prodOrigin,
+  BETTER_AUTH_SECRET: e2eAuthSecret,
+  ...(testDatabaseUrl ? { DATABASE_URL: testDatabaseUrl } : {}),
+};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -20,7 +33,7 @@ export default defineConfig({
   // No global screenshot tolerance: Figma comparisons go through expectScreenshotMatchesFigma
   // (e2e/support/figma-screenshot.ts), which masks text and counts differing pixels (DSN-010).
   expect: { toHaveScreenshot: { animations: "disabled", caret: "hide" } },
-  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
+  use: { baseURL: prodOrigin, trace: "retain-on-failure" },
   projects: [
     // Design-system specs (gallery, strict and visual layers) against the dev server, where the
     // /dev/components gallery exists. Components are viewport-independent: 1440x900 only.
@@ -30,7 +43,7 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1440, height: 900 },
-        baseURL: "http://localhost:3101",
+        baseURL: devOrigin,
       },
     },
     ...Object.entries(viewports).map(([name, viewport]) => ({
@@ -45,14 +58,17 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm build && pnpm start --port ${port}`,
-      url: `http://localhost:${port}`,
+      command: `pnpm build && pnpm start --port ${prodPort}`,
+      url: prodOrigin,
+      env: productionServerEnv,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
     {
-      command: "pnpm dev --port 3101",
-      url: "http://localhost:3101",
+      command: `pnpm dev --port ${devPort}`,
+      // Readiness on the gallery: the dev server's home page reads the .env.local database theme, which this
+      // server does not need for anything the e2e suite checks.
+      url: `${devOrigin}/dev/components`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

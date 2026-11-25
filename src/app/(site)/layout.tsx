@@ -1,0 +1,33 @@
+import "../globals.css";
+import { getPublicTheme } from "@/server/theme";
+import { themeAttributes } from "@/shared/lib/theme";
+import { SystemThemeScript } from "@/shared/ui/theme-script";
+import { htmlClassName, rootMetadata, rootViewport } from "../_root/document";
+
+export const metadata = rootMetadata;
+export const viewport = rootViewport;
+
+/**
+ * Root layout of the public site (SET-009, SET-010). The theme is the owner's saved one, read through the cached
+ * `getSiteSettings()` (tag `site-settings`), so the layout reads no cookies or headers and the routes under it
+ * keep a prerendered static shell; a settings save revalidates it. The dev gallery has its own root layout with
+ * the cookie override (src/app/(dev)/layout.tsx).
+ */
+export default async function SiteLayout({ children }: LayoutProps<"/">) {
+  const theme = await getPublicTheme();
+  const { className, "data-accent": accent } = themeAttributes(theme);
+  const system = theme.mode === "system";
+  return (
+    <html
+      lang="en"
+      className={htmlClassName(className)}
+      data-accent={accent}
+      // Only in system mode: SystemThemeScript adds `dark` to <html> before hydration on purpose, so React must
+      // not report that one attribute. suppressHydrationWarning covers this element's own attributes only.
+      suppressHydrationWarning={system || undefined}
+    >
+      <head>{system ? <SystemThemeScript /> : null}</head>
+      <body>{children}</body>
+    </html>
+  );
+}

@@ -1,9 +1,10 @@
 import { expect, test } from "./support/gallery-test";
+import { devOrigin } from "./support/servers";
 
 // The gallery exists only on the dev server (production answers /dev/* with 404, gallery-production.spec).
 // This smoke runs in the four viewport projects; the strict and visual layers run once, in the
 // `design-system` project at 1440x900, because components are viewport-independent (docs/testing.md).
-const gallery = "http://localhost:3101/dev/components";
+const gallery = `${devOrigin}/dev/components`;
 
 test("[DSN-009] the gallery renders every entry without errors at this viewport", async ({
   page,

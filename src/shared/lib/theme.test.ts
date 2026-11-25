@@ -77,6 +77,13 @@ describe("[DSN-007] themeAttributes", () => {
     });
   });
 
+  it("[SET-009] system mode renders no class (the inline script decides)", () => {
+    expect(themeAttributes({ mode: "system", accent: "blue" })).toEqual({
+      className: "",
+      "data-accent": "blue",
+    });
+  });
+
   it("[DSN-007] cookie names", () => {
     expect(themeCookies).toEqual({ mode: "plinth-mode", accent: "plinth-accent" });
   });
