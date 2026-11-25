@@ -1,5 +1,5 @@
-// Reads TEST_DATABASE_URL from .env.test only. A shell-exported TEST_DATABASE_URL is ignored on purpose,
-// so a stale or wrong exported value can never win over the file.
+// Reads TEST_DATABASE_URL from .env.test only (the migrate/seed/reset scripts are run by the owner locally,
+// so a shell-exported value is ignored here). The vitest config instead falls back to the shell for CI.
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
