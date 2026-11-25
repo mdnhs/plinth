@@ -19,7 +19,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:migrate:test": "node scripts/db-test.mjs migrate",
     "db:seed": "tsx scripts/db-seed.mts",
-    "db:reset:test": "NODE_ENV=test node --env-file=.env.test --import tsx scripts/db-reset-test.mts",
+    "db:seed:test": "node scripts/db-test.mjs seed",
+    "db:reset:test": "tsx scripts/db-reset-test.mts",
     "db:studio": "drizzle-kit studio",
     "verify": "node scripts/check-agent-setup.mjs && node scripts/check-mcp-config.mjs && pnpm lint && pnpm typecheck && pnpm test && pnpm check:spec-coverage && pnpm build",
     "figma:index": "node scripts/figma/build-node-index.mjs",
@@ -79,6 +80,6 @@
   },
   "packageManager": "pnpm@10.32.1",
   "engines": {
-    "node": ">=20.9"
+    "node": ">=20.12"
   }
 }

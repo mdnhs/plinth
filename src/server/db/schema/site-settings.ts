@@ -16,7 +16,10 @@ export const siteSettings = pgTable(
     storageAccessKeyId: text("storage_access_key_id"),
     storagePublicBaseUrl: text("storage_public_base_url"),
     githubUsername: text("github_username"),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     check("site_settings_single_row", sql`${table.id} = 1`),

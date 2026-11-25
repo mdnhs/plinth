@@ -10,5 +10,8 @@ export const secret = pgTable("secret", {
   ciphertext: bytea("ciphertext").notNull(),
   iv: bytea("iv").notNull(),
   salt: bytea("salt").notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 });

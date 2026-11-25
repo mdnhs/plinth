@@ -37,5 +37,5 @@ Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_P
 ## Database migrations
 1. Change the schema in `src/server/db/schema/`, then `pnpm db:generate` (writes SQL to `drizzle/`).
 2. Review the generated SQL by hand (constraints, defaults, anything destructive) and commit it with the schema change.
-3. Apply it to the Neon `test` branch only: `pnpm db:migrate:test` (reads `.env.test`, uses `TEST_DATABASE_URL`). `pnpm db:reset:test` empties the test tables; `pnpm db:seed` seeds the database named by `DATABASE_URL` (idempotent).
+3. Apply it to the Neon `test` branch only: `pnpm db:migrate:test` (reads `.env.test`, uses `TEST_DATABASE_URL`). `pnpm db:reset:test` empties the test tables; `pnpm db:seed:test` seeds the test branch. `pnpm db:seed` refuses to run unless `SEED_TARGET=confirm` is set or an env file is loaded with `--env-file`, and prints the host it writes to. Seeding is idempotent. The test branch carries a marker row in `_plinth_env`, written only by `pnpm db:migrate:test`.
 4. Production is never migrated automatically: no build or deploy step runs migrations. When a phase is finished and the owner asks for a deploy, apply the committed SQL once to the `production` branch (and `preview`) with `pnpm db:migrate` and that branch's direct URL in `DATABASE_URL_UNPOOLED`, before deploying the code that needs it.
