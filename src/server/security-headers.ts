@@ -20,6 +20,12 @@ type Options = { production?: boolean };
  *
  * img-src 'https:': the storage public URL (R2) lives in the database and can change at runtime, while this header
  * is fixed at build time. Any https image is allowed until the media phase can pin the configured host.
+ * connect-src also allows `https://*.r2.cloudflarestorage.com` (R2's fixed S3 endpoint format; the wildcard also
+ * covers regional subdomains) for browser -> R2 presigned PUT uploads. The media phase may narrow both.
+ *
+ * With 'unsafe-inline' the policy gives no protection against injected inline script on any route (admin
+ * included): XSS defence relies on React escaping, the Tiptap allow-list and `jsonLd`. The CSP still limits
+ * external script origins, plugins, framing, and base and form targets.
  */
 export function contentSecurityPolicy({ production = isProduction }: Options = {}): string {
   return [
@@ -28,7 +34,7 @@ export function contentSecurityPolicy({ production = isProduction }: Options = {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://*.r2.cloudflarestorage.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -48,7 +54,10 @@ const deniedFeatures = [
   "magnetometer",
 ];
 
-/** Headers sent on every response (SEO-007). HSTS only in production (a dev server speaks plain http). */
+/**
+ * Headers sent on every response (SEO-007). HSTS only in production (a dev server speaks plain http), two years,
+ * without includeSubDomains or preload: that is an owner decision tied to the custom domain (docs/deployment.md).
+ */
 export function securityHeaders({ production = isProduction }: Options = {}): Header[] {
   return [
     { key: "Content-Security-Policy", value: contentSecurityPolicy({ production }) },
@@ -56,9 +65,7 @@ export function securityHeaders({ production = isProduction }: Options = {}): He
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Permissions-Policy", value: deniedFeatures.map((f) => `${f}=()`).join(", ") },
-    ...(production
-      ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
-      : []),
+    ...(production ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }] : []),
   ];
 }
 

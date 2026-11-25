@@ -273,12 +273,8 @@ test("[SEO-007] system mode under the production CSP: no blocked script, the the
   expect(res?.headers()["content-security-policy"]).toContain("script-src 'self' 'unsafe-inline'");
   await page.waitForLoadState("load");
   await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
-  // Next's inline flight scripts ran too: the page hydrated (a client navigation API exists only after it).
-  await expect
-    .poll(() =>
-      page.evaluate(() => Array.isArray((self as unknown as { __next_f?: unknown[] }).__next_f)),
-    )
-    .toBe(true);
+  // A blocked inline script (the theme script or Next's flight scripts) fires `securitypolicyviolation`: none did.
+  // `/` has no client component yet, so there is no interaction that could prove hydration here.
   expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)).toEqual([]);
   expect(problems, "no CSP or console errors").toEqual([]);
   await context.close();

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildRobots } from "../server/robots";
 import {
   buildSitemap,
@@ -38,9 +38,27 @@ describe("sitemap", () => {
     expect(entries.find((e) => e.url.endsWith("/alpha"))?.lastModified).toEqual(lastModified);
   });
 
-  it("[SEO-003] a source path outside the site is rejected", async () => {
-    registerSitemapSource(async () => [{ path: "//evil.example/x" }]);
-    await expect(buildSitemap(base)).rejects.toThrow();
+  it("[SEO-003] a source path outside the site is dropped and logged, never listed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerSitemapSource(async () => [{ path: "//evil.example/x" }, { path: "/ok" }]);
+    const urls = (await buildSitemap(base)).map((e) => e.url);
+    expect(urls).toEqual(["https://alex.example", "https://alex.example/ok"]);
+    expect(urls.join(" ")).not.toContain("evil");
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+
+  it("[SEO-003] one failing source is logged and does not take down the sitemap", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerSitemapSource(async () => {
+      throw new Error("db down");
+    });
+    registerSitemapSource(async () => [{ path: "/projects" }]);
+    const urls = (await buildSitemap(base)).map((e) => e.url);
+    expect(urls).toEqual(["https://alex.example", "https://alex.example/projects"]);
+    expect(log).toHaveBeenCalledOnce();
+    expect(String(log.mock.calls[0]?.[0])).toContain("sitemap source failed");
+    log.mockRestore();
   });
 });
 

@@ -2,7 +2,7 @@
 
 ## Summary
 
-**47 items await an owner decision** (46 distinct: OD-28 repeats OD-20) (marked `[OD-nn] Owner decision needed`). Each lists the options and the current default, which is what the code does today. Everything else in this file is an implementation note or an owner/controller ruling already applied; it needs no decision.
+**48 items await an owner decision** (47 distinct: OD-28 repeats OD-20) (marked `[OD-nn] Owner decision needed`). Each lists the options and the current default, which is what the code does today. Everything else in this file is an implementation note or an owner/controller ruling already applied; it needs no decision.
 
 | Id | Decision | Current default (applied) |
 |---|---|---|
@@ -53,6 +53,7 @@
 | OD-45 | Toast and Back to Top overlap | (c) overlap accepted (component guide, "Layering and fixed positioning") |
 | OD-46 | Dimmed Project Card media title contrast | as drawn (45% panel; decorative, aria-hidden duplicate of the title) |
 | OD-47 | Toasts while a modal Dialog/Sheet is open | covered by the scrim, not clickable |
+| OD-48 | Default Open Graph image vs Figma OG Image / Default | (b) placeholder until the per-page OG slice |
 
 
 ## Typography
@@ -195,3 +196,6 @@
 - **[OD-45] Owner decision needed.** **Toast and Back to Top share the bottom-right corner.** Toast (description "bottom-right on desktop", 24px from the edges) and Back to Top (bottom-right) overlap; the toast (z-50) covers the button while shown. **Options:** (a) stack the Toaster above the button when Back to Top is visible (offset by 44 + 8 px); (b) move one of them (toasts bottom-centre or top-right, or Back to Top bottom-left); (c) accept the overlap. **Current default (applied):** (c) overlap accepted (component guide, "Layering and fixed positioning").
 - **Scroll-spy and Back to Top behaviour notes (next phase).** The scroll-spy observes sections present at mount or when the ids change (lazy sections need a new ids array); the last section is forced active at the page bottom; focus falls to `<body>` when a focused Back to Top hides.
 
+## SEO (Phase 2, Task 10)
+
+- **[OD-48] Owner decision needed.** **Default Open Graph image is a placeholder.** Figma has `OG Image / Default` `2095:9965` (298x150 template, `docs/figma-design/nodes/03-components.md`). The default `/opengraph-image` route (SEO-005, `src/features/seo/server/og-image.tsx`) renders a simple 1200x630 layout instead (white canvas, 24px accent-500 bar, title and description) with ImageResponse's default font, not the Plinth fonts; it does not match the node. **Options:** (a) build it Figma-exact now; (b) make it Figma-exact, with bundled Plinth fonts, in the per-page OG slice. **Current default (applied):** (b) placeholder.

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { themeAccents } from "@/shared/lib/theme";
 import {
   accentHex,
@@ -22,6 +22,11 @@ function hexToRgb(hex: string) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 describe("default Open Graph image", () => {
   it("[SEO-005] renders a 1200x630 PNG from the site title, description and accent", async () => {
     expect(ogImageSize).toEqual({ width: 1200, height: 630 });
@@ -41,6 +46,29 @@ describe("default Open Graph image", () => {
     };
     expect(at(Math.floor(ogAccentBarWidth / 2), 315)).toEqual(hexToRgb(accentHex.violet));
     expect(at(600, 5)).not.toEqual(hexToRgb(accentHex.violet));
+  });
+
+  it("[SEO-005] a non-Latin (Bengali) title still renders a PNG with the network unavailable", async () => {
+    // ImageResponse downloads a Google font for glyphs its bundled font lacks; offline that must not fail the route.
+    const fetchSpy = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await defaultOgImage({
+      getSettings: async () => ({
+        title: "আলেক্স রিভেরা",
+        description: "প্রোডাক্ট ইঞ্জিনিয়ার",
+        accent: "green",
+      }),
+    });
+    const bytes = Buffer.from(await res.arrayBuffer());
+    expect(bytes.subarray(1, 4).toString("ascii")).toBe("PNG");
+    expect(bytes.readUInt32BE(16)).toBe(1200);
+    expect(bytes.readUInt32BE(20)).toBe(630);
+    // Observed (next 16.4.6): one download attempt to fonts.googleapis.com for Noto Sans Bengali, logged and ignored.
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(log).toHaveBeenCalled();
   });
 
   it("[SEO-005] the accent colours equal accent-500 of every accent in tokens.css", () => {

@@ -23,7 +23,7 @@ test("[SEO-007] the home page carries the CSP and security headers, HSTS in prod
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["permissions-policy"]).toContain("camera=()");
   expect(h["permissions-policy"]).toContain("geolocation=()");
-  expect(h["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
+  expect(h["strict-transport-security"]).toBe("max-age=63072000");
   // Public pages stay indexable.
   expect(h["x-robots-tag"]).toBeUndefined();
 });

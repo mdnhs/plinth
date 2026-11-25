@@ -21,7 +21,10 @@ export type OgImageDeps = { getSettings?: () => Promise<OgSettings> };
 /**
  * Default Open Graph image (SEO-005): site title, description and the active accent, 1200x630 PNG. It reads the
  * cached settings (tag `site-settings`), so the prerendered image is regenerated when the settings change. Uses
- * ImageResponse's bundled default font: nothing is fetched at request time.
+ * ImageResponse's bundled default font. Latin text renders without any network access; for glyphs that font lacks
+ * (e.g. Bengali) ImageResponse tries to download a Noto font from fonts.googleapis.com while rendering, and if that
+ * fails it logs the error and draws the image without those glyphs (unit-tested offline). A placeholder (OD-48):
+ * the Figma-exact image with bundled Plinth fonts comes with the per-page OG slice.
  */
 export async function defaultOgImage(deps: OgImageDeps = {}): Promise<ImageResponse> {
   const { title, description, accent } = await (deps.getSettings ?? getSiteSettings)();

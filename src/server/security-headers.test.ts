@@ -28,7 +28,8 @@ describe("security headers", () => {
   it("[SEO-007] CSP: self by default, no plugins, no framing, fixed base and form targets", () => {
     const d = directives(contentSecurityPolicy({ production: true }));
     expect(d.get("default-src")).toEqual(["'self'"]);
-    expect(d.get("connect-src")).toEqual(["'self'"]);
+    // Browser -> R2 presigned PUT uploads (the media phase may narrow it to the account host).
+    expect(d.get("connect-src")).toEqual(["'self'", "https://*.r2.cloudflarestorage.com"]);
     expect(d.get("font-src")).toEqual(["'self'"]);
     expect(d.get("object-src")).toEqual(["'none'"]);
     expect(d.get("base-uri")).toEqual(["'self'"]);
@@ -63,7 +64,7 @@ describe("security headers", () => {
     const permissions = header(prod, "Permissions-Policy")!;
     for (const feature of ["camera", "microphone", "geolocation", "payment", "usb"])
       expect(permissions).toContain(`${feature}=()`);
-    expect(header(prod, "Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains");
+    expect(header(prod, "Strict-Transport-Security")).toBe("max-age=63072000");
     expect(header(prod, "Content-Security-Policy")).toBe(
       contentSecurityPolicy({ production: true }),
     );

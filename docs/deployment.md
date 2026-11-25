@@ -93,3 +93,9 @@ Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_P
 2. Review the generated SQL by hand (constraints, defaults, anything destructive) and commit it with the schema change.
 3. Apply it to the Neon `test` branch only: `pnpm db:migrate:test` (reads `.env.test`, uses `TEST_DATABASE_URL`). `pnpm db:reset:test` empties the test tables; `pnpm db:seed:test` seeds the test branch. `pnpm db:seed` refuses to run unless `SEED_TARGET=confirm` is set or an env file is loaded with `--env-file`, and prints the host it writes to. Seeding is idempotent. The test branch carries a marker row in `_plinth_env`, written only by `pnpm db:migrate:test`.
 4. Production is never migrated automatically: no build or deploy step runs migrations. When a phase is finished and the owner asks for a deploy, apply the committed SQL once to the `production` branch (and `preview`) with `pnpm db:migrate` and that branch's direct URL in `DATABASE_URL_UNPOOLED`, before deploying the code that needs it.
+
+## Security headers on Vercel
+`next.config.ts` sends the CSP and security headers (`src/server/security-headers.ts`, SEO-007). On preview deployments the Vercel toolbar and its feedback/comments widget load scripts, frames and connections from Vercel origins that the CSP does not allow, so the browser console shows CSP violations from the toolbar there. That is expected noise from the preview tooling, not a site problem; production has no toolbar. Do not widen the CSP for it.
+
+## Owner decisions pending
+- **HSTS `includeSubDomains` and `preload`.** The header is `Strict-Transport-Security: max-age=63072000` (two years) only. `includeSubDomains` would force HTTPS on every subdomain of the custom domain (including ones not served by this app), and `preload` is a near-permanent commitment submitted to browser lists. Decide once the custom domain is chosen; until then neither is sent.
