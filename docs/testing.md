@@ -148,3 +148,6 @@ Mutation proofs (RED, restored): Switch On thumb `left-[18px]` -> `17px` fails t
 | `dropdown-menu.spec.ts` | Dropdown Menu, five icons | 99 / 108 | 9 |
 
 The global numbers (threshold 0.01, 8 px base, 4 px per icon, corner cap 16) come from the calibration above and are re-measured with the same three-run method.
+
+## Database tests
+Integration tests use the Neon `test` branch through `TEST_DATABASE_URL` in `.env.test` (git-ignored); they skip when it is missing. Apply migrations with `pnpm db:migrate:test`. `resetTestDb()` (`src/server/db/test-helpers.ts`) truncates every app table; it throws unless `NODE_ENV` is `test` and unless `TEST_DATABASE_URL` has a different host than `DATABASE_URL`, so production is never touched. Reset between test files in `beforeAll`/`afterAll`; `pnpm db:reset:test` does it by hand.

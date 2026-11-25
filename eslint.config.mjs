@@ -108,7 +108,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/server/env.ts", "**/*.test.{ts,tsx}"],
+    files: ["src/server/env.ts", "src/server/db/test-helpers.ts", "**/*.test.{ts,tsx}"],
     rules: { "no-restricted-properties": "off" },
   },
   // Override default ignores of eslint-config-next.

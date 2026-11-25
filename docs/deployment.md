@@ -33,3 +33,9 @@ Preview `https://plinth-aklhx2bty-sleep-sheet.vercel.app`: `GET /api/health` ret
 
 ## Custom domain
 Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` and redeploy.
+
+## Database migrations
+1. Change the schema in `src/server/db/schema/`, then `pnpm db:generate` (writes SQL to `drizzle/`).
+2. Review the generated SQL by hand (constraints, defaults, anything destructive) and commit it with the schema change.
+3. Apply it to the Neon `test` branch only: `pnpm db:migrate:test` (reads `.env.test`, uses `TEST_DATABASE_URL`). `pnpm db:reset:test` empties the test tables; `pnpm db:seed` seeds the database named by `DATABASE_URL` (idempotent).
+4. Production is never migrated automatically: no build or deploy step runs migrations. When a phase is finished and the owner asks for a deploy, apply the committed SQL once to the `production` branch (and `preview`) with `pnpm db:migrate` and that branch's direct URL in `DATABASE_URL_UNPOOLED`, before deploying the code that needs it.
