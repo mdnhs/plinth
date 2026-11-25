@@ -1,10 +1,19 @@
 import { Hono } from "hono";
 import { checkDb } from "./db/health";
+import {
+  errorHandler,
+  memoryRateLimit,
+  notFoundHandler,
+  requestId,
+  type AppEnv,
+} from "./middleware";
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
 export function createApp() {
-  return new Hono({ strict: false })
+  return new Hono<AppEnv>({ strict: false })
     .basePath("/api")
+    .use(requestId())
+    .use(memoryRateLimit({ exempt: ["/api/health"] }))
     .get("/health", async (c) => {
       const up = await checkDb();
       return c.json(
@@ -12,11 +21,8 @@ export function createApp() {
         up ? 200 : 503,
       );
     })
-    .notFound((c) => c.json({ error: "not_found" }, 404))
-    .onError((error, c) => {
-      console.error("api error", error);
-      return c.json({ error: "internal" }, 500);
-    });
+    .notFound(notFoundHandler)
+    .onError(errorHandler);
 }
 
 export const app = createApp();

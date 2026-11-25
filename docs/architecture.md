@@ -50,3 +50,15 @@ under `prefers-reduced-motion: reduce`, inside `@layer base` so it also beats `!
 utilities. A 0s transition fires no `transitionend`; code that waits for it must not hang. 0s animations
 still fire `animationend`. Side effects: `animate-spin` spinners become static (use another busy cue, such
 as text or `aria-busy`), and inline `style="... !important"` declarations still win over this rule.
+
+## API contract and middleware
+
+Every `/api/*` route is Hono, composed in `createApp()` (`src/server/app.ts`) with middleware from
+`src/server/middleware` in this order: `requestId()`, `memoryRateLimit()`, routes, then `notFoundHandler` and
+`errorHandler` (via `notFound`/`onError`).
+
+- **Request id (PLT-001):** a valid incoming `x-request-id` (8 to 64 of `[A-Za-z0-9_-]`) is reused, otherwise a UUID is generated. It is set on `c` as `requestId` and on every response, errors included.
+- **One error shape (PLT-002):** `{ "error": { "code", "message", "requestId" } }`, built only by `apiError(c, status, code, message, extra?)`. Unknown route is 404 `not_found`; any thrown error is 500 `internal` with no stack or message (the cause is logged with the request id); a 4xx `HTTPException` (e.g. malformed JSON) is 400 `bad_request`.
+- **Validation (PLT-003):** use `validate(target, zodSchema)` before the handler. Failure is 400 `validation_failed` with `error.issues: [{ path, message }]`. Issues touching secret-looking fields (password, token, code, key, ...) are redacted to `path: ["[redacted]"]`, `message: "Invalid value"`, so neither names nor values are echoed.
+- **Coarse rate limit (PLT-004/005):** in-memory, per server instance, 120 requests per 60 s per client key on `/api/*`, `/api/health` exempt; the next request gets 429 `rate_limited` with `retry-after`. Client key is the first `x-forwarded-for` address (platform-set), then `x-real-ip`, then `"unknown"`. This only blunts floods; precise budgets (auth, totp, contact, upload) use the Postgres limiter (PLT-006+).
+- **Types:** `AppEnv` (`Variables: { requestId; owner? }`) is the Hono generic for every app and sub-router; import everything through `src/server/middleware/index.ts`.
