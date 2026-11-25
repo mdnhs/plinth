@@ -94,8 +94,40 @@ Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_P
 3. Apply it to the Neon `test` branch only: `pnpm db:migrate:test` (reads `.env.test`, uses `TEST_DATABASE_URL`). `pnpm db:reset:test` empties the test tables; `pnpm db:seed:test` seeds the test branch. `pnpm db:seed` refuses to run unless `SEED_TARGET=confirm` is set or an env file is loaded with `--env-file`, and prints the host it writes to. Seeding is idempotent. The test branch carries a marker row in `_plinth_env`, written only by `pnpm db:migrate:test`.
 4. Production is never migrated automatically: no build or deploy step runs migrations. When a phase is finished and the owner asks for a deploy, apply the committed SQL once to the `production` branch (and `preview`) with `pnpm db:migrate` and that branch's direct URL in `DATABASE_URL_UNPOOLED`, before deploying the code that needs it.
 
+**Migrations at the end of Phase 2**, applied in this order by `pnpm db:migrate` (journal `drizzle/meta/_journal.json`):
+
+| File | What it does |
+|---|---|
+| `0000_empty_wonder_man.sql` | Creates `site_settings` (single row: check constraint on `id`, `version`, theme, title, description, storage fields), `secret` (encrypted values by key) and `rate_limit` (Postgres limiter windows). |
+| `0001_past_shaman.sql` | Adds `rate_limit.expires_at` (bounded cleanup of expired windows, PLT-008). |
+| `0002_curved_spirit.sql` | Creates the Better Auth tables `user`, `session`, `account`, `verification`, `two_factor` with their foreign keys and indexes. |
+
+None of them has been applied to the `production` or `preview` branch yet; that is part of the owner-approved phase-end deploy (step 1 of the deploy checklist, before the build).
+
 ## Security headers on Vercel
 `next.config.ts` sends the CSP and security headers (`src/server/security-headers.ts`, SEO-007). On preview deployments the Vercel toolbar and its feedback/comments widget load scripts, frames and connections from Vercel origins that the CSP does not allow, so the browser console shows CSP violations from the toolbar there. That is expected noise from the preview tooling, not a site problem; production has no toolbar. Do not widen the CSP for it.
 
+## Secrets stored in the database
+Only the four variables above live in the environment. Every other credential (Phase 2: `github.token`, `storage.r2.secretAccessKey`) is saved through `PUT /api/admin/settings/secrets/:key` (allow list; unknown keys are 400), encrypted with AES-256-GCM under a key derived (HKDF) from `BETTER_AUTH_SECRET`, with a random salt and IV per record and the secret key name bound as additional data. The API never returns a value or ciphertext, only `{ key, configured, updatedAt }`. A record that cannot be decrypted (secret rotated, row tampered or moved) reads as `reenter_required` and must be entered again in the admin; storage then answers 409 `storage_not_configured`.
+
+## Rate limits
+| Limit | Where | Budget |
+|---|---|---|
+| Coarse flood limit | in memory, per server instance, every `/api/*` except `/api/health` | 120 per 60 s per client key |
+| `auth` | Postgres (`rate_limit`, name `better-auth`), Better Auth `/sign-in/email` | 5 per 15 min per client address |
+| `totp` | Postgres, `/two-factor/verify-totp` and `/two-factor/verify-backup-code` (each path its own window) | 5 per 5 min per client address |
+| Better Auth default | Postgres, every other `/api/auth/*` path (one bucket per client) | 100 per 60 s |
+| `upload` | Postgres, `POST /api/admin/storage/presign` (after the driver check, so a 409 costs nothing) | 30 per hour per owner |
+| `contact` | Postgres, reserved for the contact form slice | 5 per hour per client |
+
+Budgets are code constants in `src/server/rate-limit/budgets.ts`; they are not settings. The client key rule and its Vercel assumption are in "Client address and sign-in rate limits" above.
+
+## Environment check and the build-time database probe
+The app validates the four variables on first use (`src/server/env.ts`); the owner scripts use the same check. `pnpm e2e` first probes its database (`assertE2eDatabaseReady`, `scripts/lib/probe-settings-table.mjs`) and fails with the fix to run when `site_settings` is missing, because the production build prerenders `/` from it. No other variable (`E2E_PORT`, `E2E_DEV_PORT`, `TEST_DATABASE_URL`, `R2_LIVE_TEST`) is app configuration; they are test-runner settings.
+
 ## Owner decisions pending
 - **HSTS `includeSubDomains` and `preload`.** The header is `Strict-Transport-Security: max-age=63072000` (two years) only. `includeSubDomains` would force HTTPS on every subdomain of the custom domain (including ones not served by this app), and `preload` is a near-permanent commitment submitted to browser lists. Decide once the custom domain is chosen; until then neither is sent.
+- **Migrations in the build command.** Migrations are a manual, reviewed step that must run before every build on a database (see "Deploying"). Running `pnpm db:migrate` inside the Vercel build command would remove the manual step but apply unreviewed SQL on each deploy; not done unless the owner decides otherwise.
+- **Phase-end deploy.** Apply migrations `0000`..`0002` to the `production` and `preview` branches, deploy once, create the owner with `pnpm owner:create` against production, and run the deploy checklist's theme check. Only when the owner asks.
+- **Client address behind another host.** The sign-in limits trust `x-forwarded-for` as set by Vercel. Moving to another host or adding a proxy needs a decision on the client key first.
+- **Default Open Graph image.** It is a placeholder until the per-page OG slice (OD-48 in `docs/figma-issues.md`).

@@ -4,7 +4,7 @@
 pnpm only. `packageManager` is pinned in `package.json`; the `preinstall` guard (`scripts/guard-package-manager.mjs`) fails npm and yarn installs. Install with `corepack enable`, then `pnpm install`.
 
 ## Checks
-- `pnpm verify` = `pnpm verify:checks` (agent setup check, MCP config check, lint, typecheck (`next typegen` then `tsc`), unit tests, spec coverage) then `pnpm build`. The build needs a migrated database (it prerenders `/` from `site_settings`): run `pnpm db:migrate` on the `.env.local` database before the first build after a schema change. CI runs `verify:checks`, and builds once inside `pnpm e2e`.
+- `pnpm verify` = `pnpm verify:checks` (agent setup check, MCP config check, lint, typecheck (`next typegen` then `tsc`), unit tests, spec coverage) then `pnpm build`. The build needs a migrated database (it prerenders `/` from `site_settings`): `.env.local` points at the Neon `production` branch, which is migrated only in the owner-approved phase-end deploy, so until then build against the migrated test branch: `set -a; . ./.env.test; set +a; DATABASE_URL="$TEST_DATABASE_URL" pnpm build` after `pnpm verify:checks` (a shell `DATABASE_URL` wins over `.env.local`; do not run it for `verify:checks`, whose DB tests need `DATABASE_URL` to differ from the test URL). CI runs `verify:checks`, and builds once inside `pnpm e2e`.
 - `pnpm e2e`: Playwright at 1920, 1440, 768, 390 (builds against the test branch and serves on port 3100, see docs/testing.md).
 - `next.config.ts` validates the four deployment variables, so lint-free commands that load it (`typecheck`, `build`, `dev`) need them set (see `.env.example`).
 

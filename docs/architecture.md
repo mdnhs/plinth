@@ -86,3 +86,58 @@ Every `/api/*` route is Hono, composed in `createApp()` (`src/server/app.ts`) wi
 
 - `src/features/seo`: `buildMetadata({ title?, description?, path, image?, type? })` for every public page's `generateMetadata` (cached settings only, so pages keep their static shell), `buildRootMetadata()` for the (site) layout (`metadataBase` from `NEXT_PUBLIC_SITE_URL`, title template `%s | <site title>`), `registerSitemapSource` (a slice registers its URLs from a module `src/app/sitemap.ts` imports; sources must read cached, tagged queries), `jsonLd` / `<JsonLd>` (escapes `<`, `>`, `&`, U+2028/2029). `src/app/sitemap.ts`, `src/app/robots.ts` and `src/app/(site)/opengraph-image.tsx` are thin wrappers. A page that passes no `image` gets the default OG image (served at `/opengraph-image-<hash>` because it sits in the (site) group) (rendered from the cached settings, so a settings save regenerates it); an explicit `image` overrides it.
 - Headers: `src/server/security-headers.ts`, used by `next.config.ts` `headers()`. The CSP is a static header because the public pages are prerendered shells (SET-010): no nonce. Ruling: `script-src 'self' 'unsafe-inline'` (plus `'unsafe-eval'` in development). Next inlines per-page RSC flight scripts (`self.__next_f.push`) that no build-time hash list can cover, and adding any hash or nonce next to `'unsafe-inline'` makes CSP2+ browsers ignore `'unsafe-inline'` and block them. Next's experimental SRI covers only external chunks, so it is not enabled. The system-theme script's hash (`systemThemeScriptHash`, pinned by a test) is ready for a hash/nonce policy on dynamic routes (admin) later. `img-src` allows `https:` because the storage host is a database setting, and `connect-src` allows `https://*.r2.cloudflarestorage.com` (R2's fixed endpoint format) for browser presigned PUT uploads; the media phase may narrow both once the storage host is known. Consequence of `'unsafe-inline'`: the CSP gives no protection against injected inline script on any route (admin included); XSS defence relies on React escaping, the Tiptap allow-list and `jsonLd`; the CSP limits external script origins, plugins, framing, base and form targets. HSTS is two years without `includeSubDomains`/`preload` (owner decision, `docs/deployment.md`). `/admin`, `/api` and `/dev` also get `X-Robots-Tag: noindex, nofollow`.
+
+## Phase 2 platform map
+
+The state at the end of Phase 2 (server side only; the admin screens come in Phase 3).
+
+**Routes (`createApp`, `src/server/app.ts`).**
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/health` | public, not rate limited | platform (`{ status, db }`, 503 when the database is down) |
+| `/api/auth/*` | Better Auth (sign-up disabled) | `src/features/auth` |
+| `GET /api/settings/public` | public, CDN-cached 60 s + 300 s SWR | `src/features/site-settings` |
+| `GET /api/admin/me` | owner | auth |
+| `GET`/`PATCH /api/admin/settings`, `GET /api/admin/settings/secrets`, `PUT`/`DELETE /api/admin/settings/secrets/:key` | owner | site-settings |
+| `POST /api/admin/storage/test`, `POST /api/admin/storage/presign`, `GET /api/admin/storage/cors-rule` | owner | `src/features/storage` |
+
+Every `/api/admin/*` router takes `requireOwner` (401 `unauthorized` without a session); a route-table test fails
+when one does not (AUTH-007). Mutating admin requests from a foreign `Origin` are rejected by Better Auth's origin
+check against exactly the origins of `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` (AUTH-009).
+
+**Database (`src/server/db`).** One pooled `pg` client per process (`getDb()`, `max: 10`, attached to Vercel with
+`attachDatabasePool`; `DATABASE_URL` is the Neon `-pooler` URL). Tables: `site_settings` (one row, `id = 1` by
+constraint, optimistic `version`), `secret`, `rate_limit` and the Better Auth tables `user`, `session`, `account`,
+`verification`, `two_factor`. Migrations `0000`..`0002` are listed in `docs/deployment.md` ("Database migrations").
+
+**Auth (`src/features/auth`).** Better Auth with the Drizzle adapter, email and password plus the `twoFactor`
+plugin (TOTP and 10 backup codes; a password-only sign-in never creates a session). Session cookie `httpOnly`,
+`sameSite=lax`, `secure` in production; 30 days, extended every 24 hours. The single owner is created and reset
+only by the terminal scripts (`pnpm owner:create` / `owner:reset`, `docs/deployment.md`).
+
+**Settings and theme (`src/features/site-settings`, `src/server/theme.ts`).** `getSiteSettings()` is the cached,
+tagged read (defaults when the row is missing); `updateSiteSettings` validates with Zod, checks `version` (409
+`version_conflict`) and saves through `commitAndRevalidate([cacheTags.siteSettings], ...)`. The public theme is
+rendered on the server ("Theme on the server" above).
+
+**Secrets at rest (`src/server/crypto/secrets.ts`, `src/server/secrets-store.ts`).** AES-256-GCM, key from HKDF over
+`BETTER_AUTH_SECRET` with a per-record salt, random IV, the secret's key name bound as additional data. Decrypt
+results: the value, `null` (not configured) or `reenter_required` (tampered, moved or wrong secret; never garbage).
+Write-only through the API (`readSecret` / `saveSecret` are server-only).
+
+**Rate limits.** Two layers: the in-memory coarse limiter on all `/api/*` (above) and the Postgres limiter
+`rateLimit(name, key, budget)` (`src/server/rate-limit/postgres.ts`; one atomic upsert per call, so two parallel
+calls never share the last slot; expired windows are deleted by a cleanup that runs at most once a minute per
+process). Named budgets live in `src/server/rate-limit/budgets.ts`; Better Auth's limiter stores its counters
+through the same function. Budgets and the client-key assumption: `docs/deployment.md` ("Rate limits").
+
+**Cache tags.** The registry (`cacheTags`) holds one tag so far, `site-settings`, used by `getSiteSettings`, the
+public layout's theme, `buildMetadata`, the default OG image and the sitemap's static entries. Slices add their
+tags to the registry and revalidate through `commitAndRevalidate` (see "Cache tags and revalidation").
+
+**Storage (`src/features/storage`).** `StorageDriver` with an R2 implementation (AWS SDK v3, 5 s connect and 10 s
+request timeouts, 2 attempts) built by `getStorage()` from the settings fields plus the decrypted
+`storage.r2.secretAccessKey`; anything missing gives `StorageNotConfiguredError`, answered as 409
+`storage_not_configured`. Presigned PUTs sign `Content-Type` and the exact `Content-Length`; keys are server
+generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.

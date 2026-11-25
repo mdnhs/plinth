@@ -24,6 +24,12 @@ Every feature spec (`docs/features/<feature>/spec.md`) lists cases as `- **EXP-0
 ## Spec status
 A feature spec starts with a `**Status: ...**` line. `draft` (waiting for the owner) and `in progress` (approved, being built) are not enforced by `pnpm check:spec-coverage`. Set `Status: done` when the slice is finished; from then on every case id must have a passing test, and the slice cannot be merged to `main` otherwise.
 
+**Delivered cases of an unfinished feature.** When a phase delivers part of a feature (Phase 2 built the server side of auth, settings and storage; their screens come in Phase 3), the spec stays `in progress` and names the delivered cases in one line, `**Delivered: AUTH-001..AUTH-013**` (ranges and single ids, comma separated). Those cases are enforced like a done spec; the others are not. A Delivered id that the spec does not declare fails the check (typo guard). Each such spec also lists "Phase 2 scope delivered" and what remains, so nothing is hidden. When the later cases are built, extend the Delivered line, or set `Status: done` once the whole feature is delivered.
+
+**Audit run.** `node scripts/check-spec-coverage.mjs --include-in-progress` checks every spec as if it were done (draft and in-progress included). It is a one-off audit for phase gates, not part of `pnpm verify`.
+
+**State at the end of Phase 2:** `platform` (PLT-001..017) and `seo` (SEO-001..008) are `done`; `auth` (AUTH-001..013), `site-settings` (SET-001..012) and `storage` (MED-001..006) are `in progress` with every listed case delivered and enforced; `design-system` is `done`; `cover-backgrounds` is not enforced yet.
+
 ## Design-system tests
 
 Components are viewport-independent, so their tests run only in the Playwright project `design-system` (dev server, 1440x900) against the gallery.
@@ -165,3 +171,10 @@ The Next cache does not run under Vitest: cached reads such as `getSiteSettings`
 The production server Playwright starts (`pnpm build && pnpm start`, port 3100) runs against the Neon `test` branch: `playwright.config.ts` passes `DATABASE_URL` = `TEST_DATABASE_URL` (from `.env.test`, or the shell in CI, guarded by `assertNotProduction` like `resetTestDb`), `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` = its own origin, and a fixed e2e-only `BETTER_AUTH_SECRET` (`e2e/support/servers.ts`). The build prerenders `/` from that database, so the branch must be migrated. `e2e/platform/theme.spec.ts` creates a test owner directly in the branch, signs in over HTTP against the server, changes the theme through the admin API (serially, once, in `desktop-1440`) and deletes the owner afterwards. So `pnpm e2e` uses the shared test branch: do not run it at the same time as the Vitest `db` project or another e2e run. Without a test URL the server builds against its inherited `DATABASE_URL` (shell, else `.env.local`), and that database must be migrated as well: the build prerenders `/` from `site_settings`, and Playwright starts no test (the gallery specs included) until every webServer is up, so an unmigrated database stops the whole `pnpm e2e`. `playwright.config.ts` probes the database first (`assertE2eDatabaseReady`, `scripts/lib/probe-settings-table.mjs`) and fails with a message naming the fix (`pnpm db:migrate:test`, or `pnpm db:migrate` on that database) instead of an opaque build error. Only the platform theme specs skip without a test URL.
 
 `E2E_PORT` and `E2E_DEV_PORT` (defaults 3100 and 3101) move the two servers when those ports are taken by something else; e2e specs use `prodOrigin` / `devOrigin` from `e2e/support/servers.ts`, never a literal port. They are test-runner settings, not app configuration.
+
+## Phase 2 gate (Task 11, 2026-11-25)
+
+- `pnpm verify:checks` green (Vitest 84 files, 647 passed, 1 skipped: the manual R2 live test; spec coverage ok). The `pnpm build` step of `pnpm verify` needs a migrated database; `.env.local` points at the Neon `production` branch, which stays unmigrated until the owner-approved phase-end deploy, so the gate built against the test branch instead (`docs/tooling.md`).
+- `pnpm e2e`: 705 passed, 54 skipped (viewport-gated `test.skip` for once-only specs), 0 failed, 0 flaky.
+- `design-system` project three times in a row: 679 passed each run, 0 failed, 0 flaky; the Task 8 root-layout move did not disturb the baselines.
+- Exit criterion proven over HTTP on `next start` against the test branch: `owner:create:test`, sign-in (password gives a two-factor challenge, `GET /api/admin/me` is 401), TOTP verify, `GET /api/admin/me` 200, `PATCH /api/admin/settings` with the current `version`, and the next `GET /` carries the new `class="… dark"` and `data-accent`. The branch was emptied with `pnpm db:reset:test` afterwards.

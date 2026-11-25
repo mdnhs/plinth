@@ -4,6 +4,11 @@ Feature code `SET`. Source: design spec sections 7, 8b, 17b; Figma admin Setting
 
 **Status: in progress**
 
+**Delivered: SET-001..SET-012**
+
+- Phase 2 scope delivered: the `site_settings` row, cached read, versioned update, public and admin API, encrypted secrets API, storage settings fields, the server-rendered theme without flash and its revalidation (SET-001..012, enforced through the Delivered line).
+- Remaining for Phase 3: the admin Settings screens (general, theme, storage, secrets) from Figma. Their cases are added here when specified and go into the Delivered line when built.
+
 ## Data and service
 
 - **SET-001** One `site_settings` row exists (enforced by a constraint); seed creates it with defaults (mode `system`, accent `green`, site title and description defaults come from the seed only).

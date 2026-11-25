@@ -2,7 +2,7 @@
 
 Feature code `PLT`. Source: design spec sections 7, 8, 8b, 13. No Figma nodes (no UI in this feature).
 
-**Status: in progress**
+**Status: done** (Phase 2)
 
 The shared server plumbing every feature builds on: the Hono app contract, middleware, database base, secret encryption, rate limiting and cache helpers.
 

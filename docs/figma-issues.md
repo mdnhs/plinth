@@ -2,7 +2,7 @@
 
 ## Summary
 
-**48 items await an owner decision** (47 distinct: OD-28 repeats OD-20) (marked `[OD-nn] Owner decision needed`). Each lists the options and the current default, which is what the code does today. Everything else in this file is an implementation note or an owner/controller ruling already applied; it needs no decision.
+**48 items await an owner decision** (47 distinct: OD-28 repeats OD-20) (marked `[OD-nn] Owner decision needed`). Each lists the options and the current default, which is what the code does today. Everything else in this file is an implementation note or an owner/controller ruling already applied; it needs no decision. Phase 2 added one Figma item (OD-48); its non-Figma owner decisions (HSTS `includeSubDomains`/`preload`, migrations in the build command, the phase-end deploy, the client-address assumption) are listed in `docs/deployment.md`, "Owner decisions pending".
 
 | Id | Decision | Current default (applied) |
 |---|---|---|

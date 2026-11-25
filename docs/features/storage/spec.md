@@ -4,6 +4,11 @@ Feature code `MED` (driver part only). Source: design spec 8b. Upload UI, sharp 
 
 **Status: in progress**
 
+**Delivered: MED-001..MED-006**
+
+- Phase 2 scope delivered: the `StorageDriver` interface, the R2 driver, not-configured handling, the connection test, presign, the CORS rule endpoint and the in-memory fake (MED-001..006, enforced through the Delivered line).
+- Remaining for the media slice and Phase 3: the upload UI, the post-upload size and type check, sharp variants, the `next/image` loader and the Storage settings screen.
+
 - **MED-001** `StorageDriver` interface: `presignPut({ key, contentType, maxBytes }) -> { url, headers }`, `get(key)`, `put(key, body, contentType)`, `delete(key)`, `publicUrl(key)`, `test()`.
 - **MED-002** `getStorage()` builds the R2 driver from settings plus the decrypted secret access key; when anything is missing it throws `StorageNotConfiguredError` and API routes turn it into 409 `storage_not_configured` with a clear message; nothing is written.
 - **MED-003** Wrong credentials make `test()` return `{ ok: false, reason }` with a human-readable reason (`bad_credentials`, `bucket_not_found`, `network`) and never throw or leak the secret.

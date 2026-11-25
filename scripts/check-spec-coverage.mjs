@@ -33,23 +33,63 @@ async function walk(root, keep) {
   return found;
 }
 
+const DELIVERED_LINE = /^\**\s*Delivered:\s*(.+?)\s*\**\s*$/im;
+const ID = /^([A-Z][A-Z0-9]*)-(\d{3})$/;
+
+/** Parses `EXP-001..EXP-003, EXP-007` into the listed ids. */
+function parseDelivered(list) {
+  const ids = new Set();
+  for (const part of list
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)) {
+    const [from, to = from] = part.split("..").map((p) => p.trim());
+    const a = ID.exec(from);
+    const b = ID.exec(to);
+    if (!a || !b || a[1] !== b[1] || Number(b[2]) < Number(a[2])) {
+      throw new Error(`Bad Delivered entry: ${part}`);
+    }
+    for (let n = Number(a[2]); n <= Number(b[2]); n++)
+      ids.add(`${a[1]}-${String(n).padStart(3, "0")}`);
+  }
+  return ids;
+}
+
 /**
  * Every case id declared in a spec.md (lines like `- **EXP-001** ...`) must appear
  * as `[EXP-001]` in a test that is not skipped. Returns the uncovered cases.
+ *
+ * Specs marked `Status: done` are enforced whole. Draft and in-progress specs are skipped, except the
+ * cases named in a `**Delivered: EXP-001..EXP-009, EXP-012**` line (delivered by an earlier phase while
+ * the rest of the feature is still being built). `includeInProgress` audits every spec as if it were done.
  */
-export async function findUncovered({ specRoot, testRoots, testFileSuffixes = DEFAULT_SUFFIXES }) {
+export async function findUncovered({
+  specRoot,
+  testRoots,
+  testFileSuffixes = DEFAULT_SUFFIXES,
+  includeInProgress = false,
+}) {
   const specFiles = await walk(specRoot, (name) => name === "spec.md");
   const declared = new Map();
   const duplicates = new Set();
   for (const file of specFiles) {
     const content = await readFile(file, "utf8");
-    // Only specs marked "Status: done" are enforced; draft and in-progress specs are skipped.
-    if (/^\**\s*Status:\s*(draft|in[ -]progress)/im.test(content)) continue;
+    const unfinished = /^\**\s*Status:\s*(draft|in[ -]progress)/im.test(content);
+    const deliveredLine = DELIVERED_LINE.exec(content)?.[1];
+    const delivered = deliveredLine ? parseDelivered(deliveredLine) : new Set();
+    if (unfinished && !includeInProgress && !delivered.size) continue;
+    const inSpec = new Set();
     for (const line of content.split("\n")) {
       const id = CASE_LINE.exec(line)?.[1];
       if (!id) continue;
+      inSpec.add(id);
+      if (unfinished && !includeInProgress && !delivered.has(id)) continue;
       if (declared.has(id)) duplicates.add(id);
       else declared.set(id, file);
+    }
+    const unknown = [...delivered].filter((id) => !inSpec.has(id));
+    if (unknown.length) {
+      throw new Error(`Delivered ids not declared in ${file}: ${unknown.sort().join(", ")}`);
     }
   }
   if (duplicates.size) {
@@ -84,6 +124,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const missing = await findUncovered({
       specRoot: join(root, "docs/features"),
       testRoots: [join(root, "src"), join(root, "e2e"), join(root, "tests"), join(root, "scripts")],
+      // One-off audit: `node scripts/check-spec-coverage.mjs --include-in-progress` (not used by `pnpm verify`).
+      includeInProgress: process.argv.includes("--include-in-progress"),
     });
     if (missing.length) {
       for (const m of missing)
