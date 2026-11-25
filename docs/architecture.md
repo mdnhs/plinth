@@ -62,3 +62,10 @@ Every `/api/*` route is Hono, composed in `createApp()` (`src/server/app.ts`) wi
 - **Validation (PLT-003):** use `validate(target, zodSchema)` before the handler. Failure is 400 `validation_failed` with `error.issues: [{ path, message }]`. Issues touching secret-looking fields (password, token, code, key, ...) are redacted to `path: ["[redacted]"]`, `message: "Invalid value"`, so neither names nor values are echoed.
 - **Coarse rate limit (PLT-004/005):** in-memory, per server instance, 120 requests per 60 s per client key on `/api/*`, `/api/health` exempt; the next request gets 429 `rate_limited` with `retry-after`. Client key is the first `x-forwarded-for` address (platform-set), then `x-real-ip`, then `"unknown"`. This only blunts floods; precise budgets (auth, totp, contact, upload) use the Postgres limiter (PLT-006+).
 - **Types:** `AppEnv` (`Variables: { requestId; owner? }`) is the Hono generic for every app and sub-router; import everything through `src/server/middleware/index.ts`.
+
+## Cache tags and revalidation
+
+- Every tag comes from `cacheTags` / `tagFor` in `src/server/cache/tags.ts`; no tag string is written anywhere else.
+- Mutations go through `commitAndRevalidate(tags, work)`: `work` runs once, then each tag (deduplicated) is revalidated.
+- API used (Next 16.4 docs): `revalidateTag(tag, { expire: 0 })`. `updateTag` is Server Action only, so it cannot be used in Hono route handlers. The single-argument `revalidateTag` is deprecated, and `profile="max"` serves stale content while refreshing, which breaks read-your-writes. `{ expire: 0 }` expires the entry at once, so the next read waits for fresh data.
+- If a tag fails, the remaining tags are still attempted, then `RevalidateFailedError` is thrown. The error handler answers 500 `revalidate_failed` ("saved but refresh failed"): the write stands and the client retries. If `work` throws, nothing is revalidated and the error propagates unchanged.

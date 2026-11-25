@@ -1,6 +1,7 @@
 import type { Context, ErrorHandler, NotFoundHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { RevalidateFailedError } from "../cache/commit";
 import type { AppEnv } from "./types";
 
 /** The single API error shape: `{ error: { code, message, requestId, ...extra } }`. */
@@ -33,6 +34,10 @@ export const errorHandler: ErrorHandler<AppEnv> = (error, c) => {
     // Client mistakes (e.g. malformed JSON); never forward the library message.
     const code = CLIENT_ERROR_CODES[error.status] ?? "bad_request";
     return apiError(c, error.status as ContentfulStatusCode, code, "Request failed");
+  }
+  if (error instanceof RevalidateFailedError) {
+    // The write stands; only the cache refresh failed, so the client should retry.
+    return apiError(c, 500, "revalidate_failed", "Your change was saved but the refresh failed. Please retry.");
   }
   // The cause is logged with the request id; the client sees neither stack nor message.
   console.error("api error", c.get("requestId"), error);
