@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { describe, expect, it, vi } from "vitest";
 import { errorHandler, notFoundHandler } from "./error-handler";
 import { requestId } from "./request-id";
@@ -37,5 +38,30 @@ describe("error contract", () => {
     expect(text).not.toContain("stack");
     expect(log).toHaveBeenCalledWith("api error", "req-12345678", expect.any(Error));
     log.mockRestore();
+  });
+
+  it("[PLT-002] 4xx HTTPException maps to a code by status", async () => {
+    const expected: Record<number, string> = {
+      400: "bad_request",
+      401: "unauthorized",
+      403: "forbidden",
+      404: "not_found",
+      413: "payload_too_large",
+      418: "bad_request",
+      429: "rate_limited",
+    };
+    for (const [status, code] of Object.entries(expected)) {
+      const app = new Hono<AppEnv>()
+        .use(requestId())
+        .get("/x", () => {
+          throw new HTTPException(Number(status) as 400, { message: "lib detail" });
+        })
+        .onError(errorHandler);
+      const res = await app.request("/x");
+      const text = await res.text();
+      expect(res.status).toBe(Number(status));
+      expect(JSON.parse(text).error.code).toBe(code);
+      expect(text).not.toContain("lib detail");
+    }
   });
 });

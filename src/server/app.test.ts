@@ -42,7 +42,7 @@ describe("api app", () => {
   });
 
   it("[API-006] an exception becomes a 500 JSON without leaking details", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const app = createApp();
     app.get("/boom", () => {
       throw new Error("secret detail with stack");
@@ -52,6 +52,7 @@ describe("api app", () => {
     const text = await res.text();
     expect(JSON.parse(text).error.code).toBe("internal");
     expect(text).not.toContain("secret detail");
+    log.mockRestore();
   });
 
   it("[API-007] responses carry a JSON content type", async () => {

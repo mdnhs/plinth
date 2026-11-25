@@ -51,4 +51,31 @@ describe("validate", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error.code).toBe("bad_request");
   });
+
+  it("[PLT-003] benign field names containing secret-like substrings are not redacted", async () => {
+    const app = new Hono<AppEnv>()
+      .use(requestId())
+      .post(
+        "/x",
+        validate("json", z.object({ code: z.string().min(5), keywords: z.string().min(5), postcode: z.string().min(5) })),
+        (c) => c.json({}),
+      )
+      .onError(errorHandler);
+    const res = await post(app as never, { code: "a", keywords: "a", postcode: "a" });
+    const { issues } = (await res.json()).error;
+    expect(issues.map((i: { path: string[] }) => i.path)).toEqual([["code"], ["keywords"], ["postcode"]]);
+    expect(issues.every((i: { message: string }) => i.message !== "Invalid value")).toBe(true);
+  });
+
+  it("[PLT-003] exact secret field names are redacted, case-insensitively", async () => {
+    const names = ["password", "Token", "totpCode", "backupCodes", "apiKey", "authorization"];
+    const app = new Hono<AppEnv>()
+      .use(requestId())
+      .post("/x", validate("json", z.object(Object.fromEntries(names.map((n) => [n, z.number()])))), (c) => c.json({}))
+      .onError(errorHandler);
+    const res = await post(app as never, {});
+    const text = await res.text();
+    for (const n of names) expect(text).not.toContain(n);
+    expect(JSON.parse(text).error.issues).toHaveLength(names.length);
+  });
 });

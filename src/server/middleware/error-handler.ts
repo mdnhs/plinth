@@ -17,13 +17,22 @@ export function apiError(
   );
 }
 
+const CLIENT_ERROR_CODES: Record<number, string> = {
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  413: "payload_too_large",
+  429: "rate_limited",
+};
+
 export const notFoundHandler: NotFoundHandler<AppEnv> = (c) =>
   apiError(c, 404, "not_found", "Not found");
 
 export const errorHandler: ErrorHandler<AppEnv> = (error, c) => {
   if (error instanceof HTTPException && error.status >= 400 && error.status < 500) {
     // Client mistakes (e.g. malformed JSON); never forward the library message.
-    return apiError(c, error.status as ContentfulStatusCode, "bad_request", "Bad request");
+    const code = CLIENT_ERROR_CODES[error.status] ?? "bad_request";
+    return apiError(c, error.status as ContentfulStatusCode, code, "Request failed");
   }
   // The cause is logged with the request id; the client sees neither stack nor message.
   console.error("api error", c.get("requestId"), error);

@@ -4,7 +4,25 @@ import type { z } from "zod";
 import { apiError } from "./error-handler";
 import type { AppEnv } from "./types";
 
-const SECRET = /pass(word|phrase)?|secret|token|totp|otp|code|key|authorization|cookie/i;
+/** Whole path segments (lowercased) that name secrets; matched exactly so `code` or `keywords` stay visible. */
+const SECRET_SEGMENTS = new Set([
+  "password",
+  "passphrase",
+  "secret",
+  "token",
+  "totp",
+  "totpcode",
+  "otp",
+  "authorization",
+  "cookie",
+  "apikey",
+  "accesskey",
+  "secretaccesskey",
+  "ciphertext",
+  "backupcode",
+  "backupcodes",
+]);
+const isSecret = (segment: string) => SECRET_SEGMENTS.has(segment.toLowerCase());
 
 /** Hono validator with a Zod schema; failures are 400 `validation_failed` with safe `issues`. */
 export function validate<T extends z.ZodType, Target extends keyof ValidationTargets>(
@@ -16,9 +34,9 @@ export function validate<T extends z.ZodType, Target extends keyof ValidationTar
     if (result.success) return result.data as z.output<T>;
     const issues = result.error.issues.map((issue) => {
       const path = issue.path.map(String);
-      // Never echo a secret field's name or any message that mentions it.
-      if (path.some((p) => SECRET.test(p)) || SECRET.test(issue.message)) {
-        return { path: path.map((p) => (SECRET.test(p) ? "[redacted]" : p)), message: "Invalid value" };
+      // Never echo a secret field's name. Zod 4 messages do not echo input values.
+      if (path.some(isSecret)) {
+        return { path: path.map((p) => (isSecret(p) ? "[redacted]" : p)), message: "Invalid value" };
       }
       return { path, message: issue.message };
     });
