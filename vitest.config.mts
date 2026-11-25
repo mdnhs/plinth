@@ -15,15 +15,6 @@ function testEnv(): Record<string, string> {
   return env;
 }
 
-// Suites that read or truncate the shared Neon test branch run one file at a time (resetTestDb empties every
-// table, so parallel files would wipe each other's rows). Add a file here when it touches TEST_DATABASE_URL.
-const dbSuites = [
-  "src/server/db/base.test.ts",
-  "src/server/db/health.test.ts",
-  "src/server/rate-limit/postgres.test.ts",
-  "src/server/secrets-store.test.ts",
-];
-
 export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
@@ -42,7 +33,7 @@ export default defineConfig({
             "tests/**/*.test.ts",
             "e2e/**/*.test.ts",
           ],
-          exclude: [...dbSuites, "**/node_modules/**"],
+          exclude: ["src/**/*.db.test.ts", "**/node_modules/**"],
         },
       },
       {
@@ -50,7 +41,9 @@ export default defineConfig({
         test: {
           name: "db",
           environment: "node",
-          include: dbSuites,
+          // *.db.test.ts files touch the shared Neon test branch (resetTestDb empties every table), so they run
+          // one file at a time, after the unit project.
+          include: ["src/**/*.db.test.ts"],
           fileParallelism: false,
           sequence: { groupOrder: 1 },
         },

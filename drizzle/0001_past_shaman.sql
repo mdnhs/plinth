@@ -1,0 +1,1 @@
+ALTER TABLE "rate_limit" ADD COLUMN "expires_at" timestamp with time zone DEFAULT now() NOT NULL;

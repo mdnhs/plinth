@@ -36,6 +36,15 @@ describe.skipIf(Boolean(notReady))("secrets store on the test database", () => {
     expect(status).toEqual({ key: `${PREFIX}status`, configured: true, updatedAt: expect.any(Date) });
     expect(JSON.stringify(await secretStatus(deps))).not.toContain("super-secret-value");
     expect(Object.keys(status as object).sort()).toEqual(["configured", "key", "updatedAt"]);
+    for (const entry of await secretStatus(deps)) {
+      expect(Object.keys(entry).sort()).toEqual(["configured", "key", "updatedAt"]);
+      expect(entry.configured).toBe(true);
+      expect(entry.updatedAt).toBeInstanceOf(Date);
+    }
+    // Stored shape: only ciphertext/iv/salt bytes, never the plaintext, and readSecret returns just the string.
+    const [row] = await db.select().from(secret).where(eq(secret.key, `${PREFIX}status`));
+    expect(Buffer.concat([row!.ciphertext, row!.iv, row!.salt]).includes(Buffer.from("super-secret-value"))).toBe(false);
+    expect(await readSecret(`${PREFIX}status`, deps)).toBe("super-secret-value");
   });
 
   it("[PLT-012] saves encrypted, reads back, overwrites and deletes", async () => {
@@ -57,5 +66,23 @@ describe.skipIf(Boolean(notReady))("secrets store on the test database", () => {
     await expect(readSecret(key, { db, keySource: () => "x".repeat(40) })).rejects.toBeInstanceOf(
       ReenterRequiredError,
     );
+  });
+
+  it("[PLT-013] bytes copied from one key's row to another key's row are undecryptable", async () => {
+    const a = `${PREFIX}swap-a`;
+    const b = `${PREFIX}swap-b`;
+    await saveSecret(a, "value-a", deps);
+    await saveSecret(b, "value-b", deps);
+    const [rowA] = await db.select().from(secret).where(eq(secret.key, a));
+    await db
+      .update(secret)
+      .set({ ciphertext: rowA!.ciphertext, iv: rowA!.iv, salt: rowA!.salt })
+      .where(eq(secret.key, b));
+    await expect(readSecret(b, deps)).rejects.toBeInstanceOf(ReenterRequiredError);
+    expect(await readSecret(a, deps)).toBe("value-a");
+  });
+
+  it("[PLT-013] a missing row reads as null (not configured), distinct from undecryptable", async () => {
+    expect(await readSecret(`${PREFIX}never-saved`, deps)).toBeNull();
   });
 });

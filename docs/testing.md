@@ -154,4 +154,6 @@ Integration tests use the Neon `test` branch. Vitest reads `TEST_DATABASE_URL` f
 
 `resetTestDb()` (`src/server/db/test-helpers.ts`) truncates every app table only when all of these hold: `NODE_ENV` is `test`; `TEST_DATABASE_URL` is set; at least one of `DATABASE_URL` and `DATABASE_URL_UNPOOLED` is set (it fails closed otherwise; Vitest and the reset script load `.env.local` for that); the test URL's endpoint (Neon `-pooler` suffix ignored) differs from both; and the connected database holds the test marker. This makes truncating production by mistake very unlikely; it is a safeguard, not a proof, so never put a production URL in `.env.test`.
 
+Any test file that touches `TEST_DATABASE_URL` must be named `*.db.test.ts`: Vitest runs those in a separate serial `db` project (one file at a time, after the unit project), because `resetTestDb` empties every table and parallel files would wipe each other's rows.
+
 CI needs a test database that is already migrated and marked: the owner runs `pnpm db:migrate:test` against the test branch, CI never runs it, and the test suite never migrates or marks. The guards compare endpoint hosts only (Neon `-pooler` normalized), so aliases, proxies or a different hostname for the same database are not detected. Safety comes from the production-endpoint guard plus the marker row, not from ignoring the shell.

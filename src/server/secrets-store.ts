@@ -9,7 +9,7 @@ export type SecretsDeps = { db?: Db; keySource?: KeySource };
 export type SecretStatus = { key: string; configured: boolean; updatedAt: Date };
 
 export async function saveSecret(key: string, plain: string, deps: SecretsDeps = {}): Promise<void> {
-  const record = await encryptSecret(plain, deps.keySource);
+  const record = await encryptSecret(key, plain, deps.keySource);
   await (deps.db ?? getDb())
     .insert(secret)
     .values({ key, ...record })
@@ -20,7 +20,7 @@ export async function saveSecret(key: string, plain: string, deps: SecretsDeps =
 export async function readSecret(key: string, deps: SecretsDeps = {}): Promise<string | null> {
   const [row] = await (deps.db ?? getDb()).select().from(secret).where(eq(secret.key, key));
   if (!row) return null;
-  return decryptSecret(row, deps.keySource);
+  return decryptSecret(key, row, deps.keySource);
 }
 
 /** Write-only view (PLT-014): never selects or returns the value or its ciphertext. */

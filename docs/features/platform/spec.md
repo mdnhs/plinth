@@ -29,7 +29,7 @@ The shared server plumbing every feature builds on: the Hono app contract, middl
 ## Secrets at rest
 
 - **PLT-012** `encryptSecret`/`decryptSecret` use AES-256-GCM with a key derived (HKDF) from `BETTER_AUTH_SECRET` and a per-record random salt and IV; round trip equals the input; ciphertext differs per call.
-- **PLT-013** A tampered ciphertext, a wrong `BETTER_AUTH_SECRET`, or a missing record never returns garbage: decrypt reports `reenter_required`.
+- **PLT-013** A tampered ciphertext, a ciphertext moved to another secret key, or a wrong `BETTER_AUTH_SECRET` never returns garbage: decrypt reports `reenter_required`. A missing record reads as `null` (not configured), which is different from an undecryptable one.
 - **PLT-014** Secrets are write-only through the API: no response ever contains a stored secret or its ciphertext; reads return only `{ configured: boolean, updatedAt }`.
 
 ## Cache and revalidation
