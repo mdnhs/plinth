@@ -50,12 +50,27 @@
  *   to avoid layout shift.
  * - They set box-shadow outright, so they cannot be combined with shadow-* on the same element.
  * ring-focus follows the accent (default green = rgba(34, 197, 94, 0.3)); ring-focus-error does not.
+ * - Forced colors (Windows High Contrast) drop box-shadow, so the shadow ring vanishes there: both utilities,
+ *   and `focus-forced` for the components that draw the glow by hand, add a 2px Highlight outline in that
+ *   mode only. It is !important because the components also carry `outline-none`, whose order against these
+ *   utilities in the utilities layer is not something to depend on. Normal mode is unchanged.
  */
+@utility focus-forced {
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+}
+
 @utility ring-focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent);
   border-width: 1px;
   border-style: solid;
   border-color: var(--ring);
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
 }
 
 @utility ring-focus-error {
@@ -63,6 +78,10 @@
   border-width: 1px;
   border-style: solid;
   border-color: var(--destructive);
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
 }
 
 /*

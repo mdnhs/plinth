@@ -51,7 +51,7 @@ export function Radio({ value, label, disabled }: RadioProps) {
         value={value}
         disabled={disabled}
         data-slot="radio"
-        className="flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-background outline-none focus-visible:ring-focus disabled:cursor-not-allowed data-[state=checked]:bg-primary data-[state=checked]:disabled:opacity-50 data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input)] focus-visible:data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input),0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:disabled:border-[GrayText] data-[state=unchecked]:disabled:bg-muted"
+        className="flex size-[18px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-background outline-none focus-visible:ring-focus disabled:cursor-not-allowed data-[state=checked]:bg-primary data-[state=checked]:disabled:opacity-50 data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input)] focus-visible:data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--input),0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:disabled:border-[GrayText] data-[state=unchecked]:disabled:bg-muted"
       >
         <RadioGroupPrimitive.Indicator
           data-slot="radio-dot"

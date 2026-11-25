@@ -24,7 +24,7 @@ const types: Record<ToastType, { icon: IconName; className: string }> = {
 // The 3px accent shadow of ring-focus without its 1px border (it would move the text); in forced colors
 // the shadow is dropped, so a transparent outline (shown as a system colour there) carries the focus.
 const focus =
-  "rounded-none outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-hidden";
+  "rounded-none outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced focus-visible:outline-hidden";
 
 /*
  * Figma Toast 87:872 (Type=Success 87:838, Error 87:849, Info 87:861), 360x65: `background`, 1px `border`,

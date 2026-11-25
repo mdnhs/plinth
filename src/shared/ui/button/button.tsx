@@ -22,12 +22,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)]",
+          "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced",
         outline:
           "border border-input bg-background text-foreground hover:bg-accent active:bg-border focus-visible:ring-focus",
         ghost: "text-foreground hover:bg-accent active:bg-border focus-visible:ring-focus",
         destructive:
-          "bg-destructive text-primary-foreground hover:bg-destructive-strong active:bg-destructive-strong disabled:bg-destructive-disabled focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)]",
+          "bg-destructive text-primary-foreground hover:bg-destructive-strong active:bg-destructive-strong disabled:bg-destructive-disabled focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced",
       },
     },
   },

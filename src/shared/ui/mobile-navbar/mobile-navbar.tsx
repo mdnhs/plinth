@@ -18,7 +18,7 @@ import {
  * the Tab: `ring-focus` would add a 1px border and move the content.
  */
 const focusGlow =
-  "outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring";
+  "outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring";
 
 type MobileNavbarProps = {
   sections: NavSection[];
