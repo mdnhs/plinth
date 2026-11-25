@@ -1,5 +1,10 @@
 import { Hono } from "hono";
 import { adminMe, authRoutes, getAuth, requireOwner, type Auth } from "@/features/auth";
+import {
+  adminSettingsRoutes,
+  publicSettingsRoutes,
+  type SettingsDeps,
+} from "@/features/site-settings";
 import { checkDb } from "./db/health";
 import {
   errorHandler,
@@ -12,10 +17,12 @@ import {
 type AppDeps = {
   /** Better Auth instance resolver; tests pass one bound to the test database. Resolved per request. */
   auth?: () => Auth;
+  /** Site settings collaborators (database, key source, public read); tests bind them to the test database. */
+  settings?: SettingsDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
-export function createApp({ auth = getAuth }: AppDeps = {}) {
+export function createApp({ auth = getAuth, settings = {} }: AppDeps = {}) {
   return (
     new Hono<AppEnv>({ strict: false })
       .basePath("/api")
@@ -29,8 +36,10 @@ export function createApp({ auth = getAuth }: AppDeps = {}) {
         );
       })
       .route("/auth", authRoutes(auth))
+      .route("/settings/public", publicSettingsRoutes(settings))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
+      .route("/admin/settings", adminSettingsRoutes(auth, settings))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

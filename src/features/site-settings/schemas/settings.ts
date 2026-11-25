@@ -1,0 +1,97 @@
+import { z } from "zod";
+import { themeAccents } from "@/shared/lib/theme";
+
+export const settingsModes = ["light", "dark", "system"] as const;
+export const settingsAccents = themeAccents;
+
+const title = z.string().trim().min(1).max(80);
+const description = z.string().trim().max(200);
+
+/** Cloudflare account id: 32 lowercase hex characters. */
+const accountId = z.string().regex(/^[a-f0-9]{32}$/, "Must be a 32-character hex account id");
+/** S3/R2 bucket rules: 3 to 63 chars, lowercase letters, digits and hyphens, starting and ending alphanumeric. */
+const bucket = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, "3 to 63 lowercase letters, digits or hyphens");
+const accessKeyId = z
+  .string()
+  .regex(/^[A-Za-z0-9]{16,128}$/, "Must be 16 to 128 letters or digits");
+const publicBaseUrl = z
+  .string()
+  .max(2048)
+  .refine((raw) => {
+    try {
+      const url = new URL(raw);
+      return (
+        url.protocol === "https:" &&
+        !url.username &&
+        !url.password &&
+        !url.search &&
+        !url.hash &&
+        raw.startsWith("https://")
+      );
+    } catch {
+      return false;
+    }
+  }, "Must be an https URL without credentials, query or fragment");
+/** GitHub usernames: up to 39 alphanumerics or single hyphens, not starting or ending with one. */
+const githubUsername = z
+  .string()
+  .regex(/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/, "Not a valid GitHub username");
+
+const storageSchema = z.strictObject({
+  accountId: accountId.nullable(),
+  bucket: bucket.nullable(),
+  accessKeyId: accessKeyId.nullable(),
+  publicBaseUrl: publicBaseUrl.nullable(),
+});
+const githubSchema = z.strictObject({ username: githubUsername.nullable() });
+
+/** Every editable settings field (SET-003, SET-008). The R2 secret access key is not here: it is a secret (SET-007). */
+export const settingsSchema = z.strictObject({
+  mode: z.enum(settingsModes),
+  accent: z.enum(settingsAccents),
+  title,
+  description,
+  storage: storageSchema,
+  github: githubSchema,
+});
+export type SettingsInput = z.infer<typeof settingsSchema>;
+
+/** PATCH body: any subset of fields plus the `version` the client last read (0 means "no row yet"). */
+export const settingsPatchSchema = z
+  .strictObject({
+    mode: settingsSchema.shape.mode.optional(),
+    accent: settingsSchema.shape.accent.optional(),
+    title: title.optional(),
+    description: description.optional(),
+    storage: storageSchema.partial().optional(),
+    github: githubSchema.partial().optional(),
+    version: z.number().int().min(0),
+  })
+  .refine((patch) => Object.keys(patch).some((key) => key !== "version"), "Nothing to update");
+export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
+
+export type SiteSettings = SettingsInput & {
+  /** 0 when the row does not exist yet. */
+  version: number;
+  updatedAt: Date | null;
+};
+
+export type PublicSettings = Pick<SiteSettings, "mode" | "accent" | "title" | "description">;
+
+/** Explicit pick: nothing but these four fields ever leaves the public route (SET-005). */
+export function toPublicSettings(settings: SiteSettings): PublicSettings {
+  return {
+    mode: settings.mode,
+    accent: settings.accent,
+    title: settings.title,
+    description: settings.description,
+  };
+}
+
+/** The only secrets the admin may set (SET-007). */
+export const secretKeys = ["github.token", "storage.r2.secretAccessKey"] as const;
+export type SecretKey = (typeof secretKeys)[number];
+export const secretKeyParam = z.object({ key: z.enum(secretKeys) });
+export const secretValueBody = z.strictObject({ value: z.string().min(1).max(4096) });

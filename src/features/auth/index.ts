@@ -10,3 +10,6 @@ export {
   type OwnerCliIo,
   type OwnerOps,
 } from "./server/owner-cli";
+// Test support for other features' integration tests (features import each other only through index.ts).
+export { createTestOwner, signInTestOwner, type TestOwner } from "./testing/owner";
+export { listAdminRoutes, assertAdminRoutesGuarded, type AdminRoute } from "./testing/admin-routes";
