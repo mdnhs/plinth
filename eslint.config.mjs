@@ -3,6 +3,58 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 
+const TEST_FILES = ["**/*.test.{ts,tsx}", "**/__tests__/**", "e2e/**"];
+// A feature's test-only entry (src/features/<feature>/testing.ts) and its testing/ folder.
+const TESTING_SUPPORT = ["src/features/*/testing.ts", "src/features/*/testing/**"];
+
+const boundaryPolicies = [
+  {
+    from: { element: { type: "app" } },
+    allow: { to: { element: { type: ["app", "server", "shared"] } } },
+  },
+  {
+    from: { element: { type: "feature" } },
+    allow: { to: { element: { type: ["server", "shared"] } } },
+  },
+  {
+    from: { element: { type: "server" } },
+    allow: { to: { element: { type: ["server", "shared"] } } },
+  },
+  {
+    from: { element: { type: "shared" } },
+    allow: { to: { element: { type: "shared" } } },
+  },
+  // features are reachable only through their public index
+  {
+    from: { element: { type: ["app", "server", "feature"] } },
+    allow: {
+      to: { element: { type: "feature", fileInternalPath: "index.(ts|tsx)" } },
+    },
+  },
+  // a feature may import its own files freely
+  {
+    from: { element: { type: "feature" } },
+    allow: {
+      to: {
+        element: {
+          type: "feature",
+          captured: { feature: "{{ from.captured.feature }}" },
+        },
+      },
+    },
+  },
+];
+
+// Production code must never import a feature's test-only entry (owner creation, sign-in helpers).
+const testingImportBan = {
+  group: ["@/features/*/testing", "@/features/*/testing/**", "**/testing", "**/testing/**"],
+  message: "Test-only helpers: import a feature's testing entry only from test files.",
+};
+const hugeiconsBan = {
+  group: ["@hugeicons/*"],
+  message: "Import icons only through src/shared/ui/icon (the Icon wrapper).",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -23,43 +75,7 @@ const eslintConfig = defineConfig([
         "error",
         {
           default: "disallow",
-          policies: [
-            {
-              from: { element: { type: "app" } },
-              allow: { to: { element: { type: ["app", "server", "shared"] } } },
-            },
-            {
-              from: { element: { type: "feature" } },
-              allow: { to: { element: { type: ["server", "shared"] } } },
-            },
-            {
-              from: { element: { type: "server" } },
-              allow: { to: { element: { type: ["server", "shared"] } } },
-            },
-            {
-              from: { element: { type: "shared" } },
-              allow: { to: { element: { type: "shared" } } },
-            },
-            // features are reachable only through their public index
-            {
-              from: { element: { type: ["app", "server", "feature"] } },
-              allow: {
-                to: { element: { type: "feature", fileInternalPath: "index.(ts|tsx)" } },
-              },
-            },
-            // a feature may import its own files freely
-            {
-              from: { element: { type: "feature" } },
-              allow: {
-                to: {
-                  element: {
-                    type: "feature",
-                    captured: { feature: "{{ from.captured.feature }}" },
-                  },
-                },
-              },
-            },
-          ],
+          policies: boundaryPolicies,
         },
       ],
       "no-restricted-properties": [
@@ -74,15 +90,38 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/shared/ui/icon/**", ...TEST_FILES, ...TESTING_SUPPORT],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [hugeiconsBan, testingImportBan] }],
+    },
+  },
+  {
+    files: [...TEST_FILES.map((glob) => `src/${glob}`), ...TESTING_SUPPORT],
     ignores: ["src/shared/ui/icon/**"],
     rules: {
-      "no-restricted-imports": [
+      "no-restricted-imports": ["error", { patterns: [hugeiconsBan] }],
+    },
+  },
+  {
+    files: ["scripts/**/*.{ts,mts,mjs,js}"],
+    ignores: TEST_FILES,
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [testingImportBan] }],
+    },
+  },
+  // Test files may also reach another feature's test-only entry.
+  {
+    files: TEST_FILES.map((glob) => `src/${glob}`),
+    rules: {
+      "boundaries/dependencies": [
         "error",
         {
-          patterns: [
+          default: "disallow",
+          policies: [
+            ...boundaryPolicies,
             {
-              group: ["@hugeicons/*"],
-              message: "Import icons only through src/shared/ui/icon (the Icon wrapper).",
+              from: { element: { type: ["app", "server", "feature"] } },
+              allow: { to: { element: { type: "feature", fileInternalPath: "testing.ts" } } },
             },
           ],
         },

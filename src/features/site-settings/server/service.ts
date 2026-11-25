@@ -2,7 +2,12 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags, commitAndRevalidate } from "@/server/cache";
 import { getDb, type Db } from "@/server/db/client";
 import type { KeySource } from "@/server/crypto/secrets";
-import { deleteSecret, saveSecret, secretStatusFor, type KeyStatus } from "@/server/secrets-store";
+import {
+  deleteSecret,
+  saveSecret,
+  secretStatusFor,
+  type SecretStatus,
+} from "@/server/secrets-store";
 import {
   secretKeys,
   type SecretKey,
@@ -38,7 +43,7 @@ export async function updateSiteSettings(
 }
 
 /** Status of every allow-listed secret, never a value (SET-007, PLT-014). */
-export function listSecretStatus(deps: SettingsServiceDeps = {}): Promise<KeyStatus[]> {
+export function listSecretStatus(deps: SettingsServiceDeps = {}): Promise<SecretStatus[]> {
   return secretStatusFor(secretKeys, deps);
 }
 
@@ -46,14 +51,14 @@ export async function putSecret(
   key: SecretKey,
   value: string,
   deps: SettingsServiceDeps = {},
-): Promise<KeyStatus> {
+): Promise<SecretStatus> {
   return saveSecret(key, value, deps);
 }
 
 export async function removeSecret(
   key: SecretKey,
   deps: SettingsServiceDeps = {},
-): Promise<KeyStatus> {
+): Promise<SecretStatus> {
   await deleteSecret(key, deps);
   return { key, configured: false, updatedAt: null };
 }

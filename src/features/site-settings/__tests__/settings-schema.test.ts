@@ -38,6 +38,26 @@ describe("settings validation", () => {
     expect(ok({ unknownField: 1 })).toBe(false);
   });
 
+  it("[SET-003] version above the Postgres integer range is a validation error, not a 500", () => {
+    expect(settingsPatchSchema.safeParse({ title: "x", version: 2_147_483_647 }).success).toBe(
+      true,
+    );
+    expect(settingsPatchSchema.safeParse({ title: "x", version: 2_147_483_648 }).success).toBe(
+      false,
+    );
+  });
+
+  it("[SET-003] empty nested objects do not count as a change", () => {
+    expect(settingsPatchSchema.safeParse({ version: 1, storage: {} }).success).toBe(false);
+    expect(settingsPatchSchema.safeParse({ version: 1, github: {} }).success).toBe(false);
+    expect(settingsPatchSchema.safeParse({ version: 1, storage: {}, github: {} }).success).toBe(
+      false,
+    );
+    expect(settingsPatchSchema.safeParse({ version: 1, storage: { bucket: null } }).success).toBe(
+      true,
+    );
+  });
+
   it("[SET-008] storage public base URL must be https without credentials, query or hash", () => {
     expect(ok({ storage: { publicBaseUrl: "https://cdn.example.com/media" } })).toBe(true);
     expect(ok({ storage: { publicBaseUrl: null } })).toBe(true);

@@ -67,9 +67,19 @@ export const settingsPatchSchema = z
     description: description.optional(),
     storage: storageSchema.partial().optional(),
     github: githubSchema.partial().optional(),
-    version: z.number().int().min(0),
+    version: z.number().int().min(0).max(2_147_483_647),
   })
-  .refine((patch) => Object.keys(patch).some((key) => key !== "version"), "Nothing to update");
+  .refine(
+    (patch) =>
+      Object.entries(patch).some(
+        ([key, value]) =>
+          key !== "version" &&
+          value !== undefined &&
+          // A nested object counts only when it sets at least one field.
+          (typeof value !== "object" || value === null || Object.keys(value).length > 0),
+      ),
+    "Nothing to update",
+  );
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 
 export type SiteSettings = SettingsInput & {

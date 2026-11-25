@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAuth, listAdminRoutes } from "@/features/auth";
+import { createAuth } from "@/features/auth";
+import { listAdminRoutes } from "@/features/auth/testing";
 import { createApp } from "@/server/app";
 import { createDb } from "@/server/db/client";
 import type { SiteSettings } from "../schemas/settings";

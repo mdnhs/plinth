@@ -6,10 +6,8 @@ import { secret } from "./db/schema";
 /** Injectable collaborators; defaults are the process database and BETTER_AUTH_SECRET. */
 export type SecretsDeps = { db?: Db; keySource?: KeySource };
 
-export type SecretStatus = { key: string; configured: boolean; updatedAt: Date };
-
-/** Status of a single key: `updatedAt` is null when nothing is stored. */
-export type KeyStatus = { key: string; configured: boolean; updatedAt: Date | null };
+/** Write-only view of a secret (PLT-014): `updatedAt` is null when nothing is stored. */
+export type SecretStatus = { key: string; configured: boolean; updatedAt: Date | null };
 
 /** Encrypts and upserts; returns only the write-only status (never the value). */
 export async function saveSecret(
@@ -45,7 +43,7 @@ export async function secretStatus(deps: SecretsDeps = {}): Promise<SecretStatus
 export async function secretStatusFor(
   keys: readonly string[],
   deps: SecretsDeps = {},
-): Promise<KeyStatus[]> {
+): Promise<SecretStatus[]> {
   if (keys.length === 0) return [];
   const rows = await (deps.db ?? getDb())
     .select({ key: secret.key, updatedAt: secret.updatedAt })
