@@ -4,7 +4,12 @@ import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "@/server/app";
 import { createDb } from "@/server/db/client";
-import { session as sessionTable, user as userTable } from "@/server/db/schema";
+import {
+  session as sessionTable,
+  twoFactor as twoFactorTable,
+  user as userTable,
+  verification as verificationTable,
+} from "@/server/db/schema";
 import { resetTestDb } from "@/server/db/test-helpers";
 import { testDbNotReadyReason } from "@/server/db/test-ready";
 import { createAuth } from "../server/auth";
@@ -211,6 +216,98 @@ describe.skipIf(Boolean(notReady))(
       const me = await getMe(full.cookie);
       expect(me.status).toBe(200);
       expect(await me.json()).toEqual({ id: expect.any(String), email });
+    });
+
+    const failingEnrol = {
+      ...auth,
+      api: {
+        ...auth.api,
+        enableTwoFactor: async () => {
+          throw new Error("boom");
+        },
+      },
+    } as unknown as typeof auth;
+
+    async function backupCodeSignIn(email: string, password: string, code: string) {
+      const ip = randomIp();
+      const first = await post("/sign-in/email", { email, password }, undefined, ip);
+      const cookie = cookiesFrom(first);
+      const second = await post("/two-factor/verify-backup-code", { code }, cookie, ip);
+      return { status: second.status, cookie: cookiesFrom(second, cookie) };
+    }
+
+    it("[AUTH-010] a backup code returned by createOwner signs in once", async () => {
+      const email = randomEmail();
+      const password = randomPassword();
+      const { backupCodes } = await createOwner({ email, password }, deps);
+      const ok = await backupCodeSignIn(email, password, backupCodes[0]!);
+      expect(ok.status).toBe(200);
+      expect((await getMe(ok.cookie)).status).toBe(200);
+      expect((await backupCodeSignIn(email, password, backupCodes[0]!)).status).not.toBe(200);
+    });
+
+    it("[AUTH-011] a backup code returned by resetOwner signs in, and the old ones no longer do", async () => {
+      const email = randomEmail();
+      const created = await createOwner({ email, password: randomPassword() }, deps);
+      const password = randomPassword();
+      const reset = await resetOwner({ password }, deps);
+      expect((await backupCodeSignIn(email, password, created.backupCodes[1]!)).status).not.toBe(
+        200,
+      );
+      const ok = await backupCodeSignIn(email, password, reset.backupCodes[1]!);
+      expect(ok.status).toBe(200);
+      expect((await getMe(ok.cookie)).status).toBe(200);
+    });
+
+    it("[AUTH-011] resetOwner also purges pending verification rows", async () => {
+      await createOwner({ email: randomEmail(), password: randomPassword() }, deps);
+      await db.insert(verificationTable).values({
+        id: "pending-1",
+        identifier: "two-factor-pending",
+        value: "x",
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+      await resetOwner({ password: randomPassword() }, deps);
+      expect(await db.select().from(verificationTable)).toHaveLength(0);
+    });
+
+    it("[AUTH-010] a failed enrolment on create leaves no user behind", async () => {
+      await expect(
+        createOwner(
+          { email: randomEmail(), password: randomPassword() },
+          { auth: failingEnrol, db },
+        ),
+      ).rejects.toThrow("boom");
+      expect(await db.select().from(userTable)).toHaveLength(0);
+      await createOwner({ email: randomEmail(), password: randomPassword() }, deps);
+    });
+
+    it("[AUTH-011] a failed enrolment on reset blocks sign-in until the next reset succeeds", async () => {
+      const email = randomEmail();
+      const created = await createOwner({ email, password: randomPassword() }, deps);
+      const password = randomPassword();
+      await expect(resetOwner({ password }, { auth: failingEnrol, db })).rejects.toThrow(
+        /reset failed/i,
+      );
+      const [row] = await db.select().from(userTable).where(eq(userTable.email, email));
+      expect(row?.twoFactorEnabled).toBe(true);
+      expect(await db.select().from(twoFactorTable)).toHaveLength(0);
+      expect(await db.select().from(sessionTable)).toHaveLength(0);
+      const oldCode = await signIn(email, password, totp(secretFromUri(created.otpauthUri)));
+      expect(oldCode.status).not.toBe(200);
+      expect((await getMe(oldCode.cookie)).status).toBe(401);
+      const recovered = await resetOwner({ password }, deps);
+      const ok = await signIn(email, password, totp(secretFromUri(recovered.otpauthUri)));
+      expect((await getMe(ok.cookie)).status).toBe(200);
+    });
+
+    it("[AUTH-010] two concurrent createOwner calls create exactly one owner", async () => {
+      const results = await Promise.allSettled([
+        createOwner({ email: randomEmail(), password: randomPassword() }, deps),
+        createOwner({ email: randomEmail(), password: randomPassword() }, deps),
+      ]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(await db.select().from(userTable)).toHaveLength(1);
     });
   },
 );

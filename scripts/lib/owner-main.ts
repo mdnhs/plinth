@@ -1,15 +1,11 @@
+import { readFileSync } from "node:fs";
 import { Writable } from "node:stream";
 import { createInterface } from "node:readline";
 import { eq } from "drizzle-orm";
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createOwner, resetOwner } from "../../src/features/auth/server/owner-admin";
-import {
-  assertExplicitTarget,
-  runOwnerCommand,
-  type OwnerCliIo,
-} from "../../src/features/auth/server/owner-cli";
+import { runOwnerScript, type OwnerCliIo } from "../../src/features/auth/server/owner-cli";
 import { createDb } from "../../src/server/db/client";
-import { parseEnv } from "../../src/server/env";
 import { siteSettings } from "../../src/server/db/schema";
 
 /** Prompts on the terminal; the hidden variant swallows every echoed character. */
@@ -64,42 +60,42 @@ function terminalIo(): { io: OwnerCliIo; close: () => void } {
   return { io, close: () => rl.close() };
 }
 
-/** Entry point of scripts/owner-create.ts and scripts/owner-reset.ts. Prints only the database host. */
+/** Entry point of scripts/owner-create.ts and scripts/owner-reset.ts; the flow itself is runOwnerScript. */
 export async function ownerMain(kind: "create" | "reset"): Promise<void> {
   const terminal = terminalIo();
-  let pool: { end: () => Promise<void> } | undefined;
   try {
-    assertExplicitTarget(process.execArgv, process.env);
-    const env = parseEnv(process.env);
-    console.log(`owner:${kind} on host ${new URL(env.DATABASE_URL).host}`);
-    const created = createDb(env.DATABASE_URL);
-    pool = created.pool;
-    const { db } = created;
-    const auth = createAuth({
-      db,
-      secret: env.BETTER_AUTH_SECRET,
-      baseURL: env.BETTER_AUTH_URL,
-      trustedOrigins: [env.NEXT_PUBLIC_SITE_URL],
-      production: false,
+    process.exitCode = await runOwnerScript(kind, {
+      argv: process.argv.slice(2),
+      processEnv: process.env,
+      readFile: (path) => readFileSync(path, "utf8"),
+      io: terminal.io,
+      interactive: Boolean(process.stdin.isTTY),
+      connect: async (env) => {
+        const { db, pool } = createDb(env.DATABASE_URL);
+        const auth = createAuth({
+          db,
+          secret: env.BETTER_AUTH_SECRET,
+          baseURL: env.BETTER_AUTH_URL,
+          trustedOrigins: [env.NEXT_PUBLIC_SITE_URL],
+          production: false,
+        });
+        // Authenticator-app label: the stored site title when the settings row exists, else the default.
+        // A missing row is normal; a database error is not swallowed.
+        const [settings] = await db
+          .select({ title: siteSettings.title })
+          .from(siteSettings)
+          .where(eq(siteSettings.id, 1));
+        const deps = { auth, db, issuer: settings?.title };
+        return {
+          ops: {
+            createOwner: (input) => createOwner(input, deps),
+            resetOwner: (input) => resetOwner(input, deps),
+          },
+          close: () => pool.end(),
+        };
+      },
     });
-    // Authenticator-app label: the stored site title when the settings row exists, else the default.
-    const [settings] = await db
-      .select({ title: siteSettings.title })
-      .from(siteSettings)
-      .where(eq(siteSettings.id, 1))
-      .catch(() => []);
-    const deps = { auth, db, issuer: settings?.title };
-    await runOwnerCommand(kind, process.argv.slice(2), terminal.io, {
-      createOwner: (input) => createOwner(input, deps),
-      resetOwner: (input) => resetOwner(input, deps),
-    });
-  } catch (error) {
-    console.error(
-      `owner:${kind} failed: ${error instanceof Error ? error.message : "unknown error"}`,
-    );
-    process.exitCode = 1;
   } finally {
     terminal.close();
-    await pool?.end().catch(() => {});
   }
 }

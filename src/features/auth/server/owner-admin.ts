@@ -1,9 +1,30 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
-import { session as sessionTable, twoFactor, user as userTable } from "@/server/db/schema";
+import {
+  session as sessionTable,
+  twoFactor,
+  user as userTable,
+  verification as verificationTable,
+} from "@/server/db/schema";
 import { DEFAULT_ISSUER, type Auth } from "./auth";
 
 export const MIN_PASSWORD_LENGTH = 12;
+
+/** An expected refusal whose message is safe to show (never carries the password or database details). */
+export class OwnerError extends Error {
+  override name = "OwnerError";
+}
+
+/**
+ * Serialises owner create/reset: a transaction holds an advisory lock while the work runs on the normal pool
+ * (Better Auth's adapter uses its own connections), so two concurrent runs cannot both pass the checks.
+ */
+async function withOwnerLock<T>(db: Db, work: () => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('plinth-owner-admin'))`);
+    return work();
+  });
+}
 
 export type OwnerEnrolment = {
   /** `otpauth://` URI for the authenticator app (contains the TOTP secret; show once). */
@@ -21,7 +42,7 @@ export type OwnerAdminDeps = {
 
 function assertPassword(password: string): void {
   if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new Error(`The password must be at least ${MIN_PASSWORD_LENGTH} characters long`);
+    throw new OwnerError(`The password must be at least ${MIN_PASSWORD_LENGTH} characters long`);
   }
 }
 
@@ -68,30 +89,34 @@ export async function createOwner(
 ): Promise<OwnerEnrolment> {
   const { auth, db } = deps;
   const email = input.email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("A valid email is required");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OwnerError("A valid email is required");
   assertPassword(input.password);
-  const existing = await db.select({ id: userTable.id }).from(userTable).limit(1);
-  if (existing.length > 0) {
-    throw new Error("An owner already exists; use owner:reset to replace the password and TOTP");
-  }
-  const ctx = await auth.$context;
-  const created = await ctx.internalAdapter.createUser(
-    { email, name: "Owner", emailVerified: true },
-    { method: "admin" },
-  );
-  try {
-    await ctx.internalAdapter.linkAccount({
-      userId: created.id,
-      providerId: "credential",
-      accountId: created.id,
-      password: await ctx.password.hash(input.password),
-    });
-    return await enrolTotp(deps, { id: created.id, email }, input.password);
-  } catch (error) {
-    // Leave no half-created owner behind (accounts, sessions and two_factor rows cascade).
-    await db.delete(userTable).where(eq(userTable.id, created.id));
-    throw error;
-  }
+  return withOwnerLock(db, async () => {
+    const existing = await db.select({ id: userTable.id }).from(userTable).limit(1);
+    if (existing.length > 0) {
+      throw new OwnerError(
+        "An owner already exists; use owner:reset to replace the password and TOTP",
+      );
+    }
+    const ctx = await auth.$context;
+    const created = await ctx.internalAdapter.createUser(
+      { email, name: "Owner", emailVerified: true },
+      { method: "admin" },
+    );
+    try {
+      await ctx.internalAdapter.linkAccount({
+        userId: created.id,
+        providerId: "credential",
+        accountId: created.id,
+        password: await ctx.password.hash(input.password),
+      });
+      return await enrolTotp(deps, { id: created.id, email }, input.password);
+    } catch (error) {
+      // Leave no half-created owner behind (accounts, sessions and two_factor rows cascade).
+      await db.delete(userTable).where(eq(userTable.id, created.id));
+      throw error;
+    }
+  });
 }
 
 /**
@@ -104,14 +129,40 @@ export async function resetOwner(
 ): Promise<OwnerEnrolment> {
   const { auth, db } = deps;
   assertPassword(input.password);
-  const [owner] = await db
-    .select({ id: userTable.id, email: userTable.email })
-    .from(userTable)
-    .orderBy(asc(userTable.createdAt))
-    .limit(1);
-  if (!owner) throw new Error("No owner exists; use owner:create first");
-  const ctx = await auth.$context;
-  await db.delete(sessionTable).where(eq(sessionTable.userId, owner.id));
-  await ctx.internalAdapter.updatePassword(owner.id, await ctx.password.hash(input.password));
-  return enrolTotp(deps, owner, input.password);
+  return withOwnerLock(db, async () => {
+    const [owner] = await db
+      .select({ id: userTable.id, email: userTable.email })
+      .from(userTable)
+      .orderBy(asc(userTable.createdAt))
+      .limit(1);
+    if (!owner) throw new OwnerError("No owner exists; use owner:create first");
+    const ctx = await auth.$context;
+    try {
+      await db.delete(sessionTable).where(eq(sessionTable.userId, owner.id));
+      // Pending challenges and trusted-device records of the old credentials.
+      await db.delete(verificationTable);
+      await ctx.internalAdapter.updatePassword(owner.id, await ctx.password.hash(input.password));
+      return await enrolTotp(deps, owner, input.password);
+    } catch (error) {
+      // Fail closed: no second factor exists but the account says it needs one, so nobody can sign in
+      // until a later reset succeeds.
+      await db
+        .delete(sessionTable)
+        .where(eq(sessionTable.userId, owner.id))
+        .catch(() => {});
+      await db
+        .delete(twoFactor)
+        .where(eq(twoFactor.userId, owner.id))
+        .catch(() => {});
+      await db
+        .update(userTable)
+        .set({ twoFactorEnabled: true })
+        .where(eq(userTable.id, owner.id))
+        .catch(() => {});
+      throw new OwnerError(
+        "The reset failed part-way; sign-in is blocked until `pnpm owner:reset` succeeds",
+        { cause: error },
+      );
+    }
+  });
 }

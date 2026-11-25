@@ -5,7 +5,7 @@ export type { Owner } from "@/server/middleware";
 export { adminMe } from "./api/admin-me";
 export { createOwner, resetOwner, type OwnerEnrolment } from "./server/owner-admin";
 export {
-  assertExplicitTarget,
+  runOwnerScript,
   runOwnerCommand,
   type OwnerCliIo,
   type OwnerOps,

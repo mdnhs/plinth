@@ -21,7 +21,7 @@ Single owner. Email and password plus TOTP only. No email service, public sign-u
 ## Owner scripts
 
 - **AUTH-010** `pnpm owner:create` asks for email and password (or reads them from flags), creates the single owner, enables TOTP, prints the `otpauth://` URI and the 10 backup codes once, and refuses when an owner already exists.
-- **AUTH-011** `pnpm owner:reset` replaces the password and TOTP secret of the existing owner and invalidates all sessions; refuses when no owner exists; both scripts need only `DATABASE_URL` and `BETTER_AUTH_SECRET`.
+- **AUTH-011** `pnpm owner:reset` replaces the password and TOTP secret of the existing owner and invalidates all sessions; refuses when no owner exists; both scripts need all four deployment variables (validated by the same check as the app), read from the env file named by `--env-file`, and require the printed database host to be confirmed before they connect.
 - **AUTH-012** Both scripts never print the password, and passwords shorter than 12 characters are rejected.
 
 ## Owner sign-in locally (Phase 2 exit)

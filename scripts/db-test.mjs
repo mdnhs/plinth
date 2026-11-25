@@ -49,10 +49,23 @@ if (command === "migrate") {
     process.exit(1);
   }
   // BETTER_AUTH_SECRET and the two URLs come from .env.local (the local ones); only the database is swapped.
-  result = spawnSync("pnpm", ["exec", "tsx", `scripts/${command}.ts`, ...process.argv.slice(3)], {
-    stdio: "inherit",
-    env: { ...local, ...env, OWNER_TARGET: "confirm" },
-  });
+  result = spawnSync(
+    "pnpm",
+    [
+      "exec",
+      "tsx",
+      `scripts/${command}.ts`,
+      ...process.argv.slice(3),
+      // The guards above (not production, marked test branch) already vouch for this host.
+      "--env-process",
+      "--confirm-host",
+      new URL(url).host,
+    ],
+    {
+      stdio: "inherit",
+      env: { ...local, ...env },
+    },
+  );
 } else {
   console.error("usage: db-test.mjs migrate | seed | owner-create | owner-reset");
   process.exit(1);
