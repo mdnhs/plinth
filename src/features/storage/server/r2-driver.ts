@@ -20,7 +20,10 @@ export type R2Config = {
   client?: Pick<S3Client, "send">;
 };
 
-/** Maps an SDK error to a test failure reason from its status and name only (messages could echo input). */
+/**
+ * Maps an SDK error to a test failure reason from its status and name only (messages could echo input).
+ * Any status or error not listed (500s, timeouts, DNS, resets) is reported as "network": the bucket could not be reached.
+ */
 export function mapR2Error(error: unknown): "bad_credentials" | "bucket_not_found" | "network" {
   const e = error as { name?: string; code?: string; $metadata?: { httpStatusCode?: number }; cause?: { code?: string } };
   const status = e?.$metadata?.httpStatusCode;
@@ -40,7 +43,11 @@ export function createR2Driver(config: R2Config): StorageDriver {
     config.client ??
     new S3Client({
       region: "auto",
-      // Presigned PUTs must not carry a checksum of the (empty) signing-time body.
+      // AWS SDK v3 behaviour (not in the Cloudflare docs; asserted by the unit test): presigned PUTs must not carry a
+      // checksum of the empty signing-time body.
+      maxAttempts: 2,
+      // Bounded waits so test() and uploads never hang on a dead network.
+      requestHandler: { connectionTimeout: 5000, requestTimeout: 10_000 },
       requestChecksumCalculation: "WHEN_REQUIRED",
       responseChecksumValidation: "WHEN_REQUIRED",
       endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,

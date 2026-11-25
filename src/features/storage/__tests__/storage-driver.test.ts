@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SiteSettings } from "@/features/site-settings";
+import { ReenterRequiredError } from "@/server/crypto/secrets";
 import { StorageNotConfiguredError, buildCorsRule, createFakeStorage, createR2Driver, getStorage } from "..";
 import { MAX_UPLOAD_BYTES, generateKey, presignBodySchema } from "../api/storage-routes";
 import { mapR2Error } from "../server/r2-driver";
@@ -122,6 +123,24 @@ describe("storage driver", () => {
     expect(mapR2Error(error)).toBe(reason);
   });
 
+  it("[MED-003] test() reports network on a request timeout", async () => {
+    const timeout = Object.assign(new Error(`timed out ${SECRET}`), { name: "TimeoutError", code: "ETIMEDOUT" });
+    const result = await createR2Driver({ ...config, client: failing(timeout) }).test();
+    expect(result).toEqual({ ok: false, reason: "network" });
+    expect(JSON.stringify(result) + logs.join("")).not.toContain(SECRET);
+  });
+
+  it("[MED-002] an unreadable stored secret maps to not configured with a re-enter message", async () => {
+    const error = await getStorage({
+      getSettings: async () => settings(),
+      readSecret: async () => {
+        throw new ReenterRequiredError();
+      },
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(StorageNotConfiguredError);
+    expect(error.message).toMatch(/enter the secret access key again/i);
+  });
+
   it("[MED-003] test() returns ok when the bucket answers", async () => {
     const driver = createR2Driver({ ...config, client: { send: vi.fn().mockResolvedValue({}) } });
     expect(await driver.test()).toEqual({ ok: true });
@@ -149,16 +168,15 @@ describe("storage driver", () => {
   });
 
   it("[MED-005] the CORS rule is derived from the site origin", () => {
-    expect(buildCorsRule("https://plinth.example.com/some/path")).toEqual({
-      CORSRules: [
-        {
-          AllowedOrigins: ["https://plinth.example.com"],
-          AllowedMethods: ["PUT"],
-          AllowedHeaders: ["content-type"],
-          MaxAgeSeconds: 3600,
-        },
-      ],
-    });
+    expect(buildCorsRule("https://plinth.example.com/some/path")).toEqual([
+      {
+        AllowedOrigins: ["https://plinth.example.com"],
+        AllowedMethods: ["PUT"],
+        AllowedHeaders: ["Content-Type"],
+        ExposeHeaders: ["ETag"],
+        MaxAgeSeconds: 3600,
+      },
+    ]);
   });
 
   // Manual: R2_LIVE_TEST=1 plus R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL of a

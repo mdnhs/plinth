@@ -44,13 +44,15 @@ export function adminStorageRoutes(resolveAuth: () => Auth, deps: StorageDeps = 
     .post("/test", requireOwner(resolveAuth), async (c) => c.json(await (await storage()).test()))
     .post("/presign", requireOwner(resolveAuth), validate("json", presignBodySchema), async (c) => {
       const owner = c.get("owner");
-      const limited = await limit(owner?.id ?? "unknown");
+      if (!owner) throw new Error("requireOwner did not set the owner");
+      // Resolve the driver first so a 409 (not configured) does not use up the upload budget.
+      const driver = await storage();
+      const limited = await limit(owner.id);
       if (!limited.ok) {
         c.header("Retry-After", String(limited.retryAfterSeconds));
         return apiError(c, 429, "rate_limited", "Too many uploads. Try again later.");
       }
       const { contentType, size } = c.req.valid("json");
-      const driver = await storage();
       const key = generateKey(contentType, (deps.now ?? (() => new Date()))());
       const { url, headers } = await driver.presignPut({ key, contentType, maxBytes: size });
       return c.json({ key, url, headers });

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuth } from "@/features/auth";
@@ -8,11 +9,16 @@ import { resetTestDb } from "@/server/db/test-helpers";
 import { testDbNotReadyReason } from "@/server/db/test-ready";
 import { StorageNotConfiguredError } from "@/server/errors";
 import { budgets } from "@/server/rate-limit/budgets";
+import { saveSecret } from "@/server/secrets-store";
+import { secret } from "@/server/db/schema";
+import { readSecret } from "@/server/secrets-store";
 import { rateLimit } from "@/server/rate-limit/postgres";
 
 vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: () => {}, revalidateTag: () => {} }));
 const { createApp } = await import("@/server/app");
 const { createFakeStorage } = await import("../server/fake-driver");
+const { getStorage: realGetStorage } = await import("../server/get-storage");
+const { createR2Driver } = await import("../server/r2-driver");
 
 const testUrl = process.env.TEST_DATABASE_URL;
 async function notReadyReason(): Promise<string | undefined> {
@@ -172,19 +178,101 @@ describe.skipIf(Boolean(notReady))("storage routes on the test database", { time
     }
   });
 
+  it("[MED-004] a 409 not configured does not use up the upload budget", async () => {
+    const real = getStorage;
+    getStorage = async () => {
+      throw new StorageNotConfiguredError();
+    };
+    const send = () =>
+      request("/api/admin/storage/presign", { method: "POST", cookie, body: { contentType: "image/png", size: 10 } });
+    for (let i = 0; i < 5; i++) expect((await send()).status).toBe(409);
+    getStorage = real;
+    for (let i = 0; i < 3; i++) expect((await send()).status).toBe(200);
+  });
+
+  describe("with the real getStorage wiring and the secrets store", () => {
+    const MARKER = "MARKER-r2-secret-9f3a7c1e5b2d4a60";
+    const keySource = () => "k".repeat(40);
+    const full = {
+      accountId: "0123456789abcdef0123456789abcdef",
+      bucket: "media",
+      accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+      publicBaseUrl: "https://cdn.example.com",
+    };
+    const wire = (
+      storage: Record<string, string | null>,
+      createDriver?: (c: import("../server/r2-driver").R2Config) => import("../server/driver").StorageDriver,
+    ) => {
+      // The settings read is a literal (the cached read needs Next); the secret goes through the real store.
+      getStorage = (() =>
+        realGetStorage({
+          getSettings: async () => ({ storage }) as never,
+          readSecret: (k) => readSecret(k, { db, keySource }),
+          createDriver,
+        })) as never;
+    };
+
+    it("[MED-002] a missing setting gives 409 and the stored secret appears nowhere", async () => {
+      await saveSecret("storage.r2.secretAccessKey", MARKER, { db, keySource });
+      wire({ ...full, bucket: null });
+      for (const [path, body] of [
+        ["/api/admin/storage/test", undefined],
+        ["/api/admin/storage/presign", { contentType: "image/png", size: 10 }],
+      ] as const) {
+        const res = await request(path, { method: "POST", cookie, body });
+        expect(res.status).toBe(409);
+        const text = await res.text();
+        expect(JSON.parse(text).error.code).toBe("storage_not_configured");
+        expect(text + logs.join("")).not.toContain(MARKER);
+      }
+    });
+
+    it("[MED-002] a missing secret gives 409", async () => {
+      wire(full);
+      const res = await request("/api/admin/storage/test", { method: "POST", cookie });
+      expect(res.status).toBe(409);
+      expect((await res.json()).error.code).toBe("storage_not_configured");
+    });
+
+    it("[MED-002] a secret that cannot be decrypted gives 409 asking to re-enter it", async () => {
+      await saveSecret("storage.r2.secretAccessKey", MARKER, { db, keySource });
+      await db.update(secret).set({ ciphertext: Buffer.from("tampered-bytes-xxxxxxxxxxxxxxxxxxx") }).where(eq(secret.key, "storage.r2.secretAccessKey"));
+      wire(full);
+      const res = await request("/api/admin/storage/test", { method: "POST", cookie });
+      expect(res.status).toBe(409);
+      const text = await res.text();
+      expect(JSON.parse(text).error.code).toBe("storage_not_configured");
+      expect(JSON.parse(text).error.message).toMatch(/enter the secret access key again/i);
+      expect(text + logs.join("")).not.toContain(MARKER);
+    });
+
+    it("[MED-003] wrong credentials through the real driver give ok false and no secret anywhere", async () => {
+      await saveSecret("storage.r2.secretAccessKey", MARKER, { db, keySource });
+      const denied = Object.assign(new Error(`denied ${MARKER}`), {
+        name: "InvalidAccessKeyId",
+        $metadata: { httpStatusCode: 403 },
+      });
+      wire(full, (config) => createR2Driver({ ...config, client: { send: async () => Promise.reject(denied) } }));
+      const res = await request("/api/admin/storage/test", { method: "POST", cookie });
+      expect(res.status).toBe(200);
+      const text = await res.text();
+      expect(JSON.parse(text)).toEqual({ ok: false, reason: "bad_credentials" });
+      expect(text + logs.join("")).not.toContain(MARKER);
+    });
+  });
+
   it("[MED-005] GET /cors-rule returns the exact rule for the site origin", async () => {
     const res = await request("/api/admin/storage/cors-rule", { cookie });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      CORSRules: [
-        {
-          AllowedOrigins: ["https://plinth.example.com"],
-          AllowedMethods: ["PUT"],
-          AllowedHeaders: ["content-type"],
-          MaxAgeSeconds: 3600,
-        },
-      ],
-    });
+    expect(await res.json()).toEqual([
+      {
+        AllowedOrigins: ["https://plinth.example.com"],
+        AllowedMethods: ["PUT"],
+        AllowedHeaders: ["Content-Type"],
+        ExposeHeaders: ["ETag"],
+        MaxAgeSeconds: 3600,
+      },
+    ]);
   });
 
   it("[MED-006] API behavior runs on the in-memory fake driver", async () => {
