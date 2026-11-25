@@ -1,22 +1,41 @@
-import path from "node:path";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb, getDb } from "./client";
 import { siteSettings } from "./schema";
 import { seed } from "./seed";
 import { Pool } from "pg";
-import { assertSafeResetTarget, markTestDatabase, resetTestDb } from "./test-helpers";
+import { assertNotProduction, markTestDatabase } from "./safe-target.mjs";
+import { assertSafeResetTarget, resetTestDb } from "./test-helpers";
 
 const testUrl = process.env.TEST_DATABASE_URL;
-const migrationsFolder = path.join(process.cwd(), "drizzle");
 
 afterEach(() => vi.unstubAllEnvs());
 
-// In CI a missing test database must fail the run instead of silently skipping it.
-if (process.env.CI && !testUrl) {
-  it("[PLT-011] TEST_DATABASE_URL is required in CI", () => {
-    throw new Error("TEST_DATABASE_URL is missing but CI=true");
-  });
+// The suite never migrates or marks a database: it needs the test branch already prepared by
+// `pnpm db:migrate:test`. Locally an unprepared or missing database skips with a message; CI=true fails.
+async function notReadyReason(url: string | undefined): Promise<string | undefined> {
+  if (!url) return "TEST_DATABASE_URL is missing from .env.test";
+  const probe = new Pool({ connectionString: url, max: 1, connectionTimeoutMillis: 5000 });
+  try {
+    const marker = await probe.query("select 1 from _plinth_env where kind = 'test'");
+    if (marker.rowCount !== 1) return "the database has no test marker";
+    await probe.query("select 1 from site_settings limit 1");
+    return undefined;
+  } catch {
+    return "the database is unreachable, unmarked or not migrated";
+  } finally {
+    await probe.end().catch(() => {});
+  }
+}
+const notReady = await notReadyReason(testUrl);
+if (notReady) {
+  const message = `Integration tests need a prepared test branch: ${notReady}. Run \`pnpm db:migrate:test\`.`;
+  if (process.env.CI) {
+    it("[PLT-011] the test database is prepared in CI", () => {
+      throw new Error(message);
+    });
+  } else {
+    console.warn(`[skipped] ${message}`);
+  }
 }
 
 async function rejection(promise: Promise<unknown>): Promise<string> {
@@ -29,12 +48,10 @@ async function rejection(promise: Promise<unknown>): Promise<string> {
   throw new Error("expected the statement to be rejected");
 }
 
-describe.skipIf(!testUrl)("base schema on the test database", () => {
+describe.skipIf(Boolean(notReady))("base schema on the test database", () => {
   const { db, pool } = createDb(testUrl as string);
 
   beforeAll(async () => {
-    await migrate(db, { migrationsFolder });
-    await markTestDatabase(testUrl as string);
     await resetTestDb();
   });
   afterAll(async () => {
@@ -42,9 +59,7 @@ describe.skipIf(!testUrl)("base schema on the test database", () => {
     await pool.end();
   });
 
-  it("[PLT-010] migrating and seeding twice leaves exactly one default settings row", async () => {
-    await migrate(db, { migrationsFolder });
-    await migrate(db, { migrationsFolder });
+  it("[PLT-010] seeding twice leaves exactly one default settings row", async () => {
     await seed(db);
     await seed(db);
     const rows = await db.select().from(siteSettings);
@@ -90,8 +105,8 @@ describe.skipIf(!testUrl)("base schema on the test database", () => {
       await expect(resetTestDb()).rejects.toThrow(/marker/i);
       expect(await db.select().from(siteSettings)).toHaveLength(1);
     } finally {
+      await raw.query("insert into _plinth_env (kind) values ('test') on conflict do nothing");
       await raw.end();
-      await markTestDatabase(testUrl as string);
     }
   });
 
@@ -127,6 +142,31 @@ describe("test harness guards", () => {
     expect(() =>
       assertSafeResetTarget({ ...base, testUrl: other, productionUrls: [pooled, direct] }),
     ).not.toThrow();
+  });
+
+  it("[PLT-011] the script guard and markTestDatabase refuse production and unknown targets", async () => {
+    const direct = "postgresql://u:p@ep-cool-1234.eu-central-1.aws.neon.tech/neondb";
+    const pooled = "postgresql://u:p@ep-cool-1234-pooler.eu-central-1.aws.neon.tech/neondb";
+    const other = "postgresql://u:p@ep-test-9999.eu-central-1.aws.neon.tech/neondb";
+    expect(() => assertNotProduction({ testUrl: other, productionUrls: [] })).toThrow(/neither/);
+    expect(() => assertNotProduction({ testUrl: other, productionUrls: [undefined] })).toThrow(
+      /neither/,
+    );
+    expect(() => assertNotProduction({ testUrl: undefined, productionUrls: [direct] })).toThrow(
+      /TEST_DATABASE_URL/,
+    );
+    expect(() => assertNotProduction({ testUrl: direct, productionUrls: [pooled] })).toThrow(
+      /production/,
+    );
+    expect(() =>
+      assertNotProduction({ testUrl: pooled, productionUrls: [undefined, direct] }),
+    ).toThrow(/production/);
+    expect(() =>
+      assertNotProduction({ testUrl: other, productionUrls: [pooled, direct] }),
+    ).not.toThrow();
+    // The guard runs before any connection is opened, so these reject without touching a database.
+    await expect(markTestDatabase(direct, [pooled])).rejects.toThrow(/production/);
+    await expect(markTestDatabase(other, [])).rejects.toThrow(/neither/);
   });
 
   it("[PLT-011] the guard fails closed when no production URL is known", () => {
