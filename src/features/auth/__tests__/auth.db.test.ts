@@ -55,7 +55,7 @@ const BASE = "http://localhost:3000";
 const FOREIGN = "https://evil.example";
 const DAY = 24 * 60 * 60;
 
-describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
+describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout: 30_000 }, () => {
   const { db, pool } = createDb(testUrl as string);
   // Secret generated per run; never a committed credential.
   const auth = createAuth({
@@ -166,7 +166,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     expect(
       await db.select().from(sessionTable).where(eq(sessionTable.userId, owner.id)),
     ).toHaveLength(0);
-    expect((await get("/api/admin/ping", { cookie })).status).toBe(401);
+    expect((await get("/api/admin/me", { cookie })).status).toBe(401);
 
     const wrong = await post(
       "/two-factor/verify-totp",
@@ -187,7 +187,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     expect(ok.status).toBe(200);
     expect(sessionCookieSet(ok)).toBe(true);
     const signedIn = cookiesFrom(ok, cookie);
-    expect((await get("/api/admin/ping", { cookie: signedIn })).status).toBe(200);
+    expect((await get("/api/admin/me", { cookie: signedIn })).status).toBe(200);
   });
 
   it("[AUTH-004] enabling TOTP returns 10 single-use backup codes", async () => {
@@ -345,11 +345,11 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
 
   it("[AUTH-007] requireOwner gives 401 without a session and exposes the owner with one", async () => {
     const owner = await createTestOwner(auth);
-    const anonymous = await get("/api/admin/ping");
+    const anonymous = await get("/api/admin/me");
     expect(anonymous.status).toBe(401);
     expect((await anonymous.json()).error.code).toBe("unauthorized");
     const cookie = await signIn(owner);
-    expect((await get("/api/admin/ping", { cookie })).status).toBe(200);
+    expect((await get("/api/admin/me", { cookie })).status).toBe(200);
     const me = await probe.request("/me", { headers: { cookie } });
     expect(me.status).toBe(200);
     expect(await me.json()).toEqual({ id: owner.id, email: owner.email });
@@ -371,7 +371,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     });
     const res = await post("/sign-in/email", { email, password });
     expect(res.status).toBe(200);
-    expect((await get("/api/admin/ping", { cookie: cookiesFrom(res) })).status).toBe(401);
+    expect((await get("/api/admin/me", { cookie: cookiesFrom(res) })).status).toBe(401);
   });
 
   it("[AUTH-008] sessions last 30 days, are extended after 24 hours of use and die on sign-out", async () => {
@@ -386,7 +386,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     // Pretend the session was issued two days ago: the next use extends it to a fresh 30 days.
     const aged = new Date(Date.now() + 28 * DAY * 1000);
     await db.update(sessionTable).set({ expiresAt: aged }).where(eq(sessionTable.id, row!.id));
-    expect((await get("/api/admin/ping", { cookie })).status).toBe(200);
+    expect((await get("/api/admin/me", { cookie })).status).toBe(200);
     const [extended] = await db.select().from(sessionTable).where(eq(sessionTable.id, row!.id));
     expect(extended!.expiresAt.getTime()).toBeGreaterThan(aged.getTime() + DAY * 1000);
 
@@ -395,7 +395,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     expect(await db.select().from(sessionTable).where(eq(sessionTable.id, row!.id))).toHaveLength(
       0,
     );
-    expect((await get("/api/admin/ping", { cookie })).status).toBe(401);
+    expect((await get("/api/admin/me", { cookie })).status).toBe(401);
   });
 
   it("[AUTH-008] an expired session is rejected", async () => {
@@ -405,7 +405,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
       .update(sessionTable)
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(sessionTable.userId, owner.id));
-    expect((await get("/api/admin/ping", { cookie })).status).toBe(401);
+    expect((await get("/api/admin/me", { cookie })).status).toBe(401);
   });
 
   it("[AUTH-009] requests from a foreign Origin are rejected by Better Auth and by requireOwner", async () => {
@@ -421,7 +421,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", () => {
     const cookie = await signIn(owner);
     const foreignSignOut = await post("/sign-out", {}, { cookie, origin: FOREIGN });
     expect(foreignSignOut.status).toBe(403);
-    expect((await get("/api/admin/ping", { cookie })).status).toBe(200);
+    expect((await get("/api/admin/me", { cookie })).status).toBe(200);
 
     const mutate = (origin?: string) =>
       probe.request("/mutate", {

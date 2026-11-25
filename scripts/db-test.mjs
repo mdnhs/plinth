@@ -1,7 +1,12 @@
 // Runs database commands against the Neon `test` branch only, using TEST_DATABASE_URL from .env.test.
-// Usage: node scripts/db-test.mjs migrate | seed
+// Usage: node scripts/db-test.mjs migrate | seed | owner-create [flags] | owner-reset [flags]
 import { spawnSync } from "node:child_process";
-import { assertNotProduction, markTestDatabase } from "../src/server/db/safe-target.mjs";
+import pg from "pg";
+import {
+  assertNotProduction,
+  markTestDatabase,
+  MARKER_TABLE,
+} from "../src/server/db/safe-target.mjs";
 import { loadTestEnv } from "./lib/test-env.mjs";
 
 const { test, local } = loadTestEnv();
@@ -31,8 +36,25 @@ if (command === "migrate") {
     stdio: "inherit",
     env: { ...env, SEED_TARGET: "confirm" },
   });
+} else if (command === "owner-create" || command === "owner-reset") {
+  // Only a database that `db:migrate:test` marked as the test branch is accepted.
+  const probe = new pg.Pool({ connectionString: url, max: 1, connectionTimeoutMillis: 5000 });
+  const marked = await probe
+    .query(`select 1 from ${MARKER_TABLE} where kind = 'test'`)
+    .then((r) => r.rowCount === 1)
+    .catch(() => false)
+    .finally(() => probe.end().catch(() => {}));
+  if (!marked) {
+    console.error("refused: the database has no test marker (run `pnpm db:migrate:test`)");
+    process.exit(1);
+  }
+  // BETTER_AUTH_SECRET and the two URLs come from .env.local (the local ones); only the database is swapped.
+  result = spawnSync("pnpm", ["exec", "tsx", `scripts/${command}.ts`, ...process.argv.slice(3)], {
+    stdio: "inherit",
+    env: { ...local, ...env, OWNER_TARGET: "confirm" },
+  });
 } else {
-  console.error("usage: db-test.mjs migrate | seed");
+  console.error("usage: db-test.mjs migrate | seed | owner-create | owner-reset");
   process.exit(1);
 }
 process.exit(result.status ?? 1);

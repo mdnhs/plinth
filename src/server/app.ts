@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { authRoutes, getAuth, requireOwner, type Auth } from "@/features/auth";
+import { adminMe, authRoutes, getAuth, requireOwner, type Auth } from "@/features/auth";
 import { checkDb } from "./db/health";
 import {
   errorHandler,
@@ -30,7 +30,7 @@ export function createApp({ auth = getAuth }: AppDeps = {}) {
       })
       .route("/auth", authRoutes(auth))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
-      .get("/admin/ping", requireOwner(auth), (c) => c.json({ ok: true }))
+      .route("/admin/me", adminMe(auth))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

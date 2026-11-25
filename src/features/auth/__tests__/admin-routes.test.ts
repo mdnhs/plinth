@@ -14,7 +14,7 @@ describe("admin route table", () => {
   it("[AUTH-007] every /api/admin/* route of the app is guarded by requireOwner", () => {
     const app = createApp({ auth: neverCalled });
     const routes = listAdminRoutes(app);
-    expect(routes).toContainEqual({ method: "GET", path: "/api/admin/ping", guarded: true });
+    expect(routes).toContainEqual({ method: "GET", path: "/api/admin/me", guarded: true });
     expect(routes.every((r) => r.guarded)).toBe(true);
     expect(() => assertAdminRoutesGuarded(app)).not.toThrow();
   });
