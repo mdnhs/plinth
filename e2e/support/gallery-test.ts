@@ -20,10 +20,15 @@ export async function waitForGalleryHydration(page: Page): Promise<void> {
 
 /**
  * Design-system specs import `test` from here: `page.goto` and `page.reload` (applyTheme reloads) return
- * only once the gallery has hydrated, so no spec needs a sleep or a retry to act on the page.
+ * only once the gallery has hydrated, so no spec needs a sleep or a retry to act on the page. With
+ * JavaScript disabled (`test.use({ javaScriptEnabled: false })`) nothing hydrates, so nothing is waited for.
  */
 export const test = base.extend({
-  page: async ({ page }, provide) => {
+  page: async ({ page, javaScriptEnabled }, provide) => {
+    if (javaScriptEnabled === false) {
+      await provide(page);
+      return;
+    }
     const goto = page.goto.bind(page);
     const reload = page.reload.bind(page);
     page.goto = async (url, options) => {
