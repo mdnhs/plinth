@@ -209,22 +209,10 @@ test("[ADM-040] [ADM-046] overview header and Quick actions match the Figma pixe
   await applyTheme(page, themes[0]!);
   const d = page.locator('[data-slot="overview-desktop"]');
   await expect(d.locator("h1")).toBeVisible();
-  if (process.env.DEBUG_SHOTS) {
-    await d
-      .locator('[data-slot="overview-header"]')
-      .screenshot({ path: `${process.env.DEBUG_SHOTS}/a-ovhead.png` });
-    await d
-      .locator('[data-slot="overview-quick-actions"]')
-      .screenshot({ path: `${process.env.DEBUG_SHOTS}/a-qa.png` });
-  }
   // copy-01 and plus-sign 16px. Measured: docs/testing.md.
-  await expectScreenshotMatchesFigma(
-    d.locator('[data-slot="overview-header"]'),
-    "overview-header",
-    {
-      iconBudget: OVERVIEW_ICON_BUDGET,
-    },
-  );
+  await expectScreenshotMatchesFigma(d.locator('[data-slot="overview-header"]'), "overview-header", {
+    iconBudget: OVERVIEW_ICON_BUDGET,
+  });
   // Four 20px icons (briefcase-01, code-folder, note-edit, user).
   await expectScreenshotMatchesFigma(
     d.locator('[data-slot="overview-quick-actions"]'),

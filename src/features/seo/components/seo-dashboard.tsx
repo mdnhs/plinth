@@ -48,14 +48,7 @@ function MeterBar({
   const ratio = Math.min(100, Math.round((value / max) * 100));
   const over = value > max;
   const under = value > 0 && value < minHealthy;
-  const hint =
-    value === 0
-      ? "empty"
-      : over
-        ? "too long"
-        : under
-          ? "too short"
-          : "good length";
+  const hint = value === 0 ? "empty" : over ? "too long" : under ? "too short" : "good length";
   const barTone = over || under ? "bg-warning" : value === 0 ? "bg-border" : "bg-brand";
 
   return (
@@ -146,10 +139,7 @@ export function SeoDashboard({
     toast({ type: "success", title: "SEO check complete" });
   };
 
-  const patchSeoSetting = async (
-    patch: Partial<SiteSettings["seo"]>,
-    successTitle: string,
-  ) => {
+  const patchSeoSetting = async (patch: Partial<SiteSettings["seo"]>, successTitle: string) => {
     const res = await adminFetch<SiteSettings>("/api/admin/settings", {
       method: "PATCH",
       json: { version: data.settings.version, seo: patch },
@@ -236,7 +226,11 @@ export function SeoDashboard({
       });
       if (!putRes.ok) throw new Error("Upload failed");
       setOgImageKey(presign.data.key);
-      toast({ type: "info", title: "Image uploaded", description: "Click Save defaults to keep it." });
+      toast({
+        type: "info",
+        title: "Image uploaded",
+        description: "Click Save defaults to keep it.",
+      });
     } catch {
       toast({ type: "error", title: "Couldn't upload image" });
     } finally {
@@ -315,16 +309,20 @@ export function SeoDashboard({
         <StatCard label="Avg. position" value="—" icon="view" />
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-space-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-space-4 xl:grid-cols-[minmax(0,1fr)_408px]">
         <section
           aria-labelledby="seo-issues-heading"
-          className="min-w-0 overflow-hidden rounded-xl border border-border bg-background"
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+          data-slot="seo-card"
         >
-          <div className="border-b border-border px-space-6 py-space-4">
-            <h2 id="seo-issues-heading" className="text-heading-h3 text-foreground">
+          <div
+            data-slot="seo-card-header"
+            className="flex flex-col gap-space-0-5 border-b border-border px-space-6 py-space-4"
+          >
+            <h2 id="seo-issues-heading" className="text-heading-h4 leading-[19px] text-foreground">
               Issues to fix
             </h2>
-            <p className="mt-space-0-5 text-caption text-muted-foreground">
+            <p className="text-caption leading-4 text-muted-foreground">
               From the last SEO check. Most take a minute or two.
             </p>
           </div>
@@ -370,73 +368,89 @@ export function SeoDashboard({
             <Icon name="checkmark-circle-02" size={14} className="text-brand" />
             <span>
               {data.passedCount} of {data.totalChecks} checks passed
-              {data.checkedAt ? ` · last checked ${new Date(data.checkedAt).toLocaleTimeString()}` : ""}
+              {data.checkedAt
+                ? ` · last checked ${new Date(data.checkedAt).toLocaleTimeString()}`
+                : ""}
             </span>
           </div>
         </section>
 
         <section
           aria-labelledby="seo-google-preview-heading"
-          className="flex min-w-0 flex-col gap-space-4 rounded-xl border border-border bg-background p-space-6"
+          data-slot="seo-card"
+          className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         >
-          <div>
-            <h2 id="seo-google-preview-heading" className="text-heading-h3 text-foreground">
+          <div
+            data-slot="seo-card-header"
+            className="flex flex-col gap-space-0-5 border-b border-border px-space-6 py-space-4"
+          >
+            <h2
+              id="seo-google-preview-heading"
+              className="text-heading-h4 leading-[19px] text-foreground"
+            >
               Google preview
             </h2>
-            <p className="mt-space-0-5 text-caption text-muted-foreground">
+            <p className="text-caption leading-4 text-muted-foreground">
               How your homepage looks in search results.
             </p>
           </div>
 
-          <SegmentedControl
-            label="Preview viewport"
-            value={previewMode}
-            onValueChange={setPreviewMode}
-            options={[
-              { value: "desktop", label: "Desktop" },
-              { value: "mobile", label: "Mobile" },
-            ]}
-          />
-
-          <div
-            data-slot="google-snippet-preview"
-            data-mode={previewMode}
-            className={[
-              "rounded-lg border border-border bg-surface-subtle p-space-4",
-              previewMode === "mobile" ? "max-w-[320px]" : "w-full",
-            ].join(" ")}
-          >
-            <p className="text-caption font-medium text-foreground">{data.settings.title}</p>
-            <p className="text-mono-xsmall text-muted-foreground">{siteUrl}</p>
-            <p className="mt-space-1-5 text-label-strong text-brand-foreground">
-              {effectiveTitle}
-            </p>
-            <p className="mt-space-1 text-caption leading-4 text-muted-foreground">
-              {effectiveDescription || "No homepage description set yet."}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-space-3 border-t border-border pt-space-4">
-            <MeterBar label="Title" value={effectiveTitle.length} max={60} />
-            <MeterBar
-              label="Description"
-              value={effectiveDescription.length}
-              max={160}
-              minHealthy={120}
+          {/* Body 2088:16776: padding 20/24/24, gap 16. */}
+          <div className="flex flex-col gap-space-4 px-space-6 pt-space-5 pb-space-6">
+            <SegmentedControl
+              label="Preview viewport"
+              value={previewMode}
+              onValueChange={setPreviewMode}
+              options={[
+                { value: "desktop", label: "Desktop" },
+                { value: "mobile", label: "Mobile" },
+              ]}
             />
+
+            <div
+              data-slot="google-snippet-preview"
+              data-mode={previewMode}
+              className={[
+                "rounded-lg border border-border bg-surface-subtle p-space-4",
+                previewMode === "mobile" ? "max-w-[320px]" : "w-full",
+              ].join(" ")}
+            >
+              <p className="text-caption font-medium text-foreground">{data.settings.title}</p>
+              <p className="text-mono-xsmall text-muted-foreground">{siteUrl}</p>
+              <p className="mt-space-1-5 text-label-strong text-brand-foreground">
+                {effectiveTitle}
+              </p>
+              <p className="mt-space-1 text-caption leading-4 text-muted-foreground">
+                {effectiveDescription || "No homepage description set yet."}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-space-3 border-t border-border pt-space-4">
+              <MeterBar label="Title" value={effectiveTitle.length} max={60} />
+              <MeterBar
+                label="Description"
+                value={effectiveDescription.length}
+                max={160}
+                minHealthy={120}
+              />
+            </div>
           </div>
         </section>
       </div>
 
       <section
         aria-labelledby="seo-pages-heading"
-        className="min-w-0 overflow-hidden rounded-xl border border-border bg-background"
+        className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+        data-slot="seo-card"
       >
-        <div className="border-b border-border px-space-6 py-space-4">
-          <h2 id="seo-pages-heading" className="text-heading-h3 text-foreground">
+        <div
+          data-slot="seo-card-header"
+          className="flex flex-col gap-space-0-5 border-b border-border px-space-6 py-space-4"
+        >
+          <h2 id="seo-pages-heading" className="text-heading-h4 leading-[19px] text-foreground">
             Pages
           </h2>
-          <p className="mt-space-0-5 text-caption text-muted-foreground">
+          <p className="text-caption leading-4 text-muted-foreground">
             Title, description and indexing for every public page.
           </p>
         </div>
@@ -448,16 +462,11 @@ export function SeoDashboard({
             </Tab>
             <Tab
               value="needs-work"
-              count={
-                data.pages.filter((p) => p.status !== "good" && p.status !== "hidden").length
-              }
+              count={data.pages.filter((p) => p.status !== "good" && p.status !== "hidden").length}
             >
               Needs work
             </Tab>
-            <Tab
-              value="hidden"
-              count={data.pages.filter((p) => p.status === "hidden").length}
-            >
+            <Tab value="hidden" count={data.pages.filter((p) => p.status === "hidden").length}>
               Hidden
             </Tab>
           </Tabs>
@@ -561,22 +570,34 @@ export function SeoDashboard({
         </div>
       </section>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-space-6 xl:grid-cols-2">
-        <form id="defaults" onSubmit={handleSaveDefaults} noValidate className="min-w-0 scroll-mt-[88px]">
+      <div className="grid min-w-0 grid-cols-1 items-stretch gap-space-4 xl:grid-cols-2">
+        <form
+          id="defaults"
+          onSubmit={handleSaveDefaults}
+          noValidate
+          className="min-w-0 scroll-mt-[88px]"
+        >
           <section
             aria-labelledby="seo-defaults-heading"
-            className="overflow-hidden rounded-xl border border-border bg-background"
+            className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+            data-slot="seo-card"
           >
-            <div className="border-b border-border px-space-6 py-space-5">
-              <h2 id="seo-defaults-heading" className="text-heading-h3 text-foreground">
+            <div
+              data-slot="seo-card-header"
+              className="flex flex-col gap-space-0-5 border-b border-border px-space-6 py-space-4"
+            >
+              <h2
+                id="seo-defaults-heading"
+                className="text-heading-h4 leading-[19px] text-foreground"
+              >
                 Defaults
               </h2>
-              <p className="mt-space-0-5 text-caption text-muted-foreground">
+              <p className="text-caption leading-4 text-muted-foreground">
                 Used on any page that doesn&apos;t set its own title, description or image.
               </p>
             </div>
 
-            <div className="flex flex-col gap-space-4 p-space-6">
+            <div className="flex flex-col gap-[18px] px-space-6 pt-space-5 pb-space-6">
               <Input
                 label="Title template"
                 name="titleTemplate"
@@ -631,12 +652,19 @@ export function SeoDashboard({
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-border bg-surface-subtle/50 px-space-6 py-space-4">
+            <div
+              data-slot="seo-card-footer"
+              className="flex justify-end border-t border-border bg-surface-subtle px-space-6 py-space-3"
+            >
               <Button
                 type="submit"
                 variant="primary"
                 disabled={
-                  !online || !defaultsDirty || templateInvalid || descriptionTooLong || savingDefaults
+                  !online ||
+                  !defaultsDirty ||
+                  templateInvalid ||
+                  descriptionTooLong ||
+                  savingDefaults
                 }
               >
                 {savingDefaults ? "Saving…" : "Save defaults"}
@@ -648,18 +676,25 @@ export function SeoDashboard({
         <section
           id="technical"
           aria-labelledby="seo-technical-heading"
-          className="min-w-0 scroll-mt-[88px] overflow-hidden rounded-xl border border-border bg-background"
+          className="min-w-0 scroll-mt-[88px] overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+          data-slot="seo-card"
         >
-          <div className="border-b border-border px-space-6 py-space-5">
-            <h2 id="seo-technical-heading" className="text-heading-h3 text-foreground">
+          <div
+            data-slot="seo-card-header"
+            className="flex flex-col gap-space-0-5 border-b border-border px-space-6 py-space-4"
+          >
+            <h2
+              id="seo-technical-heading"
+              className="text-heading-h4 leading-[19px] text-foreground"
+            >
               Technical
             </h2>
-            <p className="mt-space-0-5 text-caption text-muted-foreground">
+            <p className="text-caption leading-4 text-muted-foreground">
               Handled for you. Change these only if you know you need to.
             </p>
           </div>
 
-          <div className="flex flex-col gap-space-5 p-space-6">
+          <div className="flex flex-col gap-space-5 px-space-6 pt-space-5 pb-space-6">
             <div className="flex items-start justify-between gap-space-4">
               <div className="flex flex-col">
                 <span className="text-label-strong text-foreground">Auto-generate sitemap.xml</span>

@@ -115,7 +115,13 @@ export function GeneralCard({ settings, siteDomain, onSaved }: GeneralCardProps)
         title="General"
         description="Basic details used across the site."
         footer={
-          <Button type="submit" variant="primary" disabled={!online || !dirty || !clientValid || saving}>
+          // Figma "Save general" 111 wide (105:4610); Chrome sets the label about 1px narrower.
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!online || !dirty || !clientValid || saving}
+            className="min-w-[111px]"
+          >
             {saving ? "Saving…" : "Save general"}
           </Button>
         }

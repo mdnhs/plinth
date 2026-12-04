@@ -11,6 +11,10 @@ import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
+import { expectMatchesFigma } from "../support/figma-expect";
+import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { applyTheme, type E2eTheme } from "../support/theme";
+import { settingsFigma } from "../../src/features/site-settings/components/settings.figma";
 
 test.describe.configure({ mode: "serial" });
 
@@ -130,7 +134,68 @@ async function signInContext(
   expect(totpRes.ok()).toBe(true);
 }
 
-test("[SET-020] [SET-024] [SET-025] [SET-030] [SET-035] [SET-040] [SET-041] [SET-043] [AUTH-035..042] desktop settings persists across reload, revalidates /, manages secrets & sessions, and passes axe", async ({
+const themes: E2eTheme[] = [
+  { mode: "light", accent: "green" },
+  { mode: "dark", accent: "green" },
+  { mode: "light", accent: "violet" },
+];
+
+test("[SET-020] settings cards match Figma 99:3409: header H4/Caption, body and footer (Light, Dark, violet)", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/settings`);
+  const f = settingsFigma;
+  for (const theme of themes) {
+    await applyTheme(page, theme);
+    await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+    for (const card of await page.locator('[data-slot="settings-card"]').all()) {
+      await expectMatchesFigma(card, f.card, theme);
+      await expectMatchesFigma(card.locator('[data-slot="settings-card-header"]'), f.header, theme);
+      await expectMatchesFigma(card.locator("h2"), f.title, theme);
+      await expectMatchesFigma(
+        card.locator('[data-slot="settings-card-header"] p'),
+        f.description,
+        theme,
+      );
+      await expectMatchesFigma(card.locator('[data-slot="settings-card-body"]'), f.body, theme);
+      const footer = card.locator('[data-slot="settings-card-footer"]');
+      // 63 high with one 38px Primary button (105:4610); Storage adds the 40px Outline "Test connection".
+      if (await footer.count())
+        await expectMatchesFigma(footer, { ...f.footer, height: undefined }, theme);
+    }
+  }
+  await applyTheme(page, themes[0]!);
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await expectMatchesFigma(
+    page.locator(
+      '[data-slot="settings-card"][data-section="general"] [data-slot="settings-card-footer"]',
+    ),
+    f.footer,
+    themes[0]!,
+  );
+  const general = page.locator('[data-slot="settings-card"][data-section="general"]');
+  // Figma draws "Save general" enabled: give the card an unsaved edit (the button is disabled while clean).
+  const siteTitle = general.getByLabel("Site title");
+  await siteTitle.fill(`${await siteTitle.inputValue()} edited`);
+  await expect(general.getByRole("button", { name: "Save general" })).toBeEnabled();
+  await expectScreenshotMatchesFigma(
+    general.locator('[data-slot="settings-card-header"]'),
+    "settings-card-header",
+  );
+  await expectScreenshotMatchesFigma(
+    general.locator('[data-slot="settings-card-footer"]'),
+    "settings-card-footer",
+  );
+  // End this session so the next test sees only the sessions it creates (Account & security list).
+  await context.request.post(`${prodOrigin}/api/auth/sign-out`, { headers: { origin: prodOrigin } });
+  await context.close();
+});
+
+test("[SET-020] [SET-024] [SET-025] [SET-030] [SET-035] [SET-040] [SET-041] [SET-043] [AUTH-036] [AUTH-037] [AUTH-038] [AUTH-039] desktop settings persists across reload, revalidates /, manages secrets & sessions, and passes axe", async ({
   browser,
 }, testInfo) => {
   onlyDesktopOrMobile(testInfo, "desktop-1440");
@@ -209,7 +274,9 @@ test("[SET-020] [SET-024] [SET-025] [SET-030] [SET-035] [SET-040] [SET-041] [SET
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Current password").fill("wrong-current-pass");
   await dialog.getByLabel("New password", { exact: true }).fill("updated-e2e-passphrase-123");
-  await dialog.getByLabel("Confirm new password", { exact: true }).fill("updated-e2e-passphrase-123");
+  await dialog
+    .getByLabel("Confirm new password", { exact: true })
+    .fill("updated-e2e-passphrase-123");
   await dialog.getByRole("button", { name: "Update password" }).click();
   await expect(dialog).toContainText("Current password is incorrect");
 

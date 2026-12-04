@@ -128,7 +128,9 @@ test("[ADM-005] two-step-pending redirects to /admin/sign-in/code, and signed-ou
     maxRedirects: 0,
   });
   expect(pendingOnAdmin.status()).toBe(307);
-  expect(locationPath(pendingOnAdmin.headers()["location"])).toBe("/admin/sign-in/code?next=%2Fadmin");
+  expect(locationPath(pendingOnAdmin.headers()["location"])).toBe(
+    "/admin/sign-in/code?next=%2Fadmin",
+  );
 
   const pendingOnCode = await request.get("/admin/sign-in/code", {
     headers: { cookie: pendingCookie },

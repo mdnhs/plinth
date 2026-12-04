@@ -664,5 +664,20 @@
     "name": "sections-tip",
     "nodeId": "91:1652",
     "project": "desktop-1440"
+  },
+  {
+    "name": "settings-card-header",
+    "nodeId": "99:3571",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "settings-card-footer",
+    "nodeId": "105:4610",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "seo-card-header",
+    "nodeId": "2089:16767",
+    "project": "desktop-1440"
   }
 ]

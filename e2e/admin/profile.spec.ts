@@ -137,7 +137,10 @@ test("[PRO-020..027] [PRO-033] [PRO-034] [PRO-042] [PRO-045] desktop /admin/prof
   );
 
   // Save draft -> published `/` still has Alex Rivera
-  await page.locator('[data-slot="admin-save-bar"]').getByRole("button", { name: "Save draft" }).click();
+  await page
+    .locator('[data-slot="admin-save-bar"]')
+    .getByRole("button", { name: "Save draft" })
+    .click();
   const draftToast = page.locator('[data-slot="toast"]', { hasText: "Draft saved" });
   await expect(draftToast).toBeVisible();
   await draftToast.getByRole("button", { name: "Dismiss notification" }).click();
@@ -146,7 +149,10 @@ test("[PRO-020..027] [PRO-033] [PRO-034] [PRO-042] [PRO-045] desktop /admin/prof
 
   // Publish -> revalidates public page & updates sidebar identity
   await nameInput.fill("Samira Chen");
-  await page.locator('[data-slot="admin-save-bar"]').getByRole("button", { name: "Publish" }).click();
+  await page
+    .locator('[data-slot="admin-save-bar"]')
+    .getByRole("button", { name: "Publish" })
+    .click();
   await expect(
     page.locator('[data-slot="toast"]', { hasText: "Profile & hero published" }),
   ).toBeVisible();

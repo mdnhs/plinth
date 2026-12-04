@@ -11,6 +11,10 @@ import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
+import { expectMatchesFigma } from "../support/figma-expect";
+import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { applyTheme, type E2eTheme } from "../support/theme";
+import { seoCardFigma } from "../../src/features/site-settings/components/settings.figma";
 
 test.describe.configure({ mode: "serial" });
 
@@ -109,7 +113,50 @@ async function signInContext(context: BrowserContext) {
   });
 }
 
-test("[SEO-020..031] desktop /admin/seo runs check, persists score, saves defaults, toggles noindex with robots.txt update, and passes axe", async ({
+const themes: E2eTheme[] = [
+  { mode: "light", accent: "green" },
+  { mode: "dark", accent: "green" },
+  { mode: "light", accent: "violet" },
+];
+
+test("[SEO-020] /admin/seo cards match Figma 2088:16351: H4 card titles, header, footer (Light, Dark, violet)", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/seo`);
+  const f = seoCardFigma;
+  for (const theme of themes) {
+    await applyTheme(page, theme);
+    await expect(page.getByRole("heading", { name: "SEO", level: 1 })).toBeVisible();
+    const cards = page.locator('[data-slot="seo-card"]');
+    await expect(cards).toHaveCount(5);
+    for (const card of await cards.all()) {
+      await expectMatchesFigma(card, f.card, theme);
+      await expectMatchesFigma(card.locator('[data-slot="seo-card-header"]'), f.header, theme);
+      await expectMatchesFigma(card.locator("h2"), f.title, theme);
+      await expectMatchesFigma(
+        card.locator('[data-slot="seo-card-header"] p'),
+        f.description,
+        theme,
+      );
+    }
+    await expectMatchesFigma(page.locator('[data-slot="seo-card-footer"]'), f.footer, theme);
+  }
+  await applyTheme(page, themes[0]!);
+  const defaults = page.locator('[data-slot="seo-card"]', {
+    has: page.locator("#seo-defaults-heading"),
+  });
+  await expectScreenshotMatchesFigma(
+    defaults.locator('[data-slot="seo-card-header"]'),
+    "seo-card-header",
+  );
+  await context.close();
+});
+
+test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO-030] desktop /admin/seo runs check, persists score, saves defaults, toggles noindex with robots.txt update, and passes axe", async ({
   browser,
 }, testInfo) => {
   onlyDesktopOrMobile(testInfo, "desktop-1440");
@@ -143,7 +190,9 @@ test("[SEO-020..031] desktop /admin/seo runs check, persists score, saves defaul
       "Staff product engineer building reliable design systems, developer tools, fast accessible web applications, and open-source software.",
     );
   await page.getByRole("button", { name: "Save defaults" }).click();
-  await expect(page.locator('[data-slot="toast"]', { hasText: "SEO defaults saved" })).toBeVisible();
+  await expect(
+    page.locator('[data-slot="toast"]', { hasText: "SEO defaults saved" }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Run SEO check" }).click();
   await expect(page.getByText("5 of 6 checks passed")).toBeVisible();

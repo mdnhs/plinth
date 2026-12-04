@@ -95,7 +95,11 @@ test("[AUTH-020] sign-in matches Figma 101:4707: card, fields, footnote, offsets
     await expectMatchesFigma(card.locator('[data-slot="checkbox-field"]'), f.remember, theme);
     await expectMatchesFigma(card.locator('[data-slot="checkbox-label"]'), f.rememberLabel, theme);
     await expectMatchesFigma(card.getByRole("button", { name: "Sign in" }), f.submit, theme);
-    await expectMatchesFigma(card.getByRole("button", { name: "Forgot password?" }), f.forgot, theme);
+    await expectMatchesFigma(
+      card.getByRole("button", { name: "Forgot password?" }),
+      f.forgot,
+      theme,
+    );
     await expectMatchesFigma(page.locator('[data-slot="auth-footnote"]'), f.footnote, theme);
   }
   await expect(page.locator('[data-slot="auth-footnote"]')).toHaveText(
@@ -216,9 +220,7 @@ test("[AUTH-021] [AUTH-022] interactive sign-in with wrong password error, OTP p
   await context.close();
 });
 
-test("[AUTH-026] [AUTH-027] recovery code signs in once and rejects reuse", async ({
-  browser,
-}) => {
+test("[AUTH-026] [AUTH-027] recovery code signs in once and rejects reuse", async ({ browser }) => {
   const backup = owner!.backupCodes[0]!;
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
