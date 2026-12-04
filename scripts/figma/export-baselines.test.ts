@@ -26,6 +26,15 @@ describe("pnpm figma:baselines", () => {
     expect(() => parseManifest(JSON.stringify([entry, entry]))).toThrow(/duplicate/);
   });
 
+  it("[TOOL-024] keeps a whole-pixel crop box and rejects a malformed one", () => {
+    const cropped = { ...entry, crop: [20, 12, 400, 468] };
+    expect(parseManifest(JSON.stringify([cropped]))).toEqual([cropped]);
+    expect(() => parseManifest(JSON.stringify([{ ...entry, crop: [1, 2, 3] }]))).toThrow(/crop/);
+    expect(() => parseManifest(JSON.stringify([{ ...entry, crop: [1, 2, 3, 4.5] }]))).toThrow(
+      /crop/,
+    );
+  });
+
   it("[TOOL-025] the committed manifest is valid", () => {
     const text = readFileSync("e2e/figma-baseline/manifest.json", "utf8");
     expect(() => parseManifest(text)).not.toThrow();

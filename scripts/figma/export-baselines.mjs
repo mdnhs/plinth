@@ -1,6 +1,7 @@
 // Writes Figma screenshots (local desktop MCP `get_screenshot`, 1x) as Playwright baselines.
 // Run: pnpm figma:baselines [name...]   (no names = every manifest entry)
 // Reads e2e/figma-baseline/manifest.json: [{ "name": "button-primary", "nodeId": "59:366", "project": "design-system" }]
+// (optional "crop": [left, top, width, height] cuts the node box out of an export with shadow bleed)
 // and writes e2e/figma-baseline/<project>/<name>.png, which is where `toHaveScreenshot("<name>.png")`
 // resolves in that Playwright project (snapshotPathTemplate in playwright.config.ts).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,6 +32,12 @@ export function parseManifest(text) {
     const key = `${project}/${name}`;
     if (seen.has(key)) throw new Error(`${where}: duplicate baseline ${key}`);
     seen.add(key);
+    const { crop } = entry;
+    if (crop !== undefined) {
+      if (!Array.isArray(crop) || crop.length !== 4 || !crop.every((n) => Number.isInteger(n) && n >= 0))
+        throw new Error(`${where}.crop must be [left, top, width, height] in whole px`);
+      return { name, nodeId, project, crop };
+    }
     return { name, nodeId, project };
   });
 }
@@ -72,9 +79,15 @@ async function main(root, names) {
   let failed = 0;
   for (const entry of entries) {
     try {
-      const png = imageFromContent(
+      let png = imageFromContent(
         await callFigmaToolContent("get_screenshot", { nodeId: entry.nodeId }),
       );
+      // `crop` [left, top, width, height]: the node's own box inside an export that includes shadow bleed.
+      if (entry.crop) {
+        const [left, top, width, height] = entry.crop;
+        const { default: sharp } = await import("sharp");
+        png = await sharp(png).extract({ left, top, width, height }).png().toBuffer();
+      }
       // Reached only with a valid PNG: an error or rate limit above never touches the old baseline.
       const path = baselinePath(root, entry);
       mkdirSync(dirname(path), { recursive: true });

@@ -19,6 +19,13 @@ const productionServerEnv: Record<string, string> = {
   ...(testDatabaseUrl ? { DATABASE_URL: testDatabaseUrl } : {}),
 };
 
+// The dev server (gallery) gets the test branch too, so no e2e server ever holds a connection string to the
+// .env.local database (Next does not override variables already set in the environment).
+const devServerEnv: Record<string, string> = {
+  ...(process.env as Record<string, string>),
+  ...(testDatabaseUrl ? { DATABASE_URL: testDatabaseUrl } : {}),
+};
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.spec.ts",
@@ -69,8 +76,8 @@ export default defineConfig({
     },
     {
       command: `pnpm dev --port ${devPort}`,
-      // Readiness on the gallery: the dev server's home page reads the .env.local database theme, which this
-      // server does not need for anything the e2e suite checks.
+      env: devServerEnv,
+      // Readiness on the gallery (the dev server's pages read the test branch, like the production server).
       url: `${devOrigin}/dev/components`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
