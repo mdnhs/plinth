@@ -89,6 +89,8 @@ test.beforeAll(async ({}, testInfo) => {
 });
 
 test.afterAll(async () => {
+  // Leave the default theme behind: the page specs (hero, admin screens) compare Light/green against Figma.
+  if (session) await saveTheme({ mode: "light", accent: "green" });
   await deleteOwner?.();
   await closeDb?.();
   await api?.dispose();
@@ -264,6 +266,9 @@ test("[SEO-007] system mode under the production CSP: no blocked script, the the
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
+    // Chrome's GPU driver performance notes ("GL Driver Message … GPU stall due to ReadPixels", from the hero's WebGL
+    // cover) are not app errors and depend on the machine's GPU.
+    if (/GL Driver Message/.test(m.text())) return;
     if (m.type() === "error" || m.type() === "warning") problems.push(`${m.type()}: ${m.text()}`);
   });
   await page.addInitScript(() => {
@@ -278,7 +283,6 @@ test("[SEO-007] system mode under the production CSP: no blocked script, the the
   await page.waitForLoadState("load");
   await expect(page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
   // A blocked inline script (the theme script or Next's flight scripts) fires `securitypolicyviolation`: none did.
-  // `/` has no client component yet, so there is no interaction that could prove hydration here.
   expect(await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp)).toEqual([]);
   expect(problems, "no CSP or console errors").toEqual([]);
   await context.close();
