@@ -1,3 +1,4 @@
+// client: barrel of the WebGL cover backgrounds, which only run in the browser (canvas, requestAnimationFrame)
 "use client";
 
 export {

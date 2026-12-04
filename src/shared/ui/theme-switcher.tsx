@@ -1,5 +1,5 @@
-"use client";
 // client: writes the theme cookies and updates <html> attributes in place, which needs the DOM.
+"use client";
 
 import { useSyncExternalStore } from "react";
 import {

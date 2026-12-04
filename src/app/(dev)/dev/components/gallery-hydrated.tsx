@@ -1,4 +1,5 @@
-"use client"; // needs an effect: it marks <html> once React has hydrated the gallery (e2e readiness signal)
+// client: needs an effect: it marks <html> once React has hydrated the gallery (e2e readiness signal)
+"use client";
 
 import { useEffect } from "react";
 

@@ -17,6 +17,7 @@ beforeAll(() => {
   mkdirSync(join(tmpB, "components"), { recursive: true });
   writeFileSync(join(tmpB, "index.ts"), "export const b = 1;\n");
   writeFileSync(join(tmpB, "components/x.ts"), "export const x = 1;\n");
+  writeFileSync(join(tmpB, "client.ts"), "export const c = 1;\n");
   mkdirSync(tmpA, { recursive: true });
   writeFileSync(join(tmpA, "index.ts"), "export const a = 1;\n");
 });
@@ -47,6 +48,13 @@ describe("architecture lint rules", () => {
       "src/features/archa/uses-index.ts",
     );
     expect(viaIndex.filter((m) => m.ruleId?.startsWith("boundaries/"))).toEqual([]);
+
+    // The "use client" barrel is the second public entry point (client code must not pull index.ts's server code).
+    const viaClient = await lint(
+      'import { c } from "@/features/archb/client";\nexport const v = c;\n',
+      "src/features/archa/uses-client.ts",
+    );
+    expect(viaClient.filter((m) => m.ruleId?.startsWith("boundaries/"))).toEqual([]);
   });
 
   it("[ARCH-005] a feature may import its own internal files", async () => {

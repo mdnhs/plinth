@@ -1,5 +1,6 @@
-// Auto-generated dynamic import map for all 64 React Bits cover backgrounds (client-only, ssr: false).
+// client: next/dynamic with ssr: false is only allowed in a client module (the backgrounds need WebGL)
 "use client";
+// Auto-generated dynamic import map for all 64 React Bits cover backgrounds (client-only, ssr: false).
 
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
