@@ -8,6 +8,7 @@ import { createDb, type Db } from "../../src/server/db/client";
 import { user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { prodOrigin, e2eAuthSecret } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Desktop shell checks at 1440x900 against the built production server on the Neon test branch.
@@ -24,6 +25,9 @@ const ip = () => `10.89.${randomBytes(1)[0]! % 250}.${randomBytes(1)[0]! % 250}`
 let db: Db | undefined;
 let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440") return;
@@ -158,3 +162,4 @@ test("[AUTH-029] sign out ends the session and prevents returning to /admin", as
   await context.close();
 });
 
+test.afterAll(() => dbLock.release());

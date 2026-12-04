@@ -19,6 +19,7 @@ import { createDb, type Db } from "../../src/server/db/client";
 import { user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Admin foundation checks against the built production server on the Neon test branch.
@@ -38,6 +39,9 @@ let db: Db | undefined;
 let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
 let api: APIRequestContext | undefined;
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440") return;
@@ -229,3 +233,4 @@ test("[ADM-070] skip link is first focusable and moves focus to main", async ({ 
   await context.close();
 });
 
+test.afterAll(() => dbLock.release());

@@ -4,6 +4,9 @@ import { getPublishedProfile } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
+// Reads searchParams per request (`next`, `reason`), so this page is never an instant navigation.
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function AdminSignInPage({

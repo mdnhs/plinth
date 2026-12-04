@@ -22,6 +22,7 @@ import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import type { SiteTheme } from "../../src/shared/lib/theme";
 import { devOrigin, e2eAuthSecret, prodOrigin } from "../support/servers";
 import { homeOgImageUrl } from "../support/seo";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Theme on the production server (`pnpm build && pnpm start`, run by the viewport projects' webServer against the
@@ -43,6 +44,9 @@ let owner: TestOwner | undefined;
 let session = "";
 let closeDb: (() => Promise<void>) | undefined;
 let deleteOwner: (() => Promise<unknown>) | undefined;
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440") return;
@@ -301,3 +305,5 @@ test("[SEO-005] the default OG image follows a saved accent (cached with the sit
   await saveTheme({ mode: "light", accent: "blue" });
   expect(await barPixel()).toBe(accentHex.blue);
 });
+
+test.afterAll(() => dbLock.release());

@@ -4,9 +4,13 @@ import { createDb } from "../../src/server/db/client";
 import { seed } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 const testUrl = e2eTestDatabaseUrl();
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async () => {
   const notReady = await testDbNotReadyReason(testUrl);
@@ -40,3 +44,4 @@ test("[PRO-040] [PRO-041] [PRO-044] [PRO-045] public / Hero renders responsively
   expect(violations).toEqual([]);
 });
 
+test.afterAll(() => dbLock.release());

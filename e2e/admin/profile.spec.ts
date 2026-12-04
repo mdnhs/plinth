@@ -9,6 +9,7 @@ import { profile, user } from "../../src/server/db/schema";
 import { PROFILE_DEFAULTS, seed } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 test.describe.configure({ mode: "serial" });
@@ -65,6 +66,9 @@ async function signInContext(context: BrowserContext) {
     data: { code: totp(owner!.secret) },
   });
 }
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440" && testInfo.project.name !== "mobile-390") return;
@@ -197,3 +201,5 @@ test("[PRO-027] [PRO-035] [PRO-045] mobile /admin/profile fits 390px without ove
 
   await context.close();
 });
+
+test.afterAll(() => dbLock.release());

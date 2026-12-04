@@ -2,6 +2,9 @@ import { requireSignInPage, safeAdminNext } from "@/features/admin-shell";
 import { TwoFactorForm } from "@/features/auth";
 import { getEnv } from "@/server/env";
 
+// Reads searchParams per request (`next`, `reason`), so this page is never an instant navigation.
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function AdminSignInCodePage({

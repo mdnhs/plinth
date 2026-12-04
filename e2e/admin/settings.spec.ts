@@ -9,6 +9,7 @@ import { secret, siteSettings, user } from "../../src/server/db/schema";
 import { SITE_SETTINGS_DEFAULTS } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 test.describe.configure({ mode: "serial" });
@@ -72,6 +73,9 @@ async function resetSettingsDb(targetDb: Db) {
     });
   await targetDb.delete(secret).where(eq(secret.key, "storage.r2.secretAccessKey"));
 }
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440" && testInfo.project.name !== "mobile-390") return;
@@ -300,3 +304,5 @@ test("[ADM-034] [SET-026] mobile /admin/settings#storage scrolls to section clea
 
   await context.close();
 });
+
+test.afterAll(() => dbLock.release());

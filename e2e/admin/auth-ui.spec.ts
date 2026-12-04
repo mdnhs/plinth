@@ -8,6 +8,7 @@ import { createDb, type Db } from "../../src/server/db/client";
 import { user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Sign-in and 2-step authentication UI flows against the production server on the Neon test branch.
@@ -24,6 +25,9 @@ const ip = () => `10.90.${randomBytes(1)[0]! % 250}.${randomBytes(1)[0]! % 250}`
 let db: Db | undefined;
 let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440") return;
@@ -182,3 +186,4 @@ test("[AUTH-026] [AUTH-027] recovery code signs in once and rejects reuse", asyn
   await context.close();
 });
 
+test.afterAll(() => dbLock.release());

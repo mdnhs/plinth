@@ -8,6 +8,7 @@ import { createDb, type Db } from "../../src/server/db/client";
 import { user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Mobile shell verification at 390x844 (plus breakpoint check at lg = 1024px) against Next prod server.
@@ -24,6 +25,9 @@ const ip = () => `10.91.${randomBytes(1)[0]! % 250}.${randomBytes(1)[0]! % 250}`
 let db: Db | undefined;
 let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "mobile-390") return;
@@ -127,3 +131,5 @@ test("[ADM-015] [ADM-016] [ADM-017] [ADM-020] [ADM-021] [ADM-022] [ADM-024] [ADM
 
   await context.close();
 });
+
+test.afterAll(() => dbLock.release());

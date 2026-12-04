@@ -9,6 +9,7 @@ import { siteSettings, user } from "../../src/server/db/schema";
 import { SITE_SETTINGS_DEFAULTS } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 test.describe.configure({ mode: "serial" });
@@ -57,6 +58,9 @@ async function resetSeoDb(targetDb: Db) {
       },
     });
 }
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440" && testInfo.project.name !== "mobile-390") return;
@@ -234,3 +238,5 @@ test("[SEO-026] mobile /admin/seo renders cleanly with zero overflow and passes 
 
   await context.close();
 });
+
+test.afterAll(() => dbLock.release());

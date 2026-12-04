@@ -9,6 +9,7 @@ import { user } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
+import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 const testUrl = e2eTestDatabaseUrl();
@@ -22,6 +23,9 @@ const ip = () => `10.96.${randomBytes(1)[0]! % 250}.${randomBytes(1)[0]! % 250}`
 let db: Db | undefined;
 let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
+
+const dbLock = e2eDbLock(testUrl);
+test.beforeAll(() => dbLock.acquire());
 
 test.beforeAll(async ({}, testInfo) => {
   if (testInfo.project.name !== "desktop-1440" && testInfo.project.name !== "mobile-390") return;
@@ -146,3 +150,4 @@ test("[ADM-030] [ADM-050] mobile /admin overview renders compact zero cards and 
   await context.close();
 });
 
+test.afterAll(() => dbLock.release());
