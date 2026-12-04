@@ -638,5 +638,21 @@
       390,
       109
     ]
+  },
+  {
+    "name": "overview-quick-actions",
+    "nodeId": "90:1334",
+    "project": "desktop-1440",
+    "crop": [
+      0,
+      8,
+      360,
+      225
+    ]
+  },
+  {
+    "name": "overview-header",
+    "nodeId": "90:1135",
+    "project": "desktop-1440"
   }
 ]

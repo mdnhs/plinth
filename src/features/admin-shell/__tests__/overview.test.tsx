@@ -114,14 +114,122 @@ describe("Overview registry and OverviewDashboard", () => {
       "href",
       "/admin/experience",
     );
-    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute("href", "/admin/blog");
-    expect(screen.getByRole("link", { name: "Edit hero" })).toHaveAttribute("href", "/admin/profile");
+    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
+      "href",
+      "/admin/blog",
+    );
+    expect(screen.getByRole("link", { name: "Edit hero" })).toHaveAttribute(
+      "href",
+      "/admin/profile",
+    );
 
     fireEvent.click(screen.getByRole("button", { name: "Copy portfolio link" }));
     expect(writeText).toHaveBeenCalledWith("https://alexrivera.dev");
     expect(await screen.findByText("Portfolio link copied")).toBeVisible();
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("[ADM-045] recent activity rows follow Figma 90:1266: no dividers, 22px rows, gap 16, padding 16/20/20", async () => {
+    registerOverviewSource({
+      id: "activity",
+      activity: () => [
+        {
+          id: "a",
+          actor: "You",
+          verb: "published",
+          subject: "a role",
+          relativeTime: "2 days ago",
+          icon: "checkmark-circle-02",
+        },
+        {
+          id: "b",
+          actor: "You",
+          verb: "updated",
+          subject: "the hero",
+          relativeTime: "1 week ago",
+          icon: "user",
+        },
+      ],
+    });
+    render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Owner"
+          siteUrl="https://example.test"
+          snapshot={await collectOverviewData()}
+        />
+      </AdminProviders>,
+    );
+    const timeline = document.querySelector('[data-slot="overview-timeline"]')!;
+    expect(timeline.className).toContain("gap-space-4");
+    expect(timeline.className).toContain("pt-space-4");
+    expect(timeline.className).toContain("pb-space-5");
+    expect(timeline.className).toContain("px-space-5");
+    expect(timeline.className).not.toContain("divide-y");
+    const events = timeline.querySelectorAll('[data-slot="overview-event"]');
+    expect(events).toHaveLength(2);
+    for (const event of events) {
+      expect(event.className).toContain("h-[22px]");
+      expect(event.className).toContain("gap-space-3");
+      expect(event.querySelector("svg")!.getAttribute("width")).toBe("16");
+    }
+  });
+
+  it("[ADM-043] the first attention action is Primary and the others Outline, each with a 34px icon tile", async () => {
+    registerOverviewSource({
+      id: "attention",
+      attention: () => [
+        {
+          id: "1",
+          title: "First",
+          detail: "d",
+          actionLabel: "Reply",
+          href: "/admin/messages",
+          icon: "inbox",
+          tone: "brand",
+        },
+        {
+          id: "2",
+          title: "Second",
+          detail: "d",
+          actionLabel: "Continue",
+          href: "/admin/blog",
+          icon: "pencil-edit-02",
+        },
+      ],
+    });
+    render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Owner"
+          siteUrl="https://example.test"
+          snapshot={await collectOverviewData()}
+        />
+      </AdminProviders>,
+    );
+    const rows = document.querySelectorAll('[data-slot="overview-attention-row"]');
+    expect(rows[0]!.querySelector('[data-slot="button"]')).toHaveAttribute(
+      "data-variant",
+      "primary",
+    );
+    expect(rows[1]!.querySelector('[data-slot="button"]')).toHaveAttribute(
+      "data-variant",
+      "outline",
+    );
+    for (const row of rows) {
+      expect(row.className).toContain("pr-space-4");
+      expect(row.querySelector('[data-slot="overview-attention-icon"]')!.className).toContain(
+        "size-[34px]",
+      );
+    }
+    // Figma tones: the brand item on success-subtle, the others on muted with a foreground icon.
+    expect(rows[0]!.querySelector('[data-slot="overview-attention-icon"]')!.className).toContain(
+      "bg-success-subtle",
+    );
+    expect(rows[1]!.querySelector('[data-slot="overview-attention-icon"]')!.className).toContain(
+      "text-foreground",
+    );
   });
 
   it("[ADM-047] [ADM-061] [ADM-062] [ADM-064] [SEC-045] [SET-048] renders card retry row on source failure, loading skeleton rows, and offline banner", async () => {
@@ -136,11 +244,7 @@ describe("Overview registry and OverviewDashboard", () => {
     render(
       <AdminProviders>
         <OfflineBanner />
-        <OverviewDashboard
-          ownerName="Alex"
-          siteUrl="https://alexrivera.dev"
-          snapshot={snapshot}
-        />
+        <OverviewDashboard ownerName="Alex" siteUrl="https://alexrivera.dev" snapshot={snapshot} />
         <AdminSkeletonList />
       </AdminProviders>,
     );
@@ -157,7 +261,9 @@ describe("Overview registry and OverviewDashboard", () => {
     });
     fireEvent(window, new Event("offline"));
     expect(
-      await screen.findByText(/You’re offline\. Changes can’t be saved until your connection returns\./),
+      await screen.findByText(
+        /You’re offline\. Changes can’t be saved until your connection returns\./,
+      ),
     ).toBeVisible();
   });
 });
