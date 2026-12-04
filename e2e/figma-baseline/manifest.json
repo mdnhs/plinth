@@ -578,5 +578,16 @@
     "name": "hero-name-row",
     "nodeId": "65:1608",
     "project": "mobile-390"
+  },
+  {
+    "name": "sign-in-card",
+    "nodeId": "101:4708",
+    "project": "desktop-1440",
+    "crop": [
+      20,
+      12,
+      400,
+      468
+    ]
   }
 ]

@@ -1,5 +1,5 @@
 import { collectOverviewData, OverviewDashboard, requireAdminPage } from "@/features/admin-shell";
-import { getPublishedProfile, registerProfileOverview } from "@/features/profile";
+import { getPublishedProfile, ownerIdentity, registerProfileOverview } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
@@ -17,7 +17,7 @@ export default async function AdminOverviewPage() {
     collectOverviewData(),
   ]);
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
-  const ownerName = profile?.fullName || settings.title;
+  const ownerName = ownerIdentity(profile, settings.title).name;
 
   return <OverviewDashboard ownerName={ownerName} siteUrl={siteUrl} snapshot={snapshot} />;
 }

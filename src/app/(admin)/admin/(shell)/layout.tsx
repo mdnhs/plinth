@@ -9,7 +9,7 @@ import {
   OfflineBanner,
   requireAdminPage,
 } from "@/features/admin-shell";
-import { getPublishedProfile } from "@/features/profile";
+import { getPublishedProfile, ownerIdentity } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
@@ -22,10 +22,7 @@ export default async function AdminShellLayout({ children }: { children: ReactNo
   const [settings, profile] = await Promise.all([getSiteSettings(), getPublishedProfile()]);
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
   const siteDomain = new URL(siteUrl).host;
-  const ownerName = profile?.fullName || settings.title;
-  const ownerAvatar = profile?.avatarUrl
-    ? { src: profile.avatarUrl, width: 128, height: 128, alt: ownerName }
-    : undefined;
+  const { name: ownerName, avatar: ownerAvatar } = ownerIdentity(profile, settings.title);
 
   return (
     <div className="flex min-h-dvh bg-app-background">

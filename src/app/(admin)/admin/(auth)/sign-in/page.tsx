@@ -1,6 +1,6 @@
 import { requireSignInPage, safeAdminNext } from "@/features/admin-shell";
 import { SignInForm } from "@/features/auth";
-import { getPublishedProfile } from "@/features/profile";
+import { getPublishedProfile, ownerIdentity } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
@@ -21,15 +21,12 @@ export default async function AdminSignInPage({
   const nextPath = safeAdminNext(rawNext);
   const [settings, profile] = await Promise.all([getSiteSettings(), getPublishedProfile()]);
   const siteDomain = new URL(getEnv().NEXT_PUBLIC_SITE_URL).host;
-  const ownerName = profile?.fullName || settings.title;
-  const ownerAvatar = profile?.avatarUrl
-    ? { src: profile.avatarUrl, width: 128, height: 128, alt: ownerName }
-    : undefined;
+  const owner = ownerIdentity(profile, settings.title);
 
   return (
     <SignInForm
-      ownerName={ownerName}
-      ownerAvatar={ownerAvatar}
+      ownerName={owner.name}
+      ownerAvatar={owner.avatar}
       siteDomain={siteDomain}
       nextPath={nextPath}
       expired={rawReason === "expired"}

@@ -89,12 +89,12 @@ export function SignInForm({
   };
 
   return (
-    <AuthCard>
-      <div className="flex" aria-hidden="true">
+    <AuthCard footnote="Only the site owner can sign in. Visitors use the Let’s Talk form.">
+      <div data-slot="auth-avatar" className="flex self-start" aria-hidden="true">
         <Avatar src={ownerAvatar} name={ownerName} size={48} />
       </div>
 
-      <div className="flex flex-col gap-space-1">
+      <div data-slot="auth-heading" className="flex flex-col gap-space-1">
         <h1 className="text-heading-admin-page text-foreground">Welcome back</h1>
         <p className="text-body-small leading-[22px] text-muted-foreground">
           Sign in to manage {siteDomain}
@@ -151,7 +151,7 @@ export function SignInForm({
               <button
                 type="button"
                 onClick={() => setShowForgotHelp((open) => !open)}
-                className="cursor-pointer text-caption leading-[18px] text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:text-foreground focus-visible:ring-focus"
+                className="cursor-pointer text-caption leading-[18px] text-foreground underline outline-none hover:text-foreground-secondary focus-visible:ring-focus"
               >
                 Forgot password?
               </button>

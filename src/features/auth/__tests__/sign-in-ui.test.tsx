@@ -23,6 +23,18 @@ describe("Admin sign-in and 2-step UI", () => {
     vi.restoreAllMocks();
   });
 
+  it("[AUTH-020] SignInForm shows the Figma footnote under the card", () => {
+    const { container } = render(
+      <SignInForm ownerName="Owner" siteDomain="example.test" nextPath="/admin" />,
+    );
+    const footnote = container.querySelector('[data-slot="auth-footnote"]');
+    expect(footnote).toHaveTextContent(
+      "Only the site owner can sign in. Visitors use the Let’s Talk form.",
+    );
+    // Outside the card, after it (Figma 101:4763 sits 24px below the card).
+    expect(container.querySelector('[data-slot="auth-card"]')!.contains(footnote)).toBe(false);
+  });
+
   it("[AUTH-020] SignInForm validates fields, toggles Forgot password help, and is axe clean", async () => {
     const user = userEvent.setup();
     const { container } = render(

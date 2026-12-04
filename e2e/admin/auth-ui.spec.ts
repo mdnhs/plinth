@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { eq } from "drizzle-orm";
-import { expect, test, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
@@ -10,6 +10,13 @@ import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
+import { expectMatchesFigma } from "../support/figma-expect";
+import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { applyTheme, type E2eTheme } from "../support/theme";
+import { signInFigma, signInOffsets } from "../../src/features/auth/components/sign-in.figma";
+
+// Icons: mail-01, lock, tick-02, arrow-right-02 (16, 16, 14, 16px): measured 117 outside the arcs, 8 + 4 x 28 = 120.
+const SIGN_IN_ICON_BUDGET = 28;
 
 // Sign-in and 2-step authentication UI flows against the production server on the Neon test branch.
 test.describe.configure({ mode: "serial" });
@@ -58,6 +65,78 @@ test.beforeEach(async ({}, testInfo) => {
   test.skip(Boolean(notReady), `needs a prepared test branch: ${notReady}`);
 });
 
+const themes: E2eTheme[] = [
+  { mode: "light", accent: "green" },
+  { mode: "dark", accent: "green" },
+  { mode: "light", accent: "violet" },
+];
+
+async function offsetOf(page: Page, selector: string, origin?: string) {
+  const box = await page.locator(selector).first().boundingBox();
+  const base = origin ? await page.locator(origin).first().boundingBox() : { x: 0, y: 0 };
+  return { x: box!.x - base!.x, y: box!.y - base!.y };
+}
+
+test("[AUTH-020] sign-in matches Figma 101:4707: card, fields, footnote, offsets (Light, Dark, violet)", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip() });
+  await page.goto(`${prodOrigin}/admin/sign-in`);
+  const f = signInFigma;
+  for (const theme of themes) {
+    await expectMatchesFigma(page.locator('[data-slot="auth-page"]'), f.page, theme);
+    const card = page.locator('[data-slot="auth-card"]');
+    await expectMatchesFigma(card, f.card, theme);
+    await expectMatchesFigma(card.locator('[data-slot="auth-heading"]'), f.heading, theme);
+    await expectMatchesFigma(card.locator("h1"), f.title, theme);
+    await expectMatchesFigma(card.locator('[data-slot="auth-heading"] p'), f.description, theme);
+    for (const field of await card.locator('[data-slot="input-field"]').all())
+      await expectMatchesFigma(field, f.field, theme);
+    await expectMatchesFigma(card.locator('[data-slot="checkbox-field"]'), f.remember, theme);
+    await expectMatchesFigma(card.locator('[data-slot="checkbox-label"]'), f.rememberLabel, theme);
+    await expectMatchesFigma(card.getByRole("button", { name: "Sign in" }), f.submit, theme);
+    await expectMatchesFigma(card.getByRole("button", { name: "Forgot password?" }), f.forgot, theme);
+    await expectMatchesFigma(page.locator('[data-slot="auth-footnote"]'), f.footnote, theme);
+  }
+  await expect(page.locator('[data-slot="auth-footnote"]')).toHaveText(
+    "Only the site owner can sign in. Visitors use the Let’s Talk form.",
+  );
+  const card = '[data-slot="auth-card"]';
+  const o = signInOffsets;
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }, what: string) => {
+    expect(Math.abs(a.x - b.x), `${what} x`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(a.y - b.y), `${what} y`).toBeLessThanOrEqual(0.5);
+  };
+  near(await offsetOf(page, card), o.card, "card");
+  near(await offsetOf(page, `${card} [data-slot="auth-avatar"]`, card), o.avatar, "avatar");
+  near(await offsetOf(page, `${card} [data-slot="auth-heading"]`, card), o.heading, "heading");
+  const fields = page.locator(`${card} [data-slot="input-field"]`);
+  const cardBox = (await page.locator(card).boundingBox())!;
+  const emailBox = (await fields.nth(0).boundingBox())!;
+  const passwordBox = (await fields.nth(1).boundingBox())!;
+  near({ x: emailBox.x - cardBox.x, y: emailBox.y - cardBox.y }, o.email, "email");
+  near({ x: passwordBox.x - cardBox.x, y: passwordBox.y - cardBox.y }, o.password, "password");
+  near(await offsetOf(page, `${card} [data-slot="checkbox-field"]`, card), o.remember, "remember");
+  near(await offsetOf(page, `${card} button[type="submit"]`, card), o.submit, "submit");
+  near(await offsetOf(page, '[data-slot="auth-footnote"]'), o.footnote, "footnote");
+});
+
+test("[AUTH-020] sign-in card matches the Figma pixels outside text (101:4708, password focused)", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip() });
+  await page.goto(`${prodOrigin}/admin/sign-in`);
+  await applyTheme(page, themes[0]!);
+  // Figma draws the Password box in its Focus state (ring border + 3px glow).
+  await page.getByLabel("Password").focus();
+  const card = page.locator('[data-slot="auth-card"]');
+  await expectScreenshotMatchesFigma(card, "sign-in-card", {
+    // Figma's sample photo; the code shows the owner's photo or initials (asserted by [PRO-042]).
+    maskElements: [card.locator('[data-slot="auth-avatar"]')],
+    iconBudget: SIGN_IN_ICON_BUDGET,
+  });
+});
+
 test("[AUTH-020] [AUTH-028] [AUTH-030] [AUTH-031] sign-in page renders cleanly without admin shell, shows validation and expired notice, and is axe clean", async ({
   browser,
 }) => {
@@ -74,6 +153,7 @@ test("[AUTH-020] [AUTH-028] [AUTH-030] [AUTH-031] sign-in page renders cleanly w
 
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.getByText(/pnpm owner:reset/)).toBeVisible();
+  await expect(page.locator('[data-slot="auth-footnote"]')).toBeVisible();
 
   await page.getByRole("button", { name: /Sign in/i }).click();
   await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
