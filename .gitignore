@@ -8,7 +8,7 @@ node_modules
 out
 
 # build and test output
-coverage
+/coverage
 playwright-report
 test-results
 *.tsbuildinfo
