@@ -33,6 +33,48 @@ export async function resolveCurrentCompany(): Promise<string | null> {
   }
 }
 
+/** One hero proof stat (Figma `2019:1867` "Proof stats": a Display/Stat value over a Caption label). */
+export type HeroProofStat = { value: string; label: string };
+
+type HeroProofStatProvider = () => Promise<HeroProofStat | null>;
+const heroProofStatProviders = new Map<string, { order: number; provider: HeroProofStatProvider }>();
+
+/**
+ * Registers one hero proof stat source (`OD-84`): the Experience, Projects and GitHub slices each contribute a stat
+ * from their own data (Figma order: years building, companies, contributions, case studies). Registering the same
+ * `id` again replaces it; `null` removes it.
+ */
+export function registerHeroProofStat(
+  id: string,
+  order: number,
+  provider: HeroProofStatProvider | null,
+): void {
+  if (provider) heroProofStatProviders.set(id, { order, provider });
+  else heroProofStatProviders.delete(id);
+}
+
+/**
+ * The hero proof stats from the registered sources, in their order, at most four (the Figma row has four columns).
+ * A source that fails or has no data (`null`, empty value or label) is left out, so the row is empty, and the hero
+ * hides it, until real data exists. Nothing is ever invented.
+ */
+export async function resolveHeroProofStats(): Promise<HeroProofStat[]> {
+  const entries = [...heroProofStatProviders.values()].sort((a, b) => a.order - b.order);
+  const stats = await Promise.all(
+    entries.map(async ({ provider }) => {
+      try {
+        const stat = await provider();
+        const value = stat?.value.trim();
+        const label = stat?.label.trim();
+        return value && label ? { value, label } : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return stats.filter((s): s is HeroProofStat => s !== null).slice(0, 4);
+}
+
 export function resolvePublicMediaUrl(
   baseUrl: string | null | undefined,
   key: string | null | undefined,

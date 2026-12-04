@@ -165,6 +165,16 @@ The global numbers (threshold 0.01, 8 px base, 4 px per icon, corner cap 16) com
   - `admin-leave-dialog.spec.ts`: passes at default budget (`iconBudget: 4` -> 12 for the warning circle icon, `maskOutside` on the dialog).
 - **Mobile admin bars (Task 4):** Figma frames `107:4776` (`MobileAppBar`), `107:4909` (`MobileTabBar`) and `107:4960` (`MobileActionBar`) include device chrome (39 px status bar, 27 px home indicator); web bars verify all tokens, typography, heights, touch targets (`>= 40 px`), and theme variants via the strict layer (`admin-mobile-bars.spec.ts`) and 390×844 / 1024 px E2E (`mobile-shell.spec.ts`).
 
+## Page-level Figma comparisons (Phase 3/4 review fixes, 2026-12-05)
+
+Page screens are compared in the viewport projects against the production server (`pnpm e2e`), with the same two layers as the components: strict values in a `*.figma.ts` next to the screen's code (boxes, paddings, gaps, radii, borders, fills, text styles) plus offsets inside the screen where Figma gives them, and the pixel layer on stable sub-frames whose content the e2e data reproduces. Baselines live in `e2e/figma-baseline/<project>/` (manifest `project` = `desktop-1440` or `mobile-390`), exported 1x from the hosted Figma MCP (`get_screenshot`, `maxDimension` at least the node's long edge). Measured on macOS, Playwright Chromium, device scale 1, Light/green; re-measure on Linux CI.
+
+| Spec | Subject (node) | Option | Measured / budget | What compensates |
+|---|---|---|---|---|
+| `e2e/profile/hero.spec.ts` | Hero name row 1440 (`2019:1843`), 390 (`65:1608`) | `iconBudget` 60 (five icons: 20px location-01, four 22px socials; Figma snaps the 1.5px strokes to whole pixels) | 304 / 308 (1440), 245 / 308 (390) | strict: icon boxes 20 and 22, social buttons 44, radius 8, 1px `input`, fills; mutation: social icons removed fails (549 / 68), avatar ring 4px fails strict (border width), tagline `max-w-[720px]` fails strict (width) |
+
+The hero's status pill text differs from Figma's sample ("Currently at Kestrel Labs" needs the Experience slice; the e2e profile is open to work), so the test gives the pill the sample's 179px width before the pixel comparison; text is masked, and padding, gap, font, fill, border and the dot's halo are strict. The public theme comes from the saved settings, not cookies, so the hero is compared in Light/green only.
+
 ## Database tests
 Integration tests use the Neon `test` branch. Vitest reads `TEST_DATABASE_URL` from `.env.test` (git-ignored) and falls back to the shell variable (CI supplies it that way); the `db:*:test` scripts read `.env.test` only. they skip when it is missing, except with `CI=true`, where a missing URL fails the run. Apply migrations with `pnpm db:migrate:test`; it also writes the marker row `kind = 'test'` into the table `_plinth_env` of that database (no migration ever creates it, so production never has it). `pnpm db:seed:test` seeds the test branch (the neutral rows plus the fictional sample profile, `--sample`), `pnpm db:reset:test` empties its tables. Tests that need a published profile seed it explicitly with `seedSample(db)` from `src/server/db/seed-sample.ts`; the default `seed(db)` creates no profile.
 

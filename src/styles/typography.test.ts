@@ -30,6 +30,8 @@ const bricolage: Row[] = [
   ["heading-admin-page", 24, "32px", 600, "-0.24px"],
   ["heading-h3", 20, "normal", 600, "0"],
   ["heading-h4", 16, "normal", 600, "0"],
+  // Display/Stat (hero proof stats 2019:1869): not in the analysis table, read from the node.
+  ["display-stat", 20, "normal", 700, "0"],
 ];
 const manrope: Row[] = [
   ["body-large", 17, "28px", 400, "0"],
@@ -71,8 +73,8 @@ describe("[DSN-005] text styles", () => {
     ["Geist Mono", MONO, mono],
   ];
   it("defines 35 styles", () => {
-    expect(bricolage.length + manrope.length + mono.length).toBe(35);
-    expect(css.match(/@utility text-/g)).toHaveLength(35);
+    expect(bricolage.length + manrope.length + mono.length).toBe(36);
+    expect(css.match(/@utility text-/g)).toHaveLength(36);
   });
   for (const [label, family, rows] of groups) {
     describe(label, () => {

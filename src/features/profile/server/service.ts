@@ -9,6 +9,8 @@ import type {
 import {
   clearProfileDraft,
   readPublishedProfile,
+  resolveHeroProofStats,
+  type HeroProofStat,
   writeProfileDraft,
   writePublishedProfile,
 } from "./queries";
@@ -25,6 +27,17 @@ export async function getPublishedProfile(): Promise<PublishedProfile | null> {
   cacheTag(cacheTags.profile, cacheTags.siteSettings);
   cacheLife("max");
   return readPublishedProfile(getDb());
+}
+
+/**
+ * Cached hero proof stats (`OD-84`, Figma `2019:1867`): whatever the registered slice sources return. Tagged
+ * `profile` so a publish refreshes it; a slice that registers a source revalidates this tag when its data changes.
+ */
+export async function getHeroProofStats(): Promise<HeroProofStat[]> {
+  "use cache";
+  cacheTag(cacheTags.profile);
+  cacheLife("max");
+  return resolveHeroProofStats();
 }
 
 /** Saves a draft without touching published columns or revalidating public cache (`PRO-003`). */

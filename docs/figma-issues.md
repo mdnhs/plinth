@@ -2,7 +2,7 @@
 
 ## Summary
 
-**81 items await an owner decision** (80 distinct: OD-28 repeats OD-20) (marked `[OD-nn] Owner decision needed`). Each lists the options and the current default, which is what the code does today. Everything else in this file is an implementation note or an owner/controller ruling already applied; it needs no decision. Phase 2 added one Figma item (OD-48); the Phase 3 specs (admin shell, sign-in, settings, sections, SEO screen) added OD-49..OD-81, whose defaults are proposals the specs follow until the owner answers; its non-Figma owner decisions (HSTS `includeSubDomains`/`preload`, migrations in the build command, the phase-end deploy, the client-address assumption) are listed in `docs/deployment.md`, "Owner decisions pending".
+**83 items await an owner decision** (82 distinct: OD-28 repeats OD-20) (marked `[OD-nn] Owner decision needed`). Each lists the options and the current default, which is what the code does today. Everything else in this file is an implementation note or an owner/controller ruling already applied; it needs no decision. Phase 2 added one Figma item (OD-48); the Phase 3 specs (admin shell, sign-in, settings, sections, SEO screen) added OD-49..OD-81, whose defaults are proposals the specs follow until the owner answers; its non-Figma owner decisions (HSTS `includeSubDomains`/`preload`, migrations in the build command, the phase-end deploy, the client-address assumption) are listed in `docs/deployment.md`, "Owner decisions pending".
 
 | Id | Decision | Current default (applied) |
 |---|---|---|
@@ -87,6 +87,8 @@
 | OD-79 | SEO check rules, score formula, empty and length thresholds | Phase 3 rules over settings only; passed/total |
 | OD-80 | SEO Pages table: row edit and per-page "In Google" | Home row only; edit links to Settings › SEO & sharing; switch not built |
 | OD-81 | SEO Technical switches (canonical off, structured data, sitemap off) | all four stored and honoured; indexing off confirms |
+| OD-90 | Hero cover fill has no token | `accent-950` behind the React Bits background |
+| OD-91 | Home navbar brand name and empty section list | "First L." short name; no links or Contact until those sections exist |
 
 
 ## Typography
@@ -297,3 +299,11 @@ Logged while writing `docs/features/profile/spec.md` (`PRO-001..PRO-045`) ahead 
 - **[OD-87] Owner decision recorded (applied default).** **Status badge before Experience slice exists.** Figma reads company name from Experience (`Currently at Kestrel Labs`). **Applied default:** register an optional current-company provider hook (`registerCurrentRoleProvider`), showing `● Open to work` when `openToWork` is active, `● Currently at <company>` when a provider supplies one, and hiding the badge when neither exists.
 - **[OD-88] Owner decision recorded (applied default).** **64 React Bits cover backgrounds (`133:312`).** **Applied default:** vendor/install all 64 mapped React Bits `TS-TW` components in `src/features/cover-backgrounds/vendor/` (`// @ts-nocheck`, ESLint/Prettier ignored) behind lazy `next/dynamic(..., { ssr: false })` wrappers with accent theming, `IntersectionObserver` pause, and `prefers-reduced-motion` static fallback.
 - **[OD-89] Owner decision recorded (applied default).** **Media pipeline (`sharp` + PDF presign + `next/image` loader).** **Applied default:** Phase 4 adds `application/pdf` presign support for Resume upload, server-side magic-bytes verification + `sharp` 128/256/512 WebP avatar variants in R2, and `r2ImageLoader` for runtime public R2 URLs.
+
+## Phase 3/4 review fixes (OD-90..)
+
+Logged while fixing the admin and hero screens against Figma (2026-12-05).
+
+- **[OD-90] Owner decision needed.** **Hero cover fill.** The Figma `Cover` (`2019:925`, `65:690`) is a dark green fill (rendered #042110) under the pill texture, not bound to a variable; the code had the literal `#09090b`. No token matches (`accent-950` #052e16 is the nearest, and it follows the accent). **Options:** (a) `accent-950` (follows the accent); (b) a new token for the cover backdrop. **Current default (applied):** (a). The React Bits background covers it once loaded; the fill shows only before WebGL starts or when it fails.
+- **[OD-91] Owner decision needed.** **Home navbar content before the other sections exist.** The bar's brand in Figma is "Alex R." for "Alex Rivera" (no rule given) and its links name sections that `/` does not render yet; the Contact button scrolls to Let's Talk, which does not exist yet. **Options:** (a) brand = first word + last word's initial + "."; links only for rendered sections (none now); no Contact until Let's Talk exists; (b) the full name; (c) other. **Current default (applied):** (a).
+

@@ -5,21 +5,17 @@ import type { ThemeAccent } from "@/shared/lib/theme";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
-import type { ProfileEditable, PublishedProfile } from "../schemas/profile";
+import type { PublishedProfile } from "../schemas/profile";
+import type { HeroProofStat } from "../server/queries";
 import { ProfileStatusPill } from "./profile-status-pill";
 import { SOCIAL_PLATFORM_META } from "./social-meta";
 
-export type HeroProofStat = {
-  value: string;
-  label: string;
-};
-
 export type HeroSectionProps = {
-  profile: PublishedProfile | (ProfileEditable & { avatarUrl: string | null; resumeUrl: string | null; currentCompany?: string | null });
+  profile: PublishedProfile;
   accent?: ThemeAccent;
-  /** Registered homepage proof stats (`OD-84`); omitted until Experience/Projects/GitHub slices populate them. */
+  /** Proof stats from the registered slice sources (`OD-84`); the row is hidden while there are none. */
   proofStats?: HeroProofStat[];
-  /** Primary CTA destination (default `/#contact` or `/contact`). */
+  /** Primary CTA destination. */
   contactHref?: string;
 };
 
@@ -32,9 +28,18 @@ function socialHref(platform: string, rawUrl: string): { href: string; external:
 }
 
 /**
- * Public portfolio Hero (`PRO-040`, Figma `54:3706` 1920, `2019:923` 1440, `65:2584` 768, `65:688` 390):
- * full-bleed mobile cover & 896px desktop column with diagonal hatch side borders, React Bits CoverBG,
- * overlapping 96/128px Avatar, Status pill, Headline + Location, Bold intro, Bio, Social IconButtons & CTAs.
+ * Public portfolio Hero (`PRO-040`): Figma `Row / Hero` 1920 `54:3706`, 1440 `2019:923`, 768 `65:2584`, 390 `65:688`.
+ * - Inner column: max 896 with 1px `border` sides from `lg` (at 768 and 390 the column is the full width).
+ * - Cover: 150 (390) / 200 (768) / 224 (1440) high, the React Bits background over the `accent-950` fill.
+ * - Profile section (`2019:1841` / `65:1606`): padding 80/32/40 (64/20/40 at 390), column gap 20; the 128px (96px)
+ *   avatar with a 5px `background` ring overlaps the cover by half.
+ * - Name row: Identity (gap 10: status badge, H1 name (H2 at 390), Role & location) and the social Icon Buttons
+ *   (44, gap 10), centred in one row from 768 (gap 24), stacked with gap 20 at 390.
+ * - Role & location: Label/Default role, a Body/Default "•" and the 20px location-01 + Body/Default location (gap 6);
+ *   at 390 the dot is hidden and the location takes its own line (4px row gap).
+ * - Tagline Heading/H3 (H4 at 390) and bio Body/Large (Body/Default at 390), full column width (830 / 350).
+ * - CTA buttons (gap 12), then the Proof stats: 1px `border` top, padding-top 20, four equal columns divided by 1px
+ *   `border` lines (padding 20 each side of a divider); at 390 a 2x2 wrap of 168px stats with gap 12, no dividers.
  */
 export function HeroSection({
   profile,
@@ -50,7 +55,7 @@ export function HeroSection({
       aria-label={profile.fullName}
       className="relative w-full border-b border-border bg-background"
     >
-      {/* Subtle 28px diagonal side hatch stripes matching 1440 / 1920 / 768 Figma artboards */}
+      {/* 28px diagonal side hatch stripes of the 1440 / 1920 / 768 page frames */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-0 hidden w-7 border-r border-border bg-muted/40 md:block"
@@ -68,25 +73,30 @@ export function HeroSection({
         }}
       />
 
-      <div className="mx-auto w-full max-w-[896px] bg-background md:border-x md:border-border">
-        {/* Cover banner (150 mobile / 200 tablet / 224 desktop) */}
-        <div className="relative h-[150px] w-full overflow-hidden bg-[#09090b] md:h-[200px] lg:h-[224px]">
+      <div
+        data-slot="hero-inner"
+        className="relative mx-auto w-full max-w-[896px] bg-background lg:border-x lg:border-border"
+      >
+        <div
+          data-slot="hero-cover"
+          className="relative h-[150px] w-full overflow-hidden bg-accent-950 md:h-[200px] lg:h-[224px]"
+        >
           <CoverBackgroundCanvas
             slug={profile.coverBgKey}
             config={profile.coverBgConfig}
             accent={accent}
             className="size-full"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 to-transparent"
-          />
         </div>
 
-        {/* Profile Body */}
-        <div className="relative px-space-5 pb-space-8 md:px-space-8 md:pb-space-10">
-          {/* Overlapping Avatar (96px mobile -> 128px tablet/desktop) */}
-          <div className="-mt-12 relative z-10 flex size-24 items-center justify-center overflow-hidden rounded-full border-4 border-background bg-brand-muted text-heading-h2 text-foreground shadow-xs md:-mt-16 md:size-32">
+        <div
+          data-slot="hero-profile"
+          className="relative flex flex-col items-start gap-space-5 px-space-5 pt-space-16 pb-space-10 md:px-space-8 md:pt-space-20"
+        >
+          <div
+            data-slot="hero-avatar"
+            className="absolute top-[-48px] left-space-5 flex size-24 items-center justify-center overflow-hidden rounded-full border-[5px] border-background bg-brand-muted text-heading-h2 text-foreground md:top-[-64px] md:left-space-8 md:size-32"
+          >
             {profile.avatarUrl ? (
               <Image
                 loader={r2ImageLoader}
@@ -103,26 +113,55 @@ export function HeroSection({
             )}
           </div>
 
-          {/* Name row + Social buttons */}
-          <div className="mt-space-4 flex flex-col gap-space-4 md:mt-space-5 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-col gap-space-2">
+          <div
+            data-slot="hero-name-row"
+            className="flex w-full flex-col items-start gap-space-5 md:flex-row md:items-center md:gap-space-6"
+          >
+            <div
+              data-slot="hero-identity"
+              className="flex w-full min-w-0 flex-col items-start gap-space-2-5 md:flex-1"
+            >
               <ProfileStatusPill
                 showStatusBadge={profile.showStatusBadge}
                 openToWork={profile.openToWork}
                 currentCompany={profile.currentCompany}
               />
 
-              <h1 className="text-heading-h1 text-foreground">{profile.fullName}</h1>
+              <h1
+                data-slot="hero-name"
+                className="text-heading-h2 text-foreground md:text-heading-h1"
+              >
+                {profile.fullName}
+              </h1>
 
-              {(profile.headline || profile.location) ? (
-                <div className="flex flex-wrap items-center gap-x-space-2 gap-y-1 text-body-small text-foreground-secondary">
-                  {profile.headline ? <span>{profile.headline}</span> : null}
+              {profile.headline || profile.location ? (
+                <div
+                  data-slot="hero-role-location"
+                  className="flex w-full flex-col items-start gap-space-1 md:flex-row md:flex-wrap md:items-center md:gap-x-space-2 md:gap-y-space-1"
+                >
+                  {profile.headline ? (
+                    <span
+                      data-slot="hero-role"
+                      className="text-label-default leading-5 text-muted-foreground"
+                    >
+                      {profile.headline}
+                    </span>
+                  ) : null}
                   {profile.headline && profile.location ? (
-                    <span aria-hidden="true">·</span>
+                    <span
+                      aria-hidden="true"
+                      data-slot="hero-role-dot"
+                      className="hidden text-body-default text-muted-foreground md:inline"
+                    >
+                      •
+                    </span>
                   ) : null}
                   {profile.location ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon name="location-01" size={16} />
+                    <span
+                      data-slot="hero-location"
+                      className="inline-flex items-center gap-space-1-5 text-body-default text-muted-foreground"
+                    >
+                      <Icon name="location-01" size={20} />
                       <span>{profile.location}</span>
                     </span>
                   ) : null}
@@ -131,7 +170,11 @@ export function HeroSection({
             </div>
 
             {enabledSocials.length > 0 ? (
-              <nav aria-label="Social links" className="flex flex-wrap items-center gap-space-2-5">
+              <nav
+                aria-label="Social links"
+                data-slot="hero-socials"
+                className="flex shrink-0 items-start gap-space-2-5"
+              >
                 {enabledSocials.map((link) => {
                   const meta = SOCIAL_PLATFORM_META[link.platform];
                   const { href, external } = socialHref(link.platform, link.url);
@@ -142,7 +185,7 @@ export function HeroSection({
                       aria-label={meta.label}
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-input bg-background text-foreground outline-none transition-colors hover:bg-accent active:bg-border focus-visible:ring-focus"
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-input bg-background text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-focus active:bg-border"
                     >
                       <Icon name={meta.icon} size={22} />
                     </a>
@@ -153,19 +196,24 @@ export function HeroSection({
           </div>
 
           {profile.tagline ? (
-            <p className="mt-space-5 max-w-[720px] text-heading-h3 text-foreground">
+            <p
+              data-slot="hero-tagline"
+              className="w-full text-heading-h4 text-foreground md:text-heading-h3"
+            >
               {profile.tagline}
             </p>
           ) : null}
 
           {profile.bio ? (
-            <p className="mt-space-4 max-w-[740px] text-body-default leading-7 text-foreground-secondary">
+            <p
+              data-slot="hero-bio"
+              className="w-full text-body-default text-foreground-secondary md:text-body-large"
+            >
               {profile.bio}
             </p>
           ) : null}
 
-          {/* Primary & Secondary CTAs */}
-          <div className="mt-space-6 flex flex-wrap items-center gap-space-3">
+          <div data-slot="hero-ctas" className="flex flex-wrap items-center gap-space-3">
             <Button asChild>
               <a href={contactHref}>
                 <Icon name="mail-01" size={16} />
@@ -189,11 +237,20 @@ export function HeroSection({
           </div>
 
           {proofStats.length > 0 ? (
-            <dl className="mt-space-8 grid grid-cols-2 gap-space-5 border-t border-border pt-space-6 md:grid-cols-4">
+            <dl
+              data-slot="hero-proof-stats"
+              className="flex w-full flex-wrap items-start gap-space-3 border-t border-border pt-space-5 md:flex-nowrap md:gap-0"
+            >
               {proofStats.map((stat) => (
-                <div key={stat.label} className="flex flex-col gap-1">
-                  <dt className="order-2 text-caption text-muted-foreground">{stat.label}</dt>
-                  <dd className="order-1 text-heading-h3 text-foreground tabular-nums">
+                <div
+                  key={stat.label}
+                  data-slot="hero-proof-stat"
+                  className="flex w-[168px] flex-col items-start gap-0.5 md:w-auto md:min-w-px md:flex-1 md:px-space-5 md:first:pl-0 md:last:pr-0 md:not-first:border-l md:not-first:border-border"
+                >
+                  <dt className="order-2 w-full text-caption leading-4 text-muted-foreground">
+                    {stat.label}
+                  </dt>
+                  <dd className="order-1 text-display-stat whitespace-nowrap text-foreground tabular-nums">
                     {stat.value}
                   </dd>
                 </div>

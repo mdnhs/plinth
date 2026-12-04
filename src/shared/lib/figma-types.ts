@@ -66,6 +66,7 @@ export type TextStyleName =
   | "heading-h2"
   | "heading-admin-page"
   | "heading-h3"
+  | "display-stat"
   | "heading-h4"
   | "body-large"
   | "body-default"

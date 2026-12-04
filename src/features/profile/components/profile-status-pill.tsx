@@ -13,7 +13,12 @@ export function resolveStatusBadgeText({
   return null;
 }
 
-/** Live hero availability pill (`96:2750` / `2019:1845`): `● Open to work` or `● Currently at <Company>`. */
+/**
+ * Live hero availability pill (Figma "Status badge" `2019:1845` / `65:1610`, admin `96:2750`): `● Open to work` or
+ * `● Currently at <Company>`. 28 high: padding 5/12/5/10, gap 8, `brand-subtle` fill, 1px `brand-border`, full
+ * radius; the 8px `success` live dot with Halo/success (3px spread, #22C55E at 30%); Label/XSmall `brand-foreground`
+ * text in a 16px line box (Figma rounds the auto line height).
+ */
 export function ProfileStatusPill({
   showStatusBadge,
   openToWork,
@@ -35,9 +40,13 @@ export function ProfileStatusPill({
   return (
     <span
       data-slot="profile-status-pill"
-      className="inline-flex w-fit items-center gap-space-1-5 rounded-full border border-success-border bg-success-subtle px-space-2-5 py-1 text-label-small leading-4 text-brand-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText]"
+      className="inline-flex w-fit items-center gap-space-2 rounded-full border border-brand-border bg-brand-subtle py-[5px] pr-space-3 pl-space-2-5 text-label-xsmall leading-4 whitespace-nowrap text-brand-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText]"
     >
-      <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
+      <span
+        data-slot="profile-status-dot"
+        className="size-2 shrink-0 rounded-full bg-success shadow-[0_0_0_3px_color-mix(in_srgb,var(--success)_30%,transparent)]"
+        aria-hidden="true"
+      />
       <span>{text}</span>
     </span>
   );

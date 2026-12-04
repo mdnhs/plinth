@@ -1,4 +1,11 @@
-import { getPublishedProfile, HeroEmptyState, HeroSection } from "@/features/profile";
+import {
+  getHeroProofStats,
+  getPublishedProfile,
+  HeroEmptyState,
+  HeroSection,
+  toNavbarProfile,
+} from "@/features/profile";
+import { HomeNavbar } from "@/features/profile/client";
 import { buildMetadata } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
@@ -13,14 +20,32 @@ export async function generateMetadata() {
 }
 
 export default async function HomePage() {
-  const [profile, settings] = await Promise.all([getPublishedProfile(), getSiteSettings()]);
+  const [profile, settings, proofStats] = await Promise.all([
+    getPublishedProfile(),
+    getSiteSettings(),
+    getHeroProofStats(),
+  ]);
+  if (!profile) {
+    return (
+      <main>
+        <HeroEmptyState
+          siteTitle={settings.title}
+          description={settings.description || undefined}
+        />
+      </main>
+    );
+  }
   return (
-    <main>
-      {profile ? (
-        <HeroSection profile={profile} accent={settings.accent as ThemeAccent} />
-      ) : (
-        <HeroEmptyState siteTitle={settings.title} description={settings.description || undefined} />
-      )}
-    </main>
+    <>
+      {/* PRO-041: the navbar lists only the sections this page renders; the hero is the only one so far. */}
+      <HomeNavbar sections={[]} profile={toNavbarProfile(profile)} />
+      <main>
+        <HeroSection
+          profile={profile}
+          accent={settings.accent as ThemeAccent}
+          proofStats={proofStats}
+        />
+      </main>
+    </>
   );
 }

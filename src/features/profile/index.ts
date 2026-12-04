@@ -23,12 +23,16 @@ export {
   readAdminProfile,
   readPublishedProfile,
   registerCurrentRoleProvider,
+  registerHeroProofStat,
   resolveCurrentCompany,
+  resolveHeroProofStats,
+  type HeroProofStat,
   resolvePublicMediaUrl,
   toPublicProfilePayload,
 } from "./server/queries";
 export {
   discardProfileDraft,
+  getHeroProofStats,
   getPublishedProfile,
   publishProfile,
   saveProfileDraft,
@@ -50,7 +54,8 @@ export {
   publicProfileRoutes,
   type ProfileDeps,
 } from "./api/profile-routes";
-export { HeroSection, type HeroProofStat, type HeroSectionProps } from "./components/hero-section";
+export { HeroSection, type HeroSectionProps } from "./components/hero-section";
+export { navbarShortName, toNavbarProfile } from "./components/navbar-profile";
 export { HeroEmptyState, type HeroEmptyStateProps } from "./components/hero-empty-state";
 export { ProfileStatusPill, resolveStatusBadgeText } from "./components/profile-status-pill";
 export { SOCIAL_PLATFORM_META } from "./components/social-meta";

@@ -3,15 +3,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getPublishedProfile = vi.fn();
 const getSiteSettings = vi.fn();
+const getHeroProofStats = vi.fn();
 
 vi.mock("@/features/profile", () => ({
   getPublishedProfile: () => getPublishedProfile(),
-  HeroSection: ({ profile }: { profile: { fullName: string } }) => (
-    <section data-testid="hero">{profile.fullName}</section>
+  getHeroProofStats: () => getHeroProofStats(),
+  toNavbarProfile: (p: { fullName: string }) => ({ name: p.fullName }),
+  HeroSection: ({
+    profile,
+    proofStats,
+  }: {
+    profile: { fullName: string };
+    proofStats: { value: string; label: string }[];
+  }) => (
+    <section data-testid="hero" data-stats={JSON.stringify(proofStats)}>
+      {profile.fullName}
+    </section>
   ),
   // The real component is covered in src/features/profile/__tests__/hero-empty-state.test.tsx.
   HeroEmptyState: (props: { siteTitle: string; description?: string }) => (
     <section data-testid="empty" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/profile/client", () => ({
+  HomeNavbar: (props: { sections: unknown[]; profile: { name: string } }) => (
+    <div data-testid="navbar" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/site-settings", () => ({ getSiteSettings: () => getSiteSettings() }));
@@ -32,6 +48,8 @@ describe("public home page", () => {
   beforeEach(() => {
     getPublishedProfile.mockReset();
     getSiteSettings.mockReset();
+    getHeroProofStats.mockReset();
+    getHeroProofStats.mockResolvedValue([]);
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -39,6 +57,7 @@ describe("public home page", () => {
     getSiteSettings.mockResolvedValue(settings());
     render(await HomePage());
     expect(screen.queryByTestId("hero")).toBeNull();
+    expect(screen.queryByTestId("navbar")).toBeNull();
     expect(JSON.parse(screen.getByTestId("empty").dataset.props!)).toEqual({ siteTitle: "My Site" });
 
     getSiteSettings.mockResolvedValue(settings("About this site"));
@@ -54,6 +73,29 @@ describe("public home page", () => {
     getSiteSettings.mockResolvedValue(settings());
     render(await HomePage());
     expect(screen.getByTestId("hero")).toHaveTextContent("Published Owner");
+  });
+
+  it("[PRO-046] passes the registered proof stats to the hero (none registered: an empty list)", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("hero").dataset.stats!)).toEqual([]);
+
+    getHeroProofStats.mockResolvedValue([{ value: "4", label: "case studies" }]);
+    render(await HomePage());
+    expect(JSON.parse(screen.getAllByTestId("hero")[1]!.dataset.stats!)).toEqual([
+      { value: "4", label: "case studies" },
+    ]);
+  });
+
+  it("[PRO-047] renders the home navbar with the published owner and only the sections on the page", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!)).toEqual({
+      sections: [],
+      profile: { name: "Published Owner" },
+    });
   });
 
   it("[PRO-044] metadata falls back to the site description when no profile is published", async () => {

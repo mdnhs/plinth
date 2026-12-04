@@ -568,5 +568,15 @@
     "name": "admin-leave-dialog",
     "nodeId": "100:5374",
     "project": "design-system"
+  },
+  {
+    "name": "hero-name-row",
+    "nodeId": "2019:1843",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "hero-name-row",
+    "nodeId": "65:1608",
+    "project": "mobile-390"
   }
 ]

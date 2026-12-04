@@ -160,6 +160,16 @@
     "opsz" 14,
     "wdth" 100;
 }
+@utility text-display-stat {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: normal;
+  font-weight: 700;
+  letter-spacing: 0;
+  font-variation-settings:
+    "opsz" 14,
+    "wdth" 100;
+}
 @utility text-heading-h4 {
   font-family: var(--font-display);
   font-size: 16px;

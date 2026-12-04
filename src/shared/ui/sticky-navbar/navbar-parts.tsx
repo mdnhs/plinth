@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
+import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
 
 /** A page section the navbars link to (`#<id>`). */
 export type NavSection = { id: string; label: string };
@@ -70,6 +71,7 @@ export function Brand({ profile }: { profile: NavbarProfile }) {
     <div data-slot="navbar-brand" className="flex shrink-0 items-center gap-space-2">
       {profile.avatar ? (
         <Image
+          loader={profile.avatar.src.startsWith("/") ? undefined : r2ImageLoader}
           src={profile.avatar.src}
           width={profile.avatar.width}
           height={profile.avatar.height}
