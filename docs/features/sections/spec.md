@@ -4,7 +4,7 @@ Feature code `SEC`. Source: design spec (homepage sections), master plan Phase 3
 
 **Status: in progress**
 
-**Delivered: SEC-001..SEC-003, SEC-010..SEC-015, SEC-020..SEC-025, SEC-030..SEC-032, SEC-035..SEC-038, SEC-045..SEC-046**
+**Delivered: SEC-001..SEC-003, SEC-010..SEC-015, SEC-020..SEC-025, SEC-030..SEC-032, SEC-035..SEC-038, SEC-046**
 
 - Phase 3 delivered: `homepage_layout` schema, cached queries, `/api/admin/sections`, desktop `/admin/sections` and mobile `/admin/site` layout editor.
 - Remaining: `SEC-040..SEC-041` (public homepage consumption in the home slice).

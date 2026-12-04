@@ -130,6 +130,26 @@ describe("Overview registry and OverviewDashboard", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("[ADM-061] an empty attention card uses the DSN EmptyState (icon, title, explanation)", async () => {
+    render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Owner"
+          siteUrl="https://example.test"
+          snapshot={await collectOverviewData()}
+        />
+      </AdminProviders>,
+    );
+    const attention = document.querySelector('[data-slot="overview-attention"]')!;
+    const empty = attention.querySelector('[data-slot="empty-state"]')!;
+    expect(empty).not.toBeNull();
+    expect(empty.querySelector("svg")).not.toBeNull();
+    expect(empty).toHaveTextContent("Nothing needs your attention.");
+    expect(empty).toHaveTextContent(
+      "New messages, unfinished drafts, and missing media alerts show up here.",
+    );
+  });
+
   it("[ADM-045] recent activity rows follow Figma 90:1266: no dividers, 22px rows, gap 16, padding 16/20/20", async () => {
     registerOverviewSource({
       id: "activity",
@@ -232,7 +252,7 @@ describe("Overview registry and OverviewDashboard", () => {
     );
   });
 
-  it("[ADM-047] [ADM-061] [ADM-062] [ADM-064] [SEC-045] [SET-048] renders card retry row on source failure, loading skeleton rows, and offline banner", async () => {
+  it("[ADM-047] [ADM-062] [ADM-064] renders card retry row on source failure, loading skeleton rows, and offline banner", async () => {
     registerOverviewSource({
       id: "broken",
       attention: () => {

@@ -325,7 +325,7 @@ test("[PRO-004] [PRO-024] [PRO-025] [PRO-033] [PRO-042] [PRO-045] desktop /admin
   await context.close();
 });
 
-test("[PRO-027] [PRO-035] [PRO-045] mobile /admin/profile fits 390px without overflow and passes axe", async ({
+test("[PRO-027] [PRO-045] mobile /admin/profile fits 390px without overflow and passes axe", async ({
   browser,
 }, testInfo) => {
   onlyDesktopOrMobile(testInfo, "mobile-390");

@@ -2,9 +2,11 @@
 
 Feature code `PRO`. Source: design spec sections 7, 8b, 9, 9b, 17b; master plan Phase 4.
 
-**Status: done**
+**Status: in progress**
 
-**Delivered: PRO-001..PRO-008, PRO-010..PRO-016, PRO-020..PRO-027, PRO-030..PRO-035, PRO-040..PRO-047**
+**Delivered: PRO-001..PRO-008, PRO-010..PRO-016, PRO-020..PRO-027, PRO-030, PRO-033, PRO-034, PRO-040..PRO-047**
+
+Not yet proven by a test (set back from done on 2026-12-05, review of the Phase 4 tests): PRO-031 (brand-colour mapping of the covers), PRO-032 (offscreen pause, WebGL failure fallback; only the reduced-motion pause is tested), PRO-035 (mobile picker grid, bottom bar and Customize sheet; the e2e only opens and closes it).
 
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`):
 - Admin desktop: `Admin v2 — Profile & hero` (`96:2488`), `Admin v2 — Profile & hero · Choose cover background` (`135:4979`), `Dialog / Cover background` (`135:5256`)

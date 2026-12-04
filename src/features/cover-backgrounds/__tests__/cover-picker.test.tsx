@@ -8,7 +8,7 @@ import { CoverBackgroundCanvas } from "../components/cover-background-canvas";
 import { CoverPickerDialog } from "../components/cover-picker-dialog";
 
 describe("cover backgrounds registry and picker", () => {
-  it("[PRO-030] [PRO-031] [PRO-032] registers all 64 backgrounds across 6 categories and pauses under reduced motion", () => {
+  it("[PRO-030] registers all 64 backgrounds across 6 categories and pauses under reduced motion", () => {
     expect(COVER_BACKGROUNDS).toHaveLength(64);
     const catSum = COVER_BG_CATEGORIES.filter((c) => c.id !== "all").reduce(
       (sum, c) => sum + c.count,
@@ -44,7 +44,7 @@ describe("cover backgrounds registry and picker", () => {
     expect(canvasWrap?.getAttribute("data-cover-animating")).toBe("false");
   });
 
-  it("[PRO-033] [PRO-034] [PRO-035] filters by search/category, updates sliders, and applies selected background", () => {
+  it("[PRO-033] [PRO-034] filters by search/category, updates sliders, and applies selected background", () => {
     const onApply = vi.fn();
     const onOpenChange = vi.fn();
 
