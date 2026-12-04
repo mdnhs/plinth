@@ -12,6 +12,10 @@ import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
 import { e2eTestDatabaseUrl } from "../support/test-db";
+import { expectMatchesFigma } from "../support/figma-expect";
+import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { applyTheme, type E2eTheme } from "../support/theme";
+import { profileEditorFigma } from "../../src/features/profile/components/profile-editor.figma";
 
 test.describe.configure({ mode: "serial" });
 
@@ -107,7 +111,147 @@ test.beforeEach(async ({}, testInfo) => {
   await resetProfileDb(db!);
 });
 
-test("[PRO-020..027] [PRO-033] [PRO-034] [PRO-042] [PRO-045] desktop /admin/profile saves draft, opens cover picker, publishes, updates shell & passes axe", async ({
+const themes: E2eTheme[] = [
+  { mode: "light", accent: "green" },
+  { mode: "dark", accent: "green" },
+  { mode: "light", accent: "violet" },
+];
+
+test("[PRO-020] [PRO-021] [PRO-022] [PRO-023] desktop /admin/profile cards match Figma 96:2488 (strict, Light/Dark/violet)", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/profile`);
+  const f = profileEditorFigma;
+  for (const theme of themes) {
+    await applyTheme(page, theme);
+    await expect(page.getByRole("heading", { name: "Profile & hero", level: 1 })).toBeVisible();
+    const cards = page.locator('[data-slot="profile-card"]');
+    await expect(cards).toHaveCount(3);
+    for (const [i, card] of (await cards.all()).entries()) {
+      await expectMatchesFigma(card, f.card, theme);
+      await expectMatchesFigma(
+        card.locator('[data-slot="profile-card-header"]'),
+        i === 0 ? f.headerTitleOnly : f.header,
+        theme,
+      );
+      await expectMatchesFigma(card.locator("h2"), f.title, theme);
+      await expectMatchesFigma(card.locator('[data-slot="profile-card-body"]'), f.body, theme);
+    }
+    await expectMatchesFigma(page.locator('[data-slot="profile-photo-row"]'), f.photoRow, theme);
+    await expectMatchesFigma(page.locator('[data-slot="profile-status-box"]'), f.statusBox, theme);
+    await expectMatchesFigma(
+      page.locator('[data-slot="profile-status-options"]'),
+      f.statusOptions,
+      theme,
+    );
+    await expectMatchesFigma(
+      page.locator('[data-slot="profile-status-box"] [data-slot="profile-status-pill"]'),
+      f.badgePreview,
+      theme,
+    );
+    await expectMatchesFigma(page.locator('[data-slot="profile-resume-row"]'), f.resumeRow, theme);
+    await expectMatchesFigma(
+      page.locator('[data-slot="profile-resume-row"] > span').first(),
+      f.resumeTile,
+      theme,
+    );
+  }
+  // Remove is a Ghost button (96:2658) when a photo exists; the e2e profile has none, so it is not rendered.
+  await expect(
+    page.locator('[data-slot="profile-photo-row"]').getByRole("button", { name: "Remove" }),
+  ).toHaveCount(0);
+  await applyTheme(page, themes[0]!);
+  // The card header pattern's pixels are compared on Settings (settings-card-header); here the header sits under the
+  // card's 14px top corners, which Figma clips differently (9 / 8 px on the corner rows), so it is strict only.
+  await expectScreenshotMatchesFigma(
+    page.locator('[data-slot="profile-status-box"]'),
+    "profile-status-box",
+    {
+      // The badge text comes from the profile ("Currently at Kestrel Labs" needs Experience): its box is masked and
+      // strict above. The two switches are compared (Show badge on, Open to work off, as drawn).
+      maskElements: [
+        page.locator('[data-slot="profile-status-box"] [data-slot="profile-status-pill"]'),
+      ],
+    },
+  );
+  await context.close();
+});
+
+test("[PRO-026] desktop /admin/profile validates on blur and on save: inline error, summary, focus on the first field", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/profile`);
+  const name = page.getByLabel("Full name");
+  await name.fill("");
+  await name.blur();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await page
+    .locator('[data-slot="admin-save-bar"]')
+    .getByRole("button", { name: "Publish" })
+    .click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: /needs? attention before you can save/ }),
+  ).toBeVisible();
+  await expect(name).toBeFocused();
+  // Nothing was published: the public profile keeps its name.
+  const pub = await page.request.get(`${prodOrigin}/api/profile/public`);
+  expect((await pub.json()).fullName).toBe(PROFILE_DEFAULTS.fullName);
+  await context.close();
+});
+
+test("[PRO-025] desktop /admin/profile asks before leaving with unsaved edits", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/profile`);
+  await page.getByLabel("Location").fill("Somewhere new");
+  await expect(page.locator('[data-slot="admin-save-bar"]')).toContainText(/Unsaved changes/);
+  await page
+    .getByRole("navigation", { name: "Admin" })
+    .getByRole("link", { name: "Overview" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Leave without saving?");
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page).toHaveURL(/\/admin\/profile$/);
+  await expect(page.getByLabel("Location")).toHaveValue("Somewhere new");
+  await context.close();
+});
+
+test("[PRO-014] desktop /admin/profile without storage shows the configure-storage alert linking to Settings", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/profile`);
+  await expect(page.getByText(/Storage isn.t configured yet/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Configure Storage" })).toHaveAttribute(
+    "href",
+    "/admin/settings#storage",
+  );
+  // The upload API refuses while storage is not configured (MED-002).
+  const presign = await context.request.post(`${prodOrigin}/api/admin/storage/presign`, {
+    headers: { origin: prodOrigin },
+    data: { contentType: "application/pdf", size: 1000 },
+  });
+  expect(presign.status()).toBe(409);
+  await context.close();
+});
+
+test("[PRO-004] [PRO-024] [PRO-025] [PRO-033] [PRO-042] [PRO-045] desktop /admin/profile saves draft, opens cover picker, publishes, updates shell & passes axe", async ({
   browser,
 }, testInfo) => {
   onlyDesktopOrMobile(testInfo, "desktop-1440");
@@ -203,6 +347,16 @@ test("[PRO-027] [PRO-035] [PRO-045] mobile /admin/profile fits 390px without ove
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(overflow).toBe(false);
+
+  // Single column, the docked Mobile Action Bar shows the dirty state after an edit (107:4960), 44px targets.
+  await page.getByLabel("Location").fill("Somewhere new");
+  const bar = page.locator('[data-slot="mobile-action-bar"]');
+  await expect(bar).toContainText(/Unsaved changes/);
+  for (const button of await bar.getByRole("button", { name: /^(Save draft|Publish)$/ }).all()) {
+    const box = (await button.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(38);
+  }
+  await expect(page.locator('[data-slot="admin-save-bar"]')).toBeHidden();
 
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])

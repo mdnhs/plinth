@@ -679,5 +679,10 @@
     "name": "seo-card-header",
     "nodeId": "2089:16767",
     "project": "desktop-1440"
+  },
+  {
+    "name": "profile-status-box",
+    "nodeId": "96:2747",
+    "project": "desktop-1440"
   }
 ]

@@ -4,14 +4,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   adminFetch,
   showApiErrorToast,
@@ -197,8 +190,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
     }
 
     setSaving(true);
-    const endpoint =
-      mode === "draft" ? "/api/admin/profile/draft" : "/api/admin/profile/publish";
+    const endpoint = mode === "draft" ? "/api/admin/profile/draft" : "/api/admin/profile/publish";
     const res = await adminFetch<AdminProfileState>(endpoint, {
       method: mode === "draft" ? "PUT" : "POST",
       json: { version, profile: check.data },
@@ -356,7 +348,11 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
         avatarKey: data.key,
         avatarVariants: data.variants,
       }));
-      toast({ type: "success", title: "Profile photo ready", description: "Save draft or publish to apply." });
+      toast({
+        type: "success",
+        title: "Profile photo ready",
+        description: "Save draft or publish to apply.",
+      });
     } else {
       const data = processed.data;
       updateDraft((prev) => ({
@@ -366,7 +362,11 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
         resumeSizeBytes: data.sizeBytes,
         resumeUploadedAt: data.uploadedAt,
       }));
-      toast({ type: "success", title: "Resume uploaded", description: "Save draft or publish to apply." });
+      toast({
+        type: "success",
+        title: "Resume uploaded",
+        description: "Save draft or publish to apply.",
+      });
     }
   };
 
@@ -445,14 +445,27 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
       <div className="grid items-start gap-space-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div ref={formRef} className="flex flex-col gap-space-5">
           {/* Card / Identity (96:2649) */}
-          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-            <div className="border-b border-border px-space-6 py-space-4">
-              <h2 className="text-heading-h4 text-foreground">Identity</h2>
+          <section
+            className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+            data-slot="profile-card"
+          >
+            <div
+              data-slot="profile-card-header"
+              className="border-b border-border px-space-6 py-space-4"
+            >
+              <h2 className="text-heading-h4 leading-[19px] text-foreground">Identity</h2>
             </div>
 
-            <div className="flex flex-col gap-space-5 p-space-6">
+            {/* Body 96:2652: padding 20/24/24, gap 20. */}
+            <div
+              data-slot="profile-card-body"
+              className="flex flex-col gap-space-5 px-space-6 pt-space-5 pb-space-6"
+            >
               {/* Profile photo row (96:2653) */}
-              <div className="flex flex-wrap items-center gap-space-4">
+              <div
+                data-slot="profile-photo-row"
+                className="flex flex-wrap items-center gap-space-4"
+              >
                 <div className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-muted text-heading-h4 text-foreground">
                   {avatarUrl ? (
                     <Image
@@ -470,8 +483,10 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                 </div>
 
                 <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
-                  <span className="text-label-default text-foreground">Profile photo</span>
-                  <span className="text-caption text-muted-foreground">
+                  <span className="text-label-small leading-[18px] text-foreground">
+                    Profile photo
+                  </span>
+                  <span className="text-caption leading-4 text-muted-foreground">
                     Square JPG or PNG, at least 400 × 400. Shown in the hero and the admin.
                   </span>
                 </div>
@@ -480,7 +495,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                   {draft.avatarKey ? (
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="ghost"
                       onClick={() =>
                         updateDraft((prev) => ({
                           ...prev,
@@ -522,7 +537,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-border bg-card">
-                  <div className="relative h-[112px] w-full bg-[#09090b]">
+                  <div className="relative h-[112px] w-full bg-accent-950">
                     <CoverBackgroundCanvas
                       slug={draft.coverBgKey}
                       config={draft.coverBgConfig}
@@ -631,13 +646,20 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
               />
 
               {/* Status badge card (96:2747) */}
-              <div className="flex flex-wrap items-center justify-between gap-space-4 rounded-xl border border-border bg-surface-subtle p-space-4">
-                <div className="flex min-w-[220px] flex-1 flex-col gap-space-2">
-                  <span className="text-label-default text-foreground">Status badge</span>
+              {/* Status badge 96:2747: 1px `border`, radius lg, padding 14/16, gap 16; stack gap 6; options 170 wide, gap 10. */}
+              <div
+                data-slot="profile-status-box"
+                className="flex flex-wrap items-center gap-space-4 rounded-lg border border-border px-space-4 py-space-3-5"
+              >
+                <div className="flex min-w-[220px] flex-1 flex-col items-start gap-space-1-5">
+                  <span className="text-label-small leading-[18px] text-foreground">
+                    Status badge
+                  </span>
                   <ProfileStatusPill
                     showStatusBadge={draft.showStatusBadge}
                     openToWork={draft.openToWork}
                     currentCompany={state.currentCompany}
+                    variant="admin"
                     fallbackText={
                       draft.showStatusBadge
                         ? state.currentCompany
@@ -647,15 +669,20 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                     }
                   />
                   {!draft.showStatusBadge ? (
-                    <span className="text-caption text-muted-foreground">Badge hidden on hero</span>
+                    <span className="text-caption leading-4 text-muted-foreground">
+                      Badge hidden on hero
+                    </span>
                   ) : null}
-                  <span className="text-caption text-muted-foreground">
+                  <span className="text-caption leading-4 text-muted-foreground">
                     Pulled from your current role in Experience. Turn on &ldquo;Open to work&rdquo;
                     to change it.
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-space-2-5">
+                <div
+                  data-slot="profile-status-options"
+                  className="flex w-[170px] flex-col items-end gap-space-2-5"
+                >
                   <Switch
                     checked={draft.showStatusBadge}
                     onCheckedChange={(checked) =>
@@ -663,6 +690,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                     }
                     label="Show badge"
                     expandedTouchTarget
+                    labelStart
                   />
                   <Switch
                     checked={draft.openToWork}
@@ -671,6 +699,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                     }
                     label="Open to work"
                     expandedTouchTarget
+                    labelStart
                   />
                 </div>
               </div>
@@ -678,14 +707,23 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
           </section>
 
           {/* Card / Bio (96:2763) */}
-          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-            <div className="flex flex-col gap-0.5 border-b border-border px-space-6 py-space-4">
-              <h2 className="text-heading-h4 text-foreground">Bio</h2>
-              <p className="text-caption text-muted-foreground">
+          <section
+            className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+            data-slot="profile-card"
+          >
+            <div
+              data-slot="profile-card-header"
+              className="flex flex-col gap-0.5 border-b border-border px-space-6 py-space-4"
+            >
+              <h2 className="text-heading-h4 leading-[19px] text-foreground">Bio</h2>
+              <p className="text-caption leading-4 text-muted-foreground">
                 Two or three sentences about what you do. Plain text.
               </p>
             </div>
-            <div className="p-space-6">
+            <div
+              data-slot="profile-card-body"
+              className="flex flex-col gap-space-5 px-space-6 pt-space-5 pb-space-6"
+            >
               <Textarea
                 label="Short bio"
                 value={draft.bio}
@@ -699,15 +737,26 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
           </section>
 
           {/* Card / Buttons & links (96:2775) */}
-          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-            <div className="flex flex-col gap-0.5 border-b border-border px-space-6 py-space-4">
-              <h2 className="text-heading-h4 text-foreground">Buttons &amp; links</h2>
-              <p className="text-caption text-muted-foreground">
+          <section
+            className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+            data-slot="profile-card"
+          >
+            <div
+              data-slot="profile-card-header"
+              className="flex flex-col gap-0.5 border-b border-border px-space-6 py-space-4"
+            >
+              <h2 className="text-heading-h4 leading-[19px] text-foreground">
+                Buttons &amp; links
+              </h2>
+              <p className="text-caption leading-4 text-muted-foreground">
                 The two hero buttons and your social icons.
               </p>
             </div>
 
-            <div className="flex flex-col gap-space-5 p-space-6">
+            <div
+              data-slot="profile-card-body"
+              className="flex flex-col gap-space-5 px-space-6 pt-space-5 pb-space-6"
+            >
               <div className="grid gap-space-4 sm:grid-cols-2">
                 <Input
                   label="Primary button"
@@ -734,13 +783,17 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
               </div>
 
               {/* Resume file row (96:2807) */}
-              <div className="flex flex-wrap items-center gap-space-3 rounded-xl border border-border bg-surface-subtle p-space-3-5">
-                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-destructive-border/40 bg-destructive-subtle text-destructive">
+              {/* Resume file 96:2807: 1px `border`, radius lg, padding 12/14, gap 14; 36px tile (padding 8, radius md, `destructive-muted`). */}
+              <div
+                data-slot="profile-resume-row"
+                className="flex flex-wrap items-center gap-space-3-5 rounded-lg border border-border px-space-3-5 py-space-3"
+              >
+                <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-destructive-muted text-destructive">
                   <Icon name="file-01" size={18} />
                 </span>
 
                 <div className="flex min-w-[180px] flex-1 flex-col gap-0.5">
-                  <span className="truncate text-label-default text-foreground">
+                  <span className="truncate text-label-small leading-[18px] text-foreground">
                     {draft.resumeFileName ?? "No resume PDF uploaded yet"}
                   </span>
                   <span className="text-caption text-muted-foreground">

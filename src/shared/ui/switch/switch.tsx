@@ -13,6 +13,11 @@ type SwitchProps = {
   /** Expands hit area to 44px without changing visual track dimensions (`SEC-032`). */
   expandedTouchTarget?: boolean;
   disabled?: boolean;
+  /**
+   * Label before the switch, Label/Small, gap 10 (the option rows of the editor's Status badge box, Figma
+   * `96:2755` / `96:2759`); default: after it in Body/Small, gap 8.
+   */
+  labelStart?: boolean;
 };
 
 /*
@@ -31,10 +36,14 @@ export function Switch({
   labelHidden,
   expandedTouchTarget,
   disabled,
+  labelStart,
 }: SwitchProps) {
   const id = useId();
   return (
-    <div className="inline-flex items-center gap-space-2" data-slot="switch-field">
+    <div
+      className={`inline-flex items-center ${labelStart ? "flex-row-reverse gap-space-2-5" : "gap-space-2"}`}
+      data-slot="switch-field"
+    >
       <SwitchPrimitive.Root
         id={id}
         data-slot="switch"
@@ -59,7 +68,7 @@ export function Switch({
         className={
           labelHidden
             ? "sr-only"
-            : `text-body-small leading-[22px] whitespace-nowrap ${
+            : `${labelStart ? "text-label-small leading-[18px]" : "text-body-small leading-[22px]"} whitespace-nowrap ${
                 disabled
                   ? "cursor-not-allowed text-muted-foreground"
                   : "cursor-pointer text-foreground"

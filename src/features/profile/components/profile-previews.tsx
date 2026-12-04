@@ -26,8 +26,7 @@ export function ProfilePreviews({
 }) {
   const displayName = draft.fullName.trim() || "Your name";
   const displayHeadline = draft.headline.trim() || "Your role or headline";
-  const displayBio =
-    draft.bio.trim() || "Add a short bio introducing what you build and focus on.";
+  const displayBio = draft.bio.trim() || "Add a short bio introducing what you build and focus on.";
   const activeSocials = draft.socialLinks.filter((link) => link.enabled);
 
   return (
@@ -128,4 +127,3 @@ export function ProfilePreviews({
     </div>
   );
 }
-

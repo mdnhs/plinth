@@ -67,6 +67,17 @@ describe("Switch", () => {
     expect(screen.getByRole("switch").getAttribute("data-state")).toBe("unchecked");
   });
 
+  it("[DSN-053] labelStart puts the Label/Small label before the switch (gap 10) and keeps it naming the switch", () => {
+    const { container } = render(
+      <Switch checked onCheckedChange={() => {}} label="Show badge" labelStart />,
+    );
+    const field = container.querySelector('[data-slot="switch-field"]')!;
+    expect(field.className).toContain("flex-row-reverse");
+    expect(field.className).toContain("gap-space-2-5");
+    expect(container.querySelector('[data-slot="switch-label"]')!.className).toContain("text-label-small");
+    expect(screen.getByRole("switch", { name: "Show badge" })).toBeInTheDocument();
+  });
+
   it("[DSN-053] no axe violations (off, on, disabled)", async () => {
     for (const props of [
       { checked: false },
