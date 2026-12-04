@@ -8,11 +8,17 @@ export {
 export {
   registerSitemapSource,
   buildSitemap,
+  resolveSitemap,
   staticSitemapPaths,
   type SitemapEntry,
   type SitemapSource,
 } from "./server/sitemap-registry";
-export { buildRobots, type RobotsOptions } from "./server/robots";
+export {
+  buildRobots,
+  resolveRobots,
+  type RobotsOptions,
+  type SeoRouteSettings,
+} from "./server/robots";
 export { jsonLd, JsonLd } from "./server/json-ld";
 export { defaultOgImage, ogImageSize, ogImageContentType, accentHex } from "./server/og-image";
 export {

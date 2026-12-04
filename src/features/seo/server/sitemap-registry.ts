@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "./metadata";
+import type { SeoRouteSettings } from "./robots";
 
 export type SitemapEntry = { path: string; lastModified?: Date };
 export type SitemapSource = () => Promise<SitemapEntry[]>;
@@ -47,4 +48,23 @@ export async function buildSitemap(siteUrl: string): Promise<MetadataRoute.Sitem
       seen.set(url, { url, ...(entry.lastModified ? { lastModified: entry.lastModified } : {}) });
   }
   return [...seen.values()];
+}
+
+/**
+ * /sitemap.xml from the current settings (SEO-003, SEO-028): empty when switched off. When the settings cannot be
+ * read it logs and lists the static pages only, instead of a 500.
+ */
+export async function resolveSitemap(
+  siteUrl: string,
+  readSettings: () => Promise<SeoRouteSettings>,
+): Promise<MetadataRoute.Sitemap> {
+  let settings: SeoRouteSettings;
+  try {
+    settings = await readSettings();
+  } catch (error) {
+    console.error("sitemap: settings read failed, listing static pages only:", error);
+    return staticSitemapPaths.map((path) => ({ url: canonicalUrl(path, siteUrl) }));
+  }
+  if (!settings.seo.sitemapEnabled) return [];
+  return buildSitemap(siteUrl);
 }

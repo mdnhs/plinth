@@ -19,7 +19,7 @@ The shared server plumbing every feature builds on: the Hono app contract, middl
 - **PLT-006** `rateLimit(name, key, { limit, windowSeconds })` counts in Postgres with one atomic upsert; the first `limit` calls in a window pass, the next fails with the remaining seconds.
 - **PLT-007** Two concurrent calls never both take the last slot (test with parallel calls against the test database).
 - **PLT-008** A new window starts after `windowSeconds`; expired rows are removed by a bounded cleanup that runs at most once per minute per process.
-- **PLT-009** Budgets are named in one file: `auth` (5 per 15 min per client), `totp` (5 per 5 min), `contact` (5 per hour), `upload` (30 per hour), each overridable only in code.
+- **PLT-009** Budgets are named in one file: `auth` (5 per 15 min per client), `totp` (5 per 5 min), `contact` (5 per hour), `upload` (30 per hour), `seoCheck` (20 per minute per owner, SEO-024), each overridable only in code.
 
 ## Database base and seed
 

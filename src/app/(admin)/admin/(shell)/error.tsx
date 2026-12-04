@@ -1,3 +1,4 @@
+// client: error boundaries must be client components (Next), and Retry calls reset()
 "use client";
 
 import { Button } from "@/shared/ui/button";

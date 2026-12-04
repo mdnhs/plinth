@@ -1,13 +1,9 @@
 import type { MetadataRoute } from "next";
-import { buildRobots } from "@/features/seo";
+import { resolveRobots } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
-/** /robots.txt (SEO-004, SEO-028, SEO-030). */
+/** /robots.txt (SEO-004, SEO-028, SEO-030): disallow-all when settings cannot be read. */
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const settings = await getSiteSettings();
-  return buildRobots(getEnv().NEXT_PUBLIC_SITE_URL, {
-    indexingEnabled: settings.seo.indexingEnabled,
-    sitemapEnabled: settings.seo.sitemapEnabled,
-  });
+  return resolveRobots(getEnv().NEXT_PUBLIC_SITE_URL, getSiteSettings);
 }

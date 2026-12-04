@@ -6,4 +6,5 @@ export const budgets = {
   totp: { limit: 5, windowSeconds: 5 * 60 },
   contact: { limit: 5, windowSeconds: 60 * 60 },
   upload: { limit: 30, windowSeconds: 60 * 60 },
+  seoCheck: { limit: 20, windowSeconds: 60 },
 } as const satisfies Record<string, Budget>;

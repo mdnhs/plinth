@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { buildRobots } from "../server/robots";
+import { buildRobots, resolveRobots } from "../server/robots";
 import {
   buildSitemap,
   clearSitemapSourcesForTests,
+  resolveSitemap,
   registerSitemapSource,
   staticSitemapPaths,
 } from "../server/sitemap-registry";
@@ -67,6 +68,39 @@ describe("robots", () => {
     expect(buildRobots(base)).toEqual({
       rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api", "/dev"] },
       sitemap: "https://alex.example/sitemap.xml",
+    });
+  });
+});
+
+describe("settings read failures", () => {
+  const failing = async () => {
+    throw new Error("db down");
+  };
+  const seo = (indexingEnabled: boolean, sitemapEnabled: boolean) => async () => ({
+    seo: { indexingEnabled, sitemapEnabled },
+  });
+
+  it("[SEO-003] the sitemap falls back to the static entries and logs when settings cannot be read", async () => {
+    registerSitemapSource(async () => [{ path: "/projects" }]);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const urls = (await resolveSitemap(base, failing)).map((e) => e.url);
+    expect(urls).toEqual(staticSitemapPaths.map((p) => (p === "/" ? base : base + p)));
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    expect((await resolveSitemap(base, seo(true, false))).length).toBe(0);
+    expect((await resolveSitemap(base, seo(true, true))).map((e) => e.url)).toContain(
+      `${base}/projects`,
+    );
+  });
+
+  it("[SEO-004] robots falls back to a conservative disallow-all and logs when settings cannot be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await resolveRobots(base, failing)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    expect(await resolveRobots(base, seo(true, true))).toEqual(buildRobots(base));
+    expect(await resolveRobots(base, seo(false, true))).toEqual({
+      rules: { userAgent: "*", disallow: "/" },
     });
   });
 });

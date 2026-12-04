@@ -24,3 +24,27 @@ export function buildRobots(
     ...(sitemapEnabled ? { sitemap: `${siteUrl.replace(/\/+$/, "")}/sitemap.xml` } : {}),
   };
 }
+
+/** The settings fields robots.txt and the sitemap depend on. */
+export type SeoRouteSettings = { seo: { indexingEnabled: boolean; sitemapEnabled: boolean } };
+
+/**
+ * robots.txt from the current settings. When the settings cannot be read it logs and answers a conservative
+ * disallow-all instead of a 500 (crawlers treat a 5xx robots.txt as disallow-all too; a site the owner hid must
+ * never be opened by a database outage).
+ */
+export async function resolveRobots(
+  siteUrl: string,
+  readSettings: () => Promise<SeoRouteSettings>,
+): Promise<MetadataRoute.Robots> {
+  try {
+    const settings = await readSettings();
+    return buildRobots(siteUrl, {
+      indexingEnabled: settings.seo.indexingEnabled,
+      sitemapEnabled: settings.seo.sitemapEnabled,
+    });
+  } catch (error) {
+    console.error("robots.txt: settings read failed, serving disallow-all:", error);
+    return buildRobots(siteUrl, { indexingEnabled: false });
+  }
+}

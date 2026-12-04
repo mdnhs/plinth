@@ -146,16 +146,18 @@ export async function readSeoCheckRecord(
   return { checkedAt: row?.checkedAt ?? null, result: row?.result ?? null };
 }
 
+/**
+ * Stores the last SEO check (SEO-024) on the existing settings row, outside the editor's optimistic lock (version
+ * unchanged). It never creates the row: a row created here would carry version 1 and make a Settings form loaded
+ * at version 0 (no row yet) fail with a spurious 409. Without a row the result is returned but not stored.
+ */
 export async function writeSeoCheckRecord(
   db: Db,
   checkedAt: Date,
   result: SeoCheckStoredResult,
 ): Promise<void> {
   await db
-    .insert(siteSettings)
-    .values({ ...SITE_SETTINGS_DEFAULTS, id: ROW_ID, seoCheckAt: checkedAt, seoCheckResult: result })
-    .onConflictDoUpdate({
-      target: siteSettings.id,
-      set: { seoCheckAt: checkedAt, seoCheckResult: result },
-    });
+    .update(siteSettings)
+    .set({ seoCheckAt: checkedAt, seoCheckResult: result })
+    .where(eq(siteSettings.id, ROW_ID));
 }
