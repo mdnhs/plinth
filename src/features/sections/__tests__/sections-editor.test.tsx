@@ -122,6 +122,14 @@ describe("SectionsEditor and MobileSiteSections", () => {
     fireEvent.keyDown(handle, { key: "ArrowDown" });
     expect(screen.getByText(/Moving “Experience”/)).toBeInTheDocument();
     expect(screen.getByText("Moving")).toBeInTheDocument();
+    // Figma 91:1178 moving state: the row's place shows the drop slot and the row is lifted above it; the same
+    // handle element stays mounted (focus is kept).
+    const movingRow = document.querySelector('[data-slot="section-row"][data-moving="true"]')!;
+    expect(movingRow.querySelector('[data-slot="section-drop-slot"]')).toHaveTextContent(
+      /^Drop here · Experience moves to position 3$/,
+    );
+    expect(movingRow.querySelector('[data-slot="section-row-lifted"]')).toContainElement(handle);
+    expect(handle.isConnected).toBe(true);
 
     // Esc cancels and restores original order without saving.
     fireEvent.keyDown(handle, { key: "Escape" });

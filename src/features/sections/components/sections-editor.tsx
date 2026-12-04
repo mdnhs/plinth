@@ -26,7 +26,6 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
     updatedAt,
     movingType,
     keyboardMovingType,
-    pointerDraggingType,
     liveAnnouncement,
     toggleVisible,
     handleReorderKeyDown,
@@ -37,22 +36,26 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
   const movingLabel = movingType ? SECTION_META[movingType].label : null;
   const visibleSections = sections.filter((section) => section.visible);
 
+  const rowClasses =
+    "flex items-center gap-space-3-5 py-space-3 pr-space-4 pl-space-3";
+
   return (
     <div className="flex flex-col gap-space-6">
-      <div className="flex flex-wrap items-start justify-between gap-space-4">
-        <div className="flex min-w-px flex-col gap-space-1">
+      {/* Page header 91:1339: title block and actions bottom-aligned (items-end), gap 16; actions gap 8. */}
+      <div data-slot="sections-header" className="flex items-end gap-space-4">
+        <div className="flex min-w-px flex-1 flex-col gap-space-1">
           <h1 className="text-heading-admin-page text-foreground">Sections &amp; layout</h1>
-          <p className="text-body-small text-muted-foreground">
+          <p className="text-body-small text-foreground-secondary">
             Choose which sections appear on your homepage and in what order. Changes save
             automatically.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-space-3">
+        <div data-slot="sections-header-actions" className="flex shrink-0 items-center gap-space-2">
           <p
             role="status"
             data-slot="sections-save-status"
-            className="flex items-center gap-space-1-5 text-caption text-muted-foreground"
+            className="flex items-center gap-space-1-5 text-caption leading-4 text-muted-foreground"
           >
             {saveState === "saving" ? (
               <>
@@ -88,10 +91,15 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
       <div className="grid items-start gap-space-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section
           aria-label="Homepage sections"
-          className="overflow-hidden rounded-xl border border-border bg-background"
+          data-slot="sections-card"
+          className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         >
-          <div className="flex min-h-[41px] items-center justify-between gap-space-3 border-b border-border px-space-5 py-space-2 text-caption text-muted-foreground">
-            <span>
+          {/* List header 91:1346: `surface-subtle`, padding 12/20, Caption `muted-foreground`. */}
+          <div
+            data-slot="sections-list-header"
+            className="flex items-start gap-space-2 border-b border-border bg-surface-subtle px-space-5 py-space-3 text-caption leading-4 text-muted-foreground"
+          >
+            <span className="min-w-px flex-1">
               {movingLabel
                 ? `Moving “${movingLabel}” — drag, or use ↑ ↓ then Space to drop · Esc cancels`
                 : "Drag handles to reorder, or focus a handle and press Space then ↑ ↓"}
@@ -99,28 +107,36 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
             <span className="shrink-0">Visible</span>
           </div>
 
-          <ol className="divide-y divide-border">
+          {/* Rows 91:1349..91:1592 (each with a 1px bottom stroke, the last without): padding 12/16/12/12, gap 14: the 18px handle (lock on Hero) at x 12, the Mono/Small
+              index at x 44, the 34px icon tile (padding 8, radius md, `muted`), the name/meta stack (gap 2), the
+              switch or the "Always shown" pill, and the ghost Edit button. */}
+          <ol data-slot="sections-list">
             <li
               data-slot="section-row"
               data-section="hero"
-              className="flex items-center gap-space-3-5 bg-background px-space-3 py-space-3"
+              className={`${rowClasses} border-b border-border bg-background`}
             >
               <span
                 aria-hidden="true"
-                className="flex size-7 shrink-0 items-center justify-center text-muted-foreground"
+                data-slot="section-handle-locked"
+                className="flex size-[18px] shrink-0 items-center justify-center text-muted-foreground"
               >
                 <Icon name="lock" size={18} />
               </span>
-              <span className="w-5 shrink-0 text-mono-xsmall text-muted-foreground tabular-nums">
+              <span
+                data-slot="section-index"
+                className="w-[15px] shrink-0 text-mono-small text-muted-foreground tabular-nums"
+              >
                 01
               </span>
               <span
                 aria-hidden="true"
-                className="flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground"
+                data-slot="section-icon"
+                className="flex size-[34px] shrink-0 items-center justify-center rounded-md bg-muted text-foreground"
               >
                 <Icon name={HERO_META.icon} size={18} />
               </span>
-              <div className="flex min-w-px flex-1 flex-col">
+              <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
                 <span className="text-label-strong leading-[19px] text-foreground">
                   {HERO_META.label}
                 </span>
@@ -128,7 +144,10 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
                   {HERO_META.summary}
                 </span>
               </div>
-              <span className="hidden rounded-md bg-muted px-space-2 py-space-1 text-caption leading-4 text-muted-foreground sm:inline-flex">
+              <span
+                data-slot="section-always-shown"
+                className="inline-flex min-w-[95px] shrink-0 justify-center rounded-full bg-muted px-space-2 py-space-1 text-caption leading-4 whitespace-nowrap text-muted-foreground"
+              >
                 Always shown
               </span>
               <Button asChild variant="ghost" className="shrink-0">
@@ -143,44 +162,45 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
               const meta = SECTION_META[section.type];
               const summary = initialSummaries[section.type];
               const isMoving = movingType === section.type;
-              const isPointerDragged = pointerDraggingType === section.type;
-              const isKeyboardMoving = keyboardMovingType === section.type;
-              const orderLabel = String(index + 2).padStart(2, "0");
+              const position = index + 2;
+              const orderLabel = String(position).padStart(2, "0");
 
-              return (
-                <li
-                  key={section.type}
-                  ref={registerRowRef(section.type)}
-                  data-slot="section-row"
-                  data-section={section.type}
-                  data-moving={isMoving ? "true" : "false"}
-                  className={[
-                    "flex items-center gap-space-3-5 px-space-3 py-space-3 transition-shadow motion-reduce:transition-none",
-                    isPointerDragged || isKeyboardMoving
-                      ? "relative z-10 rounded-lg border border-dashed border-brand bg-background shadow-md"
-                      : "bg-background",
-                  ].join(" ")}
+              const row = (
+                <div
+                  key="row"
+                  data-slot={isMoving ? "section-row-lifted" : "section-row-body"}
+                  className={
+                    isMoving
+                      ? // Lifted card 91:1409: inset 13 inside the card (x 14 with the border), 6px above the drop
+                        // slot, 1px `border`, radius xl, `background`, Shadow/lg.
+                        `${rowClasses} absolute inset-x-[13px] top-[-6px] z-10 rounded-xl border border-border bg-background shadow-lg`
+                      : `${rowClasses} bg-background`
+                  }
                 >
                   <button
                     type="button"
                     aria-label={`Reorder ${meta.label}`}
-                    aria-pressed={isKeyboardMoving}
+                    aria-pressed={keyboardMovingType === section.type}
                     data-slot="section-handle"
                     onPointerDown={(event) => startPointerDrag(section.type, event)}
                     onKeyDown={(event) => handleReorderKeyDown(section.type, event)}
-                    className="flex size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring focus-visible:focus-forced active:cursor-grabbing"
+                    className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring focus-visible:focus-forced active:cursor-grabbing"
                   >
                     <Icon name="drag-drop-vertical" size={18} />
                   </button>
 
-                  <span className="w-5 shrink-0 text-mono-xsmall text-muted-foreground tabular-nums">
+                  <span
+                    data-slot="section-index"
+                    className="w-[15px] shrink-0 text-mono-small text-muted-foreground tabular-nums"
+                  >
                     {orderLabel}
                   </span>
 
                   <span
                     aria-hidden="true"
+                    data-slot="section-icon"
                     className={[
-                      "flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-muted text-foreground",
+                      "flex size-[34px] shrink-0 items-center justify-center rounded-md bg-muted text-foreground",
                       !section.visible ? "opacity-50" : "",
                     ]
                       .filter(Boolean)
@@ -189,7 +209,7 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
                     <Icon name={meta.icon} size={18} />
                   </span>
 
-                  <div className="flex min-w-px flex-1 flex-col">
+                  <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
                     <span
                       className={[
                         "text-label-strong leading-[19px]",
@@ -201,15 +221,11 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
                     {summary ? (
                       <span
                         className={[
-                          "flex items-center gap-space-1 truncate text-caption leading-4",
-                          summary.tone === "error"
-                            ? "text-destructive"
-                            : "text-muted-foreground",
+                          "flex items-center gap-space-1-5 truncate text-caption leading-4",
+                          summary.tone === "error" ? "text-destructive" : "text-muted-foreground",
                         ].join(" ")}
                       >
-                        {summary.tone === "error" ? (
-                          <Icon name="alert-circle" size={14} />
-                        ) : null}
+                        {summary.tone === "error" ? <Icon name="alert-circle" size={14} /> : null}
                         <span className="truncate">{summary.text}</span>
                       </span>
                     ) : null}
@@ -228,6 +244,34 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
                       <Icon name="arrow-right-02" size={16} />
                     </Link>
                   </Button>
+                </div>
+              );
+
+              return (
+                <li
+                  key={section.type}
+                  ref={registerRowRef(section.type)}
+                  data-slot="section-row"
+                  data-section={section.type}
+                  data-moving={isMoving ? "true" : "false"}
+                  className={[
+                    "border-b border-border last:border-b-0",
+                    isMoving ? "relative px-space-2 py-space-1-5" : "",
+                  ].join(" ")}
+                >
+                  {/* Moving (91:1178): the row's place becomes the Drop slot 121:910 (padding 6/8; a 702x60 dashed
+                      1.5px `success` slot on `success-subtle`, radius lg) and the row floats lifted above it. The row
+                      element keeps its key, so the focused handle stays focused. */}
+                  {isMoving ? (
+                    <div
+                      key="slot"
+                      data-slot="section-drop-slot"
+                      className="flex h-[60px] items-center justify-center rounded-lg border-[1.5px] border-dashed border-success bg-success-subtle text-caption leading-4 text-success-foreground"
+                    >
+                      Drop here · {meta.label} moves to position {position}
+                    </div>
+                  ) : null}
+                  {row}
                 </li>
               );
             })}
@@ -235,30 +279,50 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
         </section>
 
         <aside aria-label="Live homepage preview" className="flex flex-col gap-space-4">
+          {/* Card / Live order 91:1631: padding 20, gap 12, Shadow/sm; H4 title and Caption subtitle; the Mini page
+              121:7028 (`muted`, padding 8, gap 6, radius lg) with the navbar sketch, 44px Hero block and 30px
+              blocks (radius sm, padding 0/8/0/10, gap 8), the moving block on `success-subtle` with a 1.5px
+              `success` border and a "Moving" tag, and the 22px footer row. */}
           <div
             data-slot="sections-live-preview"
-            className="flex flex-col gap-space-4 rounded-xl border border-border bg-background p-space-5"
+            className="flex flex-col gap-space-3 rounded-xl border border-border bg-card p-space-5 shadow-sm"
           >
-            <div className="flex flex-col gap-space-1">
-              <h2 className="text-label-strong text-foreground">How your homepage reads</h2>
-              <p className="text-caption leading-4 text-muted-foreground">
-                Top to bottom, as visitors scroll. Updates while you drag.
-              </p>
-            </div>
+            <h2 className="text-heading-h4 leading-[19px] text-foreground">
+              How your homepage reads
+            </h2>
+            <p className="text-caption leading-4 text-muted-foreground">
+              Top to bottom, as visitors scroll. Updates while you drag.
+            </p>
 
-            <div className="flex flex-col gap-space-1-5 rounded-xl border border-border bg-surface-subtle p-space-3">
+            <div
+              data-slot="sections-mini-page"
+              className="flex flex-col gap-space-1-5 rounded-lg bg-muted p-space-2"
+            >
               <div
                 aria-hidden="true"
-                className="mb-space-1 flex items-center justify-between rounded-md bg-background px-space-2-5 py-space-1-5"
+                data-slot="preview-navbar"
+                className="flex h-5 items-center gap-space-1-5 rounded-sm bg-background px-space-2-5"
               >
-                <span className="h-1.5 w-10 rounded-full bg-border" />
-                <span className="h-1.5 w-6 rounded-full bg-foreground" />
+                <span className="size-2 shrink-0 rounded-full bg-border-strong" />
+                <span className="h-1 w-9 shrink-0 rounded-[2px] bg-border" />
+                <span className="min-w-px flex-1" />
+                <span className="h-1 w-[22px] shrink-0 rounded-[2px] bg-primary" />
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border border-border bg-background px-space-2-5 py-space-2 text-caption">
-                <span className="flex items-center gap-space-2 text-foreground">
-                  <span className="text-mono-xsmall text-muted-foreground tabular-nums">01</span>
-                  <span className="font-medium">Hero</span>
+              <div
+                data-slot="preview-row"
+                data-section="hero"
+                className="flex h-11 items-center gap-space-2 rounded-sm bg-background pr-space-2 pl-space-2-5"
+              >
+                <span className="shrink-0 text-mono-xsmall text-muted-foreground tabular-nums">
+                  01
+                </span>
+                <span className="min-w-px flex-1 text-label-small leading-[18px] text-foreground">
+                  Hero
+                </span>
+                <span aria-hidden="true" className="flex shrink-0 flex-col items-end gap-space-1">
+                  <span className="h-1 w-12 rounded-[2px] bg-border" />
+                  <span className="h-1 w-8 rounded-[2px] bg-border" />
                 </span>
               </div>
 
@@ -272,37 +336,56 @@ export function SectionsEditor({ initialLayout, initialSummaries = {} }: Section
                     key={section.type}
                     data-slot="preview-row"
                     data-section={section.type}
+                    data-moving={isMoving ? "true" : "false"}
                     className={[
-                      "flex items-center justify-between rounded-lg border px-space-2-5 py-space-2 text-caption",
+                      "flex h-[30px] items-center gap-space-2 rounded-sm pr-space-2 pl-space-2-5",
                       isMoving
-                        ? "border-brand bg-brand-subtle text-brand-foreground"
-                        : "border-border bg-background text-foreground",
+                        ? "border-[1.5px] border-success bg-success-subtle text-success-foreground"
+                        : "bg-background text-foreground",
                     ].join(" ")}
                   >
-                    <span className="flex items-center gap-space-2">
-                      <span className="text-mono-xsmall text-muted-foreground tabular-nums">
-                        {displayIndex}
-                      </span>
-                      <span className="font-medium">{meta.shortLabel}</span>
+                    <span
+                      className={[
+                        "shrink-0 text-mono-xsmall tabular-nums",
+                        isMoving ? "text-success-foreground" : "text-muted-foreground",
+                      ].join(" ")}
+                    >
+                      {displayIndex}
+                    </span>
+                    <span className="min-w-px flex-1 text-label-small leading-[18px]">
+                      {meta.shortLabel}
                     </span>
                     {isMoving ? (
-                      <span className="rounded-full bg-brand-muted px-space-2 py-px text-label-badge-small text-brand-foreground">
+                      <span className="shrink-0 rounded-full bg-background px-space-1-5 py-0.5 text-caption leading-4 text-success-foreground">
                         Moving
                       </span>
-                    ) : null}
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="h-1 w-7 shrink-0 rounded-[2px] bg-border"
+                      />
+                    )}
                   </div>
                 );
               })}
 
-              <p className="pt-space-1 text-center text-caption leading-4 text-muted-foreground">
+              <p
+                data-slot="preview-footer"
+                className="flex h-[22px] items-center justify-center rounded-sm bg-background text-caption leading-4 text-muted-foreground"
+              >
                 Footer · menu lists visible sections only
               </p>
             </div>
           </div>
 
-          <div className="flex items-start gap-space-2-5 rounded-xl border border-brand-muted bg-brand-subtle p-space-3-5 text-caption leading-4 text-brand-foreground">
-            <Icon name="alert-circle" size={16} className="mt-px shrink-0" />
-            <p>
+          {/* Tip 91:1652: `success-subtle`, 1px `success-border`, radius lg, padding 12/14, gap 10, the 18px alert-circle
+              and Caption `brand-foreground`. */}
+          <div
+            data-slot="sections-tip"
+            className="flex items-start gap-space-2-5 rounded-lg border border-success-border bg-success-subtle px-space-3-5 py-space-3 text-caption leading-4 text-brand-foreground"
+          >
+            <Icon name="alert-circle" size={18} className="shrink-0" />
+            <p className="min-w-px flex-1">
               Hidden sections are also removed from the footer menu, so visitors never land on an
               empty page.
             </p>

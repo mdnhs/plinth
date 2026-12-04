@@ -654,5 +654,15 @@
     "name": "overview-header",
     "nodeId": "90:1135",
     "project": "desktop-1440"
+  },
+  {
+    "name": "sections-row-hero",
+    "nodeId": "91:1349",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "sections-tip",
+    "nodeId": "91:1652",
+    "project": "desktop-1440"
   }
 ]

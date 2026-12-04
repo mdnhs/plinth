@@ -26,12 +26,12 @@ Scope: which homepage sections are visible and in what order. Section content is
 - **SEC-012** Row summaries ("3 roles · 1 current", "Synced from @… · 2 hours ago", "14 tools · 3 missing logos" in the error colour) are provided by the content slices; Phase 3 renders no summary line for a type whose feature is not built (OD-77).
 - **SEC-013** "Edit →" links to the section's admin route (placeholder until its slice, ADM-012): Experience `/admin/experience`, GitHub `/admin/settings` (OD-77), Projects `/admin/projects`, Tech stack `/admin/stack`, Education `/admin/education`, Blog `/admin/blog`; Hero to `/admin/profile`.
 - **SEC-014** Side panel "How your homepage reads" / "Top to bottom, as visitors scroll. Updates while you drag.": a mini page with numbered rows in the current order (hidden sections are not listed), the row being moved highlighted with the "Moving" tag, and the last line "Footer · menu lists visible sections only". It updates live during a drag.
-- **SEC-015** Info note under the panel (alert icon, `brand-subtle` fill): "Hidden sections are also removed from the footer menu, so visitors never land on an empty page."
+- **SEC-015** Info note under the panel (18px alert icon, `success-subtle` fill, 1px `success-border`, Caption `brand-foreground`): "Hidden sections are also removed from the footer menu, so visitors never land on an empty page."
 
 ## Toggle and reorder
 
 - **SEC-020** Switching a row off hides that section (and its footer and navbar menu links) on the public site; switching on shows it. The change saves immediately (no save button).
-- **SEC-021** Drag and drop by the handle reorders rows; the dragged row lifts (Shadow, white card) above a dashed `accent` drop target, as drawn; drop saves the new order.
+- **SEC-021** Drag and drop by the handle reorders rows; the dragged row lifts (Shadow/lg, white card inset 13 in the list, 6px above the slot) over the drop slot (702x60, 1.5px dashed `success` on `success-subtle`, "Drop here · <name> moves to position N"), as drawn (`91:1409`, `121:910`); drop saves the new order.
 - **SEC-022** Keyboard reorder: focus a handle, Space picks the row up, ↑/↓ move it, Space drops, Esc cancels and restores the order. While moving, the list header reads "Moving “<name>” — drag, or use ↑ ↓ then Space to drop · Esc cancels" and a polite live region announces the new position ("Projects, position 4 of 6").
 - **SEC-023** Every change (toggle, drop) sends the whole layout with the current `version` (SEC-036); the status shows "Saving…" then "Saved automatically · just now"; changes within 500 ms are coalesced into one request.
 - **SEC-024** Save failure (network, 500): the UI reverts to the last saved layout and shows the error toast "Couldn't save changes" with Retry (`101:4462`). 409 `version_conflict`: the latest layout is reloaded and an error toast explains it (copy OD-60). 401: ADM-007.
