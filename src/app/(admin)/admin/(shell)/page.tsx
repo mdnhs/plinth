@@ -17,7 +17,7 @@ export default async function AdminOverviewPage() {
     collectOverviewData(),
   ]);
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
-  const ownerName = profile.version > 0 && profile.fullName ? profile.fullName : settings.title;
+  const ownerName = profile?.fullName || settings.title;
 
   return <OverviewDashboard ownerName={ownerName} siteUrl={siteUrl} snapshot={snapshot} />;
 }

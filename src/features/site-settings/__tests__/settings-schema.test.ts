@@ -74,6 +74,15 @@ describe("settings validation", () => {
     }
   });
 
+  it("[SEO-027] the share image key must be a server-generated upload key (no dot segments)", () => {
+    const key = "uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b.png";
+    expect(ok({ seo: { ogImageKey: key } })).toBe(true);
+    expect(ok({ seo: { ogImageKey: null } })).toBe(true);
+    for (const bad of ["uploads/../x", "uploads/2026/../../etc.png", "uploads/2026/cover.png"]) {
+      expect(ok({ seo: { ogImageKey: bad } }), bad).toBe(false);
+    }
+  });
+
   it("[SET-008] bucket follows S3/R2 naming rules", () => {
     for (const good of ["abc", "my-bucket-01", "a".repeat(63)])
       expect(ok({ storage: { bucket: good } }), good).toBe(true);

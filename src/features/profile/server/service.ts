@@ -18,8 +18,9 @@ export type ProfileServiceDeps = { db?: Db };
 /**
  * Cached public profile read (`PRO-002`): tagged with both `profile` and `site-settings` so
  * publishing profile changes or changing R2 public base URL refreshes public consumers together.
+ * `null` until the owner publishes a profile.
  */
-export async function getPublishedProfile(): Promise<PublishedProfile> {
+export async function getPublishedProfile(): Promise<PublishedProfile | null> {
   "use cache";
   cacheTag(cacheTags.profile, cacheTags.siteSettings);
   cacheLife("max");

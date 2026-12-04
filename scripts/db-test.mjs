@@ -32,7 +32,8 @@ if (command === "migrate") {
     console.log("test marker written");
   }
 } else if (command === "seed") {
-  result = spawnSync("pnpm", ["exec", "tsx", "scripts/db-seed.mts"], {
+  // The test branch also gets the fictional sample profile (db-seed.mts checks the test marker again).
+  result = spawnSync("pnpm", ["exec", "tsx", "scripts/db-seed.mts", "--sample"], {
     stdio: "inherit",
     env: { ...env, SEED_TARGET: "confirm" },
   });

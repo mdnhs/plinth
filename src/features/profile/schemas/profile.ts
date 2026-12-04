@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { coverBackgroundSlugs } from "@/features/cover-backgrounds";
+import { originalUploadKeySchema, uploadKeySchema } from "@/shared/lib/upload-key";
 import type {
   CoverBgConfigRow,
   ProfileMediaVariant,
@@ -15,11 +16,6 @@ export const socialPlatforms = [
   "website",
   "email",
 ] as const satisfies readonly SocialPlatform[];
-
-export const uploadKeySchema = z
-  .string()
-  .regex(/^uploads\/[A-Za-z0-9/._-]+$/, "Invalid uploaded object key")
-  .max(512);
 
 export const mediaVariantSchema = z.strictObject({
   width: z.number().int().positive().max(4096),
@@ -119,7 +115,7 @@ export const profileDiscardInputSchema = z.strictObject({
 });
 
 export const mediaProcessInputSchema = z.strictObject({
-  key: uploadKeySchema,
+  key: originalUploadKeySchema,
   kind: z.enum(["avatar", "resume"]),
   fileName: z.string().trim().min(1).max(255).optional(),
 });

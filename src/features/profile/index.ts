@@ -18,7 +18,8 @@ export {
   type PublishedProfile,
 } from "./schemas/profile";
 export {
-  defaultProfileEditable,
+  emptyProfileEditable,
+  isUploadKeyReferenced,
   readAdminProfile,
   readPublishedProfile,
   registerCurrentRoleProvider,
@@ -37,7 +38,9 @@ export {
   InvalidMediaError,
   MIN_AVATAR_DIMENSION,
   detectMagicBytes,
+  MAX_AVATAR_INPUT_PIXELS,
   processUploadedProfileMedia,
+  type ProcessProfileMediaDeps,
   type ProcessProfileMediaResult,
 } from "./server/media";
 export { registerProfileOverview } from "./server/overview";
@@ -48,6 +51,7 @@ export {
   type ProfileDeps,
 } from "./api/profile-routes";
 export { HeroSection, type HeroProofStat, type HeroSectionProps } from "./components/hero-section";
+export { HeroEmptyState, type HeroEmptyStateProps } from "./components/hero-empty-state";
 export { ProfileStatusPill, resolveStatusBadgeText } from "./components/profile-status-pill";
 export { SOCIAL_PLATFORM_META } from "./components/social-meta";
 

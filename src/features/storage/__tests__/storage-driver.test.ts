@@ -3,7 +3,13 @@ import type { SiteSettings } from "@/features/site-settings";
 import { ReenterRequiredError } from "@/server/crypto/secrets";
 import { StorageNotConfiguredError, buildCorsRule, createR2Driver, getStorage } from "..";
 import { createFakeStorage } from "../testing";
-import { MAX_UPLOAD_BYTES, generateKey, presignBodySchema } from "../api/storage-routes";
+import { originalUploadKeySchema, uploadKeySchema } from "@/shared/lib/upload-key";
+import {
+  MAX_UPLOAD_BYTES,
+  allowedContentTypes,
+  generateKey,
+  presignBodySchema,
+} from "../api/storage-routes";
 import { mapR2Error } from "../server/r2-driver";
 
 const SECRET = "SUPER-secret-access-key-0123456789abcdef";
@@ -209,6 +215,12 @@ describe("storage driver", () => {
     const a = generateKey("image/webp", now);
     expect(a).toMatch(/^uploads\/2026\/[0-9a-f-]{36}\.webp$/);
     expect(generateKey("image/webp", now)).not.toBe(a);
+    // Every generated key passes the shared strict key schemas used by profile and settings.
+    for (const type of Object.keys(allowedContentTypes) as (keyof typeof allowedContentTypes)[]) {
+      const key = generateKey(type, now);
+      expect(originalUploadKeySchema.safeParse(key).success, key).toBe(true);
+      expect(uploadKeySchema.safeParse(key).success, key).toBe(true);
+    }
   });
 
   it("[MED-005] the CORS rule is derived from the site origin", () => {

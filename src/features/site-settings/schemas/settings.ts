@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { themeAccents } from "@/shared/lib/theme";
+import { originalUploadKeySchema } from "@/shared/lib/upload-key";
 
 export const settingsModes = ["light", "dark", "system"] as const;
 export const settingsAccents = themeAccents;
@@ -21,11 +22,8 @@ const metaTitle = z
   .trim()
   .max(60, "Keep meta title under 60 characters")
   .nullable();
-const ogImageKey = z
-  .string()
-  .regex(/^uploads\/[A-Za-z0-9/._-]+$/, "Invalid uploaded image key")
-  .max(512)
-  .nullable();
+/** Share image: a server-generated upload key only (no dot segments or free-form names). */
+const ogImageKey = originalUploadKeySchema.nullable();
 const titleTemplate = z
   .string()
   .trim()

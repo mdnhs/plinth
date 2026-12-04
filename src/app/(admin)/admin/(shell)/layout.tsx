@@ -22,8 +22,8 @@ export default async function AdminShellLayout({ children }: { children: ReactNo
   const [settings, profile] = await Promise.all([getSiteSettings(), getPublishedProfile()]);
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
   const siteDomain = new URL(siteUrl).host;
-  const ownerName = profile.version > 0 && profile.fullName ? profile.fullName : settings.title;
-  const ownerAvatar = profile.avatarUrl
+  const ownerName = profile?.fullName || settings.title;
+  const ownerAvatar = profile?.avatarUrl
     ? { src: profile.avatarUrl, width: 128, height: 128, alt: ownerName }
     : undefined;
 

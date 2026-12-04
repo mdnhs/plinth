@@ -1,7 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
 import { profile, siteSettings } from "@/server/db/schema";
-import { PROFILE_DEFAULTS } from "@/server/db/seed";
 import { VersionConflictError } from "@/server/errors";
 import type {
   AdminProfileState,
@@ -42,26 +41,35 @@ export function resolvePublicMediaUrl(
   return `${baseUrl.replace(/\/+$/, "")}/${key.replace(/^\/+/, "")}`;
 }
 
-export function defaultProfileEditable(): ProfileEditable {
+function columnDefault(column: { default?: unknown }): string {
+  return typeof column.default === "string" ? column.default : "";
+}
+
+/**
+ * The neutral starting point of the profile editor and of a draft-only row (`PRO-002`, `PRO-003`): no identity,
+ * no links, nothing published. The two button labels and the cover background are not identity but required
+ * design values, so they start at the `profile` table's column defaults (one source, `schema/profile.ts`).
+ */
+export function emptyProfileEditable(): ProfileEditable {
   return {
-    fullName: PROFILE_DEFAULTS.fullName,
-    location: PROFILE_DEFAULTS.location,
-    headline: PROFILE_DEFAULTS.headline,
-    tagline: PROFILE_DEFAULTS.tagline,
-    bio: PROFILE_DEFAULTS.bio,
-    avatarKey: PROFILE_DEFAULTS.avatarKey,
-    avatarVariants: [...PROFILE_DEFAULTS.avatarVariants],
-    resumeKey: PROFILE_DEFAULTS.resumeKey,
-    resumeFileName: PROFILE_DEFAULTS.resumeFileName,
-    resumeSizeBytes: PROFILE_DEFAULTS.resumeSizeBytes,
-    resumeUploadedAt: PROFILE_DEFAULTS.resumeUploadedAt,
-    primaryCtaLabel: PROFILE_DEFAULTS.primaryCtaLabel,
-    secondaryCtaLabel: PROFILE_DEFAULTS.secondaryCtaLabel,
-    coverBgKey: PROFILE_DEFAULTS.coverBgKey,
-    coverBgConfig: { ...PROFILE_DEFAULTS.coverBgConfig },
-    showStatusBadge: PROFILE_DEFAULTS.showStatusBadge,
-    openToWork: PROFILE_DEFAULTS.openToWork,
-    socialLinks: PROFILE_DEFAULTS.socialLinks.map((link) => ({ ...link })),
+    fullName: "",
+    location: "",
+    headline: "",
+    tagline: "",
+    bio: "",
+    avatarKey: null,
+    avatarVariants: [],
+    resumeKey: null,
+    resumeFileName: null,
+    resumeSizeBytes: null,
+    resumeUploadedAt: null,
+    primaryCtaLabel: columnDefault(profile.primaryCtaLabel),
+    secondaryCtaLabel: columnDefault(profile.secondaryCtaLabel),
+    coverBgKey: columnDefault(profile.coverBgKey) as ProfileEditable["coverBgKey"],
+    coverBgConfig: { useBrandColors: true, speed: 40, intensity: 70, pauseOffscreen: true },
+    showStatusBadge: true,
+    openToWork: false,
+    socialLinks: [],
   };
 }
 
@@ -149,8 +157,11 @@ function isUndefinedTable(error: unknown): boolean {
   return false;
 }
 
-/** Reads published profile for public SSR / API routes (`PRO-002`, safe fallback when row/table missing). */
-export async function readPublishedProfile(db: Db): Promise<PublishedProfile> {
+/**
+ * Reads the published profile for public SSR / API routes (`PRO-002`). Public identity keys off `publishedAt`:
+ * no row, a draft-only row (never published) or a missing table all read as `null`, never as invented content.
+ */
+export async function readPublishedProfile(db: Db): Promise<PublishedProfile | null> {
   let row: Row | undefined;
   let storageMeta = { publicBaseUrl: null as string | null, configured: false };
   try {
@@ -163,18 +174,56 @@ export async function readPublishedProfile(db: Db): Promise<PublishedProfile> {
   } catch (error) {
     if (!isUndefinedTable(error)) throw error;
   }
+  if (!row?.publishedAt) return null;
   const currentCompany = await resolveCurrentCompany();
-
-  const editable = row ? rowToPublishedEditable(row) : defaultProfileEditable();
+  const editable = rowToPublishedEditable(row);
   return {
     ...editable,
     avatarUrl: resolvePublicMediaUrl(storageMeta.publicBaseUrl, editable.avatarKey),
     resumeUrl: resolvePublicMediaUrl(storageMeta.publicBaseUrl, editable.resumeKey),
-    publishedAt: row?.publishedAt ?? null,
-    version: row?.version ?? 0,
-    updatedAt: row?.updatedAt ?? null,
+    publishedAt: row.publishedAt,
+    version: row.version,
+    updatedAt: row.updatedAt,
     currentCompany,
   };
+}
+
+/**
+ * True when `key` is in use: the published avatar, its variants or the resume, the same in the saved draft, or the
+ * site's share image (`PRO-011`). Media processing never deletes such a key.
+ */
+export async function isUploadKeyReferenced(db: Db, key: string): Promise<boolean> {
+  const [[row], [settingsRow]] = await Promise.all([
+    db
+      .select({
+        avatarKey: profile.avatarKey,
+        avatarVariants: profile.avatarVariants,
+        resumeKey: profile.resumeKey,
+        draft: profile.draft,
+      })
+      .from(profile)
+      .where(eq(profile.id, ROW_ID)),
+    db
+      .select({ ogImageKey: siteSettings.ogImageKey })
+      .from(siteSettings)
+      .where(eq(siteSettings.id, ROW_ID)),
+  ]);
+  const keys = new Set<string>();
+  const add = (snapshot: {
+    avatarKey: string | null;
+    avatarVariants?: { key: string }[] | null;
+    resumeKey: string | null;
+  }) => {
+    if (snapshot.avatarKey) keys.add(snapshot.avatarKey);
+    if (snapshot.resumeKey) keys.add(snapshot.resumeKey);
+    for (const variant of snapshot.avatarVariants ?? []) keys.add(variant.key);
+  };
+  if (row) {
+    add(row);
+    if (row.draft) add(row.draft);
+  }
+  if (settingsRow?.ogImageKey) keys.add(settingsRow.ogImageKey);
+  return keys.has(key);
 }
 
 export function toPublicProfilePayload(
@@ -224,7 +273,8 @@ export async function readAdminProfile(db: Db): Promise<AdminProfileState> {
     resolveCurrentCompany(),
   ]);
 
-  const published = row ? rowToPublishedEditable(row) : defaultProfileEditable();
+  // Never published: the published projection is empty (a draft-only row holds empty published columns).
+  const published = row?.publishedAt ? rowToPublishedEditable(row) : emptyProfileEditable();
   const editing = row?.draft ? row.draft : published;
 
   return {
@@ -243,7 +293,8 @@ export async function readAdminProfile(db: Db): Promise<AdminProfileState> {
 
 /**
  * Saves uncommitted edits into `profile.draft` without touching published columns (`PRO-003`).
- * When `version === 0` and no row exists, seeds published columns with defaults and sets `draft`.
+ * When `version === 0` and no row exists, it creates the row with empty published columns and `publishedAt` null,
+ * so a draft save never publishes anything.
  */
 export async function writeProfileDraft(
   db: Db,
@@ -256,7 +307,8 @@ export async function writeProfileDraft(
           .insert(profile)
           .values({
             id: ROW_ID,
-            ...editableToColumns(defaultProfileEditable()),
+            ...editableToColumns(emptyProfileEditable()),
+            publishedAt: null,
             draft: input.profile,
             draftUpdatedAt: now,
             version: 1,

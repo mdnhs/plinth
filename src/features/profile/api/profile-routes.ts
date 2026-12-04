@@ -12,7 +12,11 @@ import {
   type PublishedProfile,
 } from "../schemas/profile";
 import { InvalidMediaError, processUploadedProfileMedia } from "../server/media";
-import { readAdminProfile, toPublicProfilePayload } from "../server/queries";
+import {
+  isUploadKeyReferenced,
+  readAdminProfile,
+  toPublicProfilePayload,
+} from "../server/queries";
 import {
   discardProfileDraft,
   getPublishedProfile,
@@ -24,16 +28,22 @@ export const PUBLIC_PROFILE_CACHE_CONTROL = "public, s-maxage=60, stale-while-re
 
 export type ProfileDeps = {
   db?: () => Db;
-  getPublished?: () => Promise<PublishedProfile>;
+  getPublished?: () => Promise<PublishedProfile | null>;
+  /** Whether an upload key is in use (never deleted by media processing). */
+  isReferenced?: (key: string) => Promise<boolean>;
   getStorage?: () => Promise<StorageDriver>;
   rateLimit?: (ownerId: string) => Promise<RateLimitResult>;
 };
 
-/** `GET /api/profile/public` (`PRO-008`): public published profile only, CDN-cacheable. */
+/**
+ * `GET /api/profile/public` (`PRO-008`): public published profile only, CDN-cacheable; 404 `not_found` until a
+ * profile is published.
+ */
 export function publicProfileRoutes(deps: ProfileDeps = {}) {
   const read = deps.getPublished ?? getPublishedProfile;
   return new Hono<AppEnv>().get("/", async (c) => {
     const published = await read();
+    if (!published) return apiError(c, 404, "not_found", "No published profile");
     c.header("Cache-Control", PUBLIC_PROFILE_CACHE_CONTROL);
     return c.json(toPublicProfilePayload(published));
   });
@@ -45,6 +55,8 @@ export function adminProfileRoutes(resolveAuth: () => Auth, deps: ProfileDeps = 
   const resolveStorage = () => (deps.getStorage ? deps.getStorage() : getStorage());
   const limitUpload =
     deps.rateLimit ?? ((id: string) => rateLimit("upload", id, budgets.upload));
+  const isReferenced =
+    deps.isReferenced ?? ((key: string) => isUploadKeyReferenced(resolveDb(), key));
 
   return new Hono<AppEnv>()
     .get("/", requireOwner(resolveAuth), async (c) => c.json(await readAdminProfile(resolveDb())))
@@ -82,7 +94,9 @@ export function adminProfileRoutes(resolveAuth: () => Auth, deps: ProfileDeps = 
           return apiError(c, 429, "rate_limited", "Too many uploads. Try again later.");
         }
         try {
-          const result = await processUploadedProfileMedia(driver, c.req.valid("json"));
+          const result = await processUploadedProfileMedia(driver, c.req.valid("json"), {
+            isReferenced,
+          });
           return c.json(result);
         } catch (error) {
           if (error instanceof InvalidMediaError) {

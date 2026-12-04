@@ -10,7 +10,8 @@ import { createFakeStorage } from "@/features/storage/testing";
 import { cacheTags } from "@/server/cache";
 import { createDb } from "@/server/db/client";
 import { profile, siteSettings } from "@/server/db/schema";
-import { PROFILE_DEFAULTS, SITE_SETTINGS_DEFAULTS, seed } from "@/server/db/seed";
+import { SITE_SETTINGS_DEFAULTS, seed } from "@/server/db/seed";
+import { SAMPLE_PROFILE as PROFILE_DEFAULTS, seedSample } from "@/server/db/seed-sample";
 import { resetTestDb } from "@/server/db/test-helpers";
 import { testDbNotReadyReason } from "@/server/db/test-ready";
 import { StorageNotConfiguredError } from "@/server/errors";
@@ -25,8 +26,13 @@ vi.mock("next/cache", () => ({
 }));
 
 const { createApp } = await import("@/server/app");
-const { PUBLIC_PROFILE_CACHE_CONTROL, readPublishedProfile, registerProfileOverview } =
-  await import("../index");
+const {
+  PUBLIC_PROFILE_CACHE_CONTROL,
+  isUploadKeyReferenced,
+  readAdminProfile,
+  readPublishedProfile,
+  registerProfileOverview,
+} = await import("../index");
 
 const testUrl = process.env.TEST_DATABASE_URL;
 async function notReadyReason(): Promise<string | undefined> {
@@ -105,15 +111,22 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
     await pool.end();
   });
 
-  it("[PRO-001] [PRO-002] single-row constraint holds, missing row falls back safely without throwing", async () => {
-    const empty = await readPublishedProfile(db);
-    expect(empty.fullName).toBe(PROFILE_DEFAULTS.fullName);
-    expect(empty.version).toBe(0);
+  it("[PRO-001] [PRO-002] single-row constraint holds; no published profile reads as null, never a sample identity", async () => {
+    expect(await readPublishedProfile(db)).toBeNull();
 
+    // The default seed creates neutral settings/layout rows only: no profile row, no identity.
     await seed(db);
+    expect(await db.select().from(profile)).toEqual([]);
+    expect(await readPublishedProfile(db)).toBeNull();
+    const publicRes = await app.request("/api/profile/public");
+    expect(publicRes.status).toBe(404);
+    expect(JSON.stringify(await publicRes.json())).not.toContain(PROFILE_DEFAULTS.fullName);
+
+    // The sample identity exists only behind the explicit sample seed (test/dev).
+    await seedSample(db);
     const seeded = await readPublishedProfile(db);
-    expect(seeded.fullName).toBe(PROFILE_DEFAULTS.fullName);
-    expect(seeded.version).toBe(1);
+    expect(seeded?.fullName).toBe(PROFILE_DEFAULTS.fullName);
+    expect(seeded?.version).toBe(1);
 
     // Second row blocked by id = 1 check constraint
     await expect(
@@ -123,8 +136,90 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
     ).rejects.toThrow();
   });
 
+  it("[PRO-002] [PRO-003] the admin editor starts empty, and a first draft save publishes nothing", async () => {
+    await seed(db);
+    const headers = await authedHeaders(auth);
+
+    const initial = await (await app.request("/api/admin/profile", { headers })).json();
+    expect(initial.version).toBe(0);
+    expect(initial.publishedAt).toBeNull();
+    expect(initial.editing.fullName).toBe("");
+    expect(initial.editing.bio).toBe("");
+    expect(initial.editing.headline).toBe("");
+    expect(initial.editing.location).toBe("");
+    expect(initial.editing.socialLinks).toEqual([]);
+    expect(JSON.stringify(initial)).not.toContain(PROFILE_DEFAULTS.fullName);
+
+    const draft = { ...initial.editing, fullName: "Draft Owner", bio: "Draft only bio" };
+    const res = await app.request("/api/admin/profile/draft", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ version: 0, profile: draft }),
+    });
+    expect(res.status).toBe(200);
+    const after = await res.json();
+    expect(after.hasDraft).toBe(true);
+    expect(after.editing.fullName).toBe("Draft Owner");
+    expect(after.publishedAt).toBeNull();
+    expect(after.published.fullName).toBe("");
+    expect(after.published.bio).toBe("");
+    expect(after.published.socialLinks).toEqual([]);
+
+    const [row] = await db.select().from(profile).where(eq(profile.id, 1));
+    expect(row?.publishedAt).toBeNull();
+    expect(row?.fullName).toBe("");
+    expect(row?.bio).toBe("");
+    expect(row?.socialLinks).toEqual([]);
+
+    // Public identity keys off publishedAt: a draft-only row is not public.
+    expect(await readPublishedProfile(db)).toBeNull();
+    expect((await app.request("/api/profile/public")).status).toBe(404);
+    expect((await readAdminProfile(db)).publishedAt).toBeNull();
+  });
+
+  it("[PRO-011] upload keys referenced by the published profile, the draft or the share image are detected", async () => {
+    const k = (n: number, ext = "png") =>
+      `uploads/2026/00000000-0000-4000-8000-${String(n).padStart(12, "0")}.${ext}`;
+    expect(await isUploadKeyReferenced(db, k(1))).toBe(false);
+    await seedSample(db);
+    await db
+      .update(profile)
+      .set({
+        avatarKey: k(1, "webp"),
+        avatarVariants: [{ width: 128, key: k(2, "webp") }],
+        resumeKey: k(3, "pdf"),
+        draft: {
+          ...PROFILE_DEFAULTS,
+          avatarKey: k(4, "webp"),
+          avatarVariants: [{ width: 256, key: k(5, "webp") }],
+          resumeKey: k(6, "pdf"),
+        },
+      })
+      .where(eq(profile.id, 1));
+    await db
+      .insert(siteSettings)
+      .values({ id: 1, ...SITE_SETTINGS_DEFAULTS, ogImageKey: k(7) })
+      .onConflictDoUpdate({ target: siteSettings.id, set: { ogImageKey: k(7) } });
+    for (const key of [k(1, "webp"), k(2, "webp"), k(3, "pdf"), k(4, "webp"), k(5, "webp"), k(6, "pdf"), k(7)]) {
+      expect(await isUploadKeyReferenced(db, key), key).toBe(true);
+    }
+    expect(await isUploadKeyReferenced(db, k(8))).toBe(false);
+
+    // Through the route: a referenced key that fails validation is kept in storage.
+    const headers = await authedHeaders(auth);
+    await fakeStorage.put(k(7), new TextEncoder().encode("not an image"), "image/png");
+    const res = await app.request("/api/admin/profile/media/process", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ key: k(7), kind: "avatar" }),
+    });
+    expect(res.status).toBe(400);
+    expect(await fakeStorage.get(k(7))).not.toBeNull();
+  });
+
   it("[PRO-003] [PRO-004] [PRO-005] draft isolation, optimistic 409 lock, publish revalidation, and discard", async () => {
     await seed(db);
+    await seedSample(db);
     const headers = await authedHeaders(auth);
 
     const initialRes = await app.request("/api/admin/profile", { headers });
@@ -203,13 +298,14 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
         storagePublicBaseUrl: "https://cdn.example.com/",
       });
     await seed(db);
+    await seedSample(db);
     await db
       .update(profile)
       .set({
-        avatarKey: "uploads/2026/avatar-w512.webp",
+        avatarKey: "uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b-w512.webp",
         avatarVariants: [
-          { width: 128, key: "uploads/2026/avatar-w128.webp" },
-          { width: 512, key: "uploads/2026/avatar-w512.webp" },
+          { width: 128, key: "uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b-w128.webp" },
+          { width: 512, key: "uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b-w512.webp" },
         ],
         draft: { ...PROFILE_DEFAULTS, fullName: "Hidden Draft" },
         socialLinks: [
@@ -223,10 +319,10 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.fullName).toBe(PROFILE_DEFAULTS.fullName);
-    expect(body.avatarUrl).toBe("https://cdn.example.com/uploads/2026/avatar-w512.webp");
+    expect(body.avatarUrl).toBe("https://cdn.example.com/uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b-w512.webp");
     expect(body.avatarVariants).toEqual([
-      { width: 128, url: "https://cdn.example.com/uploads/2026/avatar-w128.webp" },
-      { width: 512, url: "https://cdn.example.com/uploads/2026/avatar-w512.webp" },
+      { width: 128, url: "https://cdn.example.com/uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b-w128.webp" },
+      { width: 512, url: "https://cdn.example.com/uploads/2026/3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b-w512.webp" },
     ]);
     expect(body.socialLinks).toHaveLength(1);
     expect(body.socialLinks[0].id).toBe("gh");
@@ -267,7 +363,7 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
     const unconfiguredRes = await app.request("/api/admin/profile/media/process", {
       method: "POST",
       headers,
-      body: JSON.stringify({ key: "uploads/2026/a.png", kind: "avatar" }),
+      body: JSON.stringify({ key: "uploads/2026/00000000-0000-4000-8000-0000000000aa.png", kind: "avatar" }),
     });
     expect(unconfiguredRes.status).toBe(409);
     expect((await unconfiguredRes.json()).error.code).toBe("storage_not_configured");
@@ -279,11 +375,11 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
     })
       .png()
       .toBuffer();
-    await fakeStorage.put("uploads/2026/raw-avatar.png", new Uint8Array(rawPng), "image/png");
+    await fakeStorage.put("uploads/2026/00000000-0000-4000-8000-0000000000ab.png", new Uint8Array(rawPng), "image/png");
     const okRes = await app.request("/api/admin/profile/media/process", {
       method: "POST",
       headers,
-      body: JSON.stringify({ key: "uploads/2026/raw-avatar.png", kind: "avatar" }),
+      body: JSON.stringify({ key: "uploads/2026/00000000-0000-4000-8000-0000000000ab.png", kind: "avatar" }),
     });
     expect(okRes.status).toBe(200);
     const body = await okRes.json();
@@ -293,6 +389,7 @@ describe.skipIf(Boolean(notReady))("profile database & API routes", { timeout: 3
 
   it("[PRO-043] Overview registry receives profile completeness and attention items", async () => {
     await seed(db);
+    await seedSample(db);
     registerProfileOverview(() => db);
     const snap = await collectOverviewData();
     const checks = snap.checklist.filter((c) => c.id.startsWith("profile-"));

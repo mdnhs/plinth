@@ -6,7 +6,8 @@ import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
 import { profile, user } from "../../src/server/db/schema";
-import { PROFILE_DEFAULTS, seed } from "../../src/server/db/seed";
+import { seed } from "../../src/server/db/seed";
+import { SAMPLE_PROFILE as PROFILE_DEFAULTS, seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
@@ -26,8 +27,10 @@ let db: Db | undefined;
 let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
 
+// The default seed creates no profile: these specs seed the fictional sample explicitly, then reset it.
 async function resetProfileDb(targetDb: Db) {
   await seed(targetDb);
+  await seedSample(targetDb);
   await targetDb
     .update(profile)
     .set({
@@ -51,6 +54,7 @@ async function resetProfileDb(targetDb: Db) {
       socialLinks: PROFILE_DEFAULTS.socialLinks.map((l) => ({ ...l })),
       draft: null,
       draftUpdatedAt: null,
+      publishedAt: new Date(),
     })
     .where(eq(profile.id, 1));
 }

@@ -9,11 +9,11 @@ export function registerProfileOverview(resolveDb: () => Db = getDb): void {
     attention: async () => {
       const profile = await readPublishedProfile(resolveDb());
       const items = [];
-      if (!profile.avatarKey || profile.bio.trim().length < 20) {
+      if (!profile?.avatarKey || profile.bio.trim().length < 20) {
         items.push({
           id: "profile-photo-bio",
           title: "Complete your hero profile",
-          detail: !profile.avatarKey
+          detail: !profile?.avatarKey
             ? "Upload a square profile photo so visitors see your face."
             : "Add a short bio introducing your work.",
           actionLabel: "Edit profile",
@@ -22,7 +22,7 @@ export function registerProfileOverview(resolveDb: () => Db = getDb): void {
           tone: "brand" as const,
         });
       }
-      if (!profile.resumeKey) {
+      if (!profile?.resumeKey) {
         items.push({
           id: "profile-resume",
           title: "Upload your resume PDF",
@@ -40,13 +40,13 @@ export function registerProfileOverview(resolveDb: () => Db = getDb): void {
         {
           id: "profile-photo-bio",
           label: "Profile photo & short bio added",
-          done: Boolean(profile.avatarKey) && profile.bio.trim().length >= 20,
+          done: Boolean(profile?.avatarKey) && (profile?.bio.trim().length ?? 0) >= 20,
           href: "/admin/profile",
         },
         {
           id: "profile-resume",
           label: "Resume PDF uploaded",
-          done: Boolean(profile.resumeKey),
+          done: Boolean(profile?.resumeKey),
           href: "/admin/profile",
         },
       ];

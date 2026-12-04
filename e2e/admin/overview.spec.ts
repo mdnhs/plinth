@@ -7,6 +7,7 @@ import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/t
 import { createDb, type Db } from "../../src/server/db/client";
 import { user } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
+import { seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
@@ -35,6 +36,8 @@ test.beforeAll(async ({}, testInfo) => {
   db = conn.db;
   closeDb = () => conn.pool.end();
   await seed(db);
+  // The greeting uses the published name: seed the fictional sample profile explicitly.
+  await seedSample(db);
   const auth = createAuth({
     db,
     secret: e2eAuthSecret,

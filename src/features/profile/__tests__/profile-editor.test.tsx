@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUnsavedChanges } from "@/features/admin-shell/client";
-import { PROFILE_DEFAULTS } from "@/server/db/seed";
+import { SAMPLE_PROFILE as PROFILE_DEFAULTS } from "@/server/db/seed-sample";
 import type { AdminProfileState } from "../schemas/profile";
 import { ProfileEditor } from "../components/profile-editor";
 
