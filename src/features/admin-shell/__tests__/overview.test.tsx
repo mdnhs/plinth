@@ -1,0 +1,163 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
+import {
+  AdminProviders,
+  AdminSkeletonList,
+  clearOverviewSources,
+  collectOverviewData,
+  OfflineBanner,
+  OverviewDashboard,
+  registerOverviewSource,
+} from "../index";
+
+const refreshMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: refreshMock, push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/admin",
+}));
+
+describe("Overview registry and OverviewDashboard", () => {
+  const onLineDescriptor = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine");
+
+  beforeEach(() => {
+    clearOverviewSources();
+    refreshMock.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+    clearOverviewSources();
+    if (onLineDescriptor) {
+      Object.defineProperty(Navigator.prototype, "onLine", onLineDescriptor);
+    }
+    vi.restoreAllMocks();
+  });
+
+  it("[ADM-041] [ADM-042] [ADM-044] [ADM-047] collects zero state cleanly and tolerates a failing source via Promise.allSettled", async () => {
+    const empty = await collectOverviewData();
+    expect(empty.stats.unreadMessages).toBe(0);
+    expect(empty.stats.publishedItems).toBe(0);
+    expect(empty.stats.drafts).toBe(0);
+    expect(empty.completenessPercent).toBe(0);
+    expect(empty.remainingChecks).toBe(0);
+    expect(empty.attention).toEqual([]);
+    expect(empty.activity).toEqual([]);
+    expect(empty.checklist).toEqual([]);
+
+    registerOverviewSource({
+      id: "healthy-source",
+      stats: () => ({ unreadMessages: 2, publishedItems: 5, drafts: 1 }),
+      activity: () => [
+        {
+          id: "act-1",
+          actor: "You",
+          verb: "published",
+          subject: "Plinth",
+          relativeTime: "1 hour ago",
+          icon: "checkmark-circle-02",
+        },
+      ],
+      checklist: () => [
+        { id: "c1", label: "Photo uploaded", done: true },
+        { id: "c2", label: "Add 3 experiences", done: false },
+      ],
+    });
+
+    registerOverviewSource({
+      id: "broken-source",
+      attention: async () => {
+        throw new Error("DB timeout");
+      },
+    });
+
+    const partial = await collectOverviewData();
+    expect(partial.stats.unreadMessages).toBe(2);
+    expect(partial.stats.publishedItems).toBe(5);
+    expect(partial.stats.drafts).toBe(1);
+    expect(partial.completenessPercent).toBe(50);
+    expect(partial.remainingChecks).toBe(1);
+    expect(partial.activity).toHaveLength(1);
+    expect(partial.failedSources.attention).toEqual(["broken-source"]);
+  });
+
+  it("[ADM-040] [ADM-042] [ADM-043] [ADM-045] [ADM-046] [ADM-050] renders zero state without fake numbers, copies link, and passes axe", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    const snapshot = await collectOverviewData();
+    const { container } = render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Alex Rivera"
+          siteUrl="https://alexrivera.dev"
+          snapshot={snapshot}
+        />
+      </AdminProviders>,
+    );
+
+    expect(
+      screen.getAllByRole("heading", { name: /^Good (morning|afternoon|evening), Alex$/, level: 1 })
+        .length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Nothing needs your attention.").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("No activity yet.")).toBeVisible();
+    expect(screen.getByText("0 items")).toBeVisible();
+    expect(screen.getAllByText("0%").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("0 things left to finish")).toBeVisible();
+
+    expect(screen.getByRole("link", { name: "Add experience" })).toHaveAttribute(
+      "href",
+      "/admin/experience",
+    );
+    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute("href", "/admin/blog");
+    expect(screen.getByRole("link", { name: "Edit hero" })).toHaveAttribute("href", "/admin/profile");
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy portfolio link" }));
+    expect(writeText).toHaveBeenCalledWith("https://alexrivera.dev");
+    expect(await screen.findByText("Portfolio link copied")).toBeVisible();
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("[ADM-047] [ADM-061] [ADM-062] [ADM-064] [SEC-045] [SET-048] renders card retry row on source failure, loading skeleton rows, and offline banner", async () => {
+    registerOverviewSource({
+      id: "broken",
+      attention: () => {
+        throw new Error("boom");
+      },
+    });
+    const snapshot = await collectOverviewData();
+
+    render(
+      <AdminProviders>
+        <OfflineBanner />
+        <OverviewDashboard
+          ownerName="Alex"
+          siteUrl="https://alexrivera.dev"
+          snapshot={snapshot}
+        />
+        <AdminSkeletonList />
+      </AdminProviders>,
+    );
+
+    expect(screen.getAllByText("Couldn't load this. Retry").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]!);
+    expect(refreshMock).toHaveBeenCalled();
+
+    expect(document.querySelectorAll('[data-slot="skeleton-row"]').length).toBe(4);
+
+    Object.defineProperty(Navigator.prototype, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+    fireEvent(window, new Event("offline"));
+    expect(
+      await screen.findByText(/You’re offline\. Changes can’t be saved until your connection returns\./),
+    ).toBeVisible();
+  });
+});

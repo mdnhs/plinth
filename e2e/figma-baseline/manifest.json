@@ -528,5 +528,45 @@
     "name": "back-to-top",
     "nodeId": "150:549",
     "project": "design-system"
+  },
+  {
+    "name": "admin-nav-item-default",
+    "nodeId": "85:649",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-nav-item-hover",
+    "nodeId": "85:659",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-nav-item-active",
+    "nodeId": "85:669",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-save-bar-dirty",
+    "nodeId": "87:730",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-save-bar-saving",
+    "nodeId": "87:765",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-save-bar-saved",
+    "nodeId": "87:806",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-sidebar",
+    "nodeId": "89:893",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-leave-dialog",
+    "nodeId": "100:5374",
+    "project": "design-system"
   }
 ]

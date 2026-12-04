@@ -4,10 +4,10 @@ Feature code `SET`. Source: design spec sections 7, 8b, 17b; Figma admin Setting
 
 **Status: in progress**
 
-**Delivered: SET-001..SET-012**
+**Delivered: SET-001..SET-012, SET-020..SET-026, SET-030..SET-032, SET-035..SET-038, SET-040..SET-049**
 
-- Phase 2 scope delivered: the `site_settings` row, cached read, versioned update, public and admin API, encrypted secrets API, storage settings fields, the server-rendered theme without flash and its revalidation (SET-001..012, enforced through the Delivered line).
-- Phase 3 (draft, not delivered): the admin Settings screens SET-020..SET-049 below (Account & security is AUTH-035..042). They go into the Delivered line when built.
+- Phase 2 & 3 delivered: `site_settings` table & cached/uncached services, encrypted secrets, theme, and `/admin/settings` UI cards (General, SEO & sharing, Account & security, Storage).
+- Remaining: deferred out-of-scope settings cards (Contact form, Backup & maintenance, GitHub username UI).
 
 ## Data and service
 

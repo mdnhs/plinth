@@ -11,3 +11,4 @@ docs
 *.md
 .superpowers
 .agents
+src/features/cover-backgrounds/vendor

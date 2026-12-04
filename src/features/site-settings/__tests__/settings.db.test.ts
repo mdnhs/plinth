@@ -120,7 +120,18 @@ describe.skipIf(Boolean(notReady))(
       const settings = await readSiteSettings(db);
       expect(settings).toEqual({
         ...SITE_SETTINGS_DEFAULTS,
+        contactEmail: null,
         storage: { accountId: null, bucket: null, accessKeyId: null, publicBaseUrl: null },
+        storageCheck: { ok: null, reason: null },
+        seo: {
+          metaTitle: null,
+          ogImageKey: null,
+          titleTemplate: null,
+          indexingEnabled: true,
+          sitemapEnabled: true,
+          structuredDataEnabled: true,
+          canonicalEnabled: true,
+        },
         github: { username: null },
         version: 0,
         updatedAt: null,

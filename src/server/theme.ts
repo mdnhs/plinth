@@ -1,10 +1,38 @@
 import { cookies } from "next/headers";
 import { getSiteSettings, type SiteSettings } from "@/features/site-settings";
-import { parseTheme, themeCookies, type SiteTheme, type Theme } from "@/shared/lib/theme";
+import {
+  parseTheme,
+  themeAccents,
+  themeCookies,
+  themeModes,
+  type SiteTheme,
+  type Theme,
+} from "@/shared/lib/theme";
 
 /** Pure mapping from saved settings to the public theme (unit-tested without the Next cache). */
 export function publicThemeFrom(settings: Pick<SiteSettings, "mode" | "accent">): SiteTheme {
   return { mode: settings.mode, accent: settings.accent };
+}
+
+/**
+ * Pure mapping for the admin theme (ADM-002): override cookies win per field when valid against the
+ * allow-list; otherwise each field falls back to the saved site theme (`system` included).
+ */
+export function adminThemeFrom(
+  cookieValues: { mode?: string; accent?: string },
+  saved: Pick<SiteSettings, "mode" | "accent">,
+): SiteTheme {
+  const mode =
+    typeof cookieValues.mode === "string" &&
+    (themeModes as readonly string[]).includes(cookieValues.mode)
+      ? (cookieValues.mode as SiteTheme["mode"])
+      : saved.mode;
+  const accent =
+    typeof cookieValues.accent === "string" &&
+    (themeAccents as readonly string[]).includes(cookieValues.accent)
+      ? (cookieValues.accent as SiteTheme["accent"])
+      : saved.accent;
+  return { mode, accent };
 }
 
 /**
@@ -14,6 +42,21 @@ export function publicThemeFrom(settings: Pick<SiteSettings, "mode" | "accent">)
  */
 export async function getPublicTheme(): Promise<SiteTheme> {
   return publicThemeFrom(await getSiteSettings());
+}
+
+/**
+ * The admin's theme (ADM-002): `plinth-mode` / `plinth-accent` cookies if present, otherwise the saved site
+ * theme. Request-bound, used only by the `(admin)` root layout.
+ */
+export async function getAdminTheme(): Promise<SiteTheme> {
+  const [store, saved] = await Promise.all([cookies(), getSiteSettings()]);
+  return adminThemeFrom(
+    {
+      mode: store.get(themeCookies.mode)?.value,
+      accent: store.get(themeCookies.accent)?.value,
+    },
+    saved,
+  );
 }
 
 /**

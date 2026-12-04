@@ -20,11 +20,22 @@ const full: SiteSettings = {
   accent: "violet",
   title: "Site",
   description: "About",
+  contactEmail: "owner@example.com",
   storage: {
     accountId: "0123456789abcdef0123456789abcdef",
     bucket: "media",
     accessKeyId: "AKIAIOSFODNN7EXAMPLE",
     publicBaseUrl: "https://cdn.example.com",
+  },
+  storageCheck: { ok: null, reason: null },
+  seo: {
+    metaTitle: null,
+    ogImageKey: null,
+    titleTemplate: null,
+    indexingEnabled: true,
+    sitemapEnabled: true,
+    structuredDataEnabled: true,
+    canonicalEnabled: true,
   },
   github: { username: "octocat" },
   version: 4,
@@ -51,7 +62,7 @@ describe("settings routes without a database", () => {
       expect(text).not.toContain(hidden);
   });
 
-  it("[SET-006] every admin settings route answers 401 without a session", async () => {
+  it("[SET-006] [SET-047] every admin settings route answers 401 without a session", async () => {
     const app = createApp({ auth: () => auth, settings: { db: neverCalled } });
     const calls: [string, string, unknown?][] = [
       ["GET", "/api/admin/settings"],

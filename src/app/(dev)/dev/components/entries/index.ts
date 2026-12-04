@@ -41,6 +41,12 @@ import { SectionHeaderEntry } from "./section-header";
 import { TextLinkEntry } from "./text-link";
 import { ScalesEntry } from "./scales";
 import { TypographyEntry } from "./typography";
+import { AdminNavItemEntry } from "./admin-nav-item";
+import { AdminSidebarEntry } from "./admin-sidebar";
+import { AdminTopbarEntry } from "./admin-topbar";
+import { AdminSaveBarEntry } from "./admin-save-bar";
+import { AdminLeaveDialogEntry } from "./admin-leave-dialog";
+import { AdminMobileBarsEntry } from "./admin-mobile-bars";
 
 export type GalleryEntry = { name: string; title: string; node: ReactNode };
 
@@ -109,5 +115,11 @@ registerEntry("avatar", createElement(AvatarEntry));
 registerEntry("sticky-navbar", createElement(StickyNavbarEntry), "Sticky navbar");
 registerEntry("mobile-navbar", createElement(MobileNavbarEntry), "Mobile navbar");
 registerEntry("back-to-top", createElement(BackToTopEntry), "Back to top");
+registerEntry("admin-nav-item", createElement(AdminNavItemEntry), "Admin nav item");
+registerEntry("admin-sidebar", createElement(AdminSidebarEntry), "Admin sidebar");
+registerEntry("admin-topbar", createElement(AdminTopbarEntry), "Admin topbar");
+registerEntry("admin-save-bar", createElement(AdminSaveBarEntry), "Admin save bar");
+registerEntry("admin-leave-dialog", createElement(AdminLeaveDialogEntry), "Admin leave dialog");
+registerEntry("admin-mobile-bars", createElement(AdminMobileBarsEntry), "Admin mobile bars");
 
 export const galleryEntries = registry.entries;

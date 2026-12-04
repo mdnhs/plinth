@@ -19,15 +19,15 @@ describe("settings validation", () => {
     expect(ok({ accent: "red" })).toBe(false);
   });
 
-  it("[SET-003] title is 1 to 80 characters and description at most 200", () => {
+  it("[SET-003] title is 1 to 80 characters and description at most 160", () => {
     expect(ok({ title: "a" })).toBe(true);
     expect(ok({ title: "a".repeat(80) })).toBe(true);
     expect(ok({ title: "" })).toBe(false);
     expect(ok({ title: "   " })).toBe(false);
     expect(ok({ title: "a".repeat(81) })).toBe(false);
     expect(ok({ description: "" })).toBe(true);
-    expect(ok({ description: "d".repeat(200) })).toBe(true);
-    expect(ok({ description: "d".repeat(201) })).toBe(false);
+    expect(ok({ description: "d".repeat(160) })).toBe(true);
+    expect(ok({ description: "d".repeat(161) })).toBe(false);
   });
 
   it("[SET-003] the current version is required, and a patch must change something", () => {
@@ -120,11 +120,22 @@ describe("settings validation", () => {
       accent: "rose",
       title: "T",
       description: "D",
+      contactEmail: null,
       storage: {
         accountId: "a",
         bucket: "b",
         accessKeyId: "c",
         publicBaseUrl: "https://x.example",
+      },
+      storageCheck: { ok: null, reason: null },
+      seo: {
+        metaTitle: null,
+        ogImageKey: null,
+        titleTemplate: null,
+        indexingEnabled: true,
+        sitemapEnabled: true,
+        structuredDataEnabled: true,
+        canonicalEnabled: true,
       },
       github: { username: "octo" },
       version: 3,

@@ -155,6 +155,16 @@ Mutation proofs (RED, restored): Switch On thumb `left-[18px]` -> `17px` fails t
 
 The global numbers (threshold 0.01, 8 px base, 4 px per icon, corner cap 16) come from the calibration above and are re-measured with the same three-run method.
 
+## Phase 3 admin components (Task 2)
+
+- **Figma MCP >1024px cap:** `pnpm figma:baselines` receives downscaled images when either side exceeds 1024 px (`89:1060` Admin Topbar 1184×64 exports as 1024×56). Nodes wider than 1024 px are verified by the strict layer (`expectMatchesFigma`) and structural DOM/position assertions rather than 1x PNG pixelmatch.
+- **Measured `iconBudget` tolerances (macOS, Light/green, 1440×900):**
+  - `admin-nav-item.spec.ts`: `iconBudget: 25` (default/hover 18px `dashboard-square-01`, measured 31 / 33) and `iconBudget: 42` (active on `brand-subtle`, measured 48 / 50).
+  - `admin-save-bar.spec.ts` (`saving` only): `iconBudget: 30` (16px `refresh`); gallery fixture pins the three button `min-w` values from Figma `87:765` (79, 96, 105) so Chrome's fractional `"Publishing…"` width does not shift borders off the Figma grid. `dirty` and `saved` pass at default budget 8.
+  - `admin-sidebar.spec.ts`: `iconBudget: 32` across 13 icons (measured 380 / 424 outside corners) with `maskImages: true` for the avatar.
+  - `admin-leave-dialog.spec.ts`: passes at default budget (`iconBudget: 4` -> 12 for the warning circle icon, `maskOutside` on the dialog).
+- **Mobile admin bars (Task 4):** Figma frames `107:4776` (`MobileAppBar`), `107:4909` (`MobileTabBar`) and `107:4960` (`MobileActionBar`) include device chrome (39 px status bar, 27 px home indicator); web bars verify all tokens, typography, heights, touch targets (`>= 40 px`), and theme variants via the strict layer (`admin-mobile-bars.spec.ts`) and 390×844 / 1024 px E2E (`mobile-shell.spec.ts`).
+
 ## Database tests
 Integration tests use the Neon `test` branch. Vitest reads `TEST_DATABASE_URL` from `.env.test` (git-ignored) and falls back to the shell variable (CI supplies it that way); the `db:*:test` scripts read `.env.test` only. they skip when it is missing, except with `CI=true`, where a missing URL fails the run. Apply migrations with `pnpm db:migrate:test`; it also writes the marker row `kind = 'test'` into the table `_plinth_env` of that database (no migration ever creates it, so production never has it). `pnpm db:seed:test` seeds the test branch, `pnpm db:reset:test` empties its tables.
 
@@ -178,3 +188,11 @@ The production server Playwright starts (`pnpm build && pnpm start`, port 3100) 
 - `pnpm e2e`: 705 passed, 54 skipped (viewport-gated `test.skip` for once-only specs), 0 failed, 0 flaky.
 - `design-system` project three times in a row: 679 passed each run, 0 failed, 0 flaky; the Task 8 root-layout move did not disturb the baselines.
 - Exit criterion proven over HTTP on `next start` against the test branch: `owner:create:test`, sign-in (password gives a two-factor challenge, `GET /api/admin/me` is 401), TOTP verify, `GET /api/admin/me` 200, `PATCH /api/admin/settings` with the current `version`, and the next `GET /` carries the new `class="… dark"` and `data-accent`. The branch was emptied with `pnpm db:reset:test` afterwards.
+
+## Phase 3 gate (Task 12, 2026-11-27)
+
+- `pnpm verify:checks` green against the Neon `test` branch: Vitest **107 files** (**766 passed**, **1 skipped** for gated `R2_LIVE_TEST`), `eslint`, `tsc --noEmit`, and `pnpm check:spec-coverage` (`spec coverage ok`).
+- Production `next build` against `TEST_DATABASE_URL` + `node scripts/check-prod-routes.mjs` green: `○ /` prerendered static HTML preserved, `/dev/components` excluded from static prerender, and `/admin*` routes dynamic (`ƒ`).
+- Playwright E2E green against the seeded Neon `test` branch:
+  - `--project=design-system`: **721 passed**, **0 failed**.
+  - `--project=desktop-1920 --project=desktop-1440 --project=tablet-768 --project=mobile-390 --workers=1`: **46 passed**, **114 skipped** (viewport-gated specs), **0 failed** — covering auth UI & recovery codes, desktop & mobile admin shells, sections keyboard + pointer reorder & persistence, settings cards & write-only secret handling, `/admin/seo` check + `robots.txt` / `noindex` revalidation, `/admin` Overview zero states & offline banner, and Axe Light/Dark accessibility checks.

@@ -7,16 +7,17 @@ import { apiError, validate, type AppEnv } from "@/server/middleware";
 import { budgets } from "@/server/rate-limit/budgets";
 import { rateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
 import { buildCorsRule } from "../server/cors-rule";
-import type { StorageDriver } from "../server/driver";
+import type { StorageDriver, StorageTestResult } from "../server/driver";
 import { getStorage } from "../server/get-storage";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-/** Raster images only; svg is rejected (scriptable). */
+/** Raster images + PDF resumes; svg is rejected (scriptable). */
 export const allowedContentTypes = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
   "image/avif": "avif",
+  "application/pdf": "pdf",
 } as const;
 
 export const presignBodySchema = z.strictObject({
@@ -29,6 +30,7 @@ export type StorageDeps = {
   rateLimit?: (ownerId: string) => Promise<RateLimitResult>;
   siteUrl?: () => string;
   now?: () => Date;
+  recordTestResult?: (result: StorageTestResult) => Promise<void>;
 };
 
 /** Server-generated object key; the client never supplies any part of it. */
@@ -41,7 +43,11 @@ export function adminStorageRoutes(resolveAuth: () => Auth, deps: StorageDeps = 
   const storage = deps.getStorage ?? (() => getStorage());
   const limit = deps.rateLimit ?? ((id: string) => rateLimit("upload", id, budgets.upload));
   return new Hono<AppEnv>()
-    .post("/test", requireOwner(resolveAuth), async (c) => c.json(await (await storage()).test()))
+    .post("/test", requireOwner(resolveAuth), async (c) => {
+      const res = await (await storage()).test();
+      await deps.recordTestResult?.(res);
+      return c.json(res);
+    })
     .post("/presign", requireOwner(resolveAuth), validate("json", presignBodySchema), async (c) => {
       const owner = c.get("owner");
       if (!owner) throw new Error("requireOwner did not set the owner");

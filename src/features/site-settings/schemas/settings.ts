@@ -4,8 +4,35 @@ import { themeAccents } from "@/shared/lib/theme";
 export const settingsModes = ["light", "dark", "system"] as const;
 export const settingsAccents = themeAccents;
 
-const title = z.string().trim().min(1).max(80);
-const description = z.string().trim().max(200);
+const title = z.string().trim().min(1, "Site title is required").max(80);
+const description = z
+  .string()
+  .trim()
+  .max(160, "Keep meta description under 160 characters");
+const contactEmail = z
+  .string()
+  .trim()
+  .max(254)
+  .email("Enter a valid email address")
+  .nullable();
+
+const metaTitle = z
+  .string()
+  .trim()
+  .max(60, "Keep meta title under 60 characters")
+  .nullable();
+const ogImageKey = z
+  .string()
+  .regex(/^uploads\/[A-Za-z0-9/._-]+$/, "Invalid uploaded image key")
+  .max(512)
+  .nullable();
+const titleTemplate = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .refine((val) => val.includes("%s"), "Title template must include %s")
+  .nullable();
 
 /** Cloudflare account id: 32 lowercase hex characters. */
 const accountId = z.string().regex(/^[a-f0-9]{32}$/, "Must be a 32-character hex account id");
@@ -46,14 +73,25 @@ const storageSchema = z.strictObject({
   publicBaseUrl: publicBaseUrl.nullable(),
 });
 const githubSchema = z.strictObject({ username: githubUsername.nullable() });
+const seoSchema = z.strictObject({
+  metaTitle,
+  ogImageKey,
+  titleTemplate,
+  indexingEnabled: z.boolean(),
+  sitemapEnabled: z.boolean(),
+  structuredDataEnabled: z.boolean(),
+  canonicalEnabled: z.boolean(),
+});
 
-/** Every editable settings field (SET-003, SET-008). The R2 secret access key is not here: it is a secret (SET-007). */
+/** Every editable settings field (SET-003, SET-008, SET-030..041, SEO-027..028). */
 export const settingsSchema = z.strictObject({
   mode: z.enum(settingsModes),
   accent: z.enum(settingsAccents),
   title,
   description,
+  contactEmail,
   storage: storageSchema,
+  seo: seoSchema,
   github: githubSchema,
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
@@ -65,7 +103,9 @@ export const settingsPatchSchema = z
     accent: settingsSchema.shape.accent.optional(),
     title: title.optional(),
     description: description.optional(),
+    contactEmail: contactEmail.optional(),
     storage: storageSchema.partial().optional(),
+    seo: seoSchema.partial().optional(),
     github: githubSchema.partial().optional(),
     version: z.number().int().min(0).max(2_147_483_647),
   })
@@ -83,6 +123,7 @@ export const settingsPatchSchema = z
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 
 export type SiteSettings = SettingsInput & {
+  storageCheck: { ok: boolean | null; reason: string | null };
   /** 0 when the row does not exist yet. */
   version: number;
   updatedAt: Date | null;
@@ -100,8 +141,9 @@ export function toPublicSettings(settings: SiteSettings): PublicSettings {
   };
 }
 
-/** The only secrets the admin may set (SET-007). */
+/** The only secret keys Settings owns (SET-007, PLT-014); other names are rejected in the path. */
 export const secretKeys = ["github.token", "storage.r2.secretAccessKey"] as const;
 export type SecretKey = (typeof secretKeys)[number];
-export const secretKeyParam = z.object({ key: z.enum(secretKeys) });
+
+export const secretKeyParam = z.strictObject({ key: z.enum(secretKeys) });
 export const secretValueBody = z.strictObject({ value: z.string().min(1).max(4096) });

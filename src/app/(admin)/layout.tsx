@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import "../globals.css";
+import { AdminProviders, SkipLink } from "@/features/admin-shell";
+import { getAdminTheme } from "@/server/theme";
+import { themeAttributes } from "@/shared/lib/theme";
+import { SystemThemeScript } from "@/shared/ui/theme-script";
+import { htmlClassName, rootViewport } from "../_root/document";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Admin",
+    template: "%s · Admin · Plinth",
+  },
+  robots: { index: false, follow: false },
+};
+
+export const viewport = rootViewport;
+
+// The admin theme reads override cookies before falling back to saved site settings, and admin routes depend
+// on request cookies for auth. Keeping this root layout separate from (site) keeps public routes static (ADM-001).
+export const instant = false;
+
+/**
+ * Root layout for `/admin/*` (ADM-001..003, ADM-060, ADM-070): sets the admin theme without flash, blocks
+ * search indexing, mounts TooltipProvider and Toaster once, and places SkipLink as the first focusable item.
+ */
+export default async function AdminRootLayout({ children }: { children: ReactNode }) {
+  const theme = await getAdminTheme();
+  const { className, "data-accent": accent } = themeAttributes(theme);
+  const system = theme.mode === "system";
+  return (
+    <html
+      lang="en"
+      className={htmlClassName(className)}
+      data-accent={accent}
+      suppressHydrationWarning={system || undefined}
+    >
+      <head>{system ? <SystemThemeScript /> : null}</head>
+      <body className="min-h-dvh bg-app-background text-foreground">
+        <AdminProviders>
+          <SkipLink />
+          {children}
+        </AdminProviders>
+      </body>
+    </html>
+  );
+}
+

@@ -1,0 +1,99 @@
+import type { MobileTabBarItem } from "@/shared/ui/admin/mobile-tab-bar";
+import type { AdminSidebarGroup, AdminSidebarItem } from "@/shared/ui/admin/sidebar";
+
+export const ADMIN_PRIMARY_ITEM: AdminSidebarItem = {
+  label: "Overview",
+  icon: "dashboard-square-01",
+  href: "/admin",
+};
+
+/** Fixed sidebar navigation groups and order (ADM-011, ADM-012, OD-50). */
+export const ADMIN_NAV_GROUPS: readonly AdminSidebarGroup[] = [
+  {
+    label: "Content",
+    items: [
+      { label: "Profile & hero", icon: "user", href: "/admin/profile" },
+      { label: "Experience", icon: "briefcase-01", href: "/admin/experience" },
+      { label: "Projects", icon: "code-folder", href: "/admin/projects" },
+      { label: "Education", icon: "mortarboard-01", href: "/admin/education" },
+      { label: "Tech stack", icon: "code", href: "/admin/stack" },
+      { label: "Blog", icon: "note-edit", href: "/admin/blog" },
+    ],
+  },
+  {
+    label: "Inbox",
+    items: [{ label: "Messages", icon: "inbox", href: "/admin/messages" }],
+  },
+  {
+    label: "Site",
+    items: [
+      { label: "Sections & layout", icon: "layers-01", href: "/admin/sections" },
+      { label: "SEO", icon: "globe-02", href: "/admin/seo" },
+      { label: "Settings", icon: "settings-01", href: "/admin/settings" },
+    ],
+  },
+];
+
+export const ADMIN_MOBILE_TABS: readonly MobileTabBarItem[] = [
+  { id: "overview", label: "Overview", icon: "dashboard-square-01", href: "/admin" },
+  { id: "content", label: "Content", icon: "layers-01", href: "/admin/content" },
+  { id: "inbox", label: "Inbox", icon: "inbox", href: "/admin/messages" },
+  { id: "site", label: "Site", icon: "settings-01", href: "/admin/site" },
+];
+
+export const ADMIN_CONTENT_ROUTES = ADMIN_NAV_GROUPS[0]!.items;
+export const ADMIN_SITE_ROUTES = ADMIN_NAV_GROUPS[2]!.items;
+
+export type AdminJumpTarget = AdminSidebarItem & { section: string };
+
+export const ADMIN_JUMP_TARGETS: readonly AdminJumpTarget[] = [
+  { ...ADMIN_PRIMARY_ITEM, section: "Admin" },
+  ...ADMIN_NAV_GROUPS.flatMap((group) =>
+    group.items.map((item) => ({ ...item, section: group.label })),
+  ),
+];
+
+const MOBILE_ROOT_TITLES: Record<string, string> = {
+  "/admin": "Overview",
+  "/admin/content": "Content",
+  "/admin/messages": "Inbox",
+  "/admin/site": "Site",
+};
+
+export function isRootMobilePath(pathname: string): boolean {
+  return Object.hasOwn(MOBILE_ROOT_TITLES, pathname);
+}
+
+export function mobileTabIdForPath(pathname: string): string {
+  if (pathname === "/admin/content" || ADMIN_CONTENT_ROUTES.some((i) => pathname.startsWith(i.href))) {
+    return "content";
+  }
+  if (pathname.startsWith("/admin/messages")) {
+    return "inbox";
+  }
+  if (pathname === "/admin/site" || ADMIN_SITE_ROUTES.some((i) => pathname.startsWith(i.href))) {
+    return "site";
+  }
+  return "overview";
+}
+
+export function mobileBackHrefForPath(pathname: string): string {
+  const tab = mobileTabIdForPath(pathname);
+  if (tab === "content") return "/admin/content";
+  if (tab === "site") return "/admin/site";
+  return "/admin";
+}
+
+/** Resolves the Topbar breadcrumb `{ section, page }` for an admin route (ADM-014). */
+export function breadcrumbForPath(pathname: string): { section: string; page: string } {
+  if (pathname === "/admin") return { section: "Admin", page: "Overview" };
+  const hit = ADMIN_JUMP_TARGETS.find(
+    (item) =>
+      item.href !== "/admin" && (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+  );
+  if (hit) return { section: hit.section, page: hit.label };
+  if (pathname === "/admin/content") return { section: "Content", page: "Content" };
+  if (pathname === "/admin/site") return { section: "Site", page: "Site" };
+  return { section: "Admin", page: "Overview" };
+}
+

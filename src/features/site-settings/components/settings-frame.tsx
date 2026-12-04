@@ -1,0 +1,103 @@
+// client: Settings screen frame combining scroll-spy sub-nav and independently saved cards
+"use client";
+
+import { useEffect, useState } from "react";
+import { useScrollSpy } from "@/shared/lib/use-scroll-spy";
+import type { SiteSettings } from "../schemas/settings";
+import { AccountCard, type AdminSessionItem } from "./account-card";
+import { GeneralCard } from "./general-card";
+import { SeoSharingCard } from "./seo-sharing-card";
+import { StorageCard } from "./storage-card";
+
+const SECTIONS = [
+  { id: "general", label: "General" },
+  { id: "seo", label: "SEO & sharing" },
+  { id: "account", label: "Account & security" },
+  { id: "storage", label: "Storage" },
+] as const;
+
+export type SettingsFrameProps = {
+  initialSettings: SiteSettings;
+  siteDomain: string;
+  secretConfigured: boolean;
+  corsRuleJson: string;
+  account: { email: string; passwordUpdatedAt: string | null };
+  initialSessions: AdminSessionItem[];
+};
+
+/**
+ * Authenticated `/admin/settings` screen (`SET-020..044`, `AUTH-035..042`, Figma `99:3409`):
+ * sticky scroll-spy sub-navigation on desktop + General, SEO & sharing, Account & security, and Storage cards.
+ */
+export function SettingsFrame({
+  initialSettings,
+  siteDomain,
+  secretConfigured,
+  corsRuleJson,
+  account,
+  initialSessions,
+}: SettingsFrameProps) {
+  const [settings, setSettings] = useState<SiteSettings>(initialSettings);
+  const { activeId } = useScrollSpy(SECTIONS.map((s) => s.id));
+  const currentId = activeId || "general";
+
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return;
+    document.getElementById(hash)?.scrollIntoView();
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-space-6">
+      <div className="flex flex-col gap-space-1">
+        <h1 className="text-heading-admin-page text-foreground">Settings</h1>
+        <p className="text-body-small text-muted-foreground">
+          Site-wide options. Each section saves on its own.
+        </p>
+      </div>
+
+      <div className="grid items-start gap-space-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <nav
+          aria-label="Settings sections"
+          className="sticky top-[88px] hidden flex-col gap-space-1 lg:flex"
+        >
+          {SECTIONS.map((item) => {
+            const active = currentId === item.id;
+            return (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                aria-current={active ? "location" : undefined}
+                className={[
+                  "rounded-md px-space-3 py-space-2 text-label-small outline-none focus-visible:ring-focus",
+                  active
+                    ? "bg-brand-subtle font-semibold text-foreground"
+                    : "text-muted-foreground hover:bg-surface-subtle hover:text-foreground",
+                ].join(" ")}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="flex min-w-px flex-col gap-space-6">
+          <GeneralCard settings={settings} siteDomain={siteDomain} onSaved={setSettings} />
+          <SeoSharingCard settings={settings} siteDomain={siteDomain} onSaved={setSettings} />
+          <AccountCard
+            email={account.email}
+            passwordUpdatedAt={account.passwordUpdatedAt}
+            initialSessions={initialSessions}
+          />
+          <StorageCard
+            settings={settings}
+            secretConfiguredInitial={secretConfigured}
+            corsRuleJson={corsRuleJson}
+            onSaved={setSettings}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+

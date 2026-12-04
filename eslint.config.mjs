@@ -24,11 +24,11 @@ const boundaryPolicies = [
     from: { element: { type: "shared" } },
     allow: { to: { element: { type: "shared" } } },
   },
-  // features are reachable only through their public index
+  // features are reachable only through their public index (or browser-only client barrel)
   {
     from: { element: { type: ["app", "server", "feature"] } },
     allow: {
-      to: { element: { type: "feature", fileInternalPath: "index.(ts|tsx)" } },
+      to: { element: { type: "feature", fileInternalPath: "(index|client).(ts|tsx)" } },
     },
   },
   // a feature may import its own files freely
@@ -161,6 +161,7 @@ const eslintConfig = defineConfig([
     "scripts/__fixtures__/**",
     ".agents/**",
     ".superpowers/**",
+    "src/features/cover-backgrounds/vendor/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",

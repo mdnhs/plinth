@@ -29,6 +29,27 @@
       "when": 1795582977283,
       "tag": "0003_nifty_boomerang",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795757678748,
+      "tag": "0004_mute_william_stryker",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795758259161,
+      "tag": "0005_ambitious_odin",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795774541017,
+      "tag": "0006_clumsy_jack_murdock",
+      "breakpoints": true
     }
   ]
 }

@@ -1,11 +1,25 @@
 import { Hono } from "hono";
-import { adminMe, authRoutes, getAuth, requireOwner, type Auth } from "@/features/auth";
+import {
+  adminAccountRoutes,
+  adminMe,
+  adminSessionRoutes,
+  authRoutes,
+  getAuth,
+  requireOwner,
+  type AccountDeps,
+  type Auth,
+} from "@/features/auth";
+import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
+import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
+import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
 import {
   adminSettingsRoutes,
   publicSettingsRoutes,
+  writeStorageCheck,
   type SettingsDeps,
 } from "@/features/site-settings";
 import { adminStorageRoutes, type StorageDeps } from "@/features/storage";
+import { getDb } from "./db/client";
 import { checkDb } from "./db/health";
 import {
   errorHandler,
@@ -20,12 +34,42 @@ type AppDeps = {
   auth?: () => Auth;
   /** Site settings collaborators (database, key source, public read); tests bind them to the test database. */
   settings?: SettingsDeps;
+  /** Homepage layout collaborators; tests bind them to the test database. */
+  sections?: SectionsDeps;
+  /** Profile & Hero collaborators; tests bind them to the test database / fake storage. */
+  profile?: ProfileDeps;
+  /** Account & session routes collaborators. */
+  account?: AccountDeps;
+  /** SEO dashboard & audit check collaborators. */
+  seo?: SeoDeps;
   /** Storage collaborators (driver, rate limit); tests pass fakes. */
   storage?: StorageDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
-export function createApp({ auth = getAuth, settings = {}, storage = {} }: AppDeps = {}) {
+export function createApp({
+  auth = getAuth,
+  settings = {},
+  sections = {},
+  profile = {},
+  account = {},
+  seo = {},
+  storage = {},
+}: AppDeps = {}) {
+  const wiredStorage: StorageDeps = {
+    ...storage,
+    recordTestResult:
+      storage.recordTestResult ??
+      (async (res) => {
+        try {
+          const db = settings.db?.() ?? getDb();
+          await writeStorageCheck(db, res.ok, res.ok ? null : res.reason);
+        } catch {
+          // Pure unit tests may call storage /test with a fake driver and no database.
+        }
+      }),
+  };
+
   return (
     new Hono<AppEnv>({ strict: false })
       .basePath("/api")
@@ -40,10 +84,16 @@ export function createApp({ auth = getAuth, settings = {}, storage = {} }: AppDe
       })
       .route("/auth", authRoutes(auth))
       .route("/settings/public", publicSettingsRoutes(settings))
+      .route("/profile/public", publicProfileRoutes(profile))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
+      .route("/admin/profile", adminProfileRoutes(auth, profile))
+      .route("/admin/sections", adminSectionsRoutes(auth, sections))
       .route("/admin/settings", adminSettingsRoutes(auth, settings))
-      .route("/admin/storage", adminStorageRoutes(auth, storage))
+      .route("/admin/account", adminAccountRoutes(auth, account))
+      .route("/admin/sessions", adminSessionRoutes(auth, account))
+      .route("/admin/seo", adminSeoRoutes(auth, seo))
+      .route("/admin/storage", adminStorageRoutes(auth, wiredStorage))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

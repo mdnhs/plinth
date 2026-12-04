@@ -10,13 +10,15 @@ type SearchFieldProps = Omit<ComponentProps<"input">, "value" | "onChange" | "ty
   placeholder?: string;
   /** Accessible name of the search box and of the search landmark; the placeholder names the box if absent. */
   label?: string;
+  /** Optional keyboard shortcut hint (shown in the admin topbar global search, ⌘K). */
+  shortcut?: string;
 };
 
 /*
  * Figma Search Field 115:760: 280x36, border input, radius md, padding 12 (8 vertical, but the height is
  * fixed at 36 and the 22px line is centred), gap 8, 16px search-01 icon, Body/Small placeholder in
- * muted-foreground. The hidden ⌘K shortcut (top bar search only) is not part of this API. There is no
- * Focus node: keyboard focus uses the project ring-focus on the whole field (docs/figma-issues.md).
+ * muted-foreground. The ⌘K shortcut is shown only in the top bar global search (when `shortcut` is passed).
+ * There is no Focus node: keyboard focus uses the project ring-focus on the whole field (docs/figma-issues.md).
  * There is deliberately no clear (x) control: Figma shows none and the native cancel button is hidden
  * (owner question in docs/figma-issues.md). `ref` (React 19 ref prop) goes to the input.
  */
@@ -25,6 +27,7 @@ export function SearchField({
   onChange,
   placeholder = "Search…",
   label,
+  shortcut,
   className,
   ...props
 }: SearchFieldProps) {
@@ -49,6 +52,14 @@ export function SearchField({
           .filter(Boolean)
           .join(" ")}
       />
+      {shortcut ? (
+        <kbd
+          data-slot="search-shortcut"
+          className="pointer-events-none shrink-0 rounded-xs border border-border bg-muted px-space-1-5 py-space-0-5 text-mono-xsmall text-muted-foreground"
+        >
+          {shortcut}
+        </kbd>
+      ) : null}
     </div>
   );
 }

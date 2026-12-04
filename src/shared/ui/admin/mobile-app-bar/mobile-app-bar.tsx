@@ -1,0 +1,135 @@
+// client: forwards search, account and back interactions
+"use client";
+
+import type { MouseEvent } from "react";
+import Link from "next/link";
+import type { ImageSource } from "@/shared/lib/image-source";
+import { Avatar } from "@/shared/ui/avatar";
+import { Icon } from "@/shared/ui/icon/icon";
+
+export type MobileAppBarProps =
+  | {
+      type: "root";
+      title: string;
+      owner: { name: string; avatar?: ImageSource };
+      onSearch?: () => void;
+      onAccount?: () => void;
+      className?: string;
+    }
+  | {
+      type: "detail";
+      title: string;
+      backHref?: string;
+      backLabel?: string;
+      onBack?: (event?: MouseEvent<HTMLAnchorElement>) => void;
+      trailingLabel?: string;
+      onTrailing?: () => void;
+      className?: string;
+    };
+
+const actionBtnClasses =
+  "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground outline-none hover:bg-surface-subtle focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring focus-visible:focus-forced";
+
+/**
+ * Mobile top app bar (`ADM-015..018`, Figma `107:4776`): Root (`Overview`/hubs with search + 32px
+ * avatar) and Detail (40x40 back target + centered title + optional overflow button).
+ */
+export function MobileAppBar(props: MobileAppBarProps) {
+  if (props.type === "root") {
+    return (
+      <div
+        data-slot="mobile-app-bar"
+        data-variant="root"
+        className={[
+          "flex h-14 w-full items-center gap-space-1 border-b border-border bg-background pr-space-3 pl-space-5",
+          props.className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <span
+          data-slot="mobile-app-bar-title"
+          className="min-w-px flex-1 truncate text-heading-admin-page text-foreground"
+        >
+          {props.title}
+        </span>
+        <button
+          type="button"
+          aria-label="Search or jump to"
+          data-slot="mobile-app-bar-search"
+          onClick={props.onSearch}
+          className={actionBtnClasses}
+        >
+          <Icon name="search-01" size={22} />
+        </button>
+        <div className="relative flex size-10 shrink-0 items-center justify-center">
+          <span aria-hidden="true" className="pointer-events-none flex">
+            <Avatar name={props.owner.name} src={props.owner.avatar} size={32} />
+          </span>
+          <button
+            type="button"
+            aria-label="Account menu"
+            data-slot="mobile-app-bar-account"
+            onClick={props.onAccount}
+            className={`${actionBtnClasses} absolute inset-0 hover:bg-foreground/5`}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-slot="mobile-app-bar"
+      data-variant="detail"
+      className={[
+        "flex h-14 w-full items-center gap-space-1 border-b border-border bg-background px-space-1-5",
+        props.className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {props.backHref ? (
+        <Link
+          href={props.backHref}
+          aria-label={props.backLabel ?? "Back"}
+          data-slot="mobile-app-bar-back"
+          onClick={(e) => props.onBack?.(e)}
+          className={actionBtnClasses}
+        >
+          <Icon name="arrow-left-01" size={22} />
+        </Link>
+      ) : (
+        <button
+          type="button"
+          aria-label={props.backLabel ?? "Back"}
+          data-slot="mobile-app-bar-back"
+          onClick={() => props.onBack?.()}
+          className={actionBtnClasses}
+        >
+          <Icon name="arrow-left-01" size={22} />
+        </button>
+      )}
+      <span
+        data-slot="mobile-app-bar-title"
+        className="min-w-px flex-1 truncate text-center text-heading-h4 leading-[19px] text-foreground"
+      >
+        {props.title}
+      </span>
+      {props.onTrailing ? (
+        <button
+          type="button"
+          aria-label={props.trailingLabel ?? "More actions"}
+          data-slot="mobile-app-bar-trailing"
+          onClick={props.onTrailing}
+          className={actionBtnClasses}
+        >
+          <Icon name="more-horizontal" size={22} />
+        </button>
+      ) : (
+        <span aria-hidden="true" className="size-10 shrink-0" />
+      )}
+    </div>
+  );
+}
+

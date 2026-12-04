@@ -1,0 +1,35 @@
+import { headers } from "next/headers";
+import { requireAdminPage } from "@/features/admin-shell";
+import { getAuth, readOwnerSecuritySummary } from "@/features/auth";
+import { listSecretStatus, readSiteSettings, SettingsFrame } from "@/features/site-settings";
+import { buildCorsRule } from "@/features/storage";
+import { getDb } from "@/server/db/client";
+import { getEnv } from "@/server/env";
+
+export default async function AdminSettingsPage() {
+  const owner = await requireAdminPage("/admin/settings");
+  const requestHeaders = await headers();
+  const db = getDb();
+  const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
+
+  const [settings, secrets, security] = await Promise.all([
+    readSiteSettings(db),
+    listSecretStatus({ db }),
+    readOwnerSecuritySummary(db, getAuth(), requestHeaders, owner.id, owner.email),
+  ]);
+
+  const secretConfigured =
+    secrets.find((item) => item.key === "storage.r2.secretAccessKey")?.configured ?? false;
+
+  return (
+    <SettingsFrame
+      initialSettings={settings}
+      siteDomain={new URL(siteUrl).host}
+      secretConfigured={secretConfigured}
+      corsRuleJson={JSON.stringify(buildCorsRule(siteUrl), null, 2)}
+      account={{ email: security.email, passwordUpdatedAt: security.passwordUpdatedAt }}
+      initialSessions={security.sessions}
+    />
+  );
+}
+

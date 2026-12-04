@@ -52,14 +52,26 @@ export function DialogContent({ container, className, children, ...props }: Dial
   );
 }
 
-/** The Figma Header: the optional icon circle (destructive tone, as in the node) and the text stack. */
-export function DialogHeader({ icon, children }: { icon?: IconName; children: ReactNode }) {
+/** The Figma Header: the optional icon circle (destructive or warning tone) and the text stack. */
+export function DialogHeader({
+  icon,
+  tone = "destructive",
+  children,
+}: {
+  icon?: IconName;
+  tone?: "destructive" | "warning";
+  children: ReactNode;
+}) {
   return (
     <div data-slot="dialog-header" className="flex items-start gap-space-4">
       {icon ? (
         <span
           data-slot="dialog-icon"
-          className="flex shrink-0 rounded-full bg-destructive-muted p-space-2-5 text-destructive"
+          className={`flex shrink-0 rounded-full p-space-2-5 ${
+            tone === "warning"
+              ? "bg-warning-subtle text-warning-foreground"
+              : "bg-destructive-muted text-destructive"
+          }`}
         >
           <Icon name={icon} size={20} />
         </span>

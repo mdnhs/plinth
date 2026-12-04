@@ -7,8 +7,11 @@ import { Switch as SwitchPrimitive } from "radix-ui";
 type SwitchProps = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
-  /** Visible label, wired to the switch with htmlFor. */
+  /** Visible (or screen-reader-only when `labelHidden`) label, wired to the switch with htmlFor. */
   label: string;
+  labelHidden?: boolean;
+  /** Expands hit area to 44px without changing visual track dimensions (`SEC-032`). */
+  expandedTouchTarget?: boolean;
   disabled?: boolean;
 };
 
@@ -21,7 +24,14 @@ type SwitchProps = {
  * for the On state (it has no border at rest), and in forced colors (CanvasText border, Highlight On track,
  * HighlightText / CanvasText thumb).
  */
-export function Switch({ checked, onCheckedChange, label, disabled }: SwitchProps) {
+export function Switch({
+  checked,
+  onCheckedChange,
+  label,
+  labelHidden,
+  expandedTouchTarget,
+  disabled,
+}: SwitchProps) {
   const id = useId();
   return (
     <div className="inline-flex items-center gap-space-2" data-slot="switch-field">
@@ -31,7 +41,12 @@ export function Switch({ checked, onCheckedChange, label, disabled }: SwitchProp
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full bg-muted outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand data-[state=checked]:focus-visible:[&>span]:top-px data-[state=checked]:focus-visible:[&>span]:left-[17px] data-[state=unchecked]:border data-[state=unchecked]:border-input forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:[&>span]:top-px forced-colors:data-[state=checked]:[&>span]:left-[17px]"
+        className={[
+          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full bg-muted outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand data-[state=checked]:focus-visible:[&>span]:top-px data-[state=checked]:focus-visible:[&>span]:left-[17px] data-[state=unchecked]:border data-[state=unchecked]:border-input forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:[&>span]:top-px forced-colors:data-[state=checked]:[&>span]:left-[17px]",
+          expandedTouchTarget ? "after:absolute after:-inset-x-1 after:-inset-y-3" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
       >
         <SwitchPrimitive.Thumb
           data-slot="switch-thumb"
@@ -41,9 +56,15 @@ export function Switch({ checked, onCheckedChange, label, disabled }: SwitchProp
       <label
         htmlFor={id}
         data-slot="switch-label"
-        className={`text-body-small leading-[22px] whitespace-nowrap ${
-          disabled ? "cursor-not-allowed text-muted-foreground" : "cursor-pointer text-foreground"
-        }`}
+        className={
+          labelHidden
+            ? "sr-only"
+            : `text-body-small leading-[22px] whitespace-nowrap ${
+                disabled
+                  ? "cursor-not-allowed text-muted-foreground"
+                  : "cursor-pointer text-foreground"
+              }`
+        }
       >
         {label}
       </label>

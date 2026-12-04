@@ -2,9 +2,9 @@
 
 Feature code `SEO`. Source: design spec sections 12, 8. Per-page metadata is added by each slice using these helpers.
 
-**Status: in progress** (Phase 2 infrastructure done; the admin SEO screen SEO-020..SEO-039 is a Phase 3 draft; per-page metadata, JSON-LD and the Figma-exact OG images are cases of the page slices that use these helpers)
+**Status: in progress** (Phase 2 & 3 admin SEO dashboard delivered; per-page metadata, JSON-LD and Figma-exact OG images remain for the content/home slices)
 
-**Delivered: SEO-001..SEO-008**
+**Delivered: SEO-001..SEO-008, SEO-020..SEO-031**
 
 - **SEO-001** `buildMetadata({ title, description, path, image?, type? })` returns Next `Metadata` with title template `%s | <site title>`, description fallback to the site description, canonical URL from `NEXT_PUBLIC_SITE_URL`, Open Graph and Twitter card fields.
 - **SEO-002** `metadataBase` is `NEXT_PUBLIC_SITE_URL`; canonical URLs never contain a trailing slash duplicate or query string.

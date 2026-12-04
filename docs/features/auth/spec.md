@@ -2,12 +2,11 @@
 
 Feature code `AUTH`. Source: design spec sections 8, 8b, 18. UI (sign-in and TOTP screens) is built in Phase 3 from the Figma admin nodes; Phase 2 delivers the server side, scripts and tests.
 
-**Status: in progress**
+**Status: done**
 
-**Delivered: AUTH-001..AUTH-013**
+**Delivered: AUTH-001..AUTH-013, AUTH-020..AUTH-031, AUTH-035..AUTH-042**
 
-- Phase 2 scope delivered: Better Auth server (email, password, TOTP, backup codes), sign-up off, rate limits, `requireOwner`, sessions, origin check, owner scripts, the HTTP sign-in proof (AUTH-001..013, all enforced by `pnpm check:spec-coverage` through the Delivered line).
-- Phase 3 (draft, not delivered): the sign-in UI and Account & security cases AUTH-020..AUTH-042 below. They go into the Delivered line when built.
+- Phase 2 & 3 complete: Better Auth server (email, password, TOTP, backup codes), sign-up off, rate limits, `requireOwner`, sessions, origin check, owner scripts, sign-in & 2-step UI, and Account & security card (`AUTH-001..042`).
 
 Single owner. Email and password plus TOTP only. No email service, public sign-up disabled.
 

@@ -1,6 +1,8 @@
 /** The one registry of cache tags. Later slices add entries here; never write a tag string elsewhere. */
 export const cacheTags = {
   siteSettings: "site-settings",
+  homepageLayout: "homepage-layout",
+  profile: "profile",
 } as const;
 
 /** Per-record tag, e.g. `tagFor("project", id)` gives `project:<id>`. */

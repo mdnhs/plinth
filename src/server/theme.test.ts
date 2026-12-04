@@ -11,7 +11,8 @@ vi.mock("next/headers", () => ({
   draftMode: () => draftMode(),
 }));
 
-const { getPublicTheme, getRequestTheme, publicThemeFrom } = await import("./theme");
+const { adminThemeFrom, getAdminTheme, getPublicTheme, getRequestTheme, publicThemeFrom } =
+  await import("./theme");
 
 const jar = (values: Record<string, string>) => ({
   get: (name: string) => (name in values ? { name, value: values[name] } : undefined),
@@ -74,5 +75,41 @@ describe("getRequestTheme", () => {
   it("[SET-011] without cookies it falls back to light and green", async () => {
     cookies.mockResolvedValue(jar({}));
     await expect(getRequestTheme()).resolves.toEqual({ mode: "light", accent: "green" });
+  });
+});
+
+describe("getAdminTheme", () => {
+  it("[ADM-002] the override cookies win when present", async () => {
+    cookies.mockResolvedValue(jar({ "plinth-mode": "dark", "plinth-accent": "rose" }));
+    getSiteSettings.mockResolvedValue({ mode: "light", accent: "blue" });
+    await expect(getAdminTheme()).resolves.toEqual({ mode: "dark", accent: "rose" });
+  });
+
+  it("[ADM-002] without cookies it is the saved site theme, system included", async () => {
+    cookies.mockResolvedValue(jar({}));
+    getSiteSettings.mockResolvedValue({ mode: "system", accent: "orange", title: "t" });
+    await expect(getAdminTheme()).resolves.toStrictEqual({ mode: "system", accent: "orange" });
+  });
+
+  it("[ADM-002] each cookie overrides only its own field; the other comes from the saved theme", () => {
+    expect(adminThemeFrom({ mode: "dark" }, { mode: "light", accent: "violet" })).toEqual({
+      mode: "dark",
+      accent: "violet",
+    });
+    expect(adminThemeFrom({ accent: "blue" }, { mode: "system", accent: "green" })).toEqual({
+      mode: "system",
+      accent: "blue",
+    });
+  });
+
+  it("[ADM-002] hostile or unknown cookie values are ignored (allow-list, as SET-011)", () => {
+    expect(
+      adminThemeFrom(
+        { mode: 'dark" onload="x', accent: "system" },
+        { mode: "light", accent: "green" },
+      ),
+    ).toEqual({ mode: "light", accent: "green" });
+    // "system" is a saved-settings mode only; the cookie allow-list is light|dark.
+    expect(adminThemeFrom({ mode: "system" }, { mode: "dark", accent: "green" }).mode).toBe("dark");
   });
 });

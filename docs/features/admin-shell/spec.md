@@ -2,7 +2,7 @@
 
 Feature code `ADM`. Source: design spec sections 8, 8b, 17b; master plan Phase 3. Overview is part of this spec (ADM-040..).
 
-**Status: draft**
+**Status: done**
 
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`): Admin / Sidebar `89:893`, Admin / Topbar `89:1060`, Admin / Save Bar `87:837`, Admin / Nav Item `85:679`, Admin / Mobile App Bar `107:4776`, Admin / Mobile Tab Bar `107:4909`, Admin / Mobile Action Bar `107:4960`, Admin v2 Shell (template) `90:817`, UX decisions `102:4977`, States & feedback `101:4462`, Overview `2062:7232`, Mobile Overview `2062:12568`, Mobile Content `2062:12638` (tab target only), "Leave without saving?" Dialog `100:5374` (instance inside `100:5184`).
 

@@ -4,16 +4,16 @@ Decisions that shape the whole app. Add a section when a choice affects more tha
 
 ## Theme on the server
 
-**Two root layouts (route groups).** There is no `src/app/layout.tsx`. The app has two root layouts, each with its
+**Three root layouts (route groups).** There is no `src/app/layout.tsx`. The app has three root layouts, each with its
 own `<html>`/`<body>` (fonts, `globals.css`, metadata and viewport come from `src/app/_root/document.ts`):
 
 - `src/app/(site)/layout.tsx`, the public site (`/` and every later public page). Theme: `getPublicTheme()`.
 - `src/app/(dev)/layout.tsx`, the dev-only routes (`/dev/...`, the component gallery). Theme: `getRequestTheme()`.
+- `src/app/(admin)/layout.tsx`, the owner's admin (`/admin/...`). Theme: `getAdminTheme()`.
 
-The admin (Phase 3) gets its own `(admin)` group and root layout with the cookie override (admin preview); it is
-not created before it has a page. Navigating between groups is a full page load (Next route-group caveat), which
-is fine: public, dev and admin never link to each other in-app. Unmatched URLs (and the proxy's
-`/_dev-route-disabled` rewrite) use Next's built-in 404, which needs no root layout.
+Navigating between groups is a full page load (Next route-group caveat), which is fine: public, dev and admin never
+link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled` rewrite) use Next's built-in 404,
+which needs no root layout.
 
 **Public theme (SET-009, SET-010).** `getPublicTheme()` (`src/server/theme.ts`) maps the owner's saved settings
 (`getSiteSettings()`, `'use cache'`, tag `site-settings`, `cacheLife("max")`) to `{ mode, accent }`. It reads no
@@ -36,14 +36,24 @@ request re-renders the shell with the new theme (read-your-writes, proven on `ne
   Proven to fire: with a `cookies()` read in the public theme the build itself fails ("uncached or runtime data
   during prerendering"); with `instant = false` added, the route becomes `ƒ` and the check fails.
 
-**Dev (and later admin) theme (DSN-007, SET-011).** `getRequestTheme()` reads the cookies `plinth-mode`
-(`light|dark`) and `plinth-accent` (`green|blue|violet|orange|rose`); `parseTheme` matches each value exactly
-against a fixed allow-list, so raw cookie text never reaches an attribute; anything else falls back to `light` /
-`green`. It never reads the saved settings. The `(dev)` root layout sets `export const instant = false`: attributes
-on `<html>` cannot be behind `<Suspense>`, so reading cookies there must block, and without it the build fails
-("encountered uncached or runtime data during prerendering"). That makes only the dev routes request-bound; the
-public group is a separate root layout and keeps its static shell. The cookies never affect public routes: the
-public layout does not read them, and the proxy matcher covers only `/dev`.
+**Dev theme (DSN-007, SET-011).** `getRequestTheme()` reads the cookies `plinth-mode` (`light|dark`) and `plinth-accent`
+(`green|blue|violet|orange|rose`); `parseTheme` matches each value exactly against a fixed allow-list, so raw cookie
+text never reaches an attribute; anything else falls back to `light` / `green`. It never reads the saved settings.
+The `(dev)` root layout sets `export const instant = false`: attributes on `<html>` cannot be behind `<Suspense>`,
+so reading cookies there must block, and without it the build fails ("encountered uncached or runtime data during
+prerendering"). That makes only the dev routes request-bound; the public group is a separate root layout and keeps
+its static shell. The cookies never affect public routes: the public layout does not read them, and the proxy
+matcher covers only `/dev` and `/admin`.
+
+**Admin theme and guard (ADM-001..008).** `getAdminTheme()` (`adminThemeFrom`) resolves each field independently:
+if `plinth-mode` (`light|dark` allow-list) or `plinth-accent` is present, that cookie overrides only its own field;
+otherwise each field falls back to the saved site theme (`getSiteSettings()`, including `system` with
+`SystemThemeScript`). The `(admin)` root layout sets `export const instant = false`, `robots: { index: false,
+follow: false }`, and mounts `AdminProviders` (`TooltipProvider` + `Toaster`) and `SkipLink` once. `src/proxy.ts`
+sets `x-plinth-admin-path` (pathname + search, overwriting any client-supplied value) on `/admin` and `/admin/*`
+requests so Server Components can build safe `next` redirects via `requireAdminPage` and `requireSignInPage`
+(`safeAdminNext` admits only same-origin `/admin` paths and rejects `/admin/sign-in` loops, schemes, `//`, `\` and
+dot segments). Protected layouts and page loaders both call `requireAdminPage` before reading any owner data.
 
 **Rejected:** one root layout reading cookies with `instant = false` (the Phase 1 setup): every route became dynamic
 and the public site had no static shell. Prerendering a default theme and fixing it with a cookie-reading script
@@ -144,3 +154,36 @@ request timeouts, 2 attempts) built by `getStorage()` from the settings fields p
 `storage.r2.secretAccessKey`; anything missing gives `StorageNotConfiguredError`, answered as 409
 `storage_not_configured`. Presigned PUTs sign `Content-Type` and the exact `Content-Length`; keys are server
 generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
+
+## Phase 3 admin shell map
+
+**Route groups & proxy guard.** `src/app/(admin)/admin/(auth)/{sign-in,sign-in/code}` handle two-step sign-in (redirecting away when an authenticated owner session exists), while `src/app/(admin)/admin/(shell)/` mounts the authenticated chrome (`AdminShellSidebar` + `AdminShellTopbar` at `lg+`, `AdminShellMobileHeader` + `AdminShellMobileTabBar` below `lg`, `OfflineBanner`, `LeaveDialog`, `(shell)/loading.tsx` skeleton rows, `(shell)/error.tsx` retry empty state). `src/proxy.ts` enforces session + TOTP redirects before streaming (`307` -> `/admin/sign-in?next=...`) and overwrites `x-plinth-admin-path`; `requireAdminPage()` repeats the check in layouts/pages as defense in depth.
+
+**Admin shell & cross-feature imports (`src/features/admin-shell`).** `index.ts` exports server + client helpers; `"use client"` code in other features imports only `@/features/admin-shell/client` (`adminFetch`, `showApiErrorToast`, `useOnline`, `useUnsavedChanges`, `OverviewDashboard`) so Next/ESLint never pull server-only `next/headers` into client bundles (`eslint.config.mjs` permits `(index|client).(ts|tsx)` imports across features).
+
+**Overview & registries (`src/features/admin-shell/server/overview-registry.ts`, `src/features/sections`, `src/features/seo`).**
+- `registerOverviewSource({ id, stats?, attention?, activity?, checklist? })` aggregates Overview KPIs via `Promise.allSettled` (isolating failing slices behind per-card Retry rows while showing honest zero states in Phase 3).
+- `registerSectionSummary` lets upcoming content slices supply per-section counts/warnings into `/admin/sections` and mobile `/admin/site` (`homepage_layout` table + optimistic 500 ms coalesced `PUT /api/admin/sections`).
+- `registerSeoRule` & `evaluateSeoRules` drive `/admin/seo` (`POST /api/admin/seo/check` stores `{ score, passedCount, totalChecks, issues }` + timestamp in `site_settings`, while `titleTemplate`, `metaTitle`, `ogImageKey`, `seoIndexingEnabled`, `seoSitemapEnabled`, `seoCanonicalEnabled` feed `buildMetadata()`, `src/app/robots.ts`, and `src/app/sitemap.ts`).
+
+**Phase 3 API additions (`createApp`, `src/server/app.ts`).**
+| Route | Access | Feature |
+|---|---|---|
+| `GET`/`PUT /api/admin/sections` | owner | `src/features/sections` |
+| `GET /api/admin/account`, `POST /api/admin/account/password` | owner | `src/features/auth` |
+| `DELETE /api/admin/sessions/:id` | owner (non-current sessions) | `src/features/auth` |
+| `GET /api/admin/seo`, `POST /api/admin/seo/check` | owner | `src/features/seo` |
+
+## Phase 4 Profile, Hero & Cover Backgrounds map
+
+**Single-row draft/publish & cache (`src/server/db/schema/profile.ts`, `src/features/profile`).** `profile` stores published columns (`fullName`, `location`, `headline`, `tagline`, `bio`, `avatarKey`, `avatarVariants`, `resumeKey`, `resumeFileName`, `resumeSizeBytes`, `resumeUploadedAt`, `primaryCtaLabel`, `secondaryCtaLabel`, `coverBgKey`, `coverBgConfig`, `showStatusBadge`, `openToWork`, `socialLinks`) plus nullable JSONB `draft` and optimistic integer `version`. `getPublishedProfile()` (`"use cache"`, tagged `profile` + `site-settings`) serves public `/` (`HeroSection`), `AdminShellLayout` identity (`OD-52`), `AdminSignInPage`, Overview (`registerProfileOverview`), and `generateMetadata()` bio fallback (`PRO-044`) while preserving `/` static shell prerendering. `saveProfileDraft` writes `draft` without touching public readers; `publishProfile` promotes draft atomically and revalidates `profile` + `site-settings`.
+
+**Sharp WebP variants & R2 loader (`src/features/profile/server/media.ts`, `src/shared/lib/r2-image-loader.ts`).** After browser -> R2 presigned PUT (`MED-004`, extended for `application/pdf`), `POST /api/admin/profile/media/process` validates magic bytes (`JPEG`/`PNG`/`WebP`/`AVIF`/`PDF`), enforces minimum `400 × 400` px avatar dimensions, writes `128`, `256`, and `512` px WebP variants back to R2, and cleans up rejected files. `r2ImageLoader` selects the smallest pre-built variant `>= width` against runtime `storagePublicBaseUrl` without exposing build-time `remotePatterns`.
+
+**Cover backgrounds (`src/features/cover-backgrounds`).** Vendors all 64 React Bits `TS-TW` components in `src/features/cover-backgrounds/vendor/` (`// @ts-nocheck`, ignored by ESLint/Prettier) behind `next/dynamic(..., { ssr: false })` wrappers (`CoverBackgroundCanvas`) with theme-accent palette mapping, `IntersectionObserver` offscreen pause, `prefers-reduced-motion` static fallback, and `CoverErrorBoundary` WebGL recovery. Note: public `/` bundles zero `zod` code so production CSP (`SEO-007`, no `'unsafe-eval'`) never fires JIT checks on page load.
+
+**Phase 4 API additions (`createApp`, `src/server/app.ts`).**
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/profile/public` | public (`s-maxage=60`) | `src/features/profile` |
+| `GET /api/admin/profile`, `PUT /draft`, `POST /publish`, `POST /discard`, `POST /media/process` | owner | `src/features/profile` |

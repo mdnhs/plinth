@@ -11,9 +11,22 @@ export {
   type PublicSettings,
   type SecretKey,
 } from "./schemas/settings";
-export { getSiteSettings, updateSiteSettings } from "./server/service";
+export {
+  getSiteSettings,
+  updateSiteSettings,
+  listSecretStatus,
+  putSecret,
+  removeSecret,
+} from "./server/service";
+export { SettingsFrame, type SettingsFrameProps } from "./components/settings-frame";
 /** Uncached read for server code that must never use a stale copy (storage credentials). */
-export { readSiteSettings } from "./server/queries";
+export {
+  defaultSiteSettings,
+  readSiteSettings,
+  writeStorageCheck,
+  readSeoCheckRecord,
+  writeSeoCheckRecord,
+} from "./server/queries";
 export {
   publicSettingsRoutes,
   adminSettingsRoutes,

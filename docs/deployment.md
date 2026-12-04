@@ -102,8 +102,11 @@ Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_P
 | `0001_past_shaman.sql` | Adds `rate_limit.expires_at` (bounded cleanup of expired windows, PLT-008). |
 | `0002_curved_spirit.sql` | Creates the Better Auth tables `user`, `session`, `account`, `verification`, `two_factor` with their foreign keys and indexes. |
 | `0003_nifty_boomerang.sql` | Adds the index `rate_limit_expires_at_idx` on `rate_limit(expires_at)` for the bounded cleanup (PLT-008). |
+| `0004_mute_william_stryker.sql` | Creates `homepage_layout` (single row: ordered section visibility array, optimistic `version`, `updated_at`) for Phase 3 (`SEC-001`). |
+| `0005_ambitious_odin.sql` | Adds Phase 3 `site_settings` columns (`contact_email`, `storage_check_ok`, `storage_check_reason`, `meta_title`, `og_image_key`, `title_template`, `seo_indexing_enabled`, `seo_sitemap_enabled`, `seo_structured_data_enabled`, `seo_canonical_enabled`, `seo_check_at`, `seo_check_result`). |
+| `0006_clumsy_jack_murdock.sql` | Creates single-row `profile` table (published columns, nullable `draft` JSONB, `version`, `draft_updated_at`, `published_at`, `updated_at`) for Phase 4 (`PRO-001`). |
 
-None of them has been applied to the `production` or `preview` branch yet; that is part of the owner-approved phase-end deploy (step 1 of the deploy checklist, before the build).
+Migrations `0000`..`0005` are on `test` and `.env.local`; `0006_clumsy_jack_murdock.sql` has been applied and seeded on the `test` Neon branch (run `pnpm db:migrate && pnpm db:seed` against `production` / `preview` when ready to deploy Phase 4).
 
 ## Security headers on Vercel
 `next.config.ts` sends the CSP and security headers (`src/server/security-headers.ts`, SEO-007). On preview deployments the Vercel toolbar and its feedback/comments widget load scripts, frames and connections from Vercel origins that the CSP does not allow, so the browser console shows CSP violations from the toolbar there. That is expected noise from the preview tooling, not a site problem; production has no toolbar. Do not widen the CSP for it.

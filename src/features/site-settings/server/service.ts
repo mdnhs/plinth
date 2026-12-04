@@ -14,7 +14,7 @@ import {
   type SettingsPatch,
   type SiteSettings,
 } from "../schemas/settings";
-import { readSiteSettings, writeSiteSettings } from "./queries";
+import { readSiteSettings, writeSiteSettings, writeStorageCheck } from "./queries";
 
 /**
  * Cached public read (SET-002): a thin 'use cache' wrapper over `readSiteSettings`, tagged `site-settings` and kept
@@ -52,7 +52,11 @@ export async function putSecret(
   value: string,
   deps: SettingsServiceDeps = {},
 ): Promise<SecretStatus> {
-  return saveSecret(key, value, deps);
+  const saved = await saveSecret(key, value, deps);
+  if (key === "storage.r2.secretAccessKey" && deps.db) {
+    await writeStorageCheck(deps.db, null, null);
+  }
+  return saved;
 }
 
 export async function removeSecret(
@@ -60,5 +64,8 @@ export async function removeSecret(
   deps: SettingsServiceDeps = {},
 ): Promise<SecretStatus> {
   await deleteSecret(key, deps);
+  if (key === "storage.r2.secretAccessKey" && deps.db) {
+    await writeStorageCheck(deps.db, null, null);
+  }
   return { key, configured: false, updatedAt: null };
 }

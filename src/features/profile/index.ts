@@ -1,0 +1,53 @@
+import { registerProfileOverview } from "./server/overview";
+
+registerProfileOverview();
+
+export {
+  mediaProcessInputSchema,
+  profileDiscardInputSchema,
+  profileEditableSchema,
+  profileVersionedInputSchema,
+  socialLinkSchema,
+  socialPlatforms,
+  type AdminProfileState,
+  type MediaProcessInput,
+  type MediaVariantOutput,
+  type ProfileEditable,
+  type ProfileVersionedInput,
+  type PublicProfilePayload,
+  type PublishedProfile,
+} from "./schemas/profile";
+export {
+  defaultProfileEditable,
+  readAdminProfile,
+  readPublishedProfile,
+  registerCurrentRoleProvider,
+  resolveCurrentCompany,
+  resolvePublicMediaUrl,
+  toPublicProfilePayload,
+} from "./server/queries";
+export {
+  discardProfileDraft,
+  getPublishedProfile,
+  publishProfile,
+  saveProfileDraft,
+  type ProfileServiceDeps,
+} from "./server/service";
+export {
+  InvalidMediaError,
+  MIN_AVATAR_DIMENSION,
+  detectMagicBytes,
+  processUploadedProfileMedia,
+  type ProcessProfileMediaResult,
+} from "./server/media";
+export { registerProfileOverview } from "./server/overview";
+export {
+  PUBLIC_PROFILE_CACHE_CONTROL,
+  adminProfileRoutes,
+  publicProfileRoutes,
+  type ProfileDeps,
+} from "./api/profile-routes";
+export { HeroSection, type HeroProofStat, type HeroSectionProps } from "./components/hero-section";
+export { ProfileStatusPill, resolveStatusBadgeText } from "./components/profile-status-pill";
+export { SOCIAL_PLATFORM_META } from "./components/social-meta";
+

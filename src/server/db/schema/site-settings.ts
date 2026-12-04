@@ -1,5 +1,21 @@
 import { sql } from "drizzle-orm";
-import { check, integer, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
+
+export type SeoCheckIssueRow = {
+  id: string;
+  severity: "error" | "warning";
+  title: string;
+  detail: string;
+  fixHref: string;
+  fixLabel: string;
+};
+
+export type SeoCheckStoredResult = {
+  score: number;
+  passedCount: number;
+  totalChecks: number;
+  issues: SeoCheckIssueRow[];
+};
 
 /** Single-row table (SET-001): the `id = 1` check makes a second row impossible. */
 export const siteSettings = pgTable(
@@ -10,11 +26,23 @@ export const siteSettings = pgTable(
     accent: text("accent").notNull().default("green"),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
+    contactEmail: text("contact_email"),
     version: integer("version").notNull().default(1),
     storageAccountId: text("storage_account_id"),
     storageBucket: text("storage_bucket"),
     storageAccessKeyId: text("storage_access_key_id"),
     storagePublicBaseUrl: text("storage_public_base_url"),
+    storageCheckOk: boolean("storage_check_ok"),
+    storageCheckReason: text("storage_check_reason"),
+    metaTitle: text("meta_title"),
+    ogImageKey: text("og_image_key"),
+    titleTemplate: text("title_template"),
+    seoIndexingEnabled: boolean("seo_indexing_enabled").notNull().default(true),
+    seoSitemapEnabled: boolean("seo_sitemap_enabled").notNull().default(true),
+    seoStructuredDataEnabled: boolean("seo_structured_data_enabled").notNull().default(true),
+    seoCanonicalEnabled: boolean("seo_canonical_enabled").notNull().default(true),
+    seoCheckAt: timestamp("seo_check_at", { withTimezone: true }),
+    seoCheckResult: jsonb("seo_check_result").$type<SeoCheckStoredResult | null>(),
     githubUsername: text("github_username"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

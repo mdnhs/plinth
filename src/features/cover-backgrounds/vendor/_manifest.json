@@ -1,0 +1,599 @@
+[
+  {
+    "slug": "Aurora",
+    "title": "Aurora",
+    "description": "A soft, calm aurora that flows across the top of the page and drifts toward the cursor.",
+    "files": [
+      "Aurora.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Aurora",
+    "title": "Aurora",
+    "description": "A soft, calm aurora that flows across the top of the page and drifts toward the cursor.",
+    "files": [
+      "Aurora.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Balatro",
+    "title": "Balatro",
+    "description": "The swirling Balatro paint shader, with crisp pixels, a cursor that stirs the paint and click whirlpools.",
+    "files": [
+      "Balatro.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Beams",
+    "title": "Beams",
+    "description": "Glossy ribbons that ripple in the dark and catch the light, which follows your cursor.",
+    "files": [
+      "Beams.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Antigravity",
+    "title": "Antigravity",
+    "description": "A field of particles that lifts into a glowing ring around the cursor and bursts outward on click.",
+    "files": [
+      "Antigravity.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "AcidSquares",
+    "title": "AcidSquares",
+    "description": "A rolling field of glossy squares that ripples under two drifting colored lights.",
+    "files": [
+      "AcidSquares.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "AeroShards",
+    "title": "AeroShards",
+    "description": "Silk ribbons of thick glass shards streaming on layered depths among survey markers, catching light along their edges.",
+    "files": [
+      "AeroShards.tsx"
+    ],
+    "deps": [
+      "vgpu@^0.3.1"
+    ]
+  },
+  {
+    "slug": "Ballpit",
+    "title": "Ballpit",
+    "description": "A soft-lit pit of physics balls you can shove with the cursor, grab, throw and blast apart.",
+    "files": [
+      "Ballpit.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "CRTWarp",
+    "title": "CRTWarp",
+    "description": "A blocky plasma glowing on a curved CRT, with real scanlines, a phosphor mask, afterglow and a power-on intro.",
+    "files": [
+      "CRTWarp.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "FaultyTerminal",
+    "title": "FaultyTerminal",
+    "description": "A flickering CRT terminal of glowing glyphs, with phosphor trails under the cursor and glitches on click.",
+    "files": [
+      "FaultyTerminal.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "DotField",
+    "title": "DotField",
+    "description": "A gradient dot field seen through a lens that follows the cursor, magnifying, pinching or swirling the dots.",
+    "files": [
+      "DotField.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Ferrofluid",
+    "title": "Ferrofluid",
+    "description": "A glossy sea of magnetic fluid where swells of spikes roll in and the cursor raises a crown.",
+    "files": [
+      "Ferrofluid.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "ColorBends",
+    "title": "ColorBends",
+    "description": "Vibrant color bends with smooth flowing animation.",
+    "files": [
+      "ColorBends.tsx"
+    ],
+    "deps": [
+      "three@^0.180.0"
+    ]
+  },
+  {
+    "slug": "Dither",
+    "title": "Dither",
+    "description": "Retro dithered waves with Bayer, halftone, line and noise patterns, palettes and cursor trails.",
+    "files": [
+      "Dither.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "DotGrid",
+    "title": "DotGrid",
+    "description": "A springy dot grid that the cursor flicks and drags through like jelly, with click shockwaves.",
+    "files": [
+      "DotGrid.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "DarkVeil",
+    "title": "DarkVeil",
+    "description": "A silky veil of light that drifts in the dark and bends around the cursor.",
+    "files": [
+      "DarkVeil.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "GradientWaves",
+    "title": "GradientWaves",
+    "description": "Lit satin waves rolling in from a hazy horizon, with a light that follows the cursor and swells on click.",
+    "files": [
+      "GradientWaves.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "GradientBlinds",
+    "title": "GradientBlinds",
+    "description": "Satin gradient blinds lit by a spotlight that follows the cursor, swaying and turning toward the light.",
+    "files": [
+      "GradientBlinds.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "FluxLines",
+    "title": "FluxLines",
+    "description": "Glowing flux lines tracing a churning magnetic fluid. The cursor magnet reveals and curls them.",
+    "files": [
+      "FluxLines.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "GradientASCII",
+    "title": "GradientASCII",
+    "description": "Soft gradient glows drawn in ASCII characters that scramble under the cursor.",
+    "files": [
+      "GradientASCII.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Grainient",
+    "title": "Grainient",
+    "description": "Flowing grainy gradients you can stir with the cursor.",
+    "files": [
+      "Grainient.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "GhostFibers",
+    "title": "GhostFibers",
+    "description": "Layered ribbons of fine glowing fibers that twist, fold and drift through soft depth of field.",
+    "files": [
+      "GhostFibers.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "FloatingLines",
+    "title": "FloatingLines",
+    "description": "Ribbons of fine glowing lines that drift in waves, part around the cursor and curl when clicked.",
+    "files": [
+      "FloatingLines.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Galaxy",
+    "title": "Galaxy",
+    "description": "Endless flight through a twinkling starfield with warp jumps, cursor repulsion and star palettes.",
+    "files": [
+      "Galaxy.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Iridescence",
+    "title": "Iridescence",
+    "description": "Liquid iridescent surface with shifting folds that you can stir with the cursor.",
+    "files": [
+      "Iridescence.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "GridMotion",
+    "title": "GridMotion",
+    "description": "A tilted wall of drifting tiles that slides with the pointer and lights up where it rests.",
+    "files": [
+      "GridMotion.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "GridDistortion",
+    "title": "GridDistortion",
+    "description": "Image background that breaks into a grid of blocks under the cursor and settles back into place.",
+    "files": [
+      "GridDistortion.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LightPillar",
+    "title": "LightPillar",
+    "description": "A swirling pillar of light that ignites on load, leans toward the cursor and surges on click.",
+    "files": [
+      "LightPillar.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "HoloMosaic",
+    "title": "HoloMosaic",
+    "description": "Holographic tiles that split light into sweeping color as it moves, with glitter, a flip-in intro and click waves.",
+    "files": [
+      "HoloMosaic.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Hyperspeed",
+    "title": "Hyperspeed",
+    "description": "Night highway of glowing light trails on a winding road that warps into hyperspace while you hold.",
+    "files": [
+      "Hyperspeed.tsx"
+    ],
+    "deps": [
+      "three@^0.180.0"
+    ]
+  },
+  {
+    "slug": "GridScan",
+    "title": "GridScan",
+    "description": "A 3D grid room swept by a scanning light that follows your view.",
+    "files": [
+      "GridScan.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LetterGlitch",
+    "title": "LetterGlitch",
+    "description": "A calm field of letters that flicker, scramble and glitch in color, stirred by the cursor and torn by clicks.",
+    "files": [
+      "LetterGlitch.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Lightning",
+    "title": "Lightning",
+    "description": "Crackling, branching lightning that bends toward the cursor and strikes wherever you click.",
+    "files": [
+      "Lightning.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LiquidChrome",
+    "title": "LiquidChrome",
+    "description": "Soft ribbons of liquid chrome that swirl through a dark pool, ripple under the cursor and catch the light as it moves.",
+    "files": [
+      "LiquidChrome.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LightRays",
+    "title": "LightRays",
+    "description": "Volumetric light rays from any edge, with source glow and haze. The cursor steers the beam and casts a shadow.",
+    "files": [
+      "LightRays.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Lightfall",
+    "title": "Lightfall",
+    "description": "Streaks of light falling down a curved tunnel, bending around the cursor and stretching into warp trails on hold.",
+    "files": [
+      "Lightfall.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LineWaves",
+    "title": "LineWaves",
+    "description": "Fine lines that flow in silky waves while a band of light drifts through them.",
+    "files": [
+      "LineWaves.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LightTunnel",
+    "title": "LightTunnel",
+    "description": "A swirling fibre-optic tunnel where comets of light race into depth, steered by the cursor.",
+    "files": [
+      "LightTunnel.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "MagicRings",
+    "title": "MagicRings",
+    "description": "Glowing rings that pulse outward in a wave, swell toward the cursor and flare on click.",
+    "files": [
+      "MagicRings.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "LiquidEther",
+    "title": "LiquidEther",
+    "description": "A glowing liquid that swirls under the cursor, colored by how fast it flows.",
+    "files": [
+      "LiquidEther.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "MoltenMetal",
+    "title": "MoltenMetal",
+    "description": "Swirling caustic filaments with white-hot cores that heat up under the cursor and flare on click.",
+    "files": [
+      "MoltenMetal.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "PixelSnow",
+    "title": "PixelSnow",
+    "description": "Pixel-art snowflakes drifting down in layers of depth, brushed aside by the cursor.",
+    "files": [
+      "PixelSnow.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "PixelBlast",
+    "title": "PixelBlast",
+    "description": "Dithered pixel clouds that drift, shimmer and light up under the cursor, with ripples, shapes and a perspective floor.",
+    "files": [
+      "PixelBlast.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Particles",
+    "title": "Particles",
+    "description": "A drifting 3D field of particles with glow, twinkle, constellation lines and cursor interaction.",
+    "files": [
+      "Particles.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "PatternWaves",
+    "title": "PatternWaves",
+    "description": "A lit halftone surface of dots, lines or glyphs that moves like draped silk.",
+    "files": [
+      "PatternWaves.tsx"
+    ],
+    "deps": [
+      "ogl@^1.0.11"
+    ]
+  },
+  {
+    "slug": "MagnetLines",
+    "title": "MagnetLines",
+    "description": "A field of magnetic lines that swing toward the cursor, ripple outward and spin with every click.",
+    "files": [
+      "MagnetLines.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "MicroSlats",
+    "title": "MicroSlats",
+    "description": "A wall of tiny slats that becomes a rolling sea in perspective, with glinting crests.",
+    "files": [
+      "MicroSlats.tsx"
+    ],
+    "deps": [
+      "ogl@^1.0.11"
+    ]
+  },
+  {
+    "slug": "Orb",
+    "title": "Orb",
+    "description": "A glowing ring of swirling color that breathes, trails an orbiting light and reaches toward the cursor.",
+    "files": [
+      "Orb.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Plasma",
+    "title": "Plasma",
+    "description": "Folds of satin light twisting slowly through the dark, turning to follow the cursor.",
+    "files": [
+      "Plasma.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Scanner",
+    "title": "Scanner",
+    "description": "Glowing interference lines swept by a scan beam, with a CRT finish, cursor lensing and click pings.",
+    "files": [
+      "Scanner.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Radar",
+    "title": "Radar",
+    "description": "A radar scope whose sweep leaves a phosphor afterglow and picks up moving contacts.",
+    "files": [
+      "Radar.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Prism",
+    "title": "Prism",
+    "description": "Rotating prism of glowing spectral light with configurable shape, colors and motion.",
+    "files": [
+      "Prism.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "PlasmaWave",
+    "title": "PlasmaWave",
+    "description": "Two ribbons of plasma curling through each other, with soft glow and white-hot cores.",
+    "files": [
+      "PlasmaWave.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "ShapeGrid",
+    "title": "ShapeGrid",
+    "description": "A drifting grid of shapes that lights up under the cursor, with perspective tilt and rainbow trails.",
+    "files": [
+      "ShapeGrid.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "PrismaticBurst",
+    "title": "PrismaticBurst",
+    "description": "A burst of prismatic light rays that leans toward the cursor and sends a wave of light outward on click.",
+    "files": [
+      "PrismaticBurst.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "RippleGrid",
+    "title": "RippleGrid",
+    "description": "A crisp grid that ripples like water, bending and lighting up as waves pass through it.",
+    "files": [
+      "RippleGrid.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Silk",
+    "title": "Silk",
+    "description": "Flowing satin folds with glossy highlights that turn toward the cursor and ripple on click.",
+    "files": [
+      "Silk.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Waves",
+    "title": "Waves",
+    "description": "Dense flowing lines that sway like silk, bend around the cursor and spring back into place.",
+    "files": [
+      "Waves.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "SlicedWaves",
+    "title": "SlicedWaves",
+    "description": "Waves of colored light sliced into glowing bars, seen in depth with a focus that follows the cursor.",
+    "files": [
+      "SlicedWaves.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "SideRays",
+    "title": "SideRays",
+    "description": "Shafts of light that fan in from a corner or side, shimmer slowly and lean toward the cursor.",
+    "files": [
+      "SideRays.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "SoftAurora",
+    "title": "SoftAurora",
+    "description": "Soft aurora borealis shader with 3D Perlin noise and cosine gradient palettes.",
+    "files": [
+      "SoftAurora.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "Topography",
+    "title": "Topography",
+    "description": "A 3D landscape drawn in glowing contour lines that rises under the cursor, with light pulses on click.",
+    "files": [
+      "Topography.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "ShapeWaves",
+    "title": "ShapeWaves",
+    "description": "A field of triangles, circles and squares that brighten and grow along rolling waves.",
+    "files": [
+      "ShapeWaves.tsx"
+    ],
+    "deps": [
+      "vgpu@^0.3.1"
+    ]
+  },
+  {
+    "slug": "Threads",
+    "title": "Threads",
+    "description": "Flowing threads that fray apart and part around the cursor, from fine silk to contour lines.",
+    "files": [
+      "Threads.tsx"
+    ],
+    "deps": []
+  },
+  {
+    "slug": "WebThreads",
+    "title": "WebThreads",
+    "description": "Glowing threads woven through luminous pinch points that light up under the cursor and carry light on click.",
+    "files": [
+      "WebThreads.tsx"
+    ],
+    "deps": []
+  }
+]

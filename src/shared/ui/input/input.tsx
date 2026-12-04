@@ -1,5 +1,7 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useId } from "react";
+import { Icon } from "@/shared/ui/icon/icon";
+import type { IconName } from "@/shared/ui/icon/icons";
 import { FIELD_BOX, FieldMessage } from "./field-message";
 
 type InputProps = Omit<ComponentProps<"input">, "aria-invalid"> & {
@@ -10,6 +12,10 @@ type InputProps = Omit<ComponentProps<"input">, "aria-invalid"> & {
   helper?: string;
   /** Right-aligned counter in the label row, for example "0 / 160". */
   counter?: string;
+  /** Optional 16px leading icon inside the input box (e.g. auth email/password fields). */
+  leadingIcon?: IconName;
+  /** Optional right-aligned action link/button in the label row (e.g. Forgot password?). */
+  labelAction?: ReactNode;
 };
 
 /*
@@ -18,7 +24,17 @@ type InputProps = Omit<ComponentProps<"input">, "aria-invalid"> & {
  * States: Focus = ring-focus, Error = destructive border, Error focus = ring-focus-error,
  * Disabled = muted fill and muted text. Server component: useId only.
  */
-export function Input({ label, error, helper, counter, id, className, ...props }: InputProps) {
+export function Input({
+  label,
+  error,
+  helper,
+  counter,
+  leadingIcon,
+  labelAction,
+  id,
+  className,
+  ...props
+}: InputProps) {
   const generated = useId();
   const fieldId = id ?? generated;
   const messageId = `${fieldId}-message`;
@@ -28,6 +44,18 @@ export function Input({ label, error, helper, counter, id, className, ...props }
   const describedBy =
     [props["aria-describedby"], hasMessage ? messageId : undefined].filter(Boolean).join(" ") ||
     undefined;
+
+  const box = (
+    <input
+      data-slot="input"
+      {...props}
+      id={fieldId}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy}
+      className={[FIELD_BOX, leadingIcon ? "pl-9" : "", className].filter(Boolean).join(" ")}
+    />
+  );
+
   return (
     <div className="flex w-full flex-col gap-space-1-5" data-slot="input-field">
       <div className="flex items-start gap-space-2">
@@ -38,6 +66,7 @@ export function Input({ label, error, helper, counter, id, className, ...props }
         >
           {label}
         </label>
+        {labelAction}
         {counter ? (
           <span
             data-slot="input-counter"
@@ -47,14 +76,19 @@ export function Input({ label, error, helper, counter, id, className, ...props }
           </span>
         ) : null}
       </div>
-      <input
-        data-slot="input"
-        {...props}
-        id={fieldId}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={[FIELD_BOX, className].filter(Boolean).join(" ")}
-      />
+      {leadingIcon ? (
+        <div className="relative">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-space-3 flex -translate-y-1/2 text-muted-foreground"
+          >
+            <Icon name={leadingIcon} size={16} />
+          </span>
+          {box}
+        </div>
+      ) : (
+        box
+      )}
       <FieldMessage id={messageId} slot="input" error={error} helper={helper} />
     </div>
   );

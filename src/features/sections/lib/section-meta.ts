@@ -1,0 +1,87 @@
+import type { IconName } from "@/shared/ui/icon/icons";
+import type { SectionType } from "../schemas/sections";
+
+export type SectionMeta = {
+  type: SectionType;
+  label: string;
+  shortLabel: string;
+  icon: IconName;
+  editHref: string;
+};
+
+export const HERO_META = {
+  label: "Hero",
+  summary: "Profile, cover, bio and buttons",
+  icon: "user" as IconName,
+  editHref: "/admin/profile",
+} as const;
+
+export const SECTION_META: Record<SectionType, SectionMeta> = {
+  experience: {
+    type: "experience",
+    label: "Experience",
+    shortLabel: "Experience",
+    icon: "briefcase-01",
+    editHref: "/admin/experience",
+  },
+  github: {
+    type: "github",
+    label: "GitHub contributions",
+    shortLabel: "GitHub",
+    icon: "github",
+    editHref: "/admin/settings",
+  },
+  projects: {
+    type: "projects",
+    label: "Projects",
+    shortLabel: "Projects",
+    icon: "code-folder",
+    editHref: "/admin/projects",
+  },
+  stack: {
+    type: "stack",
+    label: "Tech stack",
+    shortLabel: "Tech stack",
+    icon: "code",
+    editHref: "/admin/stack",
+  },
+  education: {
+    type: "education",
+    label: "Education",
+    shortLabel: "Education",
+    icon: "mortarboard-01",
+    editHref: "/admin/education",
+  },
+  blog: {
+    type: "blog",
+    label: "Blog",
+    shortLabel: "Blog",
+    icon: "note-edit",
+    editHref: "/admin/blog",
+  },
+};
+
+export function moveSection<T>(list: readonly T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) {
+    return [...list];
+  }
+  const copy = [...list];
+  const [item] = copy.splice(from, 1);
+  copy.splice(to, 0, item!);
+  return copy;
+}
+
+export function formatSavedTimestamp(date: Date | string | null): string {
+  if (!date) return "just now";
+  const time = typeof date === "string" ? new Date(date).getTime() : date.getTime();
+  if (!Number.isFinite(time)) return "just now";
+  const diffSec = Math.max(0, Math.round((Date.now() - time) / 1000));
+  if (diffSec < 45) return "just now";
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hr ago`;
+  const diffDay = Math.round(diffHr / 24);
+  return `${diffDay}d ago`;
+}
+

@@ -1,7 +1,8 @@
 import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
+import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
 
-type AvatarSize = 24 | 32 | 40 | 48;
+type AvatarSize = 24 | 32 | 36 | 40 | 48;
 
 type AvatarProps = {
   /** A picture; without it the initials of `name` are shown. Only `src`, `width` and `height` are used. */
@@ -25,6 +26,7 @@ export function initialsOf(name: string): string {
 const sizes: Record<AvatarSize, string> = {
   24: "size-6 text-label-badge-small",
   32: "size-8 text-label-badge",
+  36: "size-9 text-label-strong",
   40: "size-10 text-label-strong",
   48: "size-12 text-label-strong",
 };
@@ -49,6 +51,7 @@ export function Avatar({ src, name, size }: AvatarProps) {
     >
       {src ? (
         <Image
+          loader={src.src.startsWith("/") ? undefined : r2ImageLoader}
           src={src.src}
           width={src.width}
           height={src.height}

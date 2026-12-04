@@ -1,0 +1,103 @@
+// client: interactive Save draft, Publish and Discard actions for mobile editors
+"use client";
+
+import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon/icon";
+import type { AdminSaveBarState } from "@/shared/ui/admin/save-bar";
+
+export type MobileActionBarProps = {
+  state: AdminSaveBarState;
+  dirtyCount?: number;
+  savedDetail?: string;
+  onDiscard?: () => void;
+  onSaveDraft?: () => void;
+  onPublish?: () => void;
+  className?: string;
+};
+
+/**
+ * Sticky mobile editor action bar (`ADM-035..036`, Figma `107:4960`): compact status line above
+ * full-width 2-column Save draft + Publish buttons with `Shadow/top` and safe-area padding.
+ */
+export function MobileActionBar({
+  state,
+  dirtyCount = 0,
+  savedDetail,
+  onDiscard,
+  onSaveDraft,
+  onPublish,
+  className,
+}: MobileActionBarProps) {
+  const isDirty = state === "dirty";
+  const isSaving = state === "saving";
+  const isSaved = state === "saved";
+  const fieldWord = dirtyCount === 1 ? "field" : "fields";
+
+  return (
+    <div
+      data-slot="mobile-action-bar"
+      data-state={state}
+      className={[
+        "flex w-full flex-col gap-space-2-5 border-t border-border bg-background px-space-4 pt-space-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-top",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div
+        data-slot="mobile-action-bar-status"
+        className="flex items-center justify-between gap-space-2 text-caption leading-4"
+      >
+        <div className="flex min-w-px flex-1 items-center gap-space-1-5">
+          {isDirty ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full bg-warning"
+              />
+              <span className="truncate font-medium text-foreground">
+                Unsaved changes · {dirtyCount} {fieldWord}
+              </span>
+            </>
+          ) : null}
+
+          {isSaving ? (
+            <>
+              <Icon name="refresh" size={14} className="text-muted-foreground" />
+              <span className="truncate text-muted-foreground">Saving…</span>
+            </>
+          ) : null}
+
+          {isSaved ? (
+            <>
+              <Icon name="checkmark-circle-02" size={14} className="text-brand" />
+              <span className="truncate text-muted-foreground">
+                All changes saved{savedDetail ? ` · ${savedDetail}` : ""}
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        {isDirty && onDiscard ? (
+          <button
+            type="button"
+            onClick={onDiscard}
+            className="shrink-0 cursor-pointer text-caption leading-4 text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-focus"
+          >
+            Discard
+          </button>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-2 gap-space-2">
+        <Button variant="outline" disabled={!isDirty} onClick={onSaveDraft} className="w-full">
+          Save draft
+        </Button>
+        <Button variant="primary" disabled={isSaving} onClick={onPublish} className="w-full">
+          {isSaving ? "Publishing…" : "Publish"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
