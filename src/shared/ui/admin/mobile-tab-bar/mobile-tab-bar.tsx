@@ -76,7 +76,7 @@ export function MobileTabBar({ items, activeId, onSelect, className }: MobileTab
                 {showUnread ? (
                   <span
                     data-slot="mobile-tab-unread"
-                    className="absolute -top-[3px] right-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-success-strong px-1 text-label-badge-small text-primary-foreground"
+                    className="absolute -top-[3px] left-space-8 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-lg border-2 border-background bg-brand-foreground text-label-badge-small text-primary-foreground"
                   >
                     <span className="sr-only">,</span> {item.unread}{" "}
                     <span className="sr-only">unread</span>

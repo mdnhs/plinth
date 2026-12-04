@@ -43,8 +43,9 @@ test("[ADM-011] AdminSidebar matches Figma baseline outside text", async ({ page
   await applyTheme(page, light);
   await expectScreenshotMatchesFigma(frame(page), "admin-sidebar", {
     maskImages: true,
-    // 13 SVG icons across nav items, site status (open arrow) and sign out.
-    iconBudget: 32,
+    // 13 SVG icons across nav items, site status (open arrow) and sign out: measured 264 outside the arcs,
+    // 8 + 13 x 20 = 268. With the old globe-02 SEO icon it is 379 (fails), docs/testing.md.
+    iconBudget: 20,
   });
   await expect(sidebar(page).getByRole("navigation", { name: "Admin" })).toBeVisible();
 });

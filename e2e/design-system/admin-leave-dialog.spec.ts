@@ -26,7 +26,7 @@ test("[ADM-037] LeaveDialog matches Figma baseline outside text", async ({ page 
   await applyTheme(page, light);
   await expectScreenshotMatchesFigma(frame(page), "admin-leave-dialog", {
     maskOutside: dialog(page),
-    iconBudget: 15,
+    // Default budget (8 + 4 for the 20px alert icon): measured within 8 (docs/testing.md).
   });
   await expect(dialog(page).getByRole("button", { name: "Keep editing" })).toBeVisible();
   await expect(dialog(page).getByRole("button", { name: "Discard changes" })).toBeVisible();

@@ -28,7 +28,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminSidebarGroup[] = [
     label: "Site",
     items: [
       { label: "Sections & layout", icon: "layers-01", href: "/admin/sections" },
-      { label: "SEO", icon: "globe-02", href: "/admin/seo" },
+      { label: "SEO", icon: "search-01", href: "/admin/seo" },
       { label: "Settings", icon: "settings-01", href: "/admin/settings" },
     ],
   },

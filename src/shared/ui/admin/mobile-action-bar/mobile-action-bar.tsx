@@ -38,7 +38,7 @@ export function MobileActionBar({
       data-slot="mobile-action-bar"
       data-state={state}
       className={[
-        "flex w-full flex-col gap-space-2-5 border-t border-border bg-background px-space-4 pt-space-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-top",
+        "flex w-full flex-col gap-space-2-5 border-t border-border bg-background px-space-4 pt-space-3 pb-[max(30px,env(safe-area-inset-bottom))] shadow-top",
         className,
       ]
         .filter(Boolean)
@@ -89,7 +89,8 @@ export function MobileActionBar({
         ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-space-2">
+      {/* Figma Buttons 107:4914: Save draft 176 and Publish 174 wide at 390 (the node's flex split), Publish 38 high. */}
+      <div className="grid grid-cols-[176fr_174fr] items-start gap-space-2">
         <Button variant="outline" disabled={!isDirty} onClick={onSaveDraft} className="w-full">
           Save draft
         </Button>

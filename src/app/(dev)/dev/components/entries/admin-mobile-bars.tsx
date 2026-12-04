@@ -47,7 +47,6 @@ export function AdminMobileBarsEntry() {
           <MobileActionBar
             state="dirty"
             dirtyCount={3}
-            onDiscard={noop}
             onSaveDraft={noop}
             onPublish={noop}
           />

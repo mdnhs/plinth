@@ -5,7 +5,7 @@ import { axe } from "vitest-axe";
 import { AdminTopbar } from "./admin-topbar";
 
 describe("AdminTopbar", () => {
-  it("[ADM-014] renders breadcrumb, search field with ⌘K shortcut and View site external link", async () => {
+  it("[ADM-014] renders breadcrumb, search field without the ⌘K chip (Figma 89:1060 showShortcut off) and View site external link", async () => {
     const user = userEvent.setup();
     const onSearchChange = vi.fn();
     const { container } = render(
@@ -20,7 +20,7 @@ describe("AdminTopbar", () => {
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.getByText("Overview")).toBeInTheDocument();
-    expect(screen.getByText("⌘K")).toBeInTheDocument();
+    expect(screen.queryByText("⌘K")).toBeNull();
 
     const search = screen.getByPlaceholderText("Search or jump to…");
     await user.type(search, "seo");

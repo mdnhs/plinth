@@ -41,7 +41,7 @@ export function MobileAppBar(props: MobileAppBarProps) {
         data-slot="mobile-app-bar"
         data-variant="root"
         className={[
-          "flex h-14 w-full items-center gap-space-1 border-b border-border bg-background pr-space-3 pl-space-5",
+          "flex w-full items-center gap-space-1 border-b border-border bg-background pt-space-1-5 pb-space-2-5 pr-space-3 pl-space-5",
           props.className,
         ]
           .filter(Boolean)
@@ -83,7 +83,7 @@ export function MobileAppBar(props: MobileAppBarProps) {
       data-slot="mobile-app-bar"
       data-variant="detail"
       className={[
-        "flex h-14 w-full items-center gap-space-1 border-b border-border bg-background px-space-1-5",
+        "flex w-full items-center gap-space-1 border-b border-border bg-background pt-space-1-5 pb-space-2-5 px-space-1-5",
         props.className,
       ]
         .filter(Boolean)

@@ -17,11 +17,13 @@ export const mobileTabBarFigma = {
     radius: 9999,
     background: "brand-muted",
   },
+  // Badge `107:4799`: 18x18 at (32, -3) in the pill, radius lg (10), 2px `background` ring, `brand-foreground` fill.
   unreadBadge: {
     width: 18,
     height: 18,
-    radius: 9999,
-    background: "success-strong",
+    radius: 10,
+    border: { width: 2, color: "background" },
+    background: "brand-foreground",
     color: "primary-foreground",
     font: "label-badge-small",
   },

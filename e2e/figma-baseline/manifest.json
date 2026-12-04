@@ -589,5 +589,54 @@
       400,
       468
     ]
+  },
+  {
+    "name": "admin-topbar",
+    "nodeId": "89:1060",
+    "project": "design-system"
+  },
+  {
+    "name": "admin-mobile-app-bar-root",
+    "nodeId": "107:4750",
+    "project": "design-system",
+    "crop": [
+      0,
+      39,
+      390,
+      57
+    ]
+  },
+  {
+    "name": "admin-mobile-app-bar-detail",
+    "nodeId": "107:4763",
+    "project": "design-system",
+    "crop": [
+      0,
+      39,
+      390,
+      57
+    ]
+  },
+  {
+    "name": "admin-mobile-tab-bar",
+    "nodeId": "107:4777",
+    "project": "design-system",
+    "crop": [
+      0,
+      0,
+      390,
+      67
+    ]
+  },
+  {
+    "name": "admin-mobile-action-bar-dirty",
+    "nodeId": "107:4910",
+    "project": "design-system",
+    "crop": [
+      16,
+      16,
+      390,
+      109
+    ]
   }
 ]

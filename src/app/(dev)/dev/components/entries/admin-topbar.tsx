@@ -18,7 +18,6 @@ export function AdminTopbarEntry() {
           siteUrl="#site"
           searchValue={query}
           onSearchChange={setQuery}
-          showShortcut
         />
       </div>
     </div>

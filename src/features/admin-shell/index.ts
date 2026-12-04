@@ -36,5 +36,10 @@ export {
 export { LeaveDialog } from "./components/leave-dialog";
 export { OfflineBanner, useOnline } from "./components/offline-banner";
 export { MAIN_ID, SkipLink } from "./components/skip-link";
-export { ADMIN_CONTENT_ROUTES, ADMIN_SITE_ROUTES } from "./lib/admin-nav";
+export {
+  ADMIN_CONTENT_ROUTES,
+  ADMIN_NAV_GROUPS,
+  ADMIN_PRIMARY_ITEM,
+  ADMIN_SITE_ROUTES,
+} from "./lib/admin-nav";
 

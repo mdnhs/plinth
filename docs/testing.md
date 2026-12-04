@@ -155,15 +155,16 @@ Mutation proofs (RED, restored): Switch On thumb `left-[18px]` -> `17px` fails t
 
 The global numbers (threshold 0.01, 8 px base, 4 px per icon, corner cap 16) come from the calibration above and are re-measured with the same three-run method.
 
-## Phase 3 admin components (Task 2)
+## Phase 3 admin components (Task 2; corrected 2026-12-05)
 
-- **Figma MCP >1024px cap:** `pnpm figma:baselines` receives downscaled images when either side exceeds 1024 px (`89:1060` Admin Topbar 1184×64 exports as 1024×56). Nodes wider than 1024 px are verified by the strict layer (`expectMatchesFigma`) and structural DOM/position assertions rather than 1x PNG pixelmatch.
-- **Measured `iconBudget` tolerances (macOS, Light/green, 1440×900):**
-  - `admin-nav-item.spec.ts`: `iconBudget: 25` (default/hover 18px `dashboard-square-01`, measured 31 / 33) and `iconBudget: 42` (active on `brand-subtle`, measured 48 / 50).
-  - `admin-save-bar.spec.ts` (`saving` only): `iconBudget: 30` (16px `refresh`); gallery fixture pins the three button `min-w` values from Figma `87:765` (79, 96, 105) so Chrome's fractional `"Publishing…"` width does not shift borders off the Figma grid. `dirty` and `saved` pass at default budget 8.
-  - `admin-sidebar.spec.ts`: `iconBudget: 32` across 13 icons (measured 380 / 424 outside corners) with `maskImages: true` for the avatar.
-  - `admin-leave-dialog.spec.ts`: passes at default budget (`iconBudget: 4` -> 12 for the warning circle icon, `maskOutside` on the dialog).
-- **Mobile admin bars (Task 4):** Figma frames `107:4776` (`MobileAppBar`), `107:4909` (`MobileTabBar`) and `107:4960` (`MobileActionBar`) include device chrome (39 px status bar, 27 px home indicator); web bars verify all tokens, typography, heights, touch targets (`>= 40 px`), and theme variants via the strict layer (`admin-mobile-bars.spec.ts`) and 390×844 / 1024 px E2E (`mobile-shell.spec.ts`).
+- **Exports wider than 1024 px:** the local `pnpm figma:baselines` and the hosted `get_screenshot` default to a 1024 px long edge (`89:1060` Admin Topbar 1184×64 came back 1024×56). The hosted tool takes `maxDimension`: `admin-topbar.png` was exported with `maxDimension: 1184` at 1x. (The earlier note that such nodes could only be checked by the strict layer was wrong.)
+- **Measured budgets (macOS, Light/green, 1440×900; re-measured with `iconBudget: 0` to read the real count):**
+  - `admin-nav-item.spec.ts`: one 18px `dashboard-square-01`; default 31, hover 32 (`iconBudget` 25: 8 + 25 = 33), active on `brand-subtle` 48 (`iconBudget` 42: 50). Mutation: `search-01` instead fails (112, 115, 125).
+  - `admin-sidebar.spec.ts`: 13 icons, measured **264** outside the arcs, `iconBudget` 20 (8 + 13 × 20 = 268), `maskImages` for the avatar. The previous "380 / 424" was measured with the wrong SEO icon (`globe-02`): with it the count is 379, which the old budget 32 let pass. The gallery entry now renders the shell's own `ADMIN_NAV_GROUPS`, so a wrong icon in the shell config fails this test (mutation: `globe-02` on SEO → 379 / 268).
+  - `admin-leave-dialog.spec.ts`: within the default budget (8 + 4 for the alert icon; `iconBudget: 0` passes as well). The old spec passed `iconBudget: 15` while this file said "default"; it now uses the default. Mutation: `search-01` instead of `alert-circle` fails (114 / 12).
+  - `admin-save-bar.spec.ts` (`saving` only): `iconBudget: 30` (16px `refresh`); the gallery fixture pins the three button `min-w` values from Figma `87:765` (79, 96, 105). `dirty` and `saved` pass at the default budget.
+  - `admin-topbar.spec.ts`: pixel layer added (`admin-topbar`, `89:1060`). Figma places the search field and View site at y = 13.5 (their edges split over two rows), Chrome snaps them to whole pixels, so both boxes are masked (`maskElements`) and pinned by the strict layer; the rest (fill, bottom stroke, breadcrumb area) passes at the default budget. The ⌘K chip is not rendered (the instance has `showShortcut` off, OD-49).
+- **Mobile admin bars (pixel layer added):** the Figma symbols include device chrome (39 px status bar, home indicator), so the baselines are cut out with the manifest `crop`: app bar Root/Detail = Row + bottom stroke (390×57), tab bar = Tabs + top stroke (390×67), action bar Dirty = the symbol without its Shadow/top bleed (390×109). App bars and the action bar pass at the default budget; the tab bar's four 22px icons sit on Figma's half-pixel grid (tabs 93.5 wide, pills at x 17.75): 119 measured, `iconBudget` 28 (8 + 4 × 28 = 120); mutation: `globe-02` for Site fails (245 / 120). Fixes found by it: app bar rows padding 6/…/10 (57 px with the stroke, was 56), action bar bottom padding 30 and the 176/174 button split with a 38 px Publish, tab badge `brand-foreground` with a 2px `background` ring and radius 10 at x 32.
 
 ## Page-level Figma comparisons (Phase 3/4 review fixes, 2026-12-05)
 

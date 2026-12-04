@@ -24,8 +24,8 @@ export type AdminTopbarProps = {
 /*
  * Figma Admin / Topbar 89:1060 (1184x64): white `background`, 1px bottom `border`, px 32, gap 12.
  * Breadcrumb (Body/Small muted-foreground + "/" in input + Label/Small foreground), 300px SearchField
- * ("Search or jump to…", optional ⌘K shortcut per OD-49), and Outline "View site" button opening the site
- * in a new tab.
+ * ("Search or jump to…"; the instance has showShortcut off, so no ⌘K chip by default, OD-49), and the Outline
+ * "View site" button opening the site in a new tab.
  */
 export function AdminTopbar({
   section,
@@ -37,7 +37,7 @@ export function AdminTopbar({
   onSearchBlur,
   onSearchKeyDown,
   searchRef,
-  showShortcut = true,
+  showShortcut = false,
   searchPalette,
   className,
 }: AdminTopbarProps) {

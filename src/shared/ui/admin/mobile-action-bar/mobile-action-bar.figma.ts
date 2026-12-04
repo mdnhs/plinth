@@ -3,7 +3,7 @@ import type { ComponentFigma } from "@/shared/lib/figma-types";
 
 const root: ComponentFigma[string] = {
   width: 390,
-  padding: [12, 16, 12, 16],
+  padding: [12, 16, 30, 16],
   gap: 10,
   radius: 0,
   border: { width: [1, 0, 0, 0], color: "border" },
