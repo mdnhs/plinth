@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 /** A Content item's count (sidebar and mobile Content rows) and its optional summary line (EXP-078, ADM-013). */
 export type AdminNavCount = { count: number; summary?: string };
 
@@ -22,6 +23,8 @@ export async function readAdminNavCounts(): Promise<Record<string, AdminNavCount
         const value = await provider();
         return value ? ([href, value] as const) : null;
       } catch (error) {
+        // A Next prerender abort (a runtime prefetch ending, ADM-016) is not a failure: let React handle it.
+        unstable_rethrow(error);
         console.error("admin nav count failed, no count shown:", href, error);
         return null;
       }

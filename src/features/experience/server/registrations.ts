@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { registerAdminNavCount } from "@/features/admin-shell";
 import { registerCurrentRoleProvider } from "@/features/profile";
 import { registerSectionSummary } from "@/features/sections";
@@ -47,6 +48,8 @@ export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
     try {
       return experienceGalleryAltRule(await readPublished());
     } catch (error) {
+      // A Next prerender abort (ADM-016) is not a read failure: it propagates for React to handle.
+      unstable_rethrow(error);
       // One slice's read failure must not break the whole audit; the rule is reported as passing.
       console.error("experience gallery alt rule could not read roles:", error);
       return experienceGalleryAltRule([]);

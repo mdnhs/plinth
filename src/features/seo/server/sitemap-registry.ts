@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { MetadataRoute } from "next";
 import { canonicalUrl } from "./metadata";
 import type { SeoRouteSettings } from "./robots";
@@ -33,7 +34,11 @@ export async function buildSitemap(siteUrl: string): Promise<MetadataRoute.Sitem
   const entries: SitemapEntry[] = staticSitemapPaths.map((path) => ({ path }));
   for (const result of results) {
     if (result.status === "fulfilled") entries.push(...result.value);
-    else console.error("sitemap source failed, its URLs are left out:", result.reason);
+    else {
+      // A Next prerender abort is not a failed source (SEO-032).
+      unstable_rethrow(result.reason);
+      console.error("sitemap source failed, its URLs are left out:", result.reason);
+    }
   }
   const seen = new Map<string, MetadataRoute.Sitemap[number]>();
   for (const entry of entries) {
@@ -62,6 +67,7 @@ export async function resolveSitemap(
   try {
     settings = await readSettings();
   } catch (error) {
+    unstable_rethrow(error);
     console.error("sitemap: settings read failed, listing static pages only:", error);
     return staticSitemapPaths.map((path) => ({ url: canonicalUrl(path, siteUrl) }));
   }

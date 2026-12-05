@@ -16,6 +16,13 @@ import { getPublishedProfile, ownerIdentity } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
+// The shell gates every page on the owner session (an uncached Better Auth read of the request) before it can
+// render anything, so it has no static shell worth showing first: allow it to block instead of validating it as an
+// instant navigation (ADM-009, Next "blocking-prerender-dynamic", the auth-gating case). Each page below still has
+// its own `loading.tsx` boundary, so a navigation shows the skeleton while the page streams. Admin routes only:
+// public routes are a different root layout and stay static.
+export const instant = false;
+
 /**
  * Authenticated admin shell layout (`ADM-004, ADM-008, ADM-010..018`, `PRO-042`): verifies owner session
  * + TOTP before reading settings/profile or rendering shell chrome. The desktop sidebar's collapsed state comes

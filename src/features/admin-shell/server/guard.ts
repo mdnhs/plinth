@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getAuth, type Auth, type Owner } from "@/features/auth";
 import { adminRedirect, type AdminSessionState } from "../lib/admin-redirect";
 
@@ -40,7 +41,18 @@ export async function resolveAdminSession(
 
 /** Reads the current request headers and resolves the admin session state. */
 export async function getAdminSession(): Promise<AdminSessionState> {
-  return resolveAdminSession(await headers());
+  return resolveAdminSession(await adminRequestHeaders());
+}
+
+/**
+ * The request headers for an admin guard, after `connection()`: the guard's session read is uncached and per
+ * request, so the admin render is explicitly request-time (ADM-009). Without it a runtime prefetch prerendered the
+ * layout with real cookies, ran the Better Auth and Drizzle reads (Drizzle calls `Date.now()`, which next dev
+ * reports while prerendering) and then hit `"use cache"` reads after the prerender had ended.
+ */
+async function adminRequestHeaders(): Promise<Headers> {
+  await connection();
+  return headers();
 }
 
 function splitTarget(target: string): { pathname: string; search: string } {
@@ -55,7 +67,7 @@ function splitTarget(target: string): { pathname: string; search: string } {
  * still call `requireAdminPage` as defense in depth (ADM-008).
  */
 export async function enforceAdminRouteAccess(): Promise<void> {
-  const requestHeaders = await headers();
+  const requestHeaders = await adminRequestHeaders();
   const target = requestHeaders.get(ADMIN_PATH_HEADER);
   if (!target) return;
   const session = await resolveAdminSession(requestHeaders);
@@ -69,7 +81,7 @@ export async function enforceAdminRouteAccess(): Promise<void> {
  * owner data can be read; returns the authenticated owner when allowed.
  */
 export async function requireAdminPage(next?: string): Promise<Owner> {
-  const requestHeaders = await headers();
+  const requestHeaders = await adminRequestHeaders();
   const session = await resolveAdminSession(requestHeaders);
   const target = next ?? requestHeaders.get(ADMIN_PATH_HEADER) ?? "/admin";
   const { pathname, search } = splitTarget(target);
@@ -87,7 +99,7 @@ export async function requireAdminPage(next?: string): Promise<Owner> {
 export async function requireSignInPage(): Promise<{
   state: "signed_out" | "two_factor_pending";
 }> {
-  const requestHeaders = await headers();
+  const requestHeaders = await adminRequestHeaders();
   const session = await resolveAdminSession(requestHeaders);
   const target = requestHeaders.get(ADMIN_PATH_HEADER) ?? "/admin/sign-in";
   const { pathname, search } = splitTarget(target);
@@ -96,4 +108,3 @@ export async function requireSignInPage(): Promise<{
   if (session.state === "owner") redirect("/admin");
   return { state: session.state };
 }
-

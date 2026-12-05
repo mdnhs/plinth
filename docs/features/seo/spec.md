@@ -4,7 +4,7 @@ Feature code `SEO`. Source: design spec sections 12, 8. Per-page metadata is add
 
 **Status: in progress** (Phase 2 & 3 admin SEO dashboard delivered; per-page metadata, JSON-LD and Figma-exact OG images remain for the content/home slices)
 
-**Delivered: SEO-001..SEO-008, SEO-020..SEO-031**
+**Delivered: SEO-001..SEO-008, SEO-020..SEO-032**
 
 - **SEO-001** `buildMetadata({ title, description, path, image?, type? })` returns Next `Metadata` with title template `%s | <site title>`, description fallback to the site description, canonical URL from `NEXT_PUBLIC_SITE_URL`, Open Graph and Twitter card fields.
 - **SEO-002** `metadataBase` is `NEXT_PUBLIC_SITE_URL`; canonical URLs never contain a trailing slash duplicate or query string.
@@ -31,6 +31,7 @@ Figma: Admin v2 SEO `2088:16351` (1440); no mobile node (ADM-034). Owner questio
 - **SEO-029** Turning indexing off asks for confirmation (Dialog, destructive pattern) because it removes the site from search; copy OD-60.
 - **SEO-030** All `/api/admin/seo/*` routes require the owner (401), mutations are origin-checked; settings changes revalidate `site-settings` before responding, so `/robots.txt`, `/sitemap.xml` and page metadata change on the next request (e2e: switch indexing off, read robots.txt).
 - **SEO-031** Loading skeletons per card; read failures render the card with Retry; a11y: table headers are `th` with scope, switches named per page, meters have text equivalents; axe clean in Light and Dark.
+- **SEO-032** The sitemap sources, the sitemap and robots settings reads and the registered SEO rules let a Next prerender abort (`unstable_rethrow`, digest `HANGING_PROMISE_REJECTION`) propagate instead of logging it as a failure and falling back (ADM-016).
 
 ### Data model and API additions (for the plan writer)
 

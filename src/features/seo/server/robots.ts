@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { MetadataRoute } from "next";
 
 export type RobotsOptions = {
@@ -6,10 +7,7 @@ export type RobotsOptions = {
 };
 
 /** /robots.txt (SEO-004, SEO-028, SEO-030): crawlable unless indexing is switched off. */
-export function buildRobots(
-  siteUrl: string,
-  options: RobotsOptions = {},
-): MetadataRoute.Robots {
+export function buildRobots(siteUrl: string, options: RobotsOptions = {}): MetadataRoute.Robots {
   const indexingEnabled = options.indexingEnabled !== false;
   const sitemapEnabled = options.sitemapEnabled !== false;
 
@@ -44,6 +42,8 @@ export async function resolveRobots(
       sitemapEnabled: settings.seo.sitemapEnabled,
     });
   } catch (error) {
+    // A Next prerender abort is not a read failure (SEO-032).
+    unstable_rethrow(error);
     console.error("robots.txt: settings read failed, serving disallow-all:", error);
     return buildRobots(siteUrl, { indexingEnabled: false });
   }

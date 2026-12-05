@@ -6,6 +6,11 @@ const redirectFn = vi.fn((url: string) => {
 });
 vi.mock("next/headers", () => ({ headers: () => headersFn() }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectFn(url) }));
+const calls: string[] = [];
+const connectionFn = vi.fn(async () => {
+  calls.push("connection");
+});
+vi.mock("next/server", () => ({ connection: () => connectionFn() }));
 
 const getSession = vi.fn();
 const fakeAuth = {
@@ -16,8 +21,13 @@ const fakeAuth = {
 };
 vi.mock("@/features/auth", () => ({ getAuth: () => fakeAuth }));
 
-const { resolveAdminSession, getAdminSession, requireAdminPage, requireSignInPage, ADMIN_PATH_HEADER } =
-  await import("../server/guard");
+const {
+  resolveAdminSession,
+  getAdminSession,
+  requireAdminPage,
+  requireSignInPage,
+  ADMIN_PATH_HEADER,
+} = await import("../server/guard");
 
 const user = (twoFactorEnabled: boolean) => ({
   user: { id: "u1", email: "o@example.test", twoFactorEnabled },
@@ -25,6 +35,8 @@ const user = (twoFactorEnabled: boolean) => ({
 });
 
 beforeEach(() => {
+  calls.length = 0;
+  connectionFn.mockClear();
   getSession.mockReset();
   headersFn.mockReset();
   redirectFn.mockClear();
@@ -147,5 +159,28 @@ describe("requireSignInPage", () => {
     getSession.mockResolvedValue(null);
     await expect(requireSignInPage()).resolves.toEqual({ state: "signed_out" });
     expect(redirectFn).not.toHaveBeenCalled();
+  });
+});
+
+describe("request-time rendering (ADM-009)", () => {
+  it("[ADM-009] the page guards opt into request-time rendering before the uncached session read", async () => {
+    headersFn.mockResolvedValue(new Headers({ [ADMIN_PATH_HEADER]: "/admin" }));
+    getSession.mockImplementation(async () => {
+      calls.push("getSession");
+      return user(true);
+    });
+    await requireAdminPage();
+    expect(calls).toEqual(["connection", "getSession"]);
+    calls.length = 0;
+    await getAdminSession();
+    expect(calls).toEqual(["connection", "getSession"]);
+    calls.length = 0;
+    getSession.mockImplementation(async () => {
+      calls.push("getSession");
+      return null;
+    });
+    headersFn.mockResolvedValue(new Headers({ [ADMIN_PATH_HEADER]: "/admin/sign-in" }));
+    await requireSignInPage();
+    expect(calls).toEqual(["connection", "getSession"]);
   });
 });

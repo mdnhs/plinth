@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import type { IconName } from "@/shared/ui/icon/icons";
 
 export type OverviewStatsContribution = {
@@ -99,6 +100,8 @@ async function runSlot<T>(
     if (outcome.status === "fulfilled") {
       ok.push({ id, value: outcome.value });
     } else {
+      // A Next prerender abort is not a failed source (ADM-016): it propagates for React to handle.
+      unstable_rethrow(outcome.reason);
       failed.push(id);
     }
   });
@@ -140,8 +143,7 @@ export async function collectOverviewData(): Promise<OverviewSnapshot> {
   const totalChecks = checklist.length;
   const doneChecks = checklist.filter((item) => item.done).length;
   const remainingChecks = totalChecks - doneChecks;
-  const completenessPercent =
-    totalChecks === 0 ? 0 : Math.round((doneChecks / totalChecks) * 100);
+  const completenessPercent = totalChecks === 0 ? 0 : Math.round((doneChecks / totalChecks) * 100);
 
   return {
     stats: {

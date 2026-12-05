@@ -248,3 +248,18 @@ describe("experience Overview source (EXP-080)", () => {
     expect(snapshot.failedSources.stats).toEqual([]);
   });
 });
+
+describe("experience hooks and Next prerender aborts", () => {
+  it("[EXP-077] the gallery alt rule lets a prerender abort propagate instead of logging it as a read failure", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const abort = Object.assign(new Error('"use cache" called after prerender ended'), {
+      digest: "HANGING_PROMISE_REJECTION",
+    });
+    registerExperienceHooks({ readPublished: () => Promise.reject(abort) });
+    await expect(evaluateSeoRules(defaultSiteSettings())).rejects.toMatchObject({
+      digest: "HANGING_PROMISE_REJECTION",
+    });
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+});

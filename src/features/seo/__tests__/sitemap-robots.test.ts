@@ -95,12 +95,41 @@ describe("settings read failures", () => {
 
   it("[SEO-004] robots falls back to a conservative disallow-all and logs when settings cannot be read", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await resolveRobots(base, failing)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
+    expect(await resolveRobots(base, failing)).toEqual({
+      rules: { userAgent: "*", disallow: "/" },
+    });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
     expect(await resolveRobots(base, seo(true, true))).toEqual(buildRobots(base));
     expect(await resolveRobots(base, seo(false, true))).toEqual({
       rules: { userAgent: "*", disallow: "/" },
     });
+  });
+});
+
+describe("Next prerender aborts (SEO-032)", () => {
+  const abort = () =>
+    Object.assign(new Error('"use cache" called after prerender ended'), {
+      digest: "HANGING_PROMISE_REJECTION",
+    });
+
+  it("[SEO-032] a sitemap source's prerender abort propagates and is not logged", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerSitemapSource(() => Promise.reject(abort()));
+    await expect(buildSitemap(base)).rejects.toMatchObject({ digest: "HANGING_PROMISE_REJECTION" });
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("[SEO-032] a prerender abort while reading settings propagates from sitemap and robots", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(resolveSitemap(base, () => Promise.reject(abort()))).rejects.toMatchObject({
+      digest: "HANGING_PROMISE_REJECTION",
+    });
+    await expect(resolveRobots(base, () => Promise.reject(abort()))).rejects.toMatchObject({
+      digest: "HANGING_PROMISE_REJECTION",
+    });
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });
