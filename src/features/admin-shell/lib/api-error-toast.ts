@@ -9,14 +9,19 @@ type ErrorResult = Extract<AdminFetchResult<unknown>, { ok: false }>;
  */
 export function showApiErrorToast(
   result: ErrorResult,
-  handlers: { onReload?: () => void; onRetry?: () => void } = {},
+  handlers: {
+    onReload?: () => void;
+    onRetry?: () => void;
+    /** What changed in the other tab, for the 409 copy ("This role", "The list order"); default "These settings". */
+    subject?: string;
+  } = {},
 ): void {
   if (result.kind === "validation" || result.kind === "unauthorized") return;
 
   if (result.kind === "version_conflict") {
     toast({
       type: "error",
-      title: "These settings changed in another tab. Reload to see the latest.",
+      title: `${handlers.subject ?? "These settings"} changed in another tab. Reload to see the latest.`,
       action: handlers.onReload ? { label: "Reload", onClick: handlers.onReload } : undefined,
     });
     return;
@@ -41,4 +46,3 @@ export function showApiErrorToast(
     action: handlers.onRetry ? { label: "Retry", onClick: handlers.onRetry } : undefined,
   });
 }
-

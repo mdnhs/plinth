@@ -1,7 +1,7 @@
 // client: device toggle of the live preview, rendered from the editor state with no requests (EXP-041)
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { Icon } from "@/shared/ui/icon/icon";
 import { readinessChecks } from "../../lib/admin";
@@ -20,6 +20,7 @@ export function PreviewColumn({
   logoUrl: string | null;
 }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const readyTitleId = useId();
   const chips = value.skills.slice(0, 3);
   const more = value.skills.length - chips.length;
   const checks = readinessChecks(value);
@@ -115,12 +116,12 @@ export function PreviewColumn({
       </section>
 
       <section
-        aria-labelledby="experience-ready-title"
+        aria-labelledby={readyTitleId}
         data-testid="experience-ready"
         data-slot="experience-ready"
         className="flex flex-col gap-space-2-5 rounded-xl border border-border bg-card p-space-4 shadow-sm"
       >
-        <h2 id="experience-ready-title" className="text-label-small leading-[18px] text-foreground">
+        <h2 id={readyTitleId} className="text-label-small leading-[18px] text-foreground">
           Ready to publish
         </h2>
         <ul className="flex flex-col gap-space-2-5">

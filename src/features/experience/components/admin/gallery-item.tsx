@@ -23,6 +23,8 @@ export type GalleryItemProps = {
   errorTitle?: string;
   errorMessage?: string;
   onRetry?: () => void;
+  /** Error: removes the tile (not drawn in `152:6663`; shown on hover or focus like Replace / Delete). */
+  onDismiss?: () => void;
   onReplace?: () => void;
   onDelete?: () => void;
   /**
@@ -66,6 +68,7 @@ export function GalleryItem({
   errorTitle,
   errorMessage,
   onRetry,
+  onDismiss,
   onReplace,
   onDelete,
   handle,
@@ -210,6 +213,18 @@ export function GalleryItem({
           </div>
         ) : null}
 
+        {state === "error" && onDismiss ? (
+          <div className="absolute top-[7px] right-[7px] flex opacity-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:opacity-100">
+            <button
+              type="button"
+              aria-label={`Remove failed upload ${fileName ?? `photo ${position}`}`}
+              onClick={onDismiss}
+              className={TILE_BUTTON}
+            >
+              <Icon name="delete-02" size={16} />
+            </button>
+          </div>
+        ) : null}
         {state === "error" ? (
           <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-space-1-5">
             <Icon name="alert-circle" size={20} className="text-destructive" />

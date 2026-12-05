@@ -45,7 +45,7 @@ export async function runRoleAction(role: RowMenuRole, action: RoleAction): Prom
         ? await adminFetch(`${base}/unpublish`, { method: "POST", json: { version: role.version } })
         : await adminFetch(base, { method: "DELETE", json: { version: role.version } });
   if (!res.ok) {
-    showApiErrorToast(res);
+    showApiErrorToast(res, { subject: "This role" });
     return false;
   }
   const title =

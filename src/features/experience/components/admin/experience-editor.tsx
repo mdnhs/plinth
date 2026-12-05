@@ -19,7 +19,7 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { toast } from "@/shared/ui/toast";
-import { countDirtyFields, relativeTime, statusMeta } from "../../lib/admin";
+import { countDirtyFields, keepLocalEdits, relativeTime, statusMeta } from "../../lib/admin";
 import { uploadExperienceImage, type UploadResult } from "../../lib/upload";
 import {
   emptyExperienceEditable,
@@ -170,17 +170,46 @@ export function ExperienceEditor({
     });
   }, []);
 
-  const applySaved = (saved: AdminExperience) => {
+  /**
+   * Takes the server's answer: `current` (version) and the baseline come from it; the form keeps what the owner
+   * changed since `sent` was sent (EXP-042: typing or an upload finishing during the save is not wiped).
+   */
+  const applySaved = (saved: AdminExperience, sent: ExperienceSnapshotRow) => {
     setCurrent(saved);
-    setValue(saved.editing);
     setBaseline(saved.editing);
+    setValue((prev) => keepLocalEdits(prev, sent, saved.editing));
     setErrors({});
     setSummary(null);
   };
 
+  // The baseline the last render showed, for Reload (a toast action runs after later renders).
+  const baselineRef = useRef(baseline);
+  useEffect(() => {
+    baselineRef.current = baseline;
+  }, [baseline]);
+
+  /** 409 Reload (EXP-043): the latest role from the server; the owner's unsaved edits stay on top of it. */
+  const reloadRole = async (id: string) => {
+    const res = await adminFetch<AdminExperience>(`/api/admin/experience/${id}`);
+    if (!res.ok) {
+      showApiErrorToast(res, { subject: "This role" });
+      return;
+    }
+    const before = baselineRef.current;
+    setCurrent(res.data);
+    setBaseline(res.data.editing);
+    setValue((prev) => keepLocalEdits(prev, before, res.data.editing));
+  };
+
+  const conflictHandlers = (id: string | undefined) => ({
+    subject: "This role",
+    onReload: id ? () => void reloadRole(id) : () => router.refresh(),
+  });
+
   const handleFailure = (
     res: Extract<AdminFetchResult<unknown>, { ok: false }>,
     mode: "draft" | "publish",
+    id: string | undefined,
   ) => {
     if (res.kind === "validation") {
       setErrors(res.fieldErrors);
@@ -193,21 +222,37 @@ export function ExperienceEditor({
       focusFirstError();
       return;
     }
-    showApiErrorToast(res, { onReload: () => router.refresh() });
+    showApiErrorToast(res, conflictHandlers(id));
   };
+
+  const savedToast = (mode: "draft" | "publish") =>
+    toast(
+      mode === "draft"
+        ? {
+            type: "success",
+            title: "Draft saved",
+            description: "Saved without changing the live site.",
+          }
+        : {
+            type: "success",
+            title: "Role published",
+            description: "Visitors now see it on the site.",
+          },
+    );
 
   const persist = async (mode: "draft" | "publish") => {
     if (!online || saving) return;
+    const sent = value;
     const schema =
       mode === "publish"
         ? experiencePublishableSchema
         : isNew
           ? experienceCreateSchema
           : experienceEditableSchema;
-    const candidate = isNew && mode === "draft" ? createBody(value) : value;
+    const candidate = isNew && mode === "draft" ? createBody(sent) : sent;
     const parsed =
       isNew && mode === "publish"
-        ? experiencePublishableSchema.safeParse({ ...value, slug: value.slug || "pending" })
+        ? experiencePublishableSchema.safeParse({ ...sent, slug: sent.slug || "pending" })
         : schema.safeParse(candidate);
     if (!parsed.success) {
       const fieldErrors = issuesToErrors(parsed.error.issues);
@@ -219,80 +264,53 @@ export function ExperienceEditor({
 
     setSaving(true);
     let target = current;
-    if (isNew) {
+    let payload = sent;
+    if (!target) {
       const created = await adminFetch<AdminExperience>("/api/admin/experience", {
         method: "POST",
-        json: createBody(value),
+        json: createBody(sent),
       });
       if (!created.ok) {
         setSaving(false);
-        handleFailure(created, mode);
+        handleFailure(created, mode, undefined);
         return;
       }
       target = created.data;
+      // The role exists from here on, even if the publish below fails: later saves go to it, never to a second
+      // create, and the URL is its edit page. history.replaceState keeps this editor mounted (router.replace would
+      // remount it and drop anything typed meanwhile).
+      applySaved(created.data, sent);
+      window.history.replaceState(null, "", `/admin/experience/${created.data.id}`);
       if (mode === "draft") {
         setSaving(false);
-        applySaved(created.data);
-        unregister("experience");
-        toast({
-          type: "success",
-          title: "Draft saved",
-          description: "Saved without changing the live site.",
-        });
-        router.replace(`/admin/experience/${created.data.id}`);
+        savedToast("draft");
         return;
       }
+      payload = { ...sent, slug: created.data.editing.slug };
     }
-    if (!target) return;
-    const url = `/api/admin/experience/${target.id}/${mode === "draft" ? "draft" : "publish"}`;
-    const payload = isNew ? { ...value, slug: target.editing.slug } : value;
-    const res = await adminFetch<AdminExperience>(url, {
-      method: mode === "draft" ? "PUT" : "POST",
-      json: { version: target.version, experience: payload },
-    });
+    const res = await adminFetch<AdminExperience>(
+      `/api/admin/experience/${target.id}/${mode === "draft" ? "draft" : "publish"}`,
+      {
+        method: mode === "draft" ? "PUT" : "POST",
+        json: { version: target.version, experience: payload },
+      },
+    );
     setSaving(false);
     if (!res.ok) {
-      handleFailure(res, mode);
+      handleFailure(res, mode, target.id);
       return;
     }
-    applySaved(res.data);
-    if (mode === "draft") {
-      toast({
-        type: "success",
-        title: "Draft saved",
-        description: "Saved without changing the live site.",
-      });
-    } else {
-      toast({
-        type: "success",
-        title: "Role published",
-        description: "Visitors now see it on the site.",
-      });
-      router.refresh();
-    }
-    if (isNew) router.replace(`/admin/experience/${res.data.id}`);
+    applySaved(res.data, payload);
+    savedToast(mode);
+    if (mode === "publish") router.refresh();
   };
 
-  const discard = async () => {
-    if (isDirty) {
-      setValue(baseline);
-      setErrors({});
-      setSummary(null);
-      return;
-    }
-    if (!current?.hasDraft || !online) return;
-    setSaving(true);
-    const res = await adminFetch<AdminExperience>(`/api/admin/experience/${current.id}/discard`, {
-      method: "POST",
-      json: { version: current.version },
-    });
-    setSaving(false);
-    if (res.ok) {
-      applySaved(res.data);
-      toast({ type: "success", title: "Draft discarded" });
-      return;
-    }
-    showApiErrorToast(res);
+  // A saved draft cannot be discarded here: the SaveBar and the mobile action bar disable Discard in the Saved
+  // state (Figma 87:806, 107:4935), so Discard only resets unsaved edits.
+  const discard = () => {
+    setValue(baseline);
+    setErrors({});
+    setSummary(null);
   };
 
   const upload = useCallback(
@@ -306,7 +324,7 @@ export function ExperienceEditor({
 
   const galleryEditor = useGalleryEditor({
     gallery: value.gallery,
-    onChange: (gallery) => update({ gallery }),
+    onChange: (change) => setValue((prev) => ({ ...prev, gallery: change(prev.gallery) })),
     disabled: uploadsDisabled,
     upload: (file, onProgress) => upload(file, "photo", onProgress),
     onStorageMissing: () => setStorageMissing(true),
@@ -377,7 +395,7 @@ export function ExperienceEditor({
 
   const errorCount = Object.keys(errors).length;
   const liveSlug = live && current ? current.published.slug : null;
-  const discardAction = isDirty || current?.hasDraft ? () => void discard() : undefined;
+  const discardAction = isDirty ? discard : undefined;
 
   // The mobile app bar's eye (EXP-052): the public page of a live role, disabled otherwise.
   const setTrailing = useMobileAppBar((s) => s.setTrailing);

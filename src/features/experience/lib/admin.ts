@@ -91,6 +91,25 @@ export function countDirtyFields(
     .length;
 }
 
+/**
+ * The form value after the server answered (EXP-042, EXP-043): every field the owner has not touched since `base`
+ * (what was sent, or the baseline before a reload) takes the server's value; fields edited meanwhile (typing or an
+ * upload finishing during the save) keep the local value.
+ */
+export function keepLocalEdits(
+  current: ExperienceSnapshotRow,
+  base: ExperienceSnapshotRow,
+  incoming: ExperienceSnapshotRow,
+): ExperienceSnapshotRow {
+  const out = { ...incoming };
+  for (const key of Object.keys(incoming) as (keyof ExperienceSnapshotRow)[]) {
+    if (JSON.stringify(current[key]) !== JSON.stringify(base[key])) {
+      (out as Record<string, unknown>)[key] = current[key];
+    }
+  }
+  return out;
+}
+
 export type ReadinessCheck = { id: string; label: string; met: boolean; optional?: boolean };
 
 /** Ready to publish (EXP-041, OD-101): the first two block publishing, the rest are advisory. */

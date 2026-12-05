@@ -178,6 +178,7 @@ export function MobileGallery({
                   errorTitle={`Upload failed · ${formatMegabytes(tile.file.size)}`}
                   errorMessage={tile.message}
                   onRetry={() => editor.retry(tile)}
+                  onDismiss={() => editor.dismiss(tile.id)}
                   mobile={{ onOpenActions: () => {}, onLongPress: () => {} }}
                 />
               </div>

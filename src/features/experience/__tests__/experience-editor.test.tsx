@@ -6,7 +6,7 @@ import { axe } from "vitest-axe";
 import { LeaveDialog, useUnsavedChanges } from "@/features/admin-shell/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { RasterizeSvgError } from "@/shared/lib/rasterize-svg";
-import { Toaster } from "@/shared/ui/toast";
+import { Toaster, toast } from "@/shared/ui/toast";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import {
   ExperienceEditor,
@@ -110,6 +110,8 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     replace.mockClear();
     rasterize.mockReset();
     useUnsavedChanges.getState().reset();
+    act(() => toast.dismissAll());
+    window.history.replaceState(null, "", "/");
     fetchSpy = vi.spyOn(globalThis, "fetch");
   });
   afterEach(() => fetchSpy.mockRestore());
@@ -531,7 +533,9 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     const body = JSON.parse(String((fetchSpy.mock.calls[0]![1] as RequestInit).body));
     expect(body.slug).toBeUndefined();
     expect(body.role).toBe("Engineer");
-    await waitFor(() => expect(replace).toHaveBeenCalledWith(`/admin/experience/${ID}`));
+    // The URL becomes the role's edit page without remounting the editor (history.replaceState).
+    await waitFor(() => expect(window.location.pathname).toBe(`/admin/experience/${ID}`));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("[EXP-043] an invalid field shows its error on blur", () => {
@@ -565,7 +569,9 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     setup();
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Staff Engineer" } });
     fireEvent.click(within(saveBar()).getByRole("button", { name: "Save draft" }));
-    expect(await screen.findByText(/changed in another tab/)).toBeInTheDocument();
+    expect(
+      await screen.findByText("This role changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Role")).toHaveValue("Staff Engineer");
   });
 
@@ -587,6 +593,132 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     expect(within(saveBar()).getByRole("button", { name: "Save draft" })).toBeDisabled();
     expect(within(saveBar()).getByRole("button", { name: "Publish" })).toBeDisabled();
     online.mockRestore();
+  });
+
+  it("[EXP-042] edits typed while a save is in flight are kept; version and baseline come from the response", async () => {
+    let answer!: (r: Response) => void;
+    fetchSpy.mockImplementationOnce(() => new Promise<Response>((r) => (answer = r)));
+    setup();
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Staff Engineer" } });
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    // Typed during the save.
+    fireEvent.change(screen.getByLabelText("Location"), { target: { value: "Porto" } });
+    await act(async () => {
+      answer(
+        json(200, {
+          ...role({ hasDraft: true, version: 4 }),
+          editing: kestrel({ role: "Staff Engineer" }),
+        }),
+      );
+    });
+    expect(await screen.findByText("Draft saved")).toBeInTheDocument();
+    expect(screen.getByLabelText("Location")).toHaveValue("Porto");
+    expect(screen.getByLabelText("Role")).toHaveValue("Staff Engineer");
+    expect(saveBar()).toHaveTextContent("1 field edited");
+    fetchSpy.mockResolvedValueOnce(
+      json(200, {
+        ...role({ hasDraft: true, version: 5 }),
+        editing: kestrel({ role: "Staff Engineer", location: "Porto" }),
+      }),
+    );
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    const body = JSON.parse(String((fetchSpy.mock.calls[1]![1] as RequestInit).body));
+    expect(body.version).toBe(4);
+    expect(body.experience.location).toBe("Porto");
+  });
+
+  it("[EXP-042] a new role whose publish fails after the create is not created twice", async () => {
+    const created = role({ status: "draft", publishedAt: null, hasDraft: true, version: 1 });
+    fetchSpy
+      .mockResolvedValueOnce(json(201, created))
+      .mockResolvedValueOnce(json(500, { error: { code: "internal", message: "boom" } }))
+      .mockResolvedValueOnce(json(200, role({ version: 2 })));
+    setup({ role: null });
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Software Engineer" } });
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "Kestrel Labs" } });
+    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2026-08" } });
+    fireEvent.click(screen.getByRole("switch", { name: "I currently work here" }));
+    fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Own features." } });
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Couldn't save changes")).toBeInTheDocument();
+    // The role exists now: the URL is its edit page and the editor knows it.
+    expect(window.location.pathname).toBe(`/admin/experience/${ID}`);
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    const urls = fetchSpy.mock.calls.map((c) => String(c[0]));
+    expect(urls).toEqual([
+      "/api/admin/experience",
+      `/api/admin/experience/${ID}/publish`,
+      `/api/admin/experience/${ID}/publish`,
+    ]);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("[EXP-043] Reload after a 409 refetches the role, keeps the owner's edits and the next save succeeds", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockResolvedValueOnce(
+        json(200, role({ hasDraft: true, version: 5, editing: kestrel({ location: "Remote" }) })),
+      )
+      .mockResolvedValueOnce(
+        json(
+          200,
+          role({
+            hasDraft: true,
+            version: 6,
+            editing: kestrel({ role: "Staff Engineer", location: "Remote" }),
+          }),
+        ),
+      );
+    setup();
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Staff Engineer" } });
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Save draft" }));
+    expect(
+      await screen.findByText("This role changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect(screen.getByLabelText("Location")).toHaveValue("Remote"));
+    expect(fetchSpy.mock.calls[1]![0]).toBe(`/api/admin/experience/${ID}`);
+    expect(screen.getByLabelText("Role")).toHaveValue("Staff Engineer");
+    expect(saveBar()).toHaveTextContent("1 field edited");
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Draft saved")).toBeInTheDocument();
+    const body = JSON.parse(String((fetchSpy.mock.calls[2]![1] as RequestInit).body));
+    expect(body.version).toBe(5);
+    expect(body.experience).toMatchObject({ role: "Staff Engineer", location: "Remote" });
+  });
+
+  it("[EXP-042] Discard resets the unsaved edits without a request; with no edits it is disabled", async () => {
+    const user = userEvent.setup();
+    setup({ role: role({ hasDraft: true, draftUpdatedAt: new Date("2026-12-05T11:00:00Z") }) });
+    expect(within(saveBar()).getByRole("button", { name: "Discard" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Staff Engineer" } });
+    await user.click(within(saveBar()).getByRole("button", { name: "Discard" }));
+    expect(screen.getByLabelText("Role")).toHaveValue("Software Engineer");
+    expect(within(saveBar()).getByRole("button", { name: "Discard" })).toBeDisabled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("[EXP-038] an upload Error tile can be removed", async () => {
+    setup();
+    const big = new File([new Uint8Array(8.2 * 1024 * 1024)], "team.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText("Upload photos"), { target: { files: [big] } });
+    const tile = await screen.findByTestId("gallery-item-error");
+    fireEvent.click(within(tile).getByRole("button", { name: "Remove failed upload team.jpg" }));
+    expect(screen.queryByTestId("gallery-item-error")).toBeNull();
+  });
+
+  it("[EXP-041] two editors on one page get distinct Ready to publish ids", () => {
+    setup();
+    setup();
+    const ids = screen
+      .getAllByTestId("experience-ready")
+      .map((el) => el.getAttribute("aria-labelledby"));
+    expect(ids[0]).toBeTruthy();
+    expect(new Set(ids).size).toBe(2);
   });
 
   it("[EXP-085] every control is labelled and the editor has no axe violations", async () => {

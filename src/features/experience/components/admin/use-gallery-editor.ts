@@ -19,7 +19,11 @@ export type PendingTile = {
 
 export type GalleryEditorOptions = {
   gallery: ExperienceGalleryItemRow[];
-  onChange: (gallery: ExperienceGalleryItemRow[]) => void;
+  /**
+   * Applies a change to the latest gallery (a functional update: uploads finish at any time, several in one tick,
+   * and must not overwrite each other or edits made meanwhile).
+   */
+  onChange: (update: (gallery: ExperienceGalleryItemRow[]) => ExperienceGalleryItemRow[]) => void;
   disabled: boolean;
   upload: (file: File, onProgress: (ratio: number) => void) => Promise<UploadResult>;
   /** Storage turned out not to be configured (409 from presign or process). */
@@ -65,19 +69,18 @@ export function useGalleryEditor({
       );
       if (result.ok) {
         setPending((list) => list.filter((t) => t.id !== tile.id));
-        const photo: ExperienceGalleryItemRow = {
+        const photo = (caption: string): ExperienceGalleryItemRow => ({
           id: replacePhotoId ?? tile.id,
           key: result.image.key,
           variants: result.image.variants,
           width: result.image.width,
           height: result.image.height,
-          caption: galleryRef.current.find((p) => p.id === replacePhotoId)?.caption ?? "",
-        };
-        const current = galleryRef.current;
-        onChange(
+          caption,
+        });
+        onChange((current) =>
           replacePhotoId
-            ? current.map((p) => (p.id === replacePhotoId ? photo : p))
-            : [...current, photo],
+            ? current.map((p) => (p.id === replacePhotoId ? photo(p.caption) : p))
+            : [...current, photo("")],
         );
         return;
       }
@@ -169,13 +172,16 @@ export function useGalleryEditor({
   };
 
   const setCaption = (photoId: string, caption: string) =>
-    onChange(gallery.map((p) => (p.id === photoId ? { ...p, caption } : p)));
-  const remove = (photoId: string) => onChange(gallery.filter((p) => p.id !== photoId));
+    onChange((list) => list.map((p) => (p.id === photoId ? { ...p, caption } : p)));
+  const remove = (photoId: string) => onChange((list) => list.filter((p) => p.id !== photoId));
   /** "Make it the cover" (`2062:13710` hint, OD-121): the photo moves to position 1. */
-  const makeCover = (photoId: string) => {
-    const photo = gallery.find((p) => p.id === photoId);
-    if (photo) onChange([photo, ...gallery.filter((p) => p.id !== photoId)]);
-  };
+  const makeCover = (photoId: string) =>
+    onChange((list) => {
+      const photo = list.find((p) => p.id === photoId);
+      return photo ? [photo, ...list.filter((p) => p.id !== photoId)] : list;
+    });
+  /** Removes an Error tile (the file is not uploaded). */
+  const dismiss = (tileId: string) => setPending((list) => list.filter((t) => t.id !== tileId));
 
   const replaceInputProps: InputHTMLAttributes<HTMLInputElement> & {
     ref: typeof replaceRef;
@@ -206,6 +212,7 @@ export function useGalleryEditor({
     setCaption,
     remove,
     makeCover,
+    dismiss,
     replaceInputProps,
   };
 }

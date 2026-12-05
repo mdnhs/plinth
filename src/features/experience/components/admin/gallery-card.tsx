@@ -231,6 +231,7 @@ export function GalleryCard({
                 errorTitle={`Upload failed · ${formatMegabytes(tile.file.size)}`}
                 errorMessage={tile.message}
                 onRetry={() => editor.retry(tile)}
+                onDismiss={() => editor.dismiss(tile.id)}
               />
             </div>
           ))}

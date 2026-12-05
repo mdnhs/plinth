@@ -8,10 +8,7 @@ beforeEach(() => toast.dismissAll());
 describe("showApiErrorToast", () => {
   it("[ADM-065] version_conflict shows the OD-60 error toast with Reload", () => {
     const reload = vi.fn();
-    showApiErrorToast(
-      { ok: false, kind: "version_conflict", message: "x" },
-      { onReload: reload },
-    );
+    showApiErrorToast({ ok: false, kind: "version_conflict", message: "x" }, { onReload: reload });
     const [item] = getToasts();
     expect(item).toMatchObject({
       type: "error",
@@ -20,6 +17,16 @@ describe("showApiErrorToast", () => {
     });
     item!.action!.onClick();
     expect(reload).toHaveBeenCalled();
+  });
+
+  it("[ADM-065] version_conflict names what changed when the caller says so", () => {
+    showApiErrorToast(
+      { ok: false, kind: "version_conflict", message: "x" },
+      { subject: "This role" },
+    );
+    expect(getToasts()[0]!.title).toBe(
+      "This role changed in another tab. Reload to see the latest.",
+    );
   });
 
   it("[ADM-065] rate_limited states the wait from retry-after, rounded up to minutes", () => {
