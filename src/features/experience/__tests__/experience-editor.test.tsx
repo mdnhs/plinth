@@ -647,7 +647,7 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     expect(window.location.pathname).toBe(`/admin/experience/${ID}`);
     fireEvent.click(within(saveBar()).getByRole("button", { name: "Publish" }));
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
-    const urls = fetchSpy.mock.calls.map((c) => String(c[0]));
+    const urls = fetchSpy.mock.calls.map((c: unknown[]) => String(c[0]));
     expect(urls).toEqual([
       "/api/admin/experience",
       `/api/admin/experience/${ID}/publish`,

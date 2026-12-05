@@ -178,7 +178,7 @@ export function useReorderList<T>({
         if (before.some((item, i) => getId(item) !== getId(itemsRef.current[i]!))) preview(before);
         if (moved !== -1) setAnnouncement(`Reordering ${getLabel(before[moved]!)} cancelled.`);
       };
-      const onKey = (e: KeyboardEvent) => {
+      const onKey = (e: globalThis.KeyboardEvent) => {
         if (e.key !== "Escape") return;
         e.preventDefault();
         cancel();
