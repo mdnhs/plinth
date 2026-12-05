@@ -11,7 +11,7 @@ Feature code `SET`. Source: design spec sections 7, 8b, 17b; Figma admin Setting
 
 ## Data and service
 
-- **SET-001** One `site_settings` row exists (enforced by a constraint); seed creates it with defaults (mode `system`, accent `green`, site title and description defaults come from the seed only).
+- **SET-001** One `site_settings` row exists (enforced by a constraint); seed creates it with defaults (mode `light`, accent `green`, site title and description defaults come from the seed only); a missing row reads as the same defaults (SET-002). `system` stays a valid choice the owner can save (SET-003, SET-009).
 - **SET-002** `getSiteSettings()` is a cached server read tagged `site-settings`; it never throws when the row is missing (returns the documented defaults).
 - **SET-003** Updating settings validates with Zod (`mode` in light/dark/system, `accent` in the five accents, title 1 to 80 chars, description up to 200) and requires the current `version`; a stale `version` gives 409 `version_conflict` and changes nothing; success increments `version`. `version: 0` means "no row yet": a PATCH with `version: 0` creates the row when none exists, and gets 409 when it exists.
 - **SET-004** After a successful update the cached server read (`getSiteSettings`, used by pages through the `site-settings` tag) reflects the change on the next request (test reads it after the save) and the response comes after revalidation (PLT-015). The public JSON route `GET /api/settings/public` is additionally cached by the CDN for up to 60 seconds (plus 300 seconds stale-while-revalidate), so it is eventually consistent by design; pages never depend on it.

@@ -148,7 +148,7 @@ describe.skipIf(Boolean(notReady))(
         body: { version: 0, title: "Made" },
       });
       expect(first.status).toBe(200);
-      expect(await first.json()).toMatchObject({ title: "Made", mode: "system", version: 1 });
+      expect(await first.json()).toMatchObject({ title: "Made", mode: "light", version: 1 });
       const second = await request("/api/admin/settings", {
         method: "PATCH",
         cookie,
@@ -228,7 +228,7 @@ describe.skipIf(Boolean(notReady))(
     it("[SET-004] after a save the next public read shows the change, and the response came after revalidation", async () => {
       await seed(db);
       const before = await request("/api/settings/public");
-      expect(await before.json()).toMatchObject({ mode: "system", accent: "green" });
+      expect(await before.json()).toMatchObject({ mode: "light", accent: "green" });
       // Without revalidation the memoized read would still be served.
       const order: string[] = [];
       revalidateTag.mockImplementation((tag: string) => {
@@ -268,7 +268,7 @@ describe.skipIf(Boolean(notReady))(
     it("[SET-012] the public theme read after a theme PATCH is the new theme (no stale cached theme)", async () => {
       await seed(db);
       // getPublicTheme() is publicThemeFrom(await getSiteSettings()); getSettings stands in for the cached read.
-      expect(publicThemeFrom(await getSettings())).toEqual({ mode: "system", accent: "green" });
+      expect(publicThemeFrom(await getSettings())).toEqual({ mode: "light", accent: "green" });
       const res = await request("/api/admin/settings", {
         method: "PATCH",
         cookie,

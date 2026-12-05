@@ -6,7 +6,7 @@ import { homepageLayout, siteSettings, type HomepageSectionRow } from "./schema"
  * them when the row is missing. Default data lives here; sample data only in `seed-sample.ts` (CLAUDE.md).
  */
 export const SITE_SETTINGS_DEFAULTS = {
-  mode: "system",
+  mode: "light",
   accent: "green",
   title: "Plinth",
   description: "",

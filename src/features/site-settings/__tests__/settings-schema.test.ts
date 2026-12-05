@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SITE_SETTINGS_DEFAULTS } from "@/server/db/seed";
 import {
   secretKeyParam,
   secretValueBody,
@@ -11,6 +12,12 @@ const ok = (patch: Record<string, unknown>) =>
   settingsPatchSchema.safeParse({ version: 1, ...patch }).success;
 
 describe("settings validation", () => {
+  it("[SET-001] the default theme is light with the green accent; system stays a valid choice", () => {
+    expect(SITE_SETTINGS_DEFAULTS.mode).toBe("light");
+    expect(SITE_SETTINGS_DEFAULTS.accent).toBe("green");
+    expect(ok({ mode: "system" })).toBe(true);
+  });
+
   it("[SET-003] mode is light, dark or system and accent one of the five accents", () => {
     for (const mode of ["light", "dark", "system"]) expect(ok({ mode })).toBe(true);
     for (const accent of ["green", "blue", "violet", "orange", "rose"])
