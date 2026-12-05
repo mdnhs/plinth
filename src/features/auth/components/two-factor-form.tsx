@@ -211,7 +211,8 @@ export function TwoFactorForm({
         </Button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-space-1-5 gap-y-space-1 text-caption">
+      {/* Row gap 12: when the passkey link makes the footer wrap, the stacked links keep 24px targets (WCAG 2.5.8). */}
+      <div className="flex flex-wrap items-center justify-center gap-x-space-1-5 gap-y-space-3 text-caption">
         {alternatives.map((alt, index) => (
           <span key={alt.mode} className="contents">
             {index > 0 ? (
