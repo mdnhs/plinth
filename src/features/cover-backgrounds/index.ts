@@ -8,3 +8,5 @@ export {
   type CoverBgItem,
 } from "./catalog";
 
+export { CoverThumbnail } from "./components/cover-thumbnail";
+export { coverThumbnailSrc } from "./thumbnails";

@@ -95,3 +95,7 @@ Every Figma name matched a React Bits item by title. Props that reproduce the Fi
 - `ogl@^1.0.11`: used by 2 backgrounds
 - `three@^0.180.0`: used by 2 backgrounds
 - `vgpu@^0.3.1`: used by 2 backgrounds
+
+## Static thumbnails (2026-12-05)
+
+The picker tiles, the Identity card preview and the poster of the live cover use static images, not live canvases (`PRO-036`). Each `Cover BG / <Name>` component above was exported from Figma with `get_screenshot` (the node renders at its natural 320×180, about 2x the 176px desktop tile), converted to WebP (quality 90) with `sharp`, and stored as `public/cover-backgrounds/<registry slug>.webp`. All 64 Figma names map to a registry slug; the 64 files total about 443 KB. To refresh one, export the node again and overwrite its file; `src/features/cover-backgrounds/__tests__/cover-thumbnails.test.tsx` checks that every slug has exactly one file.

@@ -1,4 +1,4 @@
-// client: renders lazy WebGL React Bits cover backgrounds with IntersectionObserver pause, reduced motion & error fallback
+// client: renders lazy WebGL React Bits cover backgrounds with IntersectionObserver pause, reduced motion & Figma poster fallback
 "use client";
 
 import {
@@ -8,13 +8,11 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import type { CoverBgConfigRow } from "@/server/db/schema";
-import type { CoverBgCategory } from "../catalog";
-import { COVER_BG_BY_SLUG } from "../catalog";
-import { buildCoverComponentProps, paletteForAccent } from "../props-adapter";
+import { buildCoverComponentProps } from "../props-adapter";
+import { CoverThumbnail } from "./cover-thumbnail";
 import { COVER_LOADERS } from "./dynamic-loaders";
 
 function subscribeReducedMotion(callback: () => void): () => void {
@@ -44,67 +42,6 @@ function getDomAccentSnapshot(): string | null {
   return document.documentElement.getAttribute("data-accent");
 }
 
-function StaticCoverPoster({
-  slug,
-  accent,
-  useBrandColors,
-  intensity,
-}: {
-  slug: string;
-  accent?: string | null;
-  useBrandColors: boolean;
-  intensity: number;
-}) {
-  const meta = COVER_BG_BY_SLUG.get(slug);
-  const category: CoverBgCategory = meta?.category ?? "lines-waves";
-
-  const style = useMemo<CSSProperties>(() => {
-    const palette = useBrandColors
-      ? paletteForAccent(accent)
-      : { primary: "#8b5cf6", secondary: "#06b6d4", bright: "#c4b5fd", deep: "#1e1b4b" };
-    const opacity = 0.35 + (intensity / 100) * 0.5;
-
-    switch (category) {
-      case "light-rays":
-        return {
-          backgroundColor: "#09090b",
-          backgroundImage: `radial-gradient(ellipse 85% 65% at 50% 0%, ${palette.primary}88 0%, ${palette.secondary}44 45%, #09090b 85%)`,
-          opacity: 0.75 + opacity * 0.25,
-        };
-      case "particles":
-        return {
-          backgroundColor: "#09090b",
-          backgroundImage: `radial-gradient(${palette.bright}55 1.25px, transparent 1.25px), radial-gradient(circle at 70% 25%, ${palette.primary}33 0%, transparent 55%)`,
-          backgroundSize: "14px 14px, 100% 100%",
-        };
-      case "grids":
-        return {
-          backgroundColor: "#09090b",
-          backgroundImage: `linear-gradient(to right, ${palette.primary}28 1px, transparent 1px), linear-gradient(to bottom, ${palette.primary}28 1px, transparent 1px), radial-gradient(circle at 50% 45%, ${palette.secondary}44 0%, transparent 70%)`,
-          backgroundSize: "20px 20px, 20px 20px, 100% 100%",
-        };
-      case "liquid":
-        return {
-          backgroundColor: "#09090b",
-          backgroundImage: `radial-gradient(circle at 22% 35%, ${palette.primary}80 0%, transparent 52%), radial-gradient(circle at 75% 60%, ${palette.secondary}70 0%, transparent 55%), radial-gradient(circle at 48% 85%, ${palette.deep} 0%, #09090b 70%)`,
-        };
-      case "retro":
-        return {
-          backgroundColor: "#050705",
-          backgroundImage: `repeating-linear-gradient(0deg, ${palette.primary}22 0px, ${palette.primary}22 2px, transparent 2px, transparent 5px), radial-gradient(circle at 55% 45%, ${palette.secondary}44 0%, transparent 68%)`,
-        };
-      case "lines-waves":
-      default:
-        return {
-          backgroundColor: "#09090b",
-          backgroundImage: `radial-gradient(ellipse 90% 80% at 52% 48%, ${palette.secondary}77 0%, ${palette.deep}aa 48%, #09090b 82%), repeating-radial-gradient(circle at 52% 48%, ${palette.bright}30 0 2px, transparent 2px 9px)`,
-        };
-    }
-  }, [accent, category, intensity, useBrandColors]);
-
-  return <div data-slot="cover-poster" aria-hidden="true" className="size-full" style={style} />;
-}
-
 class CoverErrorBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
   { hasError: boolean }
@@ -118,38 +55,13 @@ class CoverErrorBoundary extends Component<
   }
 }
 
-export function CoverThumbnailPoster({
-  slug,
-  config,
-  accent,
-  className,
-}: {
-  slug: string;
-  config: CoverBgConfigRow;
-  accent?: string | null;
-  className?: string;
-}) {
-  return (
-    <div
-      data-slot="cover-thumbnail-poster"
-      className={["relative overflow-hidden bg-[#09090b]", className].filter(Boolean).join(" ")}
-    >
-      <StaticCoverPoster
-        slug={slug}
-        accent={accent}
-        useBrandColors={config.useBrandColors}
-        intensity={config.intensity}
-      />
-    </div>
-  );
-}
-
 /**
  * Renders the selected React Bits WebGL cover background (`PRO-030`..`PRO-032`) with:
  * - lazy dynamic loading (`ssr: false`)
  * - automatic pause via `IntersectionObserver` when `pauseOffscreen` is enabled
- * - `prefers-reduced-motion` static poster fallback
- * - `CoverErrorBoundary` fallback when headless/restricted browsers lack WebGL2/WebGPU.
+ * - the Figma thumbnail (`public/cover-backgrounds/<slug>.webp`) as the poster: shown under
+ *   `prefers-reduced-motion`, while the background loads, and by `CoverErrorBoundary` when
+ *   headless/restricted browsers lack WebGL2/WebGPU. It is hidden once the live layer has content.
  */
 export function CoverBackgroundCanvas({
   slug,
@@ -206,14 +118,23 @@ export function CoverBackgroundCanvas({
     [slug, config, resolvedAccent, animating],
   );
 
-  const poster = (
-    <StaticCoverPoster
-      slug={slug}
-      accent={resolvedAccent}
-      useBrandColors={config.useBrandColors}
-      intensity={config.intensity}
-    />
-  );
+  const showLive = Boolean(Component) && !forceStatic && !reducedMotion;
+  const liveRef = useRef<HTMLDivElement>(null);
+  const [liveReady, setLiveReady] = useState(false);
+
+  // The poster stays visible until the live background has rendered something.
+  useEffect(() => {
+    const el = liveRef.current;
+    if (!showLive || !el) return;
+    const check = () => setLiveReady(el.childElementCount > 0);
+    check();
+    if (typeof MutationObserver !== "function") return;
+    const observer = new MutationObserver(check);
+    observer.observe(el, { childList: true });
+    return () => observer.disconnect();
+  }, [showLive, slug]);
+
+  const poster = <CoverThumbnail slug={slug} />;
 
   return (
     <div
@@ -224,9 +145,9 @@ export function CoverBackgroundCanvas({
       aria-hidden="true"
       className={["relative overflow-hidden bg-[#09090b]", className].filter(Boolean).join(" ")}
     >
-      {poster}
-      {Component && !forceStatic && !reducedMotion ? (
-        <div className="pointer-events-none absolute inset-0 size-full">
+      {!showLive || !liveReady ? poster : null}
+      {showLive && Component ? (
+        <div ref={liveRef} className="pointer-events-none absolute inset-0 size-full">
           <CoverErrorBoundary fallback={poster}>
             <Component {...props} />
           </CoverErrorBoundary>

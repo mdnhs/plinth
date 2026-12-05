@@ -11,8 +11,8 @@ import {
   useOnline,
   useUnsavedChanges,
 } from "@/features/admin-shell/client";
-import { COVER_BG_BY_SLUG } from "@/features/cover-backgrounds";
-import { CoverBackgroundCanvas, CoverPickerDialog } from "@/features/cover-backgrounds/client";
+import { COVER_BG_BY_SLUG, CoverThumbnail } from "@/features/cover-backgrounds";
+import { CoverPickerDialog } from "@/features/cover-backgrounds/client";
 import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
 import type { ThemeAccent } from "@/shared/lib/theme";
 import { AdminSaveBar, type AdminSaveBarState } from "@/shared/ui/admin/save-bar";
@@ -536,15 +536,14 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
                   </span>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
-                  <div className="relative h-[112px] w-full bg-accent-950">
-                    <CoverBackgroundCanvas
-                      slug={draft.coverBgKey}
-                      config={draft.coverBgConfig}
-                      accent={accent}
-                      className="size-full"
-                    />
-                    <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-label-badge-small text-foreground shadow-xs backdrop-blur-xs">
+                {/* Selector (134:1383): static Figma preview art, radius-lg, "Active on site" tag at 10/10. */}
+                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                  <div
+                    data-slot="profile-cover-preview"
+                    className="relative h-[112px] w-full bg-[#09090b]"
+                  >
+                    <CoverThumbnail slug={draft.coverBgKey} />
+                    <span className="pointer-events-none absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-background py-1 pr-2.5 pl-2 text-caption text-foreground">
                       <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
                       <span>Active on site</span>
                     </span>
