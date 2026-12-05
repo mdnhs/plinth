@@ -1,8 +1,10 @@
 // client: interactive Discard, Save draft and Publish actions
 "use client";
 
+import { useRef } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
+import { useToastClearance } from "@/shared/ui/toast";
 
 export type AdminSaveBarState = "dirty" | "saving" | "saved";
 
@@ -35,6 +37,9 @@ export function AdminSaveBar({
   disabled = false,
   className,
 }: AdminSaveBarProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // A floating or docked bar keeps the toasts above itself (ADM-035).
+  useToastClearance(ref);
   const isDirty = state === "dirty";
   const isSaving = state === "saving";
   const isSaved = state === "saved";
@@ -42,6 +47,7 @@ export function AdminSaveBar({
 
   return (
     <div
+      ref={ref}
       data-slot="admin-save-bar"
       data-state={state}
       className={[

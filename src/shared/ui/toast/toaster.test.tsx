@@ -1,6 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AdminSaveBar } from "@/shared/ui/admin/save-bar";
 import { Toaster, toast } from "./index";
 
 const region = () => screen.getByRole("region", { name: "Notifications" });
@@ -166,5 +167,42 @@ describe("toast() and Toaster", () => {
     const { container } = render(<Toaster />);
     act(() => void toast({ type: "success", title: "Experience published", description: "Live." }));
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("[ADM-035] while a fixed save bar is shown the toasts sit 16px above it, and go back when it leaves", () => {
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return (
+          this.dataset.slot === "admin-save-bar"
+            ? { top: 682, bottom: 744, left: 340, right: 1100, width: 760, height: 62 }
+            : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }
+        ) as DOMRect;
+      });
+    const bar = (
+      <div style={{ position: "fixed", bottom: 24 }}>
+        <AdminSaveBar state="saved" />
+      </div>
+    );
+    const view = render(
+      <>
+        <Toaster />
+        {bar}
+      </>,
+    );
+    // jsdom's viewport is 768 high: the bar's top edge is 86px above the bottom, the toasts 16px above that.
+    expect(window.innerHeight).toBe(768);
+    expect(region().style.bottom).toBe("102px");
+    view.rerender(<Toaster />);
+    expect(region().style.bottom).toBe("");
+    // A save bar in the page flow (not fixed) does not move the toasts.
+    view.rerender(
+      <>
+        <Toaster />
+        <AdminSaveBar state="saved" />
+      </>,
+    );
+    expect(region().style.bottom).toBe("");
+    rect.mockRestore();
   });
 });

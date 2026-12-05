@@ -37,3 +37,27 @@ export function toast(options: ToastOptions): string {
 }
 toast.dismiss = (id: string) => set(items.filter((t) => t.id !== id));
 toast.dismissAll = () => set(empty);
+
+/*
+ * Space a fixed bar at the bottom of the viewport takes (the admin SaveBar, the mobile action bar): while one is
+ * shown the Toaster sits above it instead of covering its buttons. Each bar reports its own clearance; the largest
+ * wins.
+ */
+const clearances = new Map<string, number>();
+let clearance = 0;
+const clearanceListeners = new Set<() => void>();
+
+export function setBottomClearance(id: string, px: number) {
+  if (px > 0) clearances.set(id, px);
+  else clearances.delete(id);
+  const next = Math.max(0, ...clearances.values());
+  if (next === clearance) return;
+  clearance = next;
+  for (const l of clearanceListeners) l();
+}
+export function subscribeClearance(listener: () => void) {
+  clearanceListeners.add(listener);
+  return () => void clearanceListeners.delete(listener);
+}
+export const getClearance = () => clearance;
+export const getServerClearance = () => 0;

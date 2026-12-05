@@ -1,8 +1,10 @@
 // client: interactive Save draft, Publish and Discard actions for mobile editors
 "use client";
 
+import { useRef } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
+import { useToastClearance } from "@/shared/ui/toast";
 import type { AdminSaveBarState } from "@/shared/ui/admin/save-bar";
 
 export type MobileActionBarProps = {
@@ -31,6 +33,9 @@ export function MobileActionBar({
   disabled = false,
   className,
 }: MobileActionBarProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // A floating or docked bar keeps the toasts above itself (ADM-035).
+  useToastClearance(ref);
   const isDirty = state === "dirty";
   const isSaving = state === "saving";
   const isSaved = state === "saved";
@@ -38,6 +43,7 @@ export function MobileActionBar({
 
   return (
     <div
+      ref={ref}
       data-slot="mobile-action-bar"
       data-state={state}
       className={[

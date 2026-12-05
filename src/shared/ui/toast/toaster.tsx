@@ -10,7 +10,16 @@ import {
   type PointerEvent,
 } from "react";
 import { Toast } from "./toast";
-import { getServerToasts, getToasts, subscribe, toast, type ToastItem } from "./toast-store";
+import {
+  getClearance,
+  getServerClearance,
+  getServerToasts,
+  getToasts,
+  subscribe,
+  subscribeClearance,
+  toast,
+  type ToastItem,
+} from "./toast-store";
 
 /** Figma Toast description: "bottom-right on desktop, 5s". */
 export const TOAST_DURATION = 5000;
@@ -73,9 +82,13 @@ function ToasterItem({ item, paused, onRemove }: ItemProps) {
  * recomputed from the DOM: focus from document.activeElement, hover from the element under the last
  * pointer position (the region and list are pointer-events: none, so empty space is not "inside").
  * Removing the toast that holds the focus returns it to where it was before it entered the toasts.
+ * While a fixed bottom bar is shown (the admin SaveBar or mobile action bar, useToastClearance) the region sits
+ * 16px above that bar instead, so a toast never covers Publish.
  */
 export function Toaster() {
   const items = useSyncExternalStore(subscribe, getToasts, getServerToasts);
+  // A fixed bottom bar (SaveBar, mobile action bar) is shown: the toasts sit above it (useToastClearance).
+  const clearance = useSyncExternalStore(subscribeClearance, getClearance, getServerClearance);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -130,6 +143,7 @@ export function Toaster() {
       aria-live="polite"
       aria-relevant="additions text"
       data-slot="toaster"
+      style={clearance > 0 ? { bottom: `${clearance}px` } : undefined}
       className="pointer-events-none fixed right-[calc(var(--spacing-space-6)_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--spacing-space-6)_+_env(safe-area-inset-bottom,0px))] z-50 max-sm:right-[calc(var(--spacing-space-4)_+_env(safe-area-inset-right,0px))] max-sm:bottom-[calc(var(--spacing-space-4)_+_env(safe-area-inset-bottom,0px))] max-sm:left-[calc(var(--spacing-space-4)_+_env(safe-area-inset-left,0px))]"
       onPointerEnter={(e) => {
         track(e);
