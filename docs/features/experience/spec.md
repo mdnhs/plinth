@@ -29,7 +29,7 @@ Out of scope: the About page's Experience section (`2022:1839`, About slice), th
 
 ## Media
 
-- **EXP-010** Gallery photos and the company logo upload through the existing presign route (JPEG, PNG, WebP; SVG rejected, OD-94) and `POST /api/admin/experience/media/process` with `kind: "photo" | "logo" | "og"`: magic bytes, max 5 MB for photos and logo (10 MB for OG), at most 40 megapixels, metadata stripped; invalid objects deleted, 400 `invalid_media`.
+- **EXP-010** Gallery photos and the company logo upload through the existing presign route (JPEG, PNG, WebP; the logo kind additionally accepts SVG, owner decision on OD-94; photos reject SVG). An SVG logo is rasterised on the server to the WebP variants, the original SVG is deleted and raw SVG is never stored or served; an SVG that cannot be rasterised is rejected and `POST /api/admin/experience/media/process` with `kind: "photo" | "logo" | "og"`: magic bytes, max 5 MB for photos and logo (10 MB for OG), at most 40 megapixels, metadata stripped; invalid objects deleted, 400 `invalid_media`.
 - **EXP-011** Photos produce WebP variants `-w480|960|1600` (fit inside, no upscaling); logos `-w128|256` square cover crop; OG images one 1200x630 cover crop. The originals are deleted after success; a failed variant write removes everything written. `uploadKeySchema` (`src/shared/lib/upload-key.ts`) accepts exactly these new variant shapes.
 - **EXP-012** Storage not configured: presign and process return 409 `storage_not_configured`; the editor disables the dropzone, Upload photos and Replace, and shows the inline alert linking `/admin/settings#storage`. Presign and process share the `upload` rate-limit bucket.
 
