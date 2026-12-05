@@ -5,10 +5,11 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { experience, user } from "../../src/server/db/schema";
+import { user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { prodOrigin, e2eAuthSecret } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
+import { clearExperienceThroughApi } from "../support/experience-reset";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // Desktop shell checks at 1440x900 against the built production server on the Neon test branch.
@@ -53,11 +54,24 @@ test.afterAll(async () => {
   await closeDb?.();
 });
 
-test.beforeEach(async ({}, testInfo) => {
+test.beforeEach(async ({ playwright }, testInfo) => {
   onlyOnce(testInfo);
   test.skip(Boolean(notReady), `needs a prepared test branch: ${notReady}`);
-  // Experience is built (EXP-078 shows a count when roles exist); roles left by other specs would add one.
-  await db?.delete(experience);
+  // Experience is built (EXP-078 shows a count when published roles exist). Roles left by other specs (the sample
+  // roles of overview/profile) would add one, and the count is a cached read: a direct row delete would leave it
+  // stale, so the roles are removed through the API, which revalidates it.
+  const request = await playwright.request.newContext();
+  const headers = { origin: prodOrigin, "x-forwarded-for": ip() };
+  await request.post(`${prodOrigin}/api/auth/sign-in/email`, {
+    headers,
+    data: { email: owner!.email, password: owner!.password },
+  });
+  await request.post(`${prodOrigin}/api/auth/two-factor/verify-totp`, {
+    headers,
+    data: { code: totp(owner!.secret) },
+  });
+  await clearExperienceThroughApi(request);
+  await request.dispose();
 });
 
 async function signInContext(context: BrowserContext) {
