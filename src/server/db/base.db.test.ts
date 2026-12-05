@@ -66,7 +66,7 @@ describe.skipIf(Boolean(notReady))("base schema on the test database", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: 1,
-      mode: "system",
+      mode: "light",
       accent: "green",
       title: "Plinth",
       description: "",
