@@ -1,15 +1,17 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
-import type { PublicExperience } from "../schemas/experience";
+import type { AdminExperienceListItem, PublicExperience } from "../schemas/experience";
 
 vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: () => {}, revalidateTag: () => {} }));
 
-const { readAdminNavCounts } = await import("@/features/admin-shell");
+const adminShell = await import("@/features/admin-shell");
+const { readAdminNavCounts } = adminShell;
 const { resolveCurrentCompany } = await import("@/features/profile");
 const { readSectionSummaries } = await import("@/features/sections");
 const { buildSitemap, evaluateSeoRules } = await import("@/features/seo");
 const { defaultSiteSettings } = await import("@/features/site-settings");
 const { registerExperienceHooks, experienceSummaryText } = await import("../server/registrations");
+const { experienceOverviewSource, registerExperienceOverview } = await import("../server/overview");
 const { experienceGalleryAltRule } = await import("../server/seo-rules");
 
 let n = 0;
@@ -119,5 +121,130 @@ describe("experience slice hooks", () => {
 
   it("[EXP-079] the current role provider gives the company of the first published current role", async () => {
     expect(await resolveCurrentCompany()).toBe("Tripwell");
+  });
+});
+
+describe("experience Overview source (EXP-080)", () => {
+  const { collectOverviewData, clearOverviewSources } = adminShell;
+  const now = new Date("2026-12-05T12:00:00Z");
+  const item = (over: Partial<AdminExperienceListItem>): AdminExperienceListItem => ({
+    id: "00000000-0000-4000-8000-000000000001",
+    slug: "acme",
+    status: "published",
+    position: 0,
+    role: "Engineer",
+    company: "Acme",
+    location: "",
+    startMonth: "2024-03",
+    endMonth: null,
+    isCurrent: true,
+    logoKey: null,
+    logoVariants: [],
+    hasDraft: false,
+    showDetailsLink: true,
+    version: 1,
+    publishedAt: new Date("2026-12-01T12:00:00Z"),
+    draftUpdatedAt: null,
+    updatedAt: new Date("2026-12-01T12:00:00Z"),
+    ...over,
+  });
+  const items: AdminExperienceListItem[] = [
+    item({
+      id: "00000000-0000-4000-8000-0000000000a1",
+      role: "Senior Engineer",
+      company: "Kestrel",
+    }),
+    item({
+      id: "00000000-0000-4000-8000-0000000000a2",
+      role: "Engineer",
+      company: "Halcyon",
+      hasDraft: true,
+      draftUpdatedAt: new Date("2026-12-05T10:00:00Z"),
+      publishedAt: new Date("2026-11-01T12:00:00Z"),
+    }),
+    item({
+      id: "00000000-0000-4000-8000-0000000000a3",
+      status: "draft",
+      role: "Intern",
+      company: "Tripwell",
+      hasDraft: true,
+      publishedAt: null,
+      draftUpdatedAt: new Date("2026-12-04T12:00:00Z"),
+    }),
+  ];
+  const source = () =>
+    experienceOverviewSource({
+      readAdminList: async () => ({
+        items,
+        orderVersion: 1,
+        storagePublicBaseUrl: null,
+        storageConfigured: false,
+      }),
+      now: () => now,
+    });
+
+  it("[EXP-080] counts published roles and drafts (never-published roles and saved drafts of live roles)", async () => {
+    expect(await source().stats!()).toEqual({ publishedItems: 2, drafts: 2 });
+  });
+
+  it("[EXP-080] each draft needs attention with Continue to its editor", async () => {
+    expect(await source().attention!()).toEqual([
+      {
+        id: "experience-draft-00000000-0000-4000-8000-0000000000a2",
+        title: "Engineer · Halcyon has unpublished changes",
+        detail: "Saved 2 hours ago. Publish to update the live role.",
+        actionLabel: "Continue",
+        href: "/admin/experience/00000000-0000-4000-8000-0000000000a2",
+        icon: "briefcase-01",
+      },
+      {
+        id: "experience-draft-00000000-0000-4000-8000-0000000000a3",
+        title: "Intern · Tripwell is a draft",
+        detail: "Saved 1 day ago. Not on the site until you publish it.",
+        actionLabel: "Continue",
+        href: "/admin/experience/00000000-0000-4000-8000-0000000000a3",
+        icon: "briefcase-01",
+      },
+    ]);
+  });
+
+  it("[EXP-080] activity lists publishes and saved drafts, newest first", async () => {
+    const activity = await source().activity!();
+    expect(activity.map((a) => `${a.actor} ${a.verb} ${a.subject} · ${a.relativeTime}`)).toEqual([
+      "You saved a draft of Engineer · Halcyon · 2 hours ago",
+      "You saved a draft of Intern · Tripwell · 1 day ago",
+      "You published Senior Engineer · Kestrel · 4 days ago",
+      "You published Engineer · Halcyon · 1 month ago",
+    ]);
+    expect(new Set(activity.map((a) => a.id)).size).toBe(activity.length);
+  });
+
+  it("[EXP-080] the completeness checklist has the 3 published roles rule", async () => {
+    expect(await source().checklist!()).toEqual([
+      {
+        id: "experience-three-roles",
+        label: "3 experience roles published",
+        done: false,
+        href: "/admin/experience",
+      },
+    ]);
+  });
+
+  it("[EXP-080] the registered source feeds the Overview snapshot (stats, attention, activity)", async () => {
+    clearOverviewSources();
+    registerExperienceOverview({
+      readAdminList: async () => ({
+        items,
+        orderVersion: 1,
+        storagePublicBaseUrl: null,
+        storageConfigured: false,
+      }),
+      now: () => now,
+    });
+    const snapshot = await collectOverviewData();
+    expect(snapshot.stats).toMatchObject({ publishedItems: 2, drafts: 2 });
+    expect(snapshot.attention).toHaveLength(2);
+    expect(snapshot.activity).toHaveLength(4);
+    expect(snapshot.failedSources.stats).toEqual([]);
   });
 });

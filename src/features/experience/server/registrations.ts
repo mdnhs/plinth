@@ -3,12 +3,15 @@ import { registerCurrentRoleProvider } from "@/features/profile";
 import { registerSectionSummary } from "@/features/sections";
 import { registerSeoRule, registerSitemapSource, type SitemapEntry } from "@/features/seo";
 import type { PublicExperience } from "../schemas/experience";
+import { registerExperienceOverview, type ExperienceOverviewDeps } from "./overview";
 import { experienceGalleryAltRule, EXPERIENCE_GALLERY_ALT_RULE_ID } from "./seo-rules";
 import { getPublishedExperience } from "./service";
 
 export type ExperienceHookDeps = {
   /** Published roles in public order (default: the cached, `experience`-tagged read). */
   readPublished?: () => Promise<PublicExperience[]>;
+  /** The admin Overview source's reads (EXP-080). */
+  overview?: ExperienceOverviewDeps;
 };
 
 /** "N roles · M current" (EXP-078) over the published roles. */
@@ -31,8 +34,8 @@ export function experienceSitemapEntries(roles: readonly PublicExperience[]): Si
 }
 
 /**
- * Plugs Experience into the other slices (EXP-076..EXP-079): sitemap, SEO audit rule, Sections summary, admin nav
- * count and the hero's current role. Every public read goes through the cached `getPublishedExperience`, so a
+ * Plugs Experience into the other slices (EXP-076..EXP-080): sitemap, SEO audit rule, Sections summary, admin nav
+ * count, the hero's current role and the admin Overview. Every public read goes through the cached `getPublishedExperience`, so a
  * cached consumer (the sitemap, the published profile's current company) picks up its `experience` tag and is
  * refreshed when a role is published or removed.
  */
@@ -61,4 +64,6 @@ export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
     const current = (await readPublished()).find((role) => role.isCurrent);
     return current ? { company: current.company } : null;
   });
+  // Published items, drafts, attention, activity and the "3 experience roles" rule on /admin (EXP-080).
+  registerExperienceOverview(deps.overview);
 }

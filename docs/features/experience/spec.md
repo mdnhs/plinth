@@ -4,7 +4,7 @@ Feature code `EXP`. Source: design spec sections 14, 17b (rich text), master pla
 
 **Status: draft**
 
-**Delivered: EXP-001..EXP-006, EXP-008, EXP-010..EXP-012, EXP-020..EXP-022, EXP-030..EXP-044, EXP-050..EXP-054, EXP-076..EXP-079, EXP-085**
+**Delivered: EXP-001..EXP-006, EXP-008, EXP-010..EXP-012, EXP-020..EXP-022, EXP-030..EXP-044, EXP-050..EXP-054, EXP-076..EXP-080, EXP-085**
 
 - Task 2 delivered the data model, service, cached reads and the media pipeline (EXP-001..EXP-005, EXP-011). EXP-006, EXP-007, EXP-008 and EXP-010 have their rules tested at the schema, service and pipeline level; the 400/409/308 HTTP answers come with the routes (Task 3) and the detail page (Task 6), so they are delivered there. EXP-012 is the routes and the editor (Tasks 3 and 4).
 - Task 3 delivered the Hono API and the slice hooks (EXP-006, EXP-008, EXP-020..EXP-022, EXP-076..EXP-079). Every admin write that takes a body is capped at 1 MB (413 `payload_too_large`). `GET /api/experience/:slug` answers 308 to the current API URL for an old slug, with `Cache-Control: no-store` (a later publish may take the slug back); the 308 of the `/experience/<old>` page (EXP-007) comes with Task 6. EXP-012's API part (409 `storage_not_configured`, the shared `upload` bucket) is tested; the editor part is Task 4. EXP-078's nav count and summary line both count published roles only (OD-117). EXP-010 has route tests for raster photos and logos, SVG markup sent as a PNG logo (400 `invalid_media`) and an SVG key for every kind (400). Publish, move to drafts, delete and reorder also revalidate `profile` (hero current role, EXP-079).
@@ -95,6 +95,7 @@ Out of scope: the About page's Experience section (`2022:1839`, About slice), th
 - **EXP-077** `registerSeoRule("experience-gallery-alt")` reports "N gallery images have no alt text" (`2088:16750`) for published roles with empty captions.
 - **EXP-078** `registerSectionSummary("experience")` returns "N roles · M current"; the admin sidebar and mobile Content sheet show the role count.
 - **EXP-079** `registerCurrentRoleProvider` (the profile hook of OD-87) returns the company of the first published current role, so the hero status badge reads "Currently at <Company>".
+- **EXP-080** `registerOverviewSource("experience")` feeds the admin Overview (ADM-041..ADM-045) from the admin list (uncached, one read per request): Published items = published roles; Drafts = never-published roles plus published roles with a saved draft; one "Needs your attention" row per draft ("<Role · Company> has unpublished changes" / "… is a draft", "Saved <relative>. Publish to update the live role." / "Not on the site until you publish it.", Continue to its editor); Recent activity "You published <Role · Company>" and "You saved a draft of <Role · Company>" from `publishedAt` / `draftUpdatedAt`, newest first, at most 5; completeness rule "3 experience roles published".
 
 ## Accessibility and themes
 

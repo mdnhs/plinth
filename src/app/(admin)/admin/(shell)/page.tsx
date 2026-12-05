@@ -1,4 +1,6 @@
 import { collectOverviewData, OverviewDashboard, requireAdminPage } from "@/features/admin-shell";
+// Registers the Experience Overview source (EXP-080) even if this module is evaluated before the admin layout.
+import "@/features/experience";
 import { getPublishedProfile, ownerIdentity, registerProfileOverview } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";

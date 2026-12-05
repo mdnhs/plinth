@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type Page, type TestInfo } from "@pl
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { user } from "../../src/server/db/schema";
+import { experience, user } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -210,9 +210,13 @@ test("[ADM-040] [ADM-046] overview header and Quick actions match the Figma pixe
   const d = page.locator('[data-slot="overview-desktop"]');
   await expect(d.locator("h1")).toBeVisible();
   // copy-01 and plus-sign 16px. Measured: docs/testing.md.
-  await expectScreenshotMatchesFigma(d.locator('[data-slot="overview-header"]'), "overview-header", {
-    iconBudget: OVERVIEW_ICON_BUDGET,
-  });
+  await expectScreenshotMatchesFigma(
+    d.locator('[data-slot="overview-header"]'),
+    "overview-header",
+    {
+      iconBudget: OVERVIEW_ICON_BUDGET,
+    },
+  );
   // Four 20px icons (briefcase-01, code-folder, note-edit, user).
   await expectScreenshotMatchesFigma(
     d.locator('[data-slot="overview-quick-actions"]'),
@@ -224,7 +228,18 @@ test("[ADM-040] [ADM-046] overview header and Quick actions match the Figma pixe
   await context.close();
 });
 
-test("[ADM-040] [ADM-043] [ADM-045] [ADM-064] desktop /admin overview renders the greeting, attention items and empty activity, copies the link, shows the offline banner, and passes axe", async ({
+/** What the Experience Overview source (EXP-080) reports for the roles now in the test branch. */
+async function experienceCounts() {
+  const rows = await db!
+    .select({ status: experience.status, hasDraft: experience.draft })
+    .from(experience);
+  return {
+    published: rows.filter((r) => r.status === "published").length,
+    drafts: rows.filter((r) => r.status === "draft" || r.hasDraft !== null).length,
+  };
+}
+
+test("[ADM-040] [ADM-043] [ADM-045] [ADM-064] [EXP-080] desktop /admin overview renders the greeting, attention items and the Experience counts and activity, copies the link, shows the offline banner, and passes axe", async ({
   browser,
 }, testInfo) => {
   onlyDesktopOrMobile(testInfo, "desktop-1440");
@@ -241,9 +256,23 @@ test("[ADM-040] [ADM-043] [ADM-045] [ADM-064] desktop /admin overview renders th
   await expect(
     desktop.getByRole("heading", { name: /^Good (morning|afternoon|evening), Alex$/, level: 1 }),
   ).toBeVisible();
-  await expect(desktop.getByText("2 items")).toBeVisible();
+  // The sample profile gives two attention rows; every Experience draft adds one (EXP-080).
+  const counts = await experienceCounts();
+  expect(counts.published).toBeGreaterThan(0);
+  await expect(desktop.getByText(`${2 + counts.drafts} items`)).toBeVisible();
   await expect(desktop.getByText("Complete your hero profile")).toBeVisible();
-  await expect(desktop.getByText("No activity yet.")).toBeVisible();
+  const stat = (label: string) =>
+    desktop
+      .locator('[data-slot="stat-card"]', { hasText: label })
+      .locator('[data-slot="stat-card-value"]');
+  await expect(stat("Published items")).toHaveText(String(counts.published));
+  await expect(stat("Drafts")).toHaveText(String(counts.drafts));
+  // Publishes of the seeded roles are the Recent activity (no "No activity yet.").
+  const activity = desktop.locator('[data-slot="overview-activity"]');
+  await expect(activity.locator('[data-slot="overview-event"]').first()).toContainText(
+    /You (published|saved a draft of) /,
+  );
+  await expect(activity.getByText("No activity yet.")).toHaveCount(0);
 
   await desktop.getByRole("button", { name: "Copy portfolio link" }).click();
   await expect(
