@@ -15,6 +15,7 @@ export const coverPickerFigma = {
     background: "background",
     color: "foreground",
     font: "caption",
+    lineHeight: 16,
   },
   // Selected 135:5358: 22px `brand` circle with the 14px tick.
   check: { width: 22, height: 22, radius: 9999, background: "brand" },

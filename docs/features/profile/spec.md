@@ -4,7 +4,7 @@ Feature code `PRO`. Source: design spec sections 7, 8b, 9, 9b, 17b; master plan 
 
 **Status: in progress**
 
-**Delivered: PRO-001..PRO-008, PRO-010..PRO-016, PRO-020..PRO-027, PRO-030, PRO-033, PRO-034, PRO-040..PRO-048**
+**Delivered: PRO-001..PRO-008, PRO-010..PRO-016, PRO-020..PRO-027, PRO-030, PRO-033, PRO-034, PRO-036, PRO-040..PRO-048**
 
 Not yet proven by a test (set back from done on 2026-12-05, review of the Phase 4 tests): PRO-031 (brand-colour mapping of the covers), PRO-032 (offscreen pause, WebGL failure fallback; only the reduced-motion pause is tested), PRO-035 (mobile picker grid, bottom bar and Customize sheet; the e2e only opens and closes it).
 

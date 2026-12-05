@@ -872,6 +872,16 @@
     "project": "mobile-390"
   },
   {
+    "name": "cover-picker-thumb",
+    "nodeId": "135:5324",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "cover-picker-thumb-selected",
+    "nodeId": "135:5346",
+    "project": "desktop-1440"
+  },
+  {
     "name": "home-top-bar",
     "nodeId": "2019:915",
     "project": "desktop-1440"

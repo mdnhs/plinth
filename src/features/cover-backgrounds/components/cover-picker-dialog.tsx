@@ -205,8 +205,9 @@ function CoverPickerDialogBody({
   const activeMeta = COVER_BG_BY_SLUG.get(activeSlug);
   const selectedMeta = COVER_BG_BY_SLUG.get(selectedSlug) ?? COVER_BACKGROUNDS[0]!;
 
+  // `!` because DialogContent's own w-[440px] / gap / rounded / border / p-space-6 come later in the CSS.
   return (
-    <DialogContent className="h-[100dvh] w-full max-w-none gap-0 overflow-hidden rounded-none border-0 p-0 lg:h-[min(780px,92dvh)] lg:w-[min(1160px,calc(100vw-32px))] lg:max-w-[1160px] lg:rounded-2xl lg:border lg:border-border">
+    <DialogContent className="h-[100dvh] w-full! max-w-none! gap-0! overflow-hidden rounded-none! border-0! p-0! lg:h-[min(780px,92dvh)] lg:w-[min(1160px,calc(100vw-32px))]! lg:max-w-[1160px]! lg:rounded-2xl! lg:border! lg:border-border">
       {/* Desktop Header (135:5257) + Mobile App Bar (135:6426) */}
       <div className="flex shrink-0 items-center justify-between border-b border-border px-space-4 py-space-3 lg:border-b-0 lg:px-space-6 lg:pt-space-5 lg:pb-space-3">
         <div className="flex items-center gap-space-2 lg:flex-col lg:items-start lg:gap-space-1">

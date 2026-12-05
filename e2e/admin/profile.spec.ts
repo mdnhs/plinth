@@ -16,6 +16,7 @@ import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import { applyTheme, type E2eTheme } from "../support/theme";
 import { profileEditorFigma } from "../../src/features/profile/components/profile-editor.figma";
+import { coverPickerFigma } from "../../src/features/cover-backgrounds/components/cover-picker.figma";
 
 test.describe.configure({ mode: "serial" });
 
@@ -248,6 +249,86 @@ test("[PRO-014] desktop /admin/profile without storage shows the configure-stora
     data: { contentType: "application/pdf", size: 1000 },
   });
   expect(presign.status()).toBe(409);
+  await context.close();
+});
+
+test("[PRO-033] [PRO-036] desktop cover picker tiles show the Figma thumbnails and match 135:5323 / 135:5345 (strict + pixels)", async ({
+  browser,
+}, testInfo) => {
+  onlyDesktopOrMobile(testInfo, "desktop-1440");
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/profile`);
+
+  // Identity card preview (134:1383) is the static thumbnail of the applied background, not a live canvas.
+  const preview = page.locator('[data-slot="profile-cover-preview"]');
+  await expect(preview.locator('[data-slot="cover-thumbnail"]')).toHaveAttribute(
+    "src",
+    `/cover-backgrounds/${PROFILE_DEFAULTS.coverBgKey}.webp`,
+  );
+  await expect(preview.locator("canvas")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Change background" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const grid = dialog.locator('[data-slot="cover-picker-grid"]');
+  await expect(grid.locator('[data-slot="cover-picker-tile"]')).toHaveCount(64);
+  await expect(grid.locator("canvas")).toHaveCount(0);
+
+  // Every tile image is served (no 404) and is the file for its slug.
+  for (const slug of ["PatternWaves", "Aurora", "LetterGlitch"]) {
+    const img = grid.locator(`[data-slot="cover-picker-tile"][data-cover-slug="${slug}"] img`);
+    await img.scrollIntoViewIfNeeded();
+    await expect(img).toHaveAttribute("src", `/cover-backgrounds/${slug}.webp`);
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(320);
+  }
+
+  // Figma draws Pattern Waves as the applied tile and Aurora as the selected one. applyTheme reloads the page,
+  // so the picker is opened again for every theme.
+  const f = coverPickerFigma;
+  const active = grid.locator('[data-slot="cover-picker-tile"][data-cover-slug="PatternWaves"]');
+  const selected = grid.locator('[data-slot="cover-picker-tile"][data-cover-slug="Aurora"]');
+  for (const theme of themes) {
+    await applyTheme(page, theme);
+    if (!(await dialog.isVisible()))
+      await page.getByRole("button", { name: "Change background" }).click();
+    await selected.click();
+    await active.scrollIntoViewIfNeeded();
+    await expectMatchesFigma(active.locator('[data-slot="cover-picker-thumb"]'), f.thumb, theme);
+    await expectMatchesFigma(
+      selected.locator('[data-slot="cover-picker-thumb"]'),
+      f.thumbSelected,
+      theme,
+    );
+    await expectMatchesFigma(active.locator('[data-slot="cover-picker-active"]'), f.active, theme);
+    await expectMatchesFigma(selected.locator('[data-slot="cover-picker-check"]'), f.check, theme);
+    await expectMatchesFigma(active.locator('[data-slot="cover-picker-tile-name"]'), f.name, theme);
+    await expectMatchesFigma(
+      selected.locator('[data-slot="cover-picker-tile-name"]'),
+      f.nameSelected,
+      theme,
+    );
+    await expectMatchesFigma(active.locator('[data-slot="cover-picker-tile-tag"]'), f.tag, theme);
+  }
+  await applyTheme(page, themes[0]!);
+  if (!(await dialog.isVisible()))
+    await page.getByRole("button", { name: "Change background" }).click();
+  await selected.click();
+  await active.scrollIntoViewIfNeeded();
+  // The art is resampled by Chrome and Figma differently, so the <img> is masked; border, corners, badge and
+  // tick are compared.
+  await expectScreenshotMatchesFigma(
+    active.locator('[data-slot="cover-picker-thumb"]'),
+    "cover-picker-thumb",
+    { maskImages: true },
+  );
+  await expectScreenshotMatchesFigma(
+    selected.locator('[data-slot="cover-picker-thumb"]'),
+    "cover-picker-thumb-selected",
+    { maskImages: true },
+  );
   await context.close();
 });
 
