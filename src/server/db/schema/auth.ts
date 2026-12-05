@@ -32,6 +32,11 @@ export const session = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /**
+     * How this session passed the second factor (AUTH-044): `totp`, `backup_code`, `passkey`, `enrolment`, or
+     * null for a password-only session. Written by the app (not a Better Auth field), read by requireOwner.
+     */
+    secondFactor: text("second_factor"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
 );
@@ -95,10 +100,37 @@ export const twoFactor = pgTable(
   ],
 );
 
+/**
+ * WebAuthn credentials used only as a second factor after the password (AUTH-045, OD-126). Same columns as Better
+ * Auth's passkey plugin (public key base64, transports comma separated) plus `lastUsedAt`; the plugin itself is
+ * not installed, so no password-less passkey sign-in exists.
+ */
+export const passkey = pgTable(
+  "passkey",
+  {
+    id: text("id").primaryKey(),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull().unique(),
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull(),
+    transports: text("transports"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    aaguid: text("aaguid"),
+  },
+  (table) => [index("passkey_userId_idx").on(table.userId)],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
   twoFactors: many(twoFactor),
+  passkeys: many(passkey),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -118,6 +150,13 @@ export const accountRelations = relations(account, ({ one }) => ({
 export const twoFactorRelations = relations(twoFactor, ({ one }) => ({
   user: one(user, {
     fields: [twoFactor.userId],
+    references: [user.id],
+  }),
+}));
+
+export const passkeyRelations = relations(passkey, ({ one }) => ({
+  user: one(user, {
+    fields: [passkey.userId],
     references: [user.id],
   }),
 }));
