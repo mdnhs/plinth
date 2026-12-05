@@ -13,7 +13,9 @@ import {
 
 const refreshMock = vi.fn();
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  // The registry passes Next prerender aborts through with the real unstable_rethrow (ADM-016).
+  unstable_rethrow: (await importOriginal<typeof import("next/navigation")>()).unstable_rethrow,
   useRouter: () => ({ refresh: refreshMock, push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/admin",
 }));
