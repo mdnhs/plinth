@@ -212,6 +212,23 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Gallery item Error (`152:6644`) | `iconBudget` 23 | 53 / 54 | 20px alert and 14px refresh on half pixels; mutation: search-01 for alert-circle fails (146 / 54) |
 | Gallery item Dragging (`152:6612`) | `maskOutside` the tile, `maskImages`, `iconBudget` 118 | 125 / 126 | anti-aliasing along the four edges rotated 2° (angle found by a sweep against the export); the drop-shadow filter cannot express Shadow/lg's -12 spread, so the bleed is masked; ring width / colour, handle fill and the 2deg rotate are strict (a no-tilt mutation fails the strict check) |
 
+## Experience admin mobile (Experience plan Task 5, 2026-12-05)
+
+`e2e/admin/experience-mobile.spec.ts` (mobile-390, production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/mobile-390/experience-*.png` and `content-row-experience.png`; the action bar (`109:4927`) and the lifted tile (`154:451`) are cut out of their shadow bleed with the manifest `crop`. Helpers: `expectTarget44` (the edge midpoints of the 44px square around a control's centre hit it, after scrolling it to the middle of the screen, so 40px drawn buttons with an invisible 2px hit ring pass) and `expectNoHorizontalOverflow` (document and the shell's scroll container). Pixel captures that the fixed action bar could cover hide it first. The Summary card (`109:5039`) has no pixel layer: the Figma frame clips it at the action bar (exported 183 of 190 px).
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| Filter (`116:5446`) | none | within | |
+| Card (`108:5173`) | logo tile masked, `iconBudget` 12, `cornerCap` 28 | within | KL is a sample tile; initials tile strict on row 2 |
+| Actions sheet (`108:5278`) | `iconBudget` 24, `extraBudget` 440, `cornerCap` 24 | icons 112 / 128; corners 433 | the export keeps the phone frame's rounded bottom corners; canvas grey vs the 45% scrim under the top corners |
+| Basics (`109:4964`) | switch and the two calendar icons masked, `cornerCap` 28 | within | switch has its own baseline; calendar-03 two-tone in Figma |
+| Action bar (`109:4927`, Dirty) | Discard masked (OD-92), `extraBudget` 320 | 311 | phone frame's rounded bottom corners in the export |
+| Gallery Add photos (`154:220`) | `extraBudget` 240, `iconBudget` 20 | 228 | dash pattern of the 1px dashed border |
+| Gallery item (`154:408`) | `maskImages` | within | sample photo |
+| Drop placeholder (`154:417`) | lifted tile hidden for the capture, `extraBudget` 290 | 279 | Chrome draws the 1.5px dashed border 1px wide at 1x (strict: class, style, colour) |
+| Lifted tile (`154:451`) | `maskImages`, `iconBudget` 20 | within | ring 2px `accent-500`, no tilt, 155 wide are strict |
+| Content row (`108:4934`) | `iconBudget` 44 | 95 / 96 | briefcase-01 and arrow-right-02 glyph differences |
+
 ## Database tests
 Integration tests use the Neon `test` branch. Vitest reads `TEST_DATABASE_URL` from `.env.test` (git-ignored) and falls back to the shell variable (CI supplies it that way); the `db:*:test` scripts read `.env.test` only. they skip when it is missing, except with `CI=true`, where a missing URL fails the run. Apply migrations with `pnpm db:migrate:test`; it also writes the marker row `kind = 'test'` into the table `_plinth_env` of that database (no migration ever creates it, so production never has it). `pnpm db:seed:test` seeds the test branch (the neutral rows plus the fictional sample profile, `--sample`), `pnpm db:reset:test` empties its tables. Tests that need a published profile seed it explicitly with `seedSample(db)` from `src/server/db/seed-sample.ts`; the default `seed(db)` creates no profile.
 

@@ -917,7 +917,8 @@ test("[EXP-038] a photo over 5 MB becomes an Error tile without uploading", asyn
     mimeType: "image/jpeg",
     buffer: Buffer.alloc(Math.round(8.2 * 1024 * 1024)),
   });
-  const tile = page.getByTestId("gallery-item-error");
+  // One upload queue feeds both layouts; the desktop card is the visible one at 1440.
+  const tile = page.getByTestId("experience-gallery-card").getByTestId("gallery-item-error");
   await expect(tile).toContainText("Upload failed · 8.2 MB");
   await expect(tile).toContainText("Max 5 MB — try a smaller file");
   expect(presigns).toEqual([]);
