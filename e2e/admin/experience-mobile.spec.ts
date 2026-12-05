@@ -169,8 +169,11 @@ async function resetExperience(target: Db) {
     .where(eq(siteSettings.id, 1));
 }
 
-async function openPage(browser: Browser, path: string) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+async function openPage(browser: Browser, path: string, { touch = false } = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    ...(touch ? { hasTouch: true, isMobile: true } : {}),
+  });
   const headers = { origin: prodOrigin, "x-forwarded-for": ip() };
   await context.request.post(`${prodOrigin}/api/auth/sign-in/email`, {
     headers,
@@ -238,6 +241,42 @@ async function accent500(page: Page) {
     const color = getComputedStyle(probe).color;
     probe.remove();
     return color;
+  });
+}
+
+/**
+ * One emulated finger (Chrome DevTools Protocol `Input.dispatchTouchEvent`, the touch emulation Playwright's `tap`
+ * uses): Chrome turns these into touch and pointer events and its own gestures (scroll), so a swipe scrolls the page
+ * unless a non-passive touchmove listener cancels it. This is emulation on desktop Chromium, not a real device.
+ */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: Math.round(x), y: Math.round(y), id: 1 }],
+    });
+  return {
+    down: (x: number, y: number) => send("touchStart", x, y),
+    async move(from: { x: number; y: number }, to: { x: number; y: number }, steps = 12) {
+      for (let i = 1; i <= steps; i++) {
+        await send(
+          "touchMove",
+          from.x + ((to.x - from.x) * i) / steps,
+          from.y + ((to.y - from.y) * i) / steps,
+        );
+        await page.waitForTimeout(16);
+      }
+    },
+    up: () => send("touchEnd", 0, 0),
+  };
+}
+
+/** The scroll position of the admin page (the document or the shell's scroller, whichever scrolls). */
+async function scrollTop(page: Page) {
+  return page.evaluate(() => {
+    const scroller = document.querySelector("main")?.parentElement;
+    return Math.round(window.scrollY + (scroller?.scrollTop ?? 0));
   });
 }
 
@@ -403,6 +442,16 @@ test("[EXP-050] list targets are at least 44px and nothing scrolls sideways", as
   const first = cards(page).first();
   await expectTarget44(first.getByRole("button", { name: /^Reorder / }), "reorder handle");
   await expectTarget44(first.getByRole("button", { name: /^More actions/ }), "more button");
+  for (const name of [/^All · /, /^Published · /, /^Drafts · /]) {
+    await expectTarget44(page.getByRole("radio", { name }), `filter ${name.source}`);
+  }
+  await first.getByRole("button", { name: /^More actions/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Software Engineer" });
+  for (const name of ["Edit", "View on site", "Duplicate", "Move to drafts", "Delete"]) {
+    const row = sheet.getByRole("link", { name }).or(sheet.getByRole("button", { name }));
+    await expectTarget44(row, `sheet row ${name}`);
+  }
+  await page.keyboard.press("Escape");
   await expectTarget44(page.getByRole("link", { name: "Add experience" }), "app bar +");
   await expectTarget44(page.getByRole("link", { name: "Back" }), "app bar back");
   await expectNoHorizontalOverflow(page);
@@ -430,6 +479,74 @@ test("[EXP-050] a long press drags a card to a new position and saves the order"
   await expect(cards(page).first()).toContainText("Jr. Software Engineer");
   // The release did not open the card's editor.
   expect(new URL(page.url()).pathname).toBe("/admin/experience");
+  await context.close();
+});
+
+test("[EXP-050] touch (emulated): hold then drag reorders and saves; a swipe scrolls and reorders nothing", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/experience", { touch: true });
+  await ready(page);
+  // Room to scroll: the swipe below must be able to move the page.
+  await page.addStyleTag({
+    content: '[data-testid="experience-mobile-list"] { padding-bottom: 1200px; }',
+  });
+  const touch = await finger(page);
+  const orders: string[][] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/admin/experience/order") && r.method() === "PUT")
+      orders.push((r.postDataJSON() as { ids: string[] }).ids);
+  });
+
+  // Hold card 3 still past the long press, then drag it over card 1: it moves, the page stays put, the order saves.
+  const from = (await cards(page).nth(2).boundingBox())!;
+  const to = (await cards(page).nth(0).boundingBox())!;
+  const held = { x: from.x + 150, y: from.y + from.height / 2 };
+  const saved = page.waitForRequest(
+    (r) => r.url().endsWith("/api/admin/experience/order") && r.method() === "PUT",
+  );
+  await touch.down(held.x, held.y);
+  await page.waitForTimeout(700);
+  await expect(cards(page).nth(2)).toHaveAttribute("data-moving", "true");
+  const top = await scrollTop(page);
+  await touch.move(held, { x: held.x, y: to.y + to.height / 2 }, 14);
+  expect(await scrollTop(page)).toBe(top);
+  await touch.up();
+  expect(((await saved).postDataJSON() as { ids: string[] }).ids).toEqual([ids[2], ids[0], ids[1]]);
+  await expect(cards(page).first()).toContainText("Jr. Software Engineer");
+  orders.length = 0;
+
+  // A swipe up from the middle of card 2: the page scrolls, nothing lifts or saves. (Last: Chrome dispatches the
+  // touches of a gesture that starts during a fling without waiting for listeners, so a held card would not block.)
+  const card = (await cards(page).nth(1).boundingBox())!;
+  const start = { x: card.x + 150, y: card.y + card.height / 2 };
+  const before = await scrollTop(page);
+  await touch.down(start.x, start.y);
+  await touch.move(start, { x: start.x, y: start.y - 300 }, 10);
+  await touch.up();
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(before + 100);
+  await expect(page.locator("[data-moving]")).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(orders).toEqual([]);
+  expect(new URL(page.url()).pathname).toBe("/admin/experience");
+  await context.close();
+});
+
+test("[EXP-050] the long-press hint shows only while reordering is on; a desktop ?q= is ignored on mobile", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/experience?tab=published");
+  await ready(page);
+  await expect(page.getByText("Long-press a card to reorder")).toHaveCount(0);
+  await page.goto(`${prodOrigin}/admin/experience?q=kestrel`);
+  await ready(page);
+  await expect(cards(page)).toHaveCount(3);
+  await expect(page.getByText("Long-press a card to reorder")).toBeVisible();
+  await expect(
+    cards(page)
+      .first()
+      .getByRole("button", { name: /^Reorder / }),
+  ).toBeEnabled();
   await context.close();
 });
 
@@ -665,6 +782,9 @@ test("[EXP-052] the stacked remaining cards stay usable at 390 and the action ba
   await basics.getByLabel("Role", { exact: true }).fill("Staff Engineer");
   const bar = page.getByTestId("experience-mobile-action-bar");
   await expect(bar).toContainText("Unsaved changes · 1 field");
+  await expectTarget44(bar.getByRole("button", { name: "Save draft" }), "Save draft");
+  await expectTarget44(bar.getByRole("button", { name: "Publish" }), "Publish");
+  await expectTarget44(bar.getByRole("button", { name: "Discard" }), "Discard");
   const save = page.waitForRequest((r) =>
     r.url().endsWith(`/api/admin/experience/${ids[0]}/draft`),
   );
@@ -818,6 +938,89 @@ test("[EXP-053] a photo's actions make it the cover", async ({ browser }) => {
   await expect(gallery.getByTestId("gallery-item").first()).toHaveAccessibleName(
     "Photo 1 of 5, Pair programming",
   );
+  await expect(page.getByTestId("experience-mobile-action-bar")).toContainText("Unsaved changes");
+  await context.close();
+});
+
+test("[EXP-053] touch (emulated): tapping a tile's corners opens its actions only; the sheet edits the caption", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, `/admin/experience/${ids[0]}`, { touch: true });
+  await ready(page);
+  const gallery = page.getByTestId("experience-mobile-gallery");
+  const tiles = gallery.getByTestId("gallery-item");
+  // No hidden hover buttons (Replace, Delete, the drag handle) and no 34px caption input on a phone.
+  await expect(
+    gallery.getByRole("button", { name: /^(Replace|Delete|Reorder) photo/ }),
+  ).toHaveCount(0);
+  await expect(tiles.first().getByRole("textbox")).toHaveCount(0);
+  const thumb = tiles.nth(1).locator('[data-slot="gallery-item-thumb"]');
+  await thumb.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const box = (await thumb.boundingBox())!;
+  // Where Replace / Delete (top-right) and the handle (bottom-left) were drawn on hover.
+  for (const [x, y] of [
+    [box.x + box.width - 14, box.y + 14],
+    [box.x + 14, box.y + box.height - 14],
+  ] as const) {
+    await page.touchscreen.tap(x, y);
+    const sheet = page.getByRole("dialog", { name: "Photo 2" });
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(tiles).toHaveCount(5);
+  }
+  await expect(page.getByTestId("experience-mobile-action-bar")).not.toContainText(
+    "Unsaved changes",
+  );
+
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  const sheet = page.getByRole("dialog", { name: "Photo 2" });
+  const caption = sheet.getByRole("textbox", { name: "Caption" });
+  await expect(caption).not.toBeFocused();
+  await expectTarget44(caption, "sheet caption field");
+  for (const row of ["Make cover", "Replace", "Delete"]) {
+    await expectTarget44(sheet.getByRole("button", { name: row }), `photo sheet ${row}`);
+  }
+  await caption.fill("Desk, second monitor");
+  await page.keyboard.press("Escape");
+  await expect(tiles.nth(1)).toHaveAccessibleName("Photo 2 of 5, Desk, second monitor");
+  await context.close();
+});
+
+test("[EXP-053] touch (emulated): hold then drag moves a photo; a swipe over the grid scrolls and moves nothing", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, `/admin/experience/${ids[0]}`, { touch: true });
+  await ready(page);
+  const gallery = page.getByTestId("experience-mobile-gallery");
+  const tiles = gallery.getByTestId("gallery-item");
+  const touch = await finger(page);
+  await tiles.nth(2).evaluate((el) => el.scrollIntoView({ block: "center" }));
+
+  const from = (await tiles.nth(2).boundingBox())!;
+  const to = (await tiles.nth(0).boundingBox())!;
+  const held = { x: from.x + 60, y: from.y + 60 };
+  await touch.down(held.x, held.y);
+  await page.waitForTimeout(700);
+  await expect(gallery.locator('[data-slot="experience-gallery-drop"]')).toBeVisible();
+  const top = await scrollTop(page);
+  await touch.move(held, { x: to.x + 60, y: to.y + 60 }, 14);
+  expect(await scrollTop(page)).toBe(top);
+  await touch.up();
+  await expect(tiles.first()).toHaveAccessibleName("Photo 1 of 5, Office");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // A swipe over the grid scrolls the page; nothing lifts and the order stays.
+  const swipeFrom = (await tiles.nth(2).boundingBox())!;
+  const start = { x: swipeFrom.x + 60, y: swipeFrom.y + 60 };
+  const before = await scrollTop(page);
+  await touch.down(start.x, start.y);
+  await touch.move(start, { x: start.x, y: start.y - 250 }, 10);
+  await touch.up();
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(before + 100);
+  await expect(gallery.locator('[data-slot="experience-gallery-drop"]')).toHaveCount(0);
+  await expect(tiles.first()).toHaveAccessibleName("Photo 1 of 5, Office");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByTestId("experience-mobile-action-bar")).toContainText("Unsaved changes");
   await context.close();
 });

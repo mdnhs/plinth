@@ -80,6 +80,9 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
   const counts = listCounts(items);
   const shown = filterAdminList(items, tab, query);
   const reorderable = tab === "all" && query.trim() === "";
+  // The mobile list has no search field: a `?q=` from the desktop layout is ignored there (EXP-050).
+  const mobileShown = filterAdminList(items, tab, "");
+  const mobileReorderable = tab === "all";
 
   const reload = useCallback(async () => {
     const fresh = await adminFetch<AdminExperienceList>("/api/admin/experience");
@@ -128,19 +131,18 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
     disabled: !reorderable,
   });
 
-  const emptyCopy =
-    items.length === 0
-      ? null
-      : query.trim()
-        ? { title: `No roles match “${query.trim()}”` }
-        : tab === "drafts"
-          ? { title: "No drafts" }
-          : tab === "published"
-            ? { title: "No published roles" }
-            : null;
-
-  const empty =
-    items.length === 0 ? (
+  const emptyFor = (search: string, visible: AdminExperienceListItem[]) => {
+    const emptyCopy =
+      items.length === 0
+        ? null
+        : search.trim()
+          ? { title: `No roles match “${search.trim()}”` }
+          : tab === "drafts"
+            ? { title: "No drafts" }
+            : tab === "published"
+              ? { title: "No published roles" }
+              : null;
+    return items.length === 0 ? (
       <EmptyState
         icon="briefcase-01"
         title="No roles yet"
@@ -154,9 +156,11 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
           </Button>
         }
       />
-    ) : emptyCopy && shown.length === 0 ? (
-      <EmptyState icon={query.trim() ? "search-01" : "briefcase-01"} title={emptyCopy.title} />
+    ) : emptyCopy && visible.length === 0 ? (
+      <EmptyState icon={search.trim() ? "search-01" : "briefcase-01"} title={emptyCopy.title} />
     ) : null;
+  };
+  const empty = emptyFor(query, shown);
 
   return (
     <>
@@ -164,13 +168,13 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
       <div className="lg:hidden">
         <MobileExperienceList
           items={items}
-          shown={shown}
+          shown={mobileShown}
           counts={counts}
           tab={tab}
           onTabChange={(next) => void setTab(next)}
-          reorderable={reorderable}
+          reorderable={mobileReorderable}
           storagePublicBaseUrl={initial.storagePublicBaseUrl}
-          empty={empty}
+          empty={emptyFor("", mobileShown)}
           onPreview={setItems}
           onCommit={(next, previous) => void commit(next, previous)}
           onDone={() => {

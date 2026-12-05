@@ -1,10 +1,11 @@
 // client: Add photos picker, long-press/keyboard reorder and the photo actions sheet of the mobile gallery (EXP-053)
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import type { ExperienceGalleryItemRow } from "@/server/db/schema";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Icon } from "@/shared/ui/icon/icon";
+import { Input } from "@/shared/ui/input";
 import { Sheet } from "@/shared/ui/sheet";
 import { formatMegabytes } from "../../lib/upload";
 import { EXPERIENCE_LIMITS } from "../../schemas/experience";
@@ -27,7 +28,9 @@ export type MobileGalleryProps = {
  * Mobile gallery `2062:13710` (EXP-053): "GALLERY · N / 20", the card (padding 16, gap 14) with the Add photos tile
  * (`154:220`: `surface-subtle`, dashed `border-strong`, radius 12, padding 12/14, gap 12; `accept="image/*"`, several
  * files), the hint, the 2-column grid of `Admin / Gallery Item` (gaps 14 / 12) with the "Drop here" placeholder
- * (`154:417`) while a photo is dragged, and the footnote. Tapping a photo opens its actions (OD-121).
+ * (`154:417`) while a photo is dragged, and the footnote. Tapping a photo opens its actions (OD-121): caption,
+ * Make cover, Replace, Delete. The tile button is also the keyboard handle: Space picks up and drops, arrows move,
+ * Escape cancels, Enter opens the actions.
  */
 export function MobileGallery({
   gallery,
@@ -54,6 +57,20 @@ export function MobileGallery({
   const dragged = reorder.pointerId ? gallery.find((p) => p.id === reorder.pointerId) : undefined;
   const draggedIndex = dragged ? gallery.indexOf(dragged) : -1;
   const actionsIndex = gallery.findIndex((p) => p.id === actionsFor);
+  const { bindTouchArea } = reorder;
+  const setGridRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      gridRef.current = el;
+      return bindTouchArea(el);
+    },
+    [bindTouchArea],
+  );
+
+  /** Space, arrows and Escape reorder; Enter opens the actions unless a move is running (then it drops). */
+  const onTileKeyDown = (id: string, event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "Enter" && reorder.keyboardId !== id) return;
+    reorder.onHandleKeyDown(id, event);
+  };
 
   return (
     <div
@@ -114,10 +131,13 @@ export function MobileGallery({
         <p className="sr-only" aria-live="polite">
           {reorder.announcement}
         </p>
+        <p id="experience-mobile-gallery-keys" className="sr-only">
+          Enter opens the photo&apos;s actions. Space picks it up to reorder with the arrow keys.
+        </p>
 
         {gallery.length + editor.pending.length > 0 ? (
           <div
-            ref={gridRef}
+            ref={setGridRef}
             data-testid="experience-mobile-gallery-grid"
             className="relative grid grid-cols-[repeat(2,minmax(0,155px))] items-start gap-x-space-3 gap-y-[14px] sm:grid-cols-2"
           >
@@ -132,37 +152,34 @@ export function MobileGallery({
                     >
                       Drop here
                     </div>
-                  ) : (
+                  ) : null}
+                  {/* The lifted tile stays in the DOM, only hidden: the finger's touch events keep targeting its
+                      button, and must keep bubbling to the grid's touchmove listener that stops the scroll. */}
+                  <div className={lifted ? "hidden" : undefined}>
                     <GalleryItem
                       state={reorder.keyboardId === photo.id ? "dragging" : "default"}
                       position={index + 1}
                       total={total}
                       thumbUrl={mediaUrl(publicBaseUrl, thumbKey(photo))}
                       caption={photo.caption}
-                      onCaptionChange={(caption) => editor.setCaption(photo.id, caption)}
-                      onReplace={() => editor.replace(photo.id)}
-                      onDelete={() => editor.remove(photo.id)}
+                      describedBy={disabled ? undefined : "experience-mobile-gallery-keys"}
                       mobile={{
-                        onOpenActions: () => setActionsFor(photo.id),
+                        onOpenActions: () => {
+                          if (reorder.keyboardId === null) setActionsFor(photo.id);
+                        },
                         onLongPress: (e) => {
                           const slot = e.currentTarget.closest("[data-slot=gallery-slot]");
                           reorder.onLongPressPointerDown(photo.id, e, (point) => lift(slot, point));
                         },
-                      }}
-                      handle={{
-                        pressed: reorder.keyboardId === photo.id,
-                        disabled,
-                        onKeyDown: (e) => reorder.onHandleKeyDown(photo.id, e),
-                        onPointerDown: (e) => {
-                          lift(e.currentTarget.closest("[data-slot=gallery-slot]"), {
-                            x: e.clientX,
-                            y: e.clientY,
-                          });
-                          reorder.onHandlePointerDown(photo.id, e);
+                        onKeyDown: (e) => onTileKeyDown(photo.id, e),
+                        // Space activates a button on keyup: it picked the photo up or dropped it instead.
+                        onKeyUp: (e) => {
+                          if (e.key === " ") e.preventDefault();
                         },
+                        onContextMenu: reorder.onContextMenu,
                       }}
                     />
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -186,6 +203,7 @@ export function MobileGallery({
             {dragged && drag ? (
               <div
                 aria-hidden="true"
+                inert
                 data-slot="experience-gallery-lifted"
                 className="pointer-events-none absolute top-0 left-0"
                 style={{ transform: `translate(${drag.x}px, ${drag.y}px)`, width: drag.width }}
@@ -197,7 +215,6 @@ export function MobileGallery({
                   thumbUrl={mediaUrl(publicBaseUrl, thumbKey(dragged))}
                   caption={dragged.caption}
                   mobile={{ onOpenActions: () => {}, onLongPress: () => {} }}
-                  handle={{ pressed: true, onKeyDown: () => {}, onPointerDown: () => {} }}
                 />
               </div>
             ) : null}
@@ -214,7 +231,19 @@ export function MobileGallery({
           <ActionsSheet
             title={`Photo ${actionsIndex + 1}`}
             subtitle={gallery[actionsIndex]!.caption.trim() || undefined}
+            focusSheet
           >
+            <div data-slot="photo-sheet-caption" className="px-space-2 pb-space-2">
+              {/* The 44px Input box: on a phone the caption is edited here, not in the 34px tile field. */}
+              <Input
+                label="Caption"
+                counter={`${gallery[actionsIndex]!.caption.length} / 120`}
+                value={gallery[actionsIndex]!.caption}
+                maxLength={120}
+                placeholder="Add a caption…"
+                onChange={(e) => editor.setCaption(gallery[actionsIndex]!.id, e.target.value)}
+              />
+            </div>
             {actionsIndex > 0 ? (
               <ActionsSheetItem
                 icon="image-01"

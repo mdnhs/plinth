@@ -1,8 +1,8 @@
-// client: caption input and hover/focus actions of one admin gallery tile (EXP-037)
+// client: caption input and hover/focus actions of one admin gallery tile (EXP-037, EXP-053)
 "use client";
 
 import Image from "next/image";
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 
 export type GalleryItemState = "default" | "dragging" | "uploading" | "error";
@@ -29,12 +29,19 @@ export type GalleryItemProps = {
   onDelete?: () => void;
   /**
    * Mobile tile (`2062:13710`, OD-121): fills its grid column (155 at 390), is not tilted while dragged, and the
-   * thumbnail is a button that opens the photo's actions; a long press on it starts the drag.
+   * whole tile is one button that opens the photo's actions (caption, cover, replace, delete); a long press on it
+   * starts the drag and its keys reorder (Space, arrows, Space, Escape). No Replace / Delete / handle buttons and
+   * no caption input are rendered: touch has no hover to reveal them and they would be sub-44px targets.
    */
   mobile?: {
     onOpenActions: () => void;
     onLongPress: (event: PointerEvent<HTMLButtonElement>) => void;
+    onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void;
+    onKeyUp?: (event: KeyboardEvent<HTMLButtonElement>) => void;
+    onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
   };
+  /** Mobile: id of the text that explains the tile button's keys. */
+  describedBy?: string;
   handle?: {
     pressed: boolean;
     disabled?: boolean;
@@ -73,6 +80,7 @@ export function GalleryItem({
   onDelete,
   handle,
   mobile,
+  describedBy,
 }: GalleryItemProps) {
   const dragging = state === "dragging";
   const percent = Math.round(progress * 100);
@@ -113,17 +121,6 @@ export function GalleryItem({
             className="pointer-events-none object-cover"
           />
         ) : null}
-        {mobile && state === "default" ? (
-          <button
-            type="button"
-            aria-label={`Actions for photo ${position}`}
-            data-slot="gallery-item-open"
-            onClick={mobile.onOpenActions}
-            onPointerDown={mobile.onLongPress}
-            onContextMenu={(e) => e.preventDefault()}
-            className="absolute inset-0 cursor-pointer outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-focus"
-          />
-        ) : null}
         {state === "uploading" ? (
           <div aria-hidden="true" className="absolute -inset-px bg-foreground" />
         ) : null}
@@ -151,7 +148,17 @@ export function GalleryItem({
           ) : null}
         </div>
 
-        {state === "default" || state === "dragging" ? (
+        {mobile && dragging ? (
+          // The lifted look of `2062:13710` draws the handle; on touch it is decoration only.
+          <span
+            aria-hidden="true"
+            data-slot="gallery-item-handle"
+            className="absolute bottom-1.5 left-1.5 flex size-7 items-center justify-center rounded-md bg-accent-500 text-accent-950"
+          >
+            <Icon name="drag-drop-vertical" size={16} />
+          </span>
+        ) : null}
+        {!mobile && (state === "default" || state === "dragging") ? (
           <>
             {state === "default" ? (
               <div className="absolute top-[7px] right-[7px] flex gap-space-1 opacity-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:opacity-100">
@@ -214,12 +221,15 @@ export function GalleryItem({
         ) : null}
 
         {state === "error" && onDismiss ? (
-          <div className="absolute top-[7px] right-[7px] flex opacity-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:opacity-100">
+          <div
+            className={`absolute top-[7px] right-[7px] flex ${mobile ? "" : "opacity-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:opacity-100"}`}
+          >
             <button
               type="button"
               aria-label={`Remove failed upload ${fileName ?? `photo ${position}`}`}
               onClick={onDismiss}
-              className={TILE_BUTTON}
+              // On touch the button is always shown, with a 44px hit area around the 28px square.
+              className={`${TILE_BUTTON} ${mobile ? "relative after:absolute after:-inset-2" : ""}`}
             >
               <Icon name="delete-02" size={16} />
             </button>
@@ -234,7 +244,7 @@ export function GalleryItem({
             <button
               type="button"
               onClick={onRetry}
-              className="flex cursor-pointer items-center gap-space-1 rounded-xs text-label-small leading-[18px] text-foreground outline-none focus-visible:ring-focus"
+              className={`flex cursor-pointer items-center gap-space-1 rounded-xs text-label-small leading-[18px] text-foreground outline-none focus-visible:ring-focus ${mobile ? "relative after:absolute after:-inset-x-3 after:-inset-y-[13px]" : ""}`}
             >
               <Icon name="refresh" size={14} />
               Retry
@@ -243,7 +253,17 @@ export function GalleryItem({
         ) : null}
       </div>
 
-      {state === "default" || state === "dragging" ? (
+      {mobile && (state === "default" || state === "dragging") ? (
+        // The caption is edited in the photo's actions sheet; the tile shows it in the field's look.
+        <div
+          data-slot="gallery-item-caption"
+          className="flex h-[34px] w-full items-center overflow-hidden rounded-md border border-input bg-background px-[10px] text-body-small text-foreground"
+        >
+          <span className={`truncate ${caption.trim() ? "" : "text-muted-foreground"}`}>
+            {caption.trim() || "Add a caption…"}
+          </span>
+        </div>
+      ) : state === "default" || state === "dragging" ? (
         <input
           aria-label={`Caption for photo ${position} of ${total}`}
           value={caption}
@@ -265,6 +285,23 @@ export function GalleryItem({
           </span>
         </div>
       )}
+      {mobile && (state === "default" || state === "dragging") ? (
+        <button
+          type="button"
+          aria-label={`Actions for photo ${position}`}
+          aria-describedby={describedBy}
+          data-slot="gallery-item-open"
+          onClick={mobile.onOpenActions}
+          onPointerDown={mobile.onLongPress}
+          onKeyDown={mobile.onKeyDown}
+          onKeyUp={mobile.onKeyUp}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            mobile.onContextMenu?.(e);
+          }}
+          className="absolute inset-0 cursor-pointer rounded-[10px] outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-focus"
+        />
+      ) : null}
     </div>
   );
 }

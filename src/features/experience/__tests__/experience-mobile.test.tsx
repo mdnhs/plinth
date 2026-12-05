@@ -22,7 +22,11 @@ import {
 const refresh = vi.fn();
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push, replace }) }));
+const pathname = "/admin/experience/00000000-0000-4000-8000-000000000000";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh, push, replace }),
+  usePathname: () => pathname,
+}));
 vi.mock("@/shared/ui/rich-text-editor", () => ({
   RichTextEditor: ({ label }: { label: string }) => <textarea aria-label={label} />,
 }));
@@ -278,11 +282,36 @@ describe("Mobile Experience list (108:5117)", () => {
     act(() => vi.advanceTimersByTime(1));
   });
 
-  it("[EXP-050] reorder is off while a filter is active", () => {
+  it("[EXP-050] reorder is off while a filter is active, and the long-press hint is not shown", () => {
     const { mobile } = setupList(list(), "?tab=published");
     for (const handle of mobile.getAllByRole("button", { name: /^Reorder / })) {
       expect(handle).toBeDisabled();
     }
+    expect(mobile.queryByText("Long-press a card to reorder")).not.toBeInTheDocument();
+  });
+
+  it("[EXP-050] a desktop ?q= is ignored on mobile (no search field there): every card shows and reorder stays on", () => {
+    const { mobile } = setupList(list(), "?q=halcyon");
+    expect(mobile.getAllByTestId("experience-mobile-card")).toHaveLength(3);
+    expect(mobile.queryByText(/No roles match/)).not.toBeInTheDocument();
+    for (const handle of mobile.getAllByRole("button", { name: /^Reorder / })) {
+      expect(handle).toBeEnabled();
+    }
+    expect(mobile.getByText("Long-press a card to reorder")).toBeInTheDocument();
+  });
+
+  it("[EXP-050] a touch long press on a card does not open the browser's context menu", () => {
+    vi.useFakeTimers();
+    const { mobile } = setupList();
+    const card = mobile.getAllByTestId("experience-mobile-card")[1]!;
+    fireEvent.pointerDown(card, { pointerType: "touch", clientX: 50, clientY: 50 });
+    // Android fires contextmenu while the finger is held, before React has re-rendered the lifted card.
+    expect(fireEvent.contextMenu(card)).toBe(false);
+    act(() => vi.advanceTimersByTime(600));
+    expect(fireEvent.contextMenu(card)).toBe(false);
+    fireEvent.pointerUp(window);
+    act(() => vi.advanceTimersByTime(1));
+    expect(fireEvent.contextMenu(card)).toBe(true);
   });
 });
 
@@ -430,15 +459,17 @@ describe("Mobile Edit experience (109:4940)", () => {
 
   it("[EXP-052] the app bar eye opens a live role and is disabled for a draft", () => {
     const { unmount } = setupEditor();
-    expect(useMobileAppBar.getState().trailing).toEqual({
-      href: "/experience/kestrel-labs",
-      external: true,
-      disabled: false,
+    expect(useMobileAppBar.getState()).toMatchObject({
+      path: pathname,
+      trailing: { href: "/experience/kestrel-labs", external: true, disabled: false },
     });
     unmount();
     expect(useMobileAppBar.getState().trailing).toBeNull();
     setupEditor({ role: role({ status: "draft", publishedAt: null }) });
-    expect(useMobileAppBar.getState().trailing).toEqual({ disabled: true });
+    expect(useMobileAppBar.getState()).toMatchObject({
+      path: pathname,
+      trailing: { disabled: true },
+    });
   });
 });
 
@@ -494,18 +525,79 @@ describe("Mobile gallery (2062:13710)", () => {
     expect(within(gallery).getAllByTestId("gallery-item")).toHaveLength(1);
   });
 
-  it("[EXP-053] photos reorder by keyboard from the tile handle", () => {
+  it("[EXP-053] photos reorder by keyboard from the tile button; Enter opens the actions", () => {
     const { mobile } = setupEditor({
       role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "Second")] }) }),
     });
     const gallery = mobile.getByTestId("experience-mobile-gallery");
-    const handle = within(gallery).getByRole("button", { name: "Reorder photo 1" });
-    fireEvent.keyDown(handle, { key: " " });
-    fireEvent.keyDown(handle, { key: "ArrowRight" });
-    fireEvent.keyDown(handle, { key: " " });
+    const tile = within(gallery).getByRole("button", { name: "Actions for photo 1" });
+    expect(tile).toHaveAccessibleDescription(/Space picks it up to reorder/);
+    fireEvent.keyDown(tile, { key: " " });
+    // Space activates a button on keyup: that must not open the sheet while picking up.
+    expect(fireEvent.keyUp(tile, { key: " " })).toBe(false);
+    fireEvent.keyDown(tile, { key: "ArrowRight" });
+    fireEvent.keyDown(tile, { key: " " });
     expect(within(gallery).getAllByTestId("gallery-item")[0]).toHaveAccessibleName(
       "Photo 1 of 2, Second",
     );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const first = within(gallery).getByRole("button", { name: "Actions for photo 1" });
+    expect(fireEvent.keyDown(first, { key: "Enter" })).toBe(true);
+    fireEvent.click(first);
+    expect(screen.getByRole("dialog", { name: "Photo 1" })).toBeInTheDocument();
+  });
+
+  it("[EXP-053] a long-pressed photo stays in the DOM (hidden) under the Drop here slot, so its touches still reach the grid", () => {
+    vi.useFakeTimers();
+    const { mobile } = setupEditor({
+      role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "Second")] }) }),
+    });
+    const gallery = mobile.getByTestId("experience-mobile-gallery");
+    const tile = within(gallery).getByRole("button", { name: "Actions for photo 2" });
+    fireEvent.pointerDown(tile, { pointerType: "touch", clientX: 40, clientY: 40 });
+    act(() => vi.advanceTimersByTime(600));
+    expect(within(gallery).getByText("Drop here")).toBeInTheDocument();
+    expect(tile.isConnected).toBe(true);
+    expect(within(gallery).getByTestId("experience-mobile-gallery-grid")).toContainElement(tile);
+    const moved = new Event("touchmove", { bubbles: true, cancelable: true });
+    tile.dispatchEvent(moved);
+    expect(moved.defaultPrevented).toBe(true);
+    fireEvent.pointerUp(window);
+    act(() => vi.advanceTimersByTime(1));
+  });
+
+  it("[EXP-053] a tile has no hidden hover buttons or caption input on mobile: one button opens the sheet", () => {
+    const { mobile } = setupEditor({
+      role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "")] }) }),
+    });
+    const gallery = mobile.getByTestId("experience-mobile-gallery");
+    const tiles = within(gallery).getAllByTestId("gallery-item");
+    for (const tile of tiles) {
+      expect(within(tile).getAllByRole("button")).toHaveLength(1);
+      expect(within(tile).queryByRole("textbox")).not.toBeInTheDocument();
+    }
+    expect(within(tiles[1]!).getByRole("button")).toHaveAccessibleName("Actions for photo 2");
+    expect(tiles[1]).toHaveTextContent("Add a caption…");
+    expect(within(gallery).queryByRole("button", { name: /^(Replace|Delete|Reorder) photo/ })).toBe(
+      null,
+    );
+  });
+
+  it("[EXP-053] the photo sheet edits the caption in a 44px field and keeps focus off it on open", () => {
+    const { mobile } = setupEditor({
+      role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "")] }) }),
+    });
+    const gallery = mobile.getByTestId("experience-mobile-gallery");
+    fireEvent.click(within(gallery).getByRole("button", { name: "Actions for photo 2" }));
+    const sheet = screen.getByRole("dialog", { name: "Photo 2" });
+    const field = within(sheet).getByRole("textbox", { name: "Caption" });
+    expect(field).not.toHaveFocus();
+    expect(within(sheet).getByText("0 / 120")).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: "Team offsite" } });
+    expect(within(gallery).getAllByTestId("gallery-item")[1]).toHaveAccessibleName(
+      "Photo 2 of 2, Team offsite",
+    );
+    expect(within(sheet).getByText("12 / 120")).toBeInTheDocument();
   });
 });
 

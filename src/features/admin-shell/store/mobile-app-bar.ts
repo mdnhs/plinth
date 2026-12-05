@@ -1,19 +1,36 @@
+import { usePathname } from "next/navigation";
 import { create } from "zustand";
 import type { MobileTrailingAction } from "../lib/admin-nav";
 
 /**
  * A page's live override of the mobile Detail app bar's trailing action (EXP-052): the route config
  * (`mobileTrailingForPath`) gives the icon and label at render time, and an editor fills in what only it knows
- * (the eye button's public URL once the role is live). The page clears it when it unmounts.
+ * (the eye button's public URL once the role is live). The override is keyed by the page's pathname: on any other
+ * route it reads as null, so a page that is leaving cannot lend its action to the next one (its cleanup runs after
+ * the next route has rendered), and a late cleanup does not clear the next page's override.
  */
 type MobileAppBarState = {
+  path: string | null;
   trailing: Partial<MobileTrailingAction> | null;
-  setTrailing: (trailing: Partial<MobileTrailingAction>) => void;
-  clearTrailing: () => void;
+  setTrailing: (path: string, trailing: Partial<MobileTrailingAction>) => void;
+  clearTrailing: (path?: string) => void;
 };
 
-export const useMobileAppBar = create<MobileAppBarState>((set) => ({
+const store = create<MobileAppBarState>((set) => ({
+  path: null,
   trailing: null,
-  setTrailing: (trailing) => set({ trailing }),
-  clearTrailing: () => set({ trailing: null }),
+  setTrailing: (path, trailing) => set({ path, trailing }),
+  clearTrailing: (path) =>
+    set((s) => (path === undefined || s.path === path ? { path: null, trailing: null } : s)),
 }));
+
+function useMobileAppBarState<T>(selector: (state: MobileAppBarState) => T): T {
+  const pathname = usePathname();
+  return store((s) => selector(s.path === pathname ? s : { ...s, trailing: null }));
+}
+
+/** The store, read through the current pathname (`trailing` is null unless it was set for this route). */
+export const useMobileAppBar = Object.assign(useMobileAppBarState, {
+  getState: store.getState,
+  setState: store.setState,
+});

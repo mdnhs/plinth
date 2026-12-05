@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   AdminFloatingBar,
@@ -411,16 +411,19 @@ export function ExperienceEditor({
   const discardAction = isDirty ? discard : undefined;
 
   // The mobile app bar's eye (EXP-052): the public page of a live role, disabled otherwise.
+  // Keyed by this route's pathname, so the next route never shows it (EXP-052).
+  const pathname = usePathname();
   const setTrailing = useMobileAppBar((s) => s.setTrailing);
   const clearTrailing = useMobileAppBar((s) => s.clearTrailing);
   useEffect(() => {
     setTrailing(
+      pathname,
       liveSlug
         ? { href: `/experience/${liveSlug}`, external: true, disabled: false }
         : { disabled: true },
     );
-  }, [liveSlug, setTrailing]);
-  useEffect(() => () => clearTrailing(), [clearTrailing]);
+  }, [liveSlug, pathname, setTrailing]);
+  useEffect(() => () => clearTrailing(pathname), [clearTrailing, pathname]);
 
   return (
     <div

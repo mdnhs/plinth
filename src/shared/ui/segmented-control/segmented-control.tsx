@@ -66,7 +66,8 @@ export function SegmentedControl({ options, value, onValueChange, label }: Segme
             data-state={active ? "active" : "inactive"}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`flex h-[30px] min-w-px flex-1 cursor-pointer items-center justify-center rounded-md px-space-3 py-space-1-5 text-label-small leading-[18px] whitespace-nowrap outline-none focus-visible:ring-focus ${
+            // The 30px segment keeps its drawn size; an invisible ::after makes the touch target 44px high.
+            className={`relative flex h-[30px] min-w-px flex-1 cursor-pointer items-center justify-center rounded-md after:absolute after:inset-x-0 after:-inset-y-[7px] px-space-3 py-space-1-5 text-label-small leading-[18px] whitespace-nowrap outline-none focus-visible:ring-focus ${
               active ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
             }`}
           >

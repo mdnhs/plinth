@@ -50,8 +50,9 @@ function Period({ item }: { item: AdminExperienceListItem }) {
  * Mobile — Experience `108:5117` (EXP-050): the segmented filter `All · N / Published · N / Drafts · N` (`?tab=`),
  * one card per role (`108:5173`: `card`, 1px `border`, radius xl, padding 14/8/14/14, gap 10; Top 44px logo, role
  * Label/Strong, company Caption, the 40px ⋯; Bottom 56px inset: period Caption with "Present" in `brand-foreground`
- * and the Status badge) and the hint. A long press on a card lifts it for dragging; the logo is the keyboard handle
- * ("Reorder <role>": Space, arrows, Space, Escape). The app bar (+) is the shell's (`mobileTrailingForPath`).
+ * and the Status badge) and the hint (only while reordering is on). A long press on a card lifts it for dragging; the
+ * logo is the keyboard handle ("Reorder <role>": Space, arrows, Space, Escape). The app bar (+) is the shell's
+ * (`mobileTrailingForPath`).
  */
 export function MobileExperienceList({
   items,
@@ -76,6 +77,7 @@ export function MobileExperienceList({
     disabled: !reorderable,
   });
   const sheetRole = items.find((i) => i.id === sheetFor) ?? null;
+  const { bindTouchArea } = reorder;
 
   return (
     <div data-testid="experience-mobile-list" className="flex flex-col gap-space-4">
@@ -97,7 +99,7 @@ export function MobileExperienceList({
         {reorder.announcement}
       </p>
 
-      <ul aria-label="Roles" className="flex flex-col gap-space-4">
+      <ul aria-label="Roles" ref={bindTouchArea} className="flex flex-col gap-space-4">
         {shown.map((item) => {
           const label = item.role || item.company || "Untitled role";
           const logo = mediaUrl(
@@ -117,9 +119,8 @@ export function MobileExperienceList({
               }}
               // A link or image would start the browser's own drag and cancel the pointer move.
               onDragStart={(e) => e.preventDefault()}
-              onContextMenu={(e) => {
-                if (reorder.pointerId) e.preventDefault();
-              }}
+              // Android's long-press menu would cover a held or lifted card (a ref: state lags the press).
+              onContextMenu={(e) => reorder.onContextMenu(e)}
               className="relative flex flex-col gap-space-2-5 rounded-xl border border-border bg-card py-[14px] pr-space-2 pl-[14px] select-none [-webkit-touch-callout:none] has-[a:focus-visible]:ring-focus data-[moving]:z-10 data-[moving]:border-accent-500 data-[moving]:shadow-lg"
             >
               <div data-slot="experience-mobile-card-top" className="flex items-center gap-space-3">
@@ -178,7 +179,7 @@ export function MobileExperienceList({
         <div className="overflow-hidden rounded-xl border border-border bg-card">{empty}</div>
       ) : null}
 
-      {items.length > 0 ? (
+      {reorderable && items.length > 0 ? (
         <p
           data-slot="experience-mobile-hint"
           className="flex items-center gap-space-1-5 pl-space-1 text-caption leading-4 text-muted-foreground"

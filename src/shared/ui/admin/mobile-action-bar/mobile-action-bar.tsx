@@ -89,20 +89,22 @@ export function MobileActionBar({
             type="button"
             onClick={onDiscard}
             disabled={disabled}
-            className="relative shrink-0 cursor-pointer text-caption leading-4 text-muted-foreground underline underline-offset-2 outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-foreground focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+            // z-10: its 44px hit area overlaps the top of Publish's (10px apart) and wins there.
+            className="relative z-10 shrink-0 cursor-pointer text-caption leading-4 text-muted-foreground underline underline-offset-2 outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-foreground focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
           >
             Discard
           </button>
         ) : null}
       </div>
 
-      {/* Figma Buttons 107:4914: Save draft 176 and Publish 174 wide at 390 (the node's flex split), Publish 38 high. */}
+      {/* Figma Buttons 107:4914: Save draft 176 and Publish 174 wide at 390 (the node's flex split), Publish 38 high.
+          An invisible ::after 3px above and below makes each a 44px touch target without changing the drawn size. */}
       <div className="grid grid-cols-[176fr_174fr] items-start gap-space-2">
         <Button
           variant="outline"
           disabled={!isDirty || disabled}
           onClick={onSaveDraft}
-          className="w-full"
+          className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
         >
           Save draft
         </Button>
@@ -110,7 +112,7 @@ export function MobileActionBar({
           variant="primary"
           disabled={isSaving || disabled}
           onClick={onPublish}
-          className="w-full"
+          className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
         >
           {isSaving ? "Publishing…" : "Publish"}
         </Button>

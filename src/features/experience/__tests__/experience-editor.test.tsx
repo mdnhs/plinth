@@ -17,7 +17,11 @@ import { emptyExperienceEditable, type AdminExperience } from "../schemas/experi
 const refresh = vi.fn();
 const push = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push, replace }) }));
+const pathname = "/admin/experience/00000000-0000-4000-8000-000000000000";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh, push, replace }),
+  usePathname: () => pathname,
+}));
 
 const rasterize = vi.fn();
 vi.mock("@/shared/lib/rasterize-svg", async (orig) => ({

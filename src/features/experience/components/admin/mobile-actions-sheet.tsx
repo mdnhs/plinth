@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/shared/ui/sheet";
@@ -19,17 +19,30 @@ import { DeleteRoleDialog, runRoleAction, type RoleAction, type RowMenuRole } fr
 export function ActionsSheet({
   title,
   subtitle,
+  focusSheet = false,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** Focus the sheet itself on open instead of its first control (a text field would open the keyboard). */
+  focusSheet?: boolean;
   children: ReactNode;
 }) {
+  const contentRef = useRef<HTMLDivElement>(null);
   return (
     <SheetContent
+      ref={contentRef}
       side="bottom"
       data-testid="experience-actions-sheet"
       className="rounded-t-[20px]!"
+      onOpenAutoFocus={
+        focusSheet
+          ? (e) => {
+              e.preventDefault();
+              contentRef.current?.focus();
+            }
+          : undefined
+      }
       {...(subtitle ? {} : { "aria-describedby": undefined })}
     >
       <div
