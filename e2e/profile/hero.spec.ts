@@ -264,9 +264,9 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
   );
   await expect(visibleBar).toBeVisible();
   await expect(visibleBar.locator('[data-slot="navbar-name"]')).toHaveText("Alex R.");
-  const box = await visibleBar.boundingBox();
-  expect(box!.y).toBe(0);
-  expect(box!.height).toBe(56);
+  // The bar slides in (reveal transition): wait for it to settle before reading its box.
+  await expect.poll(async () => (await visibleBar.boundingBox())!.y).toBe(0);
+  expect((await visibleBar.boundingBox())!.height).toBe(56);
   // No section links: the page renders no other section yet.
   await expect(bar.locator('[data-slot="sticky-navbar-links"] a')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 0));
