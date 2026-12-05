@@ -721,6 +721,26 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     expect(new Set(ids).size).toBe(2);
   });
 
+  it("[EXP-034] newer server data for the role (a refresh, a revisit) replaces a clean form but never unsaved edits", () => {
+    const view = setup();
+    const rerender = (r: AdminExperience) =>
+      view.rerender(
+        <ExperienceEditor
+          role={r}
+          siteHost="alexrivera.dev"
+          ownerName="Alex Rivera"
+          skillPool={[]}
+          now={now.toISOString()}
+        />,
+      );
+    rerender(role({ version: 4, editing: kestrel({ location: "Remote" }) }));
+    expect(screen.getByLabelText("Location")).toHaveValue("Remote");
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "Staff Engineer" } });
+    rerender(role({ version: 5, editing: kestrel({ location: "Porto" }) }));
+    expect(screen.getByLabelText("Role")).toHaveValue("Staff Engineer");
+    expect(screen.getByLabelText("Location")).toHaveValue("Remote");
+  });
+
   it("[EXP-085] every control is labelled and the editor has no axe violations", async () => {
     const { container } = setup();
     expect(screen.getByLabelText("Summary")).toHaveAttribute("aria-describedby");

@@ -16,14 +16,18 @@ export default async function NewExperiencePage() {
     getPublishedProfile(),
     getSiteSettings(),
   ]);
+  const now = new Date().toISOString();
   return (
+    // Keyed per request: Next keeps a visited page mounted but hidden (Activity), so without a new key "Add
+    // experience" would show the previous, already created role again (EXP-034).
     <ExperienceEditor
+      key={now}
       role={null}
       storage={context.storage}
       siteHost={new URL(getEnv().NEXT_PUBLIC_SITE_URL).host}
       ownerName={ownerIdentity(profile, settings.title).name}
       skillPool={context.skillPool}
-      now={new Date().toISOString()}
+      now={now}
     />
   );
 }

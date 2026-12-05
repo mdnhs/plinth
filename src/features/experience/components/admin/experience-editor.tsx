@@ -123,6 +123,18 @@ export function ExperienceEditor({
   const dirtyCount = useMemo(() => countDirtyFields(value, baseline), [value, baseline]);
   const isDirty = dirtyCount > 0;
 
+  // Newer server data for this role (router.refresh, or Next showing this kept-alive page again) replaces a clean
+  // form; unsaved edits are never replaced (a save then answers 409 and Reload merges, EXP-043).
+  const [seenRole, setSeenRole] = useState(role);
+  if (seenRole !== role) {
+    setSeenRole(role);
+    if (role && (!current || role.version > current.version) && !isDirty) {
+      setCurrent(role);
+      setValue(role.editing);
+      setBaseline(role.editing);
+    }
+  }
+
   useEffect(() => {
     register("experience", { dirtyCount, noun: "role" });
   }, [dirtyCount, register]);
