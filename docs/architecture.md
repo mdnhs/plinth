@@ -199,3 +199,8 @@ generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
 | `GET /api/admin/profile`, `PUT /draft`, `POST /publish`, `POST /discard`, `POST /media/process` | owner | `src/features/profile` |
 | `GET /api/experience`, `GET /api/experience/:slug` (old slug: 308; unknown: 404 `no-store`) | public (`s-maxage=60`) | `src/features/experience` |
 | `GET|POST /api/admin/experience`, `GET|DELETE /:id`, `PUT /:id/draft`, `POST /:id/publish|discard|unpublish|duplicate`, `PUT /order`, `POST /media/process` | owner, 1 MB body | `src/features/experience` |
+
+## Known gaps
+
+- **Orphaned uploads (Experience).** A photo, logo or share image is uploaded to R2 and processed as soon as it is picked, before the role is saved. If the owner then removes the tile, discards the edits, leaves without saving or the save fails, the uploaded original and its WebP variants stay in the bucket with no row referencing them. Delete (EXP-005) only removes keys a saved draft or published snapshot references. There is no sweep yet; a later cleanup job can list `uploads/` keys older than a day that no profile, role or settings row references and delete them.
+- **Editor saves keep local edits (EXP-042, EXP-043).** After a save or a 409 Reload, fields the owner changed while the request was in flight keep the local value and every other field takes the server's (`keepLocalEdits`). Two tabs editing the same field still need the owner to choose (the 409 toast); there is no field-level merge UI.
