@@ -13,6 +13,8 @@ export type AdminSaveBarProps = {
   onDiscard?: () => void;
   onSaveDraft?: () => void;
   onPublish?: () => void;
+  /** Saving is impossible right now (offline, ADM-064): Save draft and Publish are disabled. */
+  disabled?: boolean;
   className?: string;
 };
 
@@ -30,6 +32,7 @@ export function AdminSaveBar({
   onDiscard,
   onSaveDraft,
   onPublish,
+  disabled = false,
   className,
 }: AdminSaveBarProps) {
   const isDirty = state === "dirty";
@@ -110,10 +113,10 @@ export function AdminSaveBar({
       <Button variant="ghost" disabled={!isDirty} onClick={onDiscard}>
         Discard
       </Button>
-      <Button variant="outline" disabled={!isDirty} onClick={onSaveDraft}>
+      <Button variant="outline" disabled={!isDirty || disabled} onClick={onSaveDraft}>
         Save draft
       </Button>
-      <Button variant="primary" disabled={isSaving} onClick={onPublish}>
+      <Button variant="primary" disabled={isSaving || disabled} onClick={onPublish}>
         {isSaving ? "Publishing…" : "Publish"}
       </Button>
     </div>

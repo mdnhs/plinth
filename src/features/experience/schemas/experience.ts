@@ -299,6 +299,8 @@ export type AdminExperienceListItem = {
   logoKey: string | null;
   logoVariants: ExperienceMediaVariant[];
   hasDraft: boolean;
+  /** The published detail page switch: View on site is disabled when it is off (EXP-031, OD-110). */
+  showDetailsLink: boolean;
   version: number;
   publishedAt: Date | null;
   draftUpdatedAt: Date | null;

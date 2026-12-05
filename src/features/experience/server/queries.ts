@@ -251,6 +251,8 @@ export async function readAdminExperienceList(db: Db): Promise<AdminExperienceLi
         logoKey: editing.logoKey,
         logoVariants: editing.logoVariants,
         hasDraft: row.draft !== null,
+        // The live detail page's switch (View on site, EXP-031): the committed column, not the draft.
+        showDetailsLink: row.showDetailsLink,
         version: row.version,
         publishedAt: row.publishedAt,
         draftUpdatedAt: row.draftUpdatedAt,

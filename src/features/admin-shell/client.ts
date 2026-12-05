@@ -11,3 +11,4 @@ export { OverviewDashboard, type OverviewDashboardProps } from "./components/ove
 export { OfflineBanner, useOnline } from "./components/offline-banner";
 export { selectDirtyTotal, useUnsavedChanges } from "./store/unsaved-changes";
 
+export { LeaveDialog } from "./components/leave-dialog";

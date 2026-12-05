@@ -49,6 +49,7 @@ import { AdminLeaveDialogEntry } from "./admin-leave-dialog";
 import { AdminMobileBarsEntry } from "./admin-mobile-bars";
 import { RichTextEditorEntry } from "./rich-text-editor";
 import { RichTextContentEntry } from "./rich-text-content";
+import { ExperienceGalleryItemEntry } from "./experience-gallery-item";
 
 export type GalleryEntry = { name: string; title: string; node: ReactNode };
 
@@ -125,5 +126,10 @@ registerEntry("admin-leave-dialog", createElement(AdminLeaveDialogEntry), "Admin
 registerEntry("admin-mobile-bars", createElement(AdminMobileBarsEntry), "Admin mobile bars");
 registerEntry("rich-text-editor", createElement(RichTextEditorEntry), "Rich text editor");
 registerEntry("rich-text-content", createElement(RichTextContentEntry), "Rich text content");
+registerEntry(
+  "experience-gallery-item",
+  createElement(ExperienceGalleryItemEntry),
+  "Admin gallery item",
+);
 
 export const galleryEntries = registry.entries;

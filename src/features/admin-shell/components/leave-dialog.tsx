@@ -47,7 +47,8 @@ export function LeaveDialog() {
         <DialogHeader tone="warning" icon="alert-circle">
           <DialogTitle>Leave without saving?</DialogTitle>
           <DialogDescription>
-            You changed {count} {fieldWord} on this page. If you leave now, those changes are lost.
+            You changed {count} {fieldWord} on this {leaveRequest?.noun ?? "page"}. If you leave
+            now, those changes are lost.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -62,4 +63,3 @@ export function LeaveDialog() {
     </Dialog>
   );
 }
-

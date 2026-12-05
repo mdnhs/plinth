@@ -3,11 +3,12 @@
 
 import { create } from "zustand";
 
-type FormEntry = { dirtyCount: number };
+/** `noun` names what the form edits in the leave dialog ("on this role"); default "page". */
+type FormEntry = { dirtyCount: number; noun?: string };
 
 type UnsavedChangesState = {
   forms: Record<string, FormEntry>;
-  leaveRequest: { dirtyCount: number } | null;
+  leaveRequest: { dirtyCount: number; noun: string } | null;
   discardVersion: number;
   register: (id: string, entry: FormEntry) => void;
   unregister: (id: string) => void;
@@ -42,7 +43,7 @@ export const useUnsavedChanges = create<UnsavedChangesState>((set, get) => ({
     set((state) => ({
       forms: {
         ...state.forms,
-        [id]: { dirtyCount: clampCount(entry.dirtyCount) },
+        [id]: { dirtyCount: clampCount(entry.dirtyCount), noun: entry.noun },
       },
     })),
   unregister: (id) =>
@@ -62,9 +63,11 @@ export const useUnsavedChanges = create<UnsavedChangesState>((set, get) => ({
       pendingResolve(false);
       pendingResolve = null;
     }
+    const dirtyForms = Object.values(get().forms).filter((f) => f.dirtyCount > 0);
+    const noun = dirtyForms.length === 1 && dirtyForms[0]!.noun ? dirtyForms[0]!.noun : "page";
     return new Promise<boolean>((resolve) => {
       pendingResolve = resolve;
-      set({ leaveRequest: { dirtyCount } });
+      set({ leaveRequest: { dirtyCount, noun } });
     });
   },
   resolveLeave: (discard) => {
@@ -88,4 +91,3 @@ export const useUnsavedChanges = create<UnsavedChangesState>((set, get) => ({
     resolve?.(false);
   },
 }));
-

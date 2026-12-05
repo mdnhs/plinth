@@ -713,5 +713,105 @@
     "nodeId": "58:401",
     "project": "design-system",
     "crop": [206, 607, 658, 240]
+  },
+  {
+    "name": "experience-list-card",
+    "nodeId": "92:1645",
+    "project": "desktop-1440",
+    "crop": [0, 8, 1104, 257]
+  },
+  {
+    "name": "experience-list-header",
+    "nodeId": "92:1619",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "experience-list-toolbar",
+    "nodeId": "92:1625",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "experience-row-menu",
+    "nodeId": "116:5653",
+    "project": "desktop-1440",
+    "crop": [20, 12, 210, 189]
+  },
+  {
+    "name": "experience-edit-header",
+    "nodeId": "105:4597",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "experience-basics",
+    "nodeId": "100:5203",
+    "project": "desktop-1440",
+    "crop": [0, 0, 720, 540]
+  },
+  {
+    "name": "experience-content",
+    "nodeId": "100:5230",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 736]
+  },
+  {
+    "name": "experience-gallery",
+    "nodeId": "153:1113",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 876]
+  },
+  {
+    "name": "experience-sharing",
+    "nodeId": "2093:16885",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 382]
+  },
+  {
+    "name": "experience-visibility",
+    "nodeId": "100:5305",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 190]
+  },
+  {
+    "name": "experience-danger",
+    "nodeId": "100:5319",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 74]
+  },
+  {
+    "name": "experience-live-preview",
+    "nodeId": "100:5325",
+    "project": "desktop-1440",
+    "crop": [0, 0, 360, 310]
+  },
+  {
+    "name": "experience-ready",
+    "nodeId": "100:5355",
+    "project": "desktop-1440",
+    "crop": [0, 8, 360, 208]
+  },
+  {
+    "name": "experience-gallery-item-default",
+    "nodeId": "152:6406",
+    "project": "design-system"
+  },
+  {
+    "name": "experience-gallery-item-hover",
+    "nodeId": "152:6584",
+    "project": "design-system"
+  },
+  {
+    "name": "experience-gallery-item-dragging",
+    "nodeId": "152:6612",
+    "project": "design-system"
+  },
+  {
+    "name": "experience-gallery-item-uploading",
+    "nodeId": "152:6630",
+    "project": "design-system"
+  },
+  {
+    "name": "experience-gallery-item-error",
+    "nodeId": "152:6644",
+    "project": "design-system"
   }
 ]

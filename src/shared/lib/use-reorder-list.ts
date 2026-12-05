@@ -1,0 +1,175 @@
+// client: pointer and keyboard reordering state for sortable admin lists (EXP-032, EXP-038)
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = list.slice();
+  const [item] = next.splice(from, 1);
+  if (item === undefined) return next;
+  next.splice(to, 0, item);
+  return next;
+}
+
+export type ReorderListOptions<T> = {
+  items: readonly T[];
+  getId: (item: T) => string;
+  /** The name read in the live region, e.g. the role ("Software Engineer, position 2 of 3"). */
+  getLabel: (item: T) => string;
+  /** Called with the new order when a move ends (drop by pointer or Space). */
+  onCommit: (next: T[], previous: T[]) => void;
+  /** Local reorder while moving (the caller owns the list state). */
+  onPreview: (next: T[]) => void;
+  disabled?: boolean;
+};
+
+/**
+ * The sections reorder pattern (SEC-021/SEC-022) for any list: Space picks up and drops, ↑/↓ (or ←/→ in a grid)
+ * move, Escape cancels; a pointer drag on the handle moves the item to the slot nearest the pointer. A polite live
+ * region text is returned for the caller to render.
+ */
+export function useReorderList<T>({
+  items,
+  getId,
+  getLabel,
+  onCommit,
+  onPreview,
+  disabled,
+}: ReorderListOptions<T>) {
+  const [keyboardId, setKeyboardId] = useState<string | null>(null);
+  const [pointerId, setPointerId] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+  const beforeRef = useRef<T[] | null>(null);
+  const elements = useRef(new Map<string, HTMLElement>());
+
+  const register = useCallback(
+    (id: string) => (el: HTMLElement | null) => {
+      if (el) elements.current.set(id, el);
+      else elements.current.delete(id);
+    },
+    [],
+  );
+
+  const onHandleKeyDown = useCallback(
+    (id: string, event: KeyboardEvent<HTMLElement>) => {
+      if (disabled) return;
+      const list = itemsRef.current.slice();
+      const index = list.findIndex((item) => getId(item) === id);
+      if (index === -1) return;
+      const label = getLabel(list[index]!);
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (keyboardId === null) {
+          beforeRef.current = list;
+          setKeyboardId(id);
+          setAnnouncement(
+            `Picked up ${label}, position ${index + 1} of ${list.length}. Use the arrow keys to move, Space to drop, Escape to cancel.`,
+          );
+        } else if (keyboardId === id) {
+          const before = beforeRef.current ?? list;
+          beforeRef.current = null;
+          setKeyboardId(null);
+          setAnnouncement(`Dropped ${label}, position ${index + 1} of ${list.length}.`);
+          if (before.some((item, i) => getId(item) !== getId(list[i]!))) onCommit(list, before);
+        }
+        return;
+      }
+      if (keyboardId !== id) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        const before = beforeRef.current;
+        beforeRef.current = null;
+        setKeyboardId(null);
+        if (before) onPreview(before);
+        setAnnouncement(`Reordering ${label} cancelled.`);
+        return;
+      }
+      const delta =
+        event.key === "ArrowUp" || event.key === "ArrowLeft"
+          ? -1
+          : event.key === "ArrowDown" || event.key === "ArrowRight"
+            ? 1
+            : 0;
+      if (delta === 0) return;
+      event.preventDefault();
+      const target = index + delta;
+      if (target < 0 || target >= list.length) return;
+      onPreview(moveItem(list, index, target));
+      setAnnouncement(`${label}, position ${target + 1} of ${list.length}`);
+    },
+    [disabled, getId, getLabel, keyboardId, onCommit, onPreview],
+  );
+
+  const onHandlePointerDown = useCallback(
+    (id: string, event: ReactPointerEvent<HTMLElement>) => {
+      if (disabled) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      event.preventDefault();
+      const before = itemsRef.current.slice();
+      setPointerId(id);
+      setKeyboardId(null);
+
+      const move = (e: PointerEvent) => {
+        const list = itemsRef.current;
+        const from = list.findIndex((item) => getId(item) === id);
+        if (from === -1) return;
+        let best = from;
+        let bestDistance = Number.POSITIVE_INFINITY;
+        list.forEach((item, i) => {
+          const el = elements.current.get(getId(item));
+          if (!el) return;
+          const r = el.getBoundingClientRect();
+          const d = Math.hypot(
+            e.clientX - (r.left + r.width / 2),
+            e.clientY - (r.top + r.height / 2),
+          );
+          if (d < bestDistance) {
+            bestDistance = d;
+            best = i;
+          }
+        });
+        if (best !== from) onPreview(moveItem(list, from, best));
+      };
+      const end = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        setPointerId(null);
+        const after = itemsRef.current.slice();
+        if (before.some((item, i) => getId(item) !== getId(after[i]!))) {
+          const index = after.findIndex((item) => getId(item) === id);
+          const moved = after[index];
+          if (moved)
+            setAnnouncement(`${getLabel(moved)}, position ${index + 1} of ${after.length}`);
+          onCommit(after, before);
+        }
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    },
+    [disabled, getId, getLabel, onCommit, onPreview],
+  );
+
+  return {
+    /** The id being moved (keyboard or pointer). */
+    movingId: pointerId ?? keyboardId,
+    keyboardId,
+    pointerId,
+    announcement,
+    register,
+    onHandleKeyDown,
+    onHandlePointerDown,
+  };
+}

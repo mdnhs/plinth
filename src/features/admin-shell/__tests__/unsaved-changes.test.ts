@@ -32,7 +32,7 @@ describe("useUnsavedChanges", () => {
   it("[ADM-037] confirmLeave while dirty opens a leave request with the field count; Keep editing resolves false", async () => {
     store().register("general", { dirtyCount: 3 });
     const answer = store().confirmLeave();
-    expect(store().leaveRequest).toEqual({ dirtyCount: 3 });
+    expect(store().leaveRequest).toEqual({ dirtyCount: 3, noun: "page" });
     store().resolveLeave(false);
     await expect(answer).resolves.toBe(false);
     expect(store().leaveRequest).toBeNull();

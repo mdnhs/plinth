@@ -75,4 +75,5 @@ export {
 } from "./server/registrations";
 export { experienceGalleryAltRule, EXPERIENCE_GALLERY_ALT_RULE_ID } from "./server/seo-rules";
 export { slugFromCompany } from "./server/slug";
+export { readExperienceEditorContext } from "./server/editor-context";
 export { formatDuration, formatMonth, formatPeriod, inclusiveMonths } from "./lib/period";
