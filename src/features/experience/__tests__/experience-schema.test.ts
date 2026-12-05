@@ -186,12 +186,10 @@ describe("experience schemas", () => {
     expect(experienceOrderInputSchema.safeParse({ ids: [uuid(1)] }).success).toBe(false);
   });
 
-  it("[EXP-010] the process body accepts an SVG key only for the logo kind", () => {
+  it("[EXP-010] the process body accepts raster upload keys only: an SVG key is refused for every kind", () => {
     const svg = key(1, "", "svg");
-    expect(experienceMediaProcessInputSchema.safeParse({ kind: "logo", key: svg }).success).toBe(true);
-    expect(experienceMediaProcessInputSchema.safeParse({ kind: "photo", key: svg }).success).toBe(false);
-    expect(experienceMediaProcessInputSchema.safeParse({ kind: "og", key: svg }).success).toBe(false);
     for (const kind of ["photo", "logo", "og"]) {
+      expect(experienceMediaProcessInputSchema.safeParse({ kind, key: svg }).success, kind).toBe(false);
       expect(experienceMediaProcessInputSchema.safeParse({ kind, key: key(2, "", "png") }).success).toBe(true);
       // A PDF or a generated variant is never processed as an image.
       expect(experienceMediaProcessInputSchema.safeParse({ kind, key: key(3, "", "pdf") }).success).toBe(false);

@@ -10,7 +10,7 @@ test("[DSN-009] the production server answers 404 for the dev gallery and old de
   request,
 }, testInfo) => {
   onlyOnce(testInfo);
-  for (const path of ["/dev/components", "/dev/typography", "/dev/scales", "/dev/icons"]) {
+  for (const path of ["/dev/components", "/dev/rasterize-svg", "/dev/typography", "/dev/scales", "/dev/icons"]) {
     const res = await request.get(path);
     expect(res.status(), path).toBe(404);
     const body = await res.text();

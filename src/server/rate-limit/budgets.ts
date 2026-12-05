@@ -7,6 +7,4 @@ export const budgets = {
   contact: { limit: 5, windowSeconds: 60 * 60 },
   upload: { limit: 30, windowSeconds: 60 * 60 },
   seoCheck: { limit: 20, windowSeconds: 60 },
-  /** SVG logos are rasterised by librsvg, which no timeout can interrupt: a tighter budget on top of `upload`. */
-  svgRender: { limit: 20, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, Budget>;

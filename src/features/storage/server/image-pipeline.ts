@@ -1,5 +1,4 @@
 import sharp, { type Metadata } from "sharp";
-import { sanitizeSvg } from "./svg-sanitize";
 import type { StorageDriver } from "./driver";
 
 /** Why an uploaded object was refused (400 `invalid_media`); the object is deleted unless it is referenced. */
@@ -15,7 +14,10 @@ export class InvalidMediaError extends Error {
 
 export type DetectedFileType = "jpeg" | "png" | "webp" | "avif" | "pdf";
 
-/** Inspects magic bytes so spoofed MIME types or scriptable files (e.g. SVG) are caught (`PRO-011`, `EXP-010`). */
+/**
+ * Inspects magic bytes so spoofed MIME types or scriptable files are caught (`PRO-011`, `EXP-010`). SVG has no
+ * magic bytes and is never accepted: the server does not parse or rasterise SVG (OD-94: the admin browser does).
+ */
 export function detectMagicBytes(bytes: Uint8Array): DetectedFileType | null {
   if (bytes.length < 5) return null;
   // %PDF-
@@ -78,8 +80,6 @@ export function detectMagicBytes(bytes: Uint8Array): DetectedFileType | null {
 
 /** Largest bitmap the pipeline decodes: 40 megapixels, so a small file cannot expand into a huge bitmap. */
 export const MAX_IMAGE_INPUT_PIXELS = 40_000_000;
-/** An SVG is markup; it is refused above this size before it is parsed (matches the presign cap). */
-export const MAX_SVG_BYTES = 1024 * 1024;
 /** Longest time one variant may take to render. */
 export const SHARP_TIMEOUT_SECONDS = 15;
 
@@ -101,8 +101,6 @@ export type ProcessImageOptions = {
   variants: readonly ImageVariantSpec[];
   /** True when the key is stored by any record: such a key is never deleted (an unknown state counts as true). */
   isReferenced: (key: string) => Promise<boolean>;
-  /** Accept an SVG upload (its key ends in `.svg`) and rasterise it; otherwise an SVG is `invalid_type`. */
-  allowSvg?: boolean;
   minWidth?: number;
   minHeight?: number;
   maxInputPixels?: number;
@@ -111,16 +109,12 @@ export type ProcessImageOptions = {
     invalidType: string;
     pixelLimit: string;
     tooSmall?: string;
-    /** An SVG that is not a plain, self-contained drawing (EXP-010). */
-    svgInvalid?: string;
-    /** An SVG over 1 MB or with a huge declared canvas (EXP-010). */
-    svgTooLarge?: string;
   };
 };
 
 export type ProcessedImage = {
   variants: ProcessedImageVariant[];
-  /** The decoded (or rasterised) source size. */
+  /** The decoded source size. */
   width: number;
   height: number;
 };
@@ -129,26 +123,22 @@ function stripExt(key: string): string {
   return key.replace(/\.[a-z0-9]+$/i, "");
 }
 
-const isSvgKey = (key: string) => /\.svg$/i.test(key);
-
 /**
  * Generic upload-to-WebP pipeline (PRO-011, PRO-012, EXP-010, EXP-011). Reads the uploaded object, checks size,
  * magic bytes and the decode pixel limit, writes each WebP variant (metadata stripped by the re-encode), then deletes
  * the original so its EXIF/GPS data never stays public. Any failure deletes what was written and the original.
- * A referenced key is never deleted. An SVG (only when `allowSvg`) is rasterised with the same pixel limit, and the
- * SVG object is always deleted, on success or failure, so raw SVG is never kept.
+ * A referenced key is never deleted. Only JPEG, PNG, WebP and AVIF are decoded; anything else (SVG included) is
+ * `invalid_type` before sharp sees it.
  */
 export async function processImageUpload(
   storage: StorageDriver,
   options: ProcessImageOptions,
 ): Promise<ProcessedImage> {
   const maxPixels = options.maxInputPixels ?? MAX_IMAGE_INPUT_PIXELS;
-  const svgUpload = isSvgKey(options.key);
 
   /** Best-effort delete that skips referenced keys; failures are logged, never thrown. */
   const discard = async (key: string): Promise<void> => {
-    // An SVG key is never storable (`uploadKeySchema`), so it is deleted without asking.
-    const referenced = isSvgKey(key) ? false : await options.isReferenced(key).catch(() => true);
+    const referenced = await options.isReferenced(key).catch(() => true);
     if (referenced) return;
     await storage.delete(key).catch((error: unknown) => {
       console.error("media: could not delete object", key, error);
@@ -163,65 +153,21 @@ export async function processImageUpload(
   if (!object) {
     throw new InvalidMediaError("not_found", "Uploaded file was not found in storage.");
   }
-  let bytes = object.body;
+  const bytes = object.body;
   if (bytes.byteLength === 0 || bytes.byteLength > options.maxBytes) {
     return reject(new InvalidMediaError("too_large", options.messages.tooLarge));
   }
 
-  let decodeOptions: { limitInputPixels: number; density?: number } = { limitInputPixels: maxPixels };
-  if (svgUpload) {
-    if (!options.allowSvg) {
-      return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
-    }
-    const svgInvalid = options.messages.svgInvalid ?? options.messages.invalidType;
-    const svgTooLarge = options.messages.svgTooLarge ?? options.messages.tooLarge;
-    if (bytes.byteLength > MAX_SVG_BYTES) {
-      return reject(new InvalidMediaError("too_large", svgTooLarge));
-    }
-    let text: string;
-    try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    } catch {
-      return reject(new InvalidMediaError("invalid_type", svgInvalid));
-    }
-    // Strict XML parse + allowlist; only the re-serialised tree is ever handed to the rasteriser.
-    const sanitized = sanitizeSvg(text);
-    if (!sanitized.ok) {
-      return reject(
-        sanitized.tooLarge
-          ? new InvalidMediaError("too_large", svgTooLarge)
-          : new InvalidMediaError("invalid_type", svgInvalid),
-      );
-    }
-    bytes = new TextEncoder().encode(sanitized.svg);
-    // Render the drawing large enough for the biggest variant, within the pixel limit.
-    let base: Metadata;
-    try {
-      base = await sharp(bytes, { limitInputPixels: maxPixels }).metadata();
-    } catch (error) {
-      const pixels = error instanceof Error && /pixel limit/i.test(error.message);
-      return reject(
-        pixels ? new InvalidMediaError("too_large", svgTooLarge) : new InvalidMediaError("invalid_type", svgInvalid),
-      );
-    }
-    if (base.format !== "svg" || !base.width || !base.height) {
-      return reject(new InvalidMediaError("invalid_type", svgInvalid));
-    }
-    const target = Math.max(...options.variants.map((v) => Math.max(v.width, v.height ?? 0)));
-    const wanted = (72 * target) / Math.min(base.width, base.height);
-    const ceiling = 72 * Math.sqrt(maxPixels / (base.width * base.height));
-    decodeOptions = { limitInputPixels: maxPixels, density: Math.max(1, Math.min(wanted, ceiling, 72 * 64)) };
-  } else {
-    const detected = detectMagicBytes(bytes);
-    if (!detected || detected === "pdf") {
-      return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
-    }
+  const detected = detectMagicBytes(bytes);
+  if (!detected || detected === "pdf") {
+    return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
   }
+  const decodeOptions = { limitInputPixels: maxPixels };
 
   let metadata: Metadata;
   try {
-    // Reads the header only (an SVG is parsed at the chosen density); the pixel limit is checked before decoding.
-    metadata = await sharp(bytes, svgUpload ? decodeOptions : {}).metadata();
+    // Reads the header only; the pixel limit is checked before decoding.
+    metadata = await sharp(bytes).metadata();
   } catch (error) {
     if (error instanceof Error && /pixel limit/i.test(error.message)) {
       return reject(new InvalidMediaError("too_large", options.messages.pixelLimit));
@@ -245,7 +191,7 @@ export async function processImageUpload(
   const variants: ProcessedImageVariant[] = [];
   try {
     for (const spec of options.variants) {
-      // A bounded render time: a pathological drawing or image cannot hold a worker forever.
+      // A bounded render time: a pathological image cannot hold a worker forever.
       const pipeline = sharp(bytes, decodeOptions).timeout({ seconds: SHARP_TIMEOUT_SECONDS }).rotate();
       const resized =
         spec.fit === "cover"
@@ -263,13 +209,10 @@ export async function processImageUpload(
     if (error instanceof Error && /pixel limit/i.test(error.message)) {
       throw new InvalidMediaError("too_large", options.messages.pixelLimit);
     }
-    if (svgUpload) {
-      throw new InvalidMediaError("invalid_type", options.messages.svgInvalid ?? options.messages.invalidType);
-    }
     throw error;
   }
 
-  // The variants carry no metadata (`.rotate()` + re-encode); the original (EXIF/GPS, or raw SVG) is not kept.
+  // The variants carry no metadata (`.rotate()` + re-encode); the original (EXIF/GPS) is not kept.
   await discard(options.key);
   return { variants, width, height };
 }

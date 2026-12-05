@@ -54,7 +54,6 @@ export {
 } from "./server/queries";
 export {
   EXPERIENCE_MEDIA_MAX_BYTES,
-  EXPERIENCE_SVG_MESSAGES,
   processExperienceMedia,
   type ExperienceMediaDeps,
   type ExperienceMediaKind,

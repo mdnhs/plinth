@@ -31,7 +31,7 @@ Figma: editor field `100:5236` (toolbar idle and with Bold active), renderer `58
 
 ### Task 2: Data, media pipeline and service (EXP-001..EXP-012)
 
-**Owner decision (OD-94):** logo uploads accept SVG (at most 1 MB; raster logos 5 MB). The presign route allows `image/svg+xml` only for the logo kind; media processing rasterises it with sharp (`limitInputPixels`) to the WebP variants, deletes the original, never stores or serves raw SVG, and rejects what it cannot rasterise. Tests include a hostile SVG (script, event handlers, external `href`) and an SVG uploaded as a photo (rejected).
+**Owner decision (OD-94):** logo uploads accept SVG (at most 1 MB; raster logos 5 MB). Amended after the Task 2 and 3 reviews: the server never parses or rasterises SVG. Presign rejects `image/svg+xml` for every upload and media processing accepts raster keys only (magic bytes refuse SVG markup under a raster key); the admin browser rasterises an SVG logo to PNG with `rasterizeSvgToPng` (`src/shared/lib/rasterize-svg.ts`) before upload.
 
 Files: `src/server/db/schema/experience.ts` (+ index export, migration via `pnpm db:generate`), `src/server/cache/tags.ts` (`experience: "experience"`), `src/shared/lib/upload-key.ts` (photo `-w480|960|1600`, logo `-w128|256`, og variant shapes), `src/features/storage/server/image-pipeline.ts` (generic sharp pipeline extracted from `profile/server/media.ts`, profile keeps a thin wrapper and its tests stay green), `src/features/experience/{schemas/experience.ts,server/queries.ts,server/service.ts,server/media.ts,server/slug.ts,lib/period.ts}`, `src/server/db/seed-sample.ts` (three sample roles with gallery), tests `src/features/experience/__tests__/*.test.ts` and `*.db.test.ts`.
 
@@ -56,6 +56,8 @@ Files: `src/app/(admin)/admin/(shell)/experience/{page.tsx,new/page.tsx,[id]/pag
 Figma, strict + visual each: list `92:1451` (Light, Dark strict, accent strict), row menu open `116:5653`, editor `2062:8518` per card (Basics `100:5203`, Content `100:5230`, Gallery `153:1113`, Search & sharing `2093:16885`, Visibility `100:5305`, Danger zone `100:5319`, Live preview `100:5325`, Ready to publish `100:5355`), SaveBar dirty `100:5372`, leave dialog `100:5374`, and every `Admin / Gallery Item` variant `152:6406`, `152:6584`, `152:6612`, `152:6630`, `152:6644`.
 
 e2e journeys (one case id per test): create, save draft, publish and read the public page; 409 from a second tab; upload over 5 MB; storage not configured; reorder by keyboard; leave dialog; axe.
+
+SVG logo (EXP-010, OD-94): the logo picker accepts `.svg` / `image/svg+xml` and, before presigning, calls `rasterizeSvgToPng(file)` from `@/shared/lib/rasterize-svg` (defaults: 1024 px longest side, 1 MB SVG input), then presigns and uploads the returned PNG with `kind: "logo"`. Each `RasterizeSvgError` code (`too_large`, `not_an_image`, `zero_size`, `tainted_canvas`, `timeout`, `encode_failed`) shows its message in the logo field's error state. Never send the SVG itself (presign rejects it). An e2e journey picks an SVG logo and sees the processed WebP variants; then EXP-010 goes back on the spec's `Delivered:` line.
 
 ### Task 5: Admin mobile (EXP-050..EXP-053, EXP-085 mobile)
 

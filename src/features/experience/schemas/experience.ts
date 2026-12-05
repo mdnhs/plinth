@@ -7,11 +7,7 @@ import type {
 import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
 import { richTextDocSchema } from "@/shared/lib/rich-text/schema";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
-import {
-  originalUploadKeySchema,
-  processedImageKeySchema,
-  svgUploadKeySchema,
-} from "@/shared/lib/upload-key";
+import { originalUploadKeySchema, processedImageKeySchema } from "@/shared/lib/upload-key";
 
 /** Fixed employment types (OD-97); stored only, not shown publicly. */
 export const employmentTypes = [
@@ -212,12 +208,14 @@ const rasterUploadKey = originalUploadKeySchema.refine(
   "Upload a JPG, PNG or WebP image",
 );
 
-/** `POST /api/admin/experience/media/process` (EXP-010): only the logo kind accepts an SVG upload (OD-94). */
-export const experienceMediaProcessInputSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("photo"), key: rasterUploadKey }),
-  z.strictObject({ kind: z.literal("logo"), key: z.union([rasterUploadKey, svgUploadKeySchema]) }),
-  z.strictObject({ kind: z.literal("og"), key: rasterUploadKey }),
-]);
+/**
+ * `POST /api/admin/experience/media/process` (EXP-010): raster uploads only. An SVG logo arrives as the PNG the admin
+ * browser rasterised (OD-94); the server never receives SVG.
+ */
+export const experienceMediaProcessInputSchema = z.strictObject({
+  kind: z.enum(["photo", "logo", "og"]),
+  key: rasterUploadKey,
+});
 
 export type ExperienceMediaProcessInput = z.infer<typeof experienceMediaProcessInputSchema>;
 

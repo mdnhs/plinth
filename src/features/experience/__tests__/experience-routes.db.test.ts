@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import sharp from "sharp";
-import { budgets } from "@/server/rate-limit/budgets";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuth } from "@/features/auth";
 import { createTestOwner, signInTestOwner } from "@/features/auth/testing";
@@ -64,7 +63,6 @@ if (notReady) {
 const { getDb } = await import("@/server/db/client");
 const { createApp } = await import("@/server/app");
 const { emptyExperienceEditable } = await import("../schemas/experience");
-const { EXPERIENCE_SVG_MESSAGES } = await import("../server/media");
 const { seed } = await import("@/server/db/seed");
 const { siteSettings } = await import("@/server/db/schema");
 const { readPublishedExperience, readPublishedExperienceBySlug } = await import("../server/queries");
@@ -397,47 +395,39 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     expect(storage.objects.has(key)).toBe(false);
   });
 
-  const svg = (inner: string) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">${inner}</svg>`;
-
-  it("[EXP-010] POST /media/process rasterises an SVG logo to WebP variants and deletes the SVG", async () => {
-    const key = "uploads/2026/00000000-0000-4000-8000-000000000111.svg";
-    await storage.put(
-      key,
-      new TextEncoder().encode(svg('<rect width="64" height="32" fill="#0a7"/>')),
-      "application/octet-stream",
-    );
+  it("[EXP-010] POST /media/process turns a PNG logo (an SVG rasterised in the browser) into square WebP variants", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000111.png";
+    const bytes = await sharp({
+      create: { width: 1024, height: 512, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .png()
+      .toBuffer();
+    await storage.put(key, new Uint8Array(bytes), "image/png");
     const res = await call("POST", "/admin/experience/media/process", { kind: "logo", key });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { key: string; variants: { key: string }[] };
     expect(body.variants.map((v) => v.key.match(/-w\d+\.webp$/)?.[0])).toEqual(["-w128.webp", "-w256.webp"]);
     expect(storage.objects.has(key)).toBe(false);
-    expect([...storage.objects.keys()].some((k) => k.endsWith(".svg"))).toBe(false);
   });
 
-  it("[EXP-010] a hostile SVG logo answers 400 invalid_media with the SVG message and is deleted", async () => {
-    const key = "uploads/2026/00000000-0000-4000-8000-000000000112.svg";
-    await storage.put(
-      key,
-      new TextEncoder().encode(
-        svg('<script>alert(1)</script><rect width="10" height="10" onload="alert(1)"/>'),
-      ),
-      "application/octet-stream",
-    );
+  it("[EXP-010] SVG markup uploaded as a PNG logo answers 400 invalid_media and is deleted", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000112.png";
+    const markup = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><script>alert(1)</script></svg>';
+    await storage.put(key, new TextEncoder().encode(markup), "image/png");
     const res = await call("POST", "/admin/experience/media/process", { kind: "logo", key });
     expect(res.status).toBe(400);
-    const { error } = await res.json();
-    expect(error.code).toBe("invalid_media");
-    expect(error.message).toBe(EXPERIENCE_SVG_MESSAGES.invalid);
+    expect((await res.json()).error.code).toBe("invalid_media");
     expect(storage.objects.has(key)).toBe(false);
   });
 
-  it("[EXP-010] an SVG key sent as a gallery photo is refused with 400 and nothing is processed", async () => {
+  it("[EXP-010] an SVG key is refused with 400 for every kind and nothing is processed", async () => {
     const key = "uploads/2026/00000000-0000-4000-8000-000000000113.svg";
-    await storage.put(key, new TextEncoder().encode(svg("<rect/>")), "application/octet-stream");
-    const res = await call("POST", "/admin/experience/media/process", { kind: "photo", key });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error.code).toBe("validation_failed");
+    await storage.put(key, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), "image/svg+xml");
+    for (const kind of ["photo", "logo", "og"]) {
+      const res = await call("POST", "/admin/experience/media/process", { kind, key });
+      expect(res.status, kind).toBe(400);
+      expect((await res.json()).error.code, kind).toBe("validation_failed");
+    }
     expect(uploads).toEqual([]);
     expect(storage.objects.size).toBe(1);
   });
@@ -498,43 +488,5 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     });
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("42");
-  });
-
-  it("[EXP-010] rasterising an SVG logo also spends the SVG render budget and answers 429 when it is spent", async () => {
-    const svgCalls: string[] = [];
-    const limited = createApp({
-      auth: () => auth,
-      settings: { db: () => db },
-      experience: {
-        db: () => db,
-        getStorage: async () => storage,
-        rateLimit: async () => ({ ok: true }),
-        rateLimitSvg: async (ownerId) => {
-          svgCalls.push(ownerId);
-          return { ok: false, retryAfterSeconds: 7 };
-        },
-      },
-    });
-    const send = (body: unknown) =>
-      limited.request(`${BASE}/api/admin/experience/media/process`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(body),
-      });
-    const svgKey = "uploads/2026/00000000-0000-4000-8000-000000000105.svg";
-    await storage.put(svgKey, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), "x");
-    const res = await send({ kind: "logo", key: svgKey });
-    expect(res.status).toBe(429);
-    expect(res.headers.get("retry-after")).toBe("7");
-    expect(svgCalls).toHaveLength(1);
-    // A raster logo does not touch the SVG budget.
-    const png = "uploads/2026/00000000-0000-4000-8000-000000000106.png";
-    await storage.put(png, new Uint8Array(await sharp({ create: { width: 300, height: 300, channels: 3, background: "#000" } }).png().toBuffer()), "image/png");
-    expect((await send({ kind: "logo", key: png })).status).toBe(200);
-    expect(svgCalls).toHaveLength(1);
-  });
-
-  it("[EXP-010] the SVG render budget is 20 per hour per owner", () => {
-    expect(budgets.svgRender).toEqual({ limit: 20, windowSeconds: 3600 });
   });
 });

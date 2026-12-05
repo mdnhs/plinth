@@ -12,19 +12,11 @@ const ORIGINAL_UPLOAD_KEY = new RegExp(`^uploads/\\d{4}/${UUID}\\.(?:jpg|png|web
 const VARIANT_KEY = new RegExp(
   `^uploads/\\d{4}/${UUID}-(?:w(?:128|256|512|480|960|1600)|og)\\.webp$`,
 );
-/** An SVG logo upload (EXP-010, OD-94): only ever an input to rasterise, never a stored key. */
-const SVG_UPLOAD_KEY = new RegExp(`^uploads/\\d{4}/${UUID}\\.svg$`);
 
 /** A key exactly as the presign route generates it (an upload that may be processed). */
 export const originalUploadKeySchema = z
   .string()
   .regex(ORIGINAL_UPLOAD_KEY, "Invalid uploaded object key");
-
-/**
- * An uploaded SVG logo waiting to be rasterised (EXP-010). Accepted only by the experience logo processing input;
- * no stored field accepts it, so raw SVG is never stored or served.
- */
-export const svgUploadKeySchema = z.string().regex(SVG_UPLOAD_KEY, "Invalid uploaded object key");
 
 /** A generated WebP variant only (EXP-011): what experience image fields store, never an unprocessed original. */
 export const processedImageKeySchema = z.string().regex(VARIANT_KEY, "Invalid processed image key");

@@ -4,8 +4,8 @@ import { ReenterRequiredError } from "@/server/crypto/secrets";
 import { StorageNotConfiguredError, buildCorsRule, createR2Driver, getStorage } from "..";
 import { createFakeStorage } from "../testing";
 import { originalUploadKeySchema, uploadKeySchema } from "@/shared/lib/upload-key";
+import * as storageRoutes from "../api/storage-routes";
 import {
-  MAX_SVG_UPLOAD_BYTES,
   MAX_UPLOAD_BYTES,
   allowedContentTypes,
   generateKey,
@@ -211,24 +211,15 @@ describe("storage driver", () => {
       expect(presignBodySchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
   });
 
-  it("[EXP-010] the presign body accepts SVG only with the logo purpose and at most 1 MB", () => {
-    expect(
-      presignBodySchema.safeParse({ contentType: "image/svg+xml", size: MAX_SVG_UPLOAD_BYTES, purpose: "logo" })
-        .success,
-    ).toBe(true);
-    expect(presignBodySchema.safeParse({ contentType: "image/png", size: 10, purpose: "logo" }).success).toBe(
-      true,
-    );
+  it("[EXP-010] the presign body rejects SVG for every purpose: SVG logos are rasterised in the browser", () => {
     for (const bad of [
       { contentType: "image/svg+xml", size: 10 },
+      { contentType: "image/svg+xml", size: 10, purpose: "logo" },
       { contentType: "image/svg+xml", size: 10, purpose: "photo" },
-      { contentType: "image/svg+xml", size: MAX_SVG_UPLOAD_BYTES + 1, purpose: "logo" },
-      { contentType: "image/png", size: 10, purpose: "avatar" },
+      { contentType: "image/png", size: 10, purpose: "logo" },
     ])
       expect(presignBodySchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
-    expect(generateKey("image/svg+xml", new Date("2026-05-01T00:00:00Z"))).toMatch(
-      /^uploads\/2026\/[0-9a-f-]{36}\.svg$/,
-    );
+    expect(Object.keys(storageRoutes).filter((name) => /svg/i.test(name))).toEqual([]);
   });
 
   it("[MED-004] generated keys are uploads/<yyyy>/<uuid>.<ext> and unique", () => {
