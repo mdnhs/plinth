@@ -33,9 +33,11 @@ pnpm owner:create
 
 It prints the host, asks you to type it, then asks for the email and the password twice (hidden, at least 12 characters). The flags `--email` and `--password` skip the prompts, but a password in a flag lands in shell history and is visible in `ps` to other users of the machine; prefer the prompt. The script refuses when any user already exists. If enrolment fails part-way, the half-created owner is removed and you can run it again.
 
-**TOTP enrolment.** TOTP is mandatory: after `owner:create` the account cannot sign in without a code. The script prints an `otpauth://` URI (add it to an authenticator app: paste it into a QR generator you trust offline, or enter its `secret` value by hand) and **10 backup codes**. They are shown once and cannot be shown again. Store the backup codes in a password manager. The secret is marked as enrolled when it is created (the plugin's own confirmation needs a code from your app), so a badly saved secret only shows when the first sign-in fails; the remedy is `pnpm owner:reset`. The app name in the authenticator is the site title from the settings (default `Plinth`).
+**TOTP enrolment.** `owner:create` turns TOTP on: after it the account cannot sign in without a second factor. The script prints an `otpauth://` URI (add it to an authenticator app: paste it into a QR generator you trust offline, or enter its `secret` value by hand) and **10 backup codes**. They are shown once and cannot be shown again. Store the backup codes in a password manager. The secret is marked as enrolled when it is created (the plugin's own confirmation needs a code from your app), so a badly saved secret only shows when the first sign-in fails; the remedy is `pnpm owner:reset`. The app name in the authenticator is the site title from the settings (default `Plinth`).
 
-**Backup codes.** Each code signs in once in place of an authenticator code. If they run low, run `pnpm owner:reset`, which issues ten new ones.
+**Second factors in the admin (owner decisions OD-126, OD-127).** Settings > Account & security manages the authenticator app, passkeys and backup codes; every change needs the current password, signs out every other device and is rate limited (10 per 15 minutes per owner). **The rule:** while the account has any second factor (an authenticator app or a passkey), a session counts only if it passed one; when it has none, **email and password alone open the admin**. The owner chose to allow removing the authenticator app at any time, even when that leaves password-only sign-in; the app warns before it happens. A passkey is only ever a second step after the password (there is no password-less passkey sign-in). Passkeys are bound to the host of `BETTER_AUTH_URL` (WebAuthn rpID and origin): changing that host (for example adding a custom domain) makes existing passkeys unusable, so keep a backup code or the authenticator app before you change it, then add the passkeys again.
+
+**Backup codes.** Each code signs in once in place of a second factor; they exist only while a factor exists. Regenerate them in Settings (old ones stop working), or run `pnpm owner:reset`, which issues ten new ones.
 
 **Recovery and reset.** Lost password, lost authenticator, lost backup codes, or locked out by rate limits: run
 
@@ -43,7 +45,7 @@ It prints the host, asks you to type it, then asks for the email and the passwor
 pnpm owner:reset
 ```
 
-It asks for a new password (hidden, twice), replaces the password and the TOTP secret (new URI and new backup codes, printed once), deletes every session (all signed-in browsers are signed out) and purges pending verification rows. It refuses when no owner exists (run `owner:create` then). If a reset fails part-way, sign-in stays blocked until a later reset succeeds. Anyone with the database URL and the secret can run it, so protect `.env.local`.
+It asks for a new password (hidden, twice), replaces the password and the TOTP secret (new URI and new backup codes, printed once), deletes every passkey and every session (all signed-in browsers are signed out) and purges pending verification rows. It refuses when no owner exists (run `owner:create` then). If a reset fails part-way, sign-in stays blocked until a later reset succeeds. Anyone with the database URL and the secret can run it, so protect `.env.local`.
 
 **Test branch.** `pnpm owner:create:test` and `pnpm owner:reset:test` run the same scripts against the Neon `test` branch (`TEST_DATABASE_URL`), after the production-URL and test-marker guards of `pnpm db:migrate:test`; they confirm the test branch's host themselves. Extra flags are passed through.
 
@@ -107,6 +109,7 @@ Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_P
 | `0004_mute_william_stryker.sql` | Creates `homepage_layout` (single row: ordered section visibility array, optimistic `version`, `updated_at`) for Phase 3 (`SEC-001`). |
 | `0005_ambitious_odin.sql` | Adds Phase 3 `site_settings` columns (`contact_email`, `storage_check_ok`, `storage_check_reason`, `meta_title`, `og_image_key`, `title_template`, `seo_indexing_enabled`, `seo_sitemap_enabled`, `seo_structured_data_enabled`, `seo_canonical_enabled`, `seo_check_at`, `seo_check_result`). |
 | `0006_clumsy_jack_murdock.sql` | Creates single-row `profile` table (published columns, nullable `draft` JSONB, `version`, `draft_updated_at`, `published_at`, `updated_at`) for Phase 4 (`PRO-001`). |
+| `0008_thankful_lucky_pierre.sql` | Additive: creates `passkey` (WebAuthn credentials used only as a second step, OD-126) and adds the nullable `session.second_factor` (how a session passed the second factor, AUTH-044). |
 
 Migrations `0000`..`0005` are on `test` and `.env.local`; `0006_clumsy_jack_murdock.sql` has been applied and seeded on the `test` Neon branch. When ready to deploy Phase 4, run `pnpm db:migrate` and then the default `pnpm db:seed` (never `--sample`) against `production` / `preview`; the owner then publishes the real profile from `/admin/profile`.
 
@@ -121,8 +124,9 @@ Only the four variables above live in the environment. Every other credential (P
 |---|---|---|
 | Coarse flood limit | in memory, per server instance, every `/api/*` except `/api/health` | 120 per 60 s per client key |
 | `auth` | Postgres (`rate_limit`, name `better-auth`), Better Auth `/sign-in/email` | 5 per 15 min per client address |
-| `totp` | Postgres, `/two-factor/verify-totp` and `/two-factor/verify-backup-code` (each path its own window) | 5 per 5 min per client address |
-| Better Auth default | Postgres, every other `/api/auth/*` path (one bucket per client) | 100 per 60 s |
+| `totp` | Postgres, `/two-factor/verify-totp`, `/two-factor/verify-backup-code`, `/two-factor/passkey/options` and `/two-factor/verify-passkey` (each path its own window) | 5 per 5 min per client address |
+| `security` | Postgres, every password re-entry under `/api/admin/security/*` | 10 per 15 min per owner |
+| Better Auth default | Postgres, `sign-out` and `get-session` (one bucket per client); every other `/api/auth/*` path is 404 (AUTH-049) | 100 per 60 s |
 | `upload` | Postgres, `POST /api/admin/storage/presign` (after the driver check, so a 409 costs nothing) | 30 per hour per owner |
 | `contact` | Postgres, reserved for the contact form slice | 5 per hour per client |
 
