@@ -147,6 +147,20 @@ test("[PRO-040] 1440 hero matches Figma 2019:923 (boxes, offsets, fonts, colours
   for (const [name, offset] of Object.entries(heroOffsets1440)) await expectOffset(page, name, offset);
 });
 
+test("[PRO-040] 1440 hatch stripes flank the column (Figma 2019:909: x 244 and 1168, 28 wide)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "1440 frame");
+  await page.goto(`${prodOrigin}/`);
+  for (const [side, x] of [
+    ["left", 244],
+    ["right", 1168],
+  ] as const) {
+    const box = (await slot(page, `hero-stripe-${side}`).boundingBox())!;
+    expect([Math.round(box.x), Math.round(box.width)]).toEqual([x, 28]);
+  }
+});
+
 test("[PRO-040] 390 hero matches Figma 65:688 (stacked name row, no dot, location on its own line)", async ({
   page,
 }, testInfo) => {

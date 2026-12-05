@@ -1,3 +1,4 @@
+import { cn } from "@/shared/lib/utils";
 import Image from "next/image";
 import { CoverBackgroundCanvas } from "@/features/cover-backgrounds/client";
 import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
@@ -55,23 +56,25 @@ export function HeroSection({
       aria-label={profile.fullName}
       className="relative w-full border-b border-border bg-background"
     >
-      {/* 28px diagonal side hatch stripes of the 1440 / 1920 / 768 page frames */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 hidden w-7 border-r border-border bg-muted/40 md:block"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 8px)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-7 border-l border-border bg-muted/40 md:block"
-        style={{
-          backgroundImage:
-            "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 8px)",
-        }}
-      />
+      {/* 28px diagonal hatch stripes flanking the 896 column from `lg` (1440: x 244 / 1168, 1920: x 484 / 1408,
+          Figma `2019:909` / `2022:1602`); the 768 and 390 page frames hide them. */}
+      {(["left", "right"] as const).map((side) => (
+        <div
+          key={side}
+          aria-hidden="true"
+          data-slot={`hero-stripe-${side}`}
+          className={cn(
+            "pointer-events-none absolute inset-y-0 hidden w-7 border-border bg-muted/40 lg:block",
+            side === "left"
+              ? "left-[calc(50%-476px)] border-l"
+              : "right-[calc(50%-476px)] border-r",
+          )}
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 8px)",
+          }}
+        />
+      ))}
 
       <div
         data-slot="hero-inner"
