@@ -21,6 +21,12 @@ import {
   heroOffsets1440,
   heroOffsets390,
 } from "../../src/features/profile/components/hero-section.figma";
+import {
+  homeTopBarFigma390,
+  homeTopBarFigma768,
+  homeTopBarFigmaDesktop,
+  homeTopBarOffsets,
+} from "../../src/features/profile/components/home-top-bar.figma";
 
 // Five icons (20px location-01, four 22px socials): Figma snaps their 1.5px strokes to whole pixels, Chrome
 // anti-aliases them. Measured 304 (1440) and 245 (390) outside the arcs; 8 + 5 x 60 = 308. See docs/testing.md.
@@ -124,7 +130,9 @@ test("[PRO-040] 1440 hero matches Figma 2019:923 (boxes, offsets, fonts, colours
   await expectMatchesFigma(slot(page, "profile-status-pill"), f.statusPill, light);
   await expectMatchesFigma(slot(page, "profile-status-dot"), f.statusDot, light);
   // Halo/success: 3px spread of #22C55E at 30%.
-  const halo = await slot(page, "profile-status-dot").evaluate((el) => getComputedStyle(el).boxShadow);
+  const halo = await slot(page, "profile-status-dot").evaluate(
+    (el) => getComputedStyle(el).boxShadow,
+  );
   expect(halo).toMatch(
     /(rgba\(34, 197, 94, 0\.3\)|color\(srgb 0\.133333 0\.772549 0\.368627 \/ 0\.3\)) 0px 0px 0px 3px$/,
   );
@@ -144,7 +152,8 @@ test("[PRO-040] 1440 hero matches Figma 2019:923 (boxes, offsets, fonts, colours
   await expectMatchesFigma(slot(page, "hero-tagline"), f.tagline, light);
   await expectMatchesFigma(slot(page, "hero-bio"), f.bio, light);
   await expectMatchesFigma(slot(page, "hero-ctas"), f.ctas, light);
-  for (const [name, offset] of Object.entries(heroOffsets1440)) await expectOffset(page, name, offset);
+  for (const [name, offset] of Object.entries(heroOffsets1440))
+    await expectOffset(page, name, offset);
 });
 
 test("[PRO-040] 1440 hatch stripes flank the column (Figma 2019:909: x 244 and 1168, 28 wide)", async ({
@@ -182,7 +191,8 @@ test("[PRO-040] 390 hero matches Figma 65:688 (stacked name row, no dot, locatio
   await expectMatchesFigma(slot(page, "hero-tagline"), f.tagline, light);
   await expectMatchesFigma(slot(page, "hero-bio"), f.bio, light);
   await expectMatchesFigma(slot(page, "hero-ctas"), f.ctas, light);
-  for (const [name, offset] of Object.entries(heroOffsets390)) await expectOffset(page, name, offset);
+  for (const [name, offset] of Object.entries(heroOffsets390))
+    await expectOffset(page, name, offset);
 });
 
 test("[PRO-040] hero name row matches the Figma pixels outside text (1440 2019:1843, 390 65:1608)", async ({
@@ -205,7 +215,9 @@ test("[PRO-040] hero name row matches the Figma pixels outside text (1440 2019:1
   });
 });
 
-test("[PRO-041] [PRO-045] public / hero has no horizontal overflow and passes axe", async ({ page }) => {
+test("[PRO-041] [PRO-045] public / hero has no horizontal overflow and passes axe", async ({
+  page,
+}) => {
   const res = await page.goto(`${prodOrigin}/`);
   expect(res?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -240,10 +252,16 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
     spacer.style.height = "3000px";
     document.querySelector("main")!.append(spacer);
   });
-  await page.evaluate(() => window.scrollTo(0, document.getElementById("hero")!.offsetHeight + 50));
+  // The static top row (PRO-048) sits above the hero: scroll past the hero's bottom edge, not its height.
+  await page.evaluate(() => {
+    const hero = document.getElementById("hero")!;
+    window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY + 50);
+  });
   await expect(bar).toHaveAttribute("data-revealed", "true");
   const mobile = testInfo.project.name === "mobile-390";
-  const visibleBar = bar.locator(mobile ? '[data-slot="mobile-navbar"]' : '[data-slot="sticky-navbar"]');
+  const visibleBar = bar.locator(
+    mobile ? '[data-slot="mobile-navbar"]' : '[data-slot="sticky-navbar"]',
+  );
   await expect(visibleBar).toBeVisible();
   await expect(visibleBar.locator('[data-slot="navbar-name"]')).toHaveText("Alex R.");
   const box = await visibleBar.boundingBox();
@@ -256,3 +274,105 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
 });
 
 test.afterAll(() => dbLock.release());
+
+const topBarFrames = {
+  "desktop-1920": { f: homeTopBarFigmaDesktop, at: homeTopBarOffsets.desktop, x: 512 },
+  "desktop-1440": { f: homeTopBarFigmaDesktop, at: homeTopBarOffsets.desktop, x: 272 },
+  "tablet-768": { f: homeTopBarFigma768, at: homeTopBarOffsets.tablet, x: 0 },
+  "mobile-390": { f: homeTopBarFigma390, at: homeTopBarOffsets.mobile, x: 0 },
+} as const;
+
+test("[PRO-048] the static top navbar row matches Figma (1920 54:3704, 1440 2019:914, 768 65:2575, 390 65:679)", async ({
+  page,
+}, testInfo) => {
+  const frame = topBarFrames[testInfo.project.name as keyof typeof topBarFrames];
+  test.skip(!frame, "page viewports");
+  await page.goto(`${prodOrigin}/`);
+  const { f, at } = frame;
+  const bar = slot(page, "home-top-bar");
+  // In the page flow at the very top, above the hero, while the sticky bar waits for the hero to leave.
+  expect((await bar.boundingBox())!.y).toBe(0);
+  expect((await slot(page, "hero-inner").boundingBox())!.y).toBe(69);
+  await expect(slot(page, "home-navbar")).toHaveAttribute("data-revealed", "false");
+  await expectMatchesFigma(bar, f.row, light);
+  const inner = slot(page, "home-top-bar-inner");
+  await expectMatchesFigma(inner, f.inner, light);
+  expect(Math.round((await inner.boundingBox())!.x)).toBe(frame.x);
+  const row = slot(page, "home-top-bar-row");
+  await expectMatchesFigma(row, f.navbar, light);
+  await expectMatchesFigma(slot(page, "home-top-bar-brand"), f.brand, light);
+  await expectMatchesFigma(slot(page, "home-top-bar-avatar"), f.avatar, light);
+  await expectMatchesFigma(slot(page, "home-top-bar-name"), f.name, light);
+  await expectMatchesFigma(slot(page, "home-top-bar-actions"), f.actions, light);
+  const actions = slot(page, "home-top-bar-actions");
+  const contact = actions.getByRole("link", { name: "Contact Me" });
+  await expectMatchesFigma(contact, f.contact, light);
+  await expectMatchesFigma(contact.locator("svg"), f.icon, light);
+  const resume = actions.getByRole("button", { name: "Resume" });
+  if ("menu" in f) {
+    // 390: Resume is hidden (Figma 65:686 hidden) and the menu circle opens the menu sheet.
+    await expect(resume).toBeHidden();
+    const menu = slot(page, "home-top-bar-menu");
+    await expectMatchesFigma(menu, f.menu, light);
+    await expectMatchesFigma(menu.locator("svg"), f.menuIcon, light);
+  } else {
+    // The e2e profile has no resume: disabled, as in the hero.
+    await expect(resume).toBeDisabled();
+    await expectMatchesFigma(resume, f.resume, light);
+    await expectMatchesFigma(resume.locator("svg"), f.icon, light);
+    await expect(slot(page, "home-top-bar-menu")).toBeHidden();
+  }
+  const origin = (await row.boundingBox())!;
+  for (const [name, offset] of Object.entries(at)) {
+    const box = (await slot(page, `home-top-bar-${name}`).boundingBox())!;
+    expect(Math.abs(box.x - origin.x - offset.x), `${name} x`).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(box.y - origin.y - offset.y), `${name} y`).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test("[PRO-048] the hatch stripes run through the top row into the hero (1440)", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop-1440", "1440 frame");
+  await page.goto(`${prodOrigin}/`);
+  for (const [side, x] of [
+    ["left", 244],
+    ["right", 1168],
+  ] as const) {
+    const top = (await slot(page, `home-top-bar-stripe-${side}`).boundingBox())!;
+    const hero = (await slot(page, `hero-stripe-${side}`).boundingBox())!;
+    expect([Math.round(top.x), Math.round(top.width), top.y]).toEqual([x, 28, 0]);
+    // The row's 1px bottom border crosses the strip (Figma: the row's stroke over the background stripes).
+    expect(hero.y - (top.y + top.height)).toBe(1);
+    expect(Math.round(hero.x)).toBe(x);
+  }
+});
+
+test("[PRO-048] the 390 row's menu button opens the menu sheet", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-390", "390 frame");
+  await page.goto(`${prodOrigin}/`);
+  await slot(page, "home-top-bar-menu").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("[PRO-048] the top row matches the Figma pixels outside text (1440 2019:915, 390 65:680)", async ({
+  page,
+}, testInfo) => {
+  test.skip(!["desktop-1440", "mobile-390"].includes(testInfo.project.name), "1440 and 390 frames");
+  await page.goto(`${prodOrigin}/`);
+  // The e2e profile has no resume (Figma draws it enabled) and no photo (Figma's sample photo): the disabled
+  // button is compared at full opacity, the avatar circle is masked (its 32px box and radius are strict above).
+  await slot(page, "home-top-bar-actions")
+    .locator("button:disabled")
+    .evaluate((el) => {
+      (el as HTMLElement).style.opacity = "1";
+    });
+  await expectScreenshotMatchesFigma(slot(page, "home-top-bar-inner"), "home-top-bar", {
+    maskElements: [slot(page, "home-top-bar-avatar")],
+    maskImages: true,
+    // 16px file-01 and mail-01, 20px menu-01 (three svgs in the row; Figma snaps their 1.5px strokes to whole
+    // pixels, Chrome anti-aliases them): measured 68 (1440) and 43 (390) outside the arcs, all inside the icon
+    // boxes; 8 + 3 x 22 = 74.
+    iconBudget: 22,
+  });
+});

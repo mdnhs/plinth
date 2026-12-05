@@ -1,4 +1,3 @@
-import { cn } from "@/shared/lib/utils";
 import { CoverBackgroundCanvas } from "@/features/cover-backgrounds/client";
 import { R2Image } from "@/shared/ui/r2-image";
 import type { ThemeAccent } from "@/shared/lib/theme";
@@ -7,6 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { PublishedProfile } from "../schemas/profile";
 import type { HeroProofStat } from "../server/queries";
+import { HatchStripes } from "./hatch-stripes";
 import { ProfileStatusPill } from "./profile-status-pill";
 import { SOCIAL_PLATFORM_META } from "./social-meta";
 
@@ -55,25 +55,7 @@ export function HeroSection({
       aria-label={profile.fullName}
       className="relative w-full border-b border-border bg-background"
     >
-      {/* 28px diagonal hatch stripes flanking the 896 column from `lg` (1440: x 244 / 1168, 1920: x 484 / 1408,
-          Figma `2019:909` / `2022:1602`); the 768 and 390 page frames hide them. */}
-      {(["left", "right"] as const).map((side) => (
-        <div
-          key={side}
-          aria-hidden="true"
-          data-slot={`hero-stripe-${side}`}
-          className={cn(
-            "pointer-events-none absolute inset-y-0 hidden w-7 border-border bg-muted/40 lg:block",
-            side === "left"
-              ? "left-[calc(50%-476px)] border-l"
-              : "right-[calc(50%-476px)] border-r",
-          )}
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(135deg, var(--border-strong) 0 1px, transparent 1px 8px)",
-          }}
-        />
-      ))}
+      <HatchStripes slot="hero-stripe" />
 
       <div
         data-slot="hero-inner"

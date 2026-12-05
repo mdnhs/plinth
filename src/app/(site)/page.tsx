@@ -38,7 +38,7 @@ export default async function HomePage() {
   return (
     <>
       {/* PRO-041: the navbar lists only the sections this page renders; the hero is the only one so far. */}
-      <HomeNavbar sections={[]} profile={toNavbarProfile(profile)} />
+      <HomeNavbar sections={[]} profile={toNavbarProfile(profile)} resumeHref={profile.resumeUrl} />
       <main>
         <HeroSection
           profile={profile}

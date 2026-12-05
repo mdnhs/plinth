@@ -870,5 +870,15 @@
     "name": "content-row-experience",
     "nodeId": "108:4934",
     "project": "mobile-390"
+  },
+  {
+    "name": "home-top-bar",
+    "nodeId": "2019:915",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "home-top-bar",
+    "nodeId": "65:680",
+    "project": "mobile-390"
   }
 ]

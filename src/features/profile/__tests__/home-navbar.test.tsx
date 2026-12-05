@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeNavbar } from "../components/home-navbar";
 import { navbarShortName } from "../components/navbar-profile";
@@ -62,9 +62,46 @@ describe("HomeNavbar", () => {
     expect(container.querySelectorAll('[data-slot="sticky-navbar-links"] a')).toHaveLength(0);
   });
 
-  it("[PRO-047] shortens the brand name like Figma's \"Alex R.\"", () => {
+  it('[PRO-047] shortens the brand name like Figma\'s "Alex R."', () => {
     expect(navbarShortName("Alex Rivera")).toBe("Alex R.");
     expect(navbarShortName("  Mononym ")).toBe("Mononym");
     expect(navbarShortName("Ana Maria Costa")).toBe("Ana C.");
+  });
+
+  it("[PRO-048] the static top row shows the brand, Resume (the PDF in a new tab) and Contact Me while the bar is hidden", () => {
+    const { container } = render(
+      <HomeNavbar
+        sections={[]}
+        profile={{ name: "Test O." }}
+        resumeHref="https://media.example/resume.pdf"
+        contactHref="#contact"
+      />,
+    );
+    const row = within(container.querySelector('[data-slot="home-top-bar"]') as HTMLElement);
+    expect(container.querySelector('[data-slot="home-top-bar"]')?.tagName).toBe("HEADER");
+    expect(container.querySelector('[data-slot="home-top-bar"]')).not.toHaveAttribute("inert");
+    expect(row.getByText("Test O.")).toBeInTheDocument();
+    expect(row.getByRole("link", { name: "Resume" })).toHaveAttribute(
+      "href",
+      "https://media.example/resume.pdf",
+    );
+    expect(row.getByRole("link", { name: "Resume" })).toHaveAttribute("target", "_blank");
+    expect(row.getByRole("link", { name: "Contact Me" })).toHaveAttribute("href", "#contact");
+    // The initials stand in for a missing photo.
+    expect(container.querySelector('[data-slot="home-top-bar-avatar"]')).toHaveTextContent("TO");
+  });
+
+  it("[PRO-048] without a resume the Resume button is disabled, as in the hero", () => {
+    const { container } = render(<HomeNavbar sections={[]} profile={{ name: "Test O." }} />);
+    const row = within(container.querySelector('[data-slot="home-top-bar"]') as HTMLElement);
+    expect(row.queryByRole("link", { name: "Resume" })).toBeNull();
+    expect(row.getByRole("button", { name: "Resume" })).toBeDisabled();
+  });
+
+  it("[PRO-048] the row's menu button (390, Figma 2025:2077) opens the menu sheet", async () => {
+    const { container } = render(<HomeNavbar sections={[]} profile={{ name: "Test O." }} />);
+    const row = within(container.querySelector('[data-slot="home-top-bar"]') as HTMLElement);
+    fireEvent.click(row.getByRole("button", { name: "Open menu" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });
