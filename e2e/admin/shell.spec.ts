@@ -167,12 +167,13 @@ test("[ADM-025] [ADM-026] [ADM-027] [ADM-028] topbar Search Card rests in the 64
   // Rest: a 300x50 pill centred in the 64px bar, in the search slot (ADM-025).
   const barBox = (await topbar.boundingBox())!;
   const slotBox = (await topbar.locator('[data-slot="admin-topbar-search"]').boundingBox())!;
+  await expect(card).toHaveCSS("opacity", "1"); // the card's entrance fade has settled
   const rest = (await card.boundingBox())!;
   expect(barBox.height).toBe(64);
-  expect(rest.width).toBe(300);
-  expect(rest.height).toBe(50);
-  expect(rest.x).toBe(slotBox.x);
-  expect(rest.y - barBox.y).toBe(7);
+  expect(rest.width).toBeCloseTo(300, 2);
+  expect(rest.height).toBeCloseTo(50, 2);
+  expect(rest.x).toBeCloseTo(slotBox.x, 2);
+  expect(rest.y - barBox.y).toBeCloseTo(7, 2);
   const mainY = (await main.boundingBox())!.y;
   expect(await page.evaluate(() => localStorage.getItem("plinth-admin-recent"))).toBe(
     JSON.stringify(["/admin", "/admin/seo"]),
@@ -184,8 +185,9 @@ test("[ADM-025] [ADM-026] [ADM-027] [ADM-028] topbar Search Card rests in the 64
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute("aria-expanded", "true");
   await expect.poll(async () => (await card.boundingBox())!.width).toBe(420);
+  // Bar 50 + "Recent" head 40 + two rows of 68 + foot 6 + chips 64 + the panel's 2px border.
+  await expect.poll(async () => Math.round((await card.boundingBox())!.height)).toBe(298);
   const open = (await card.boundingBox())!;
-  expect(open.height).toBeGreaterThan(300);
   expect((await topbar.boundingBox())!.height).toBe(64);
   expect((await main.boundingBox())!.y).toBe(mainY);
   expect(open.x + open.width / 2).toBeCloseTo(slotBox.x + slotBox.width / 2, 0);
@@ -205,6 +207,9 @@ test("[ADM-025] [ADM-026] [ADM-027] [ADM-028] topbar Search Card rests in the 64
 
   // Hover: the trash button and its tooltip (ADM-027).
   await listbox.getByRole("option", { name: "SEO" }).hover();
+  const trash = card.locator('button[aria-label="Remove SEO"]');
+  await expect(trash).toHaveCSS("opacity", "1");
+  await trash.hover();
   await expect(card.getByText("Remove", { exact: true })).toBeVisible();
 
   // Keyboard: arrows move the highlight, Escape clears then closes and returns focus (ADM-028).
@@ -223,6 +228,7 @@ test("[ADM-025] [ADM-026] [ADM-027] [ADM-028] topbar Search Card rests in the 64
   for (const mode of ["light", "dark"] as const) {
     await context.addCookies([{ name: "plinth-mode", value: mode, url: prodOrigin }]);
     await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await input.click();
     await expect(page.getByRole("listbox")).toBeVisible();
     await expect

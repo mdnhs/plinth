@@ -53,7 +53,11 @@ export function AdminTopbar({
         <span className="text-label-small leading-[18px] text-foreground">{page}</span>
       </div>
 
-      <div data-slot="admin-topbar-search" className="relative w-[300px] shrink-0">
+      {/* pt-px: a 50px search sits 7px from the top and from the bottom edge (1px border included), on whole pixels */}
+      <div
+        data-slot="admin-topbar-search"
+        className="relative flex w-[300px] shrink-0 items-center self-stretch pt-px"
+      >
         {search}
       </div>
 

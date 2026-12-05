@@ -62,6 +62,8 @@ export type SearchCardProps = {
   shortcut?: boolean;
   /** Open over the page as a popover instead of keeping the room the open card needs. */
   overlay?: boolean;
+  /** Fade and lift the bar in on mount (the source's entrance). Off for chrome that is there on every load. */
+  appear?: boolean;
   /** Shown while the query is empty, newest first. */
   recent: readonly SearchCardItem[];
   /** Everything typing searches. */
@@ -530,6 +532,7 @@ export function SearchCard({
   rows = 4,
   shortcut = true,
   overlay = false,
+  appear = true,
   recent,
   items,
   chips = [],
@@ -716,6 +719,8 @@ export function SearchCard({
       <div
         ref={rootRef}
         role="search"
+        /* a named landmark: pages that also hold a search field keep their landmarks distinguishable */
+        aria-label={label}
         className={[
           "psearch",
           inter.variable,
@@ -739,7 +744,7 @@ export function SearchCard({
             layout
             layoutDependency={open}
             transition={morph}
-            initial={{ opacity: 0, y: 8 }}
+            initial={appear ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             onClick={() => {
               if (!open) inputRef.current?.focus();

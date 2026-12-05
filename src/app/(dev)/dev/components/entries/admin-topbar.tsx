@@ -13,7 +13,7 @@ export function AdminTopbarEntry() {
           section="Content"
           page="Experience"
           siteUrl="#site"
-          search={<AdminSearch pathname="/dev/components" onNavigate={() => {}} />}
+          search={<AdminSearch pathname="/dev/components" />}
         />
       </div>
     </div>

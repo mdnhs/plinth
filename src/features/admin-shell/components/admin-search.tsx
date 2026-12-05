@@ -119,7 +119,8 @@ export function AdminSearch({
 }: {
   /** The current route, recorded as a visit when it is an admin page. */
   pathname: string;
-  onNavigate: (href: string) => void;
+  /** Called with the chosen page's href; without it rows only close the card (the dev gallery). */
+  onNavigate?: (href: string) => void;
 }) {
   const { recent, remove, clear, restore } = useRecentPages(pathname);
   const recentItems = useMemo(() => recent.flatMap((href) => BY_HREF.get(href) ?? []), [recent]);
@@ -127,11 +128,12 @@ export function AdminSearch({
   return (
     <SearchCard
       overlay
+      appear={false}
       theme="inherit"
       items={SEARCH_ITEMS}
       recent={recentItems}
       chips={SEARCH_CHIPS}
-      onSelect={onNavigate}
+      onSelect={(href) => onNavigate?.(href)}
       onRemoveRecent={remove}
       onClearRecent={clear}
       onRestoreRecent={restore}

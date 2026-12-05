@@ -34,6 +34,8 @@
   --psearch-tip-fg: #ffffff;
   --psearch-kbd-bg: rgb(0 0 0 / 0.04);
   --psearch-kbd-border: rgb(0 0 0 / 0.08);
+  /* adaptation: the source's muted #6e6e73 reads 4.37:1 on the hint's own fill; #68686d reaches 4.78:1 (AA) */
+  --psearch-kbd-fg: #68686d;
 
   display: flex;
   /* at rest the bar sits in the middle; open, the card rises to the top (Motion animates the move) */
@@ -106,6 +108,7 @@
   --psearch-tip-fg: #111113;
   --psearch-kbd-bg: rgb(255 255 255 / 0.05);
   --psearch-kbd-border: rgb(255 255 255 / 0.1);
+  --psearch-kbd-fg: var(--psearch-muted);
 }
 
 .psearch *,
@@ -217,8 +220,8 @@
   border: 1px solid var(--psearch-kbd-border);
   border-radius: 6px;
   background: var(--psearch-kbd-bg);
-  /* the muted tone, not the faint one: small type that has to read at 4.5:1 in both themes */
-  color: var(--psearch-muted);
+  /* small type that has to read at 4.5:1 in both themes */
+  color: var(--psearch-kbd-fg);
   font-family: inherit;
   font-size: 11px;
   font-weight: 500;

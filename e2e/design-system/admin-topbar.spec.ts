@@ -52,14 +52,15 @@ for (const theme of themes) {
     await expectMatchesFigma(bar(page), adminTopbarFigma.root, theme);
     // The Figma search field (adminTopbarFigma.search, 300x36) is replaced by the owner-chosen Search Card
     // (OD-124, ADM-025): pin its resting box instead, 300x50, radius 26, centred in the 64px bar.
+    await expect(card(page)).toHaveCSS("opacity", "1"); // the card's entrance fade has settled
     const barBox = (await bar(page).boundingBox())!;
     const slotBox = (await bar(page).locator('[data-slot="admin-topbar-search"]').boundingBox())!;
     const cardBox = (await card(page).boundingBox())!;
     expect(slotBox.width).toBe(adminTopbarFigma.search.width);
-    expect(cardBox.width).toBe(300);
-    expect(cardBox.height).toBe(50);
-    expect(cardBox.x).toBe(slotBox.x);
-    expect(cardBox.y - barBox.y).toBe(7);
+    expect(cardBox.width).toBeCloseTo(300, 2);
+    expect(cardBox.height).toBeCloseTo(50, 2);
+    expect(cardBox.x).toBeCloseTo(slotBox.x, 2);
+    expect(cardBox.y - barBox.y).toBeCloseTo(7, 2);
     expect(barBox.height).toBe(64);
     const style = await card(page).evaluate((el) => {
       const cs = getComputedStyle(el);

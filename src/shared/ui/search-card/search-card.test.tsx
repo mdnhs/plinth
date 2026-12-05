@@ -9,7 +9,6 @@ import {
   type SearchCardItem,
 } from "./search-card";
 
-
 const tile = <SearchCardTile tone="violet" />;
 const items: SearchCardItem[] = [
   { id: "overview", title: "Overview", sub: "Admin", tile },
@@ -64,6 +63,7 @@ describe("SearchCard", () => {
     const root = container.querySelector(".psearch") as HTMLElement;
     expect(root).toHaveClass("psearch--overlay");
     expect(root.style.minHeight).toBe("");
+    expect(screen.getByRole("search", { name: "Search or jump to admin pages" })).toBe(root);
     expect(root).toHaveAttribute("data-theme", "inherit");
     expect(input).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("⌘K")).toBeInTheDocument();
