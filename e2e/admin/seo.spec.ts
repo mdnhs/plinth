@@ -167,6 +167,13 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await signInContext(context);
   const page = await context.newPage();
+  // resetSeoDb deleted the roles directly; an empty reorder revalidates the cached Experience reads, so the
+  // experience-gallery-alt check (EXP-077) does not see roles left by other spec files.
+  const roles = await context.request.get(`${prodOrigin}/api/admin/experience`);
+  await context.request.put(`${prodOrigin}/api/admin/experience/order`, {
+    headers: { origin: prodOrigin },
+    data: { ids: [], version: (await roles.json()).orderVersion },
+  });
 
   await page.goto(`${prodOrigin}/admin/seo`);
   await expect(page.getByRole("heading", { name: "SEO", level: 1 })).toBeVisible();

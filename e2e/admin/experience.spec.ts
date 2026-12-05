@@ -908,6 +908,7 @@ test("[EXP-038] a photo over 5 MB becomes an Error tile without uploading", asyn
   page.on("request", (r) => {
     if (r.url().includes("/api/admin/storage/presign")) presigns.push(r.url());
   });
+  await ready(page);
   await page.getByLabel("Upload photos").setInputFiles({
     name: "team-dinner.jpg",
     mimeType: "image/jpeg",
@@ -1003,6 +1004,7 @@ test("[EXP-010] an SVG logo is rasterised in the browser, only a PNG is uploaded
     route.fulfill({ body: webp, contentType: "image/webp" }),
   );
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><rect width="200" height="100" fill="#1d4ed8"/><script>window.__svgRan = true</script></svg>`;
+  await ready(page);
   await page.getByLabel("Upload company logo").setInputFiles({
     name: "halcyon-logo.svg",
     mimeType: "image/svg+xml",

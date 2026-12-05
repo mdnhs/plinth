@@ -103,17 +103,17 @@ test("[ADM-010] [ADM-073] desktop shell renders 256px sticky sidebar, 64px stick
   await expect(sidebar.locator('[data-slot="nav-count"]')).toHaveCount(0);
   await expect(sidebar.locator('[data-slot="nav-unread"]')).toHaveCount(0);
 
-  // Navigate to an unbuilt slice placeholder route (ADM-012)
-  await sidebar.getByRole("link", { name: "Experience" }).click();
-  await expect(page).toHaveURL(`${prodOrigin}/admin/experience`);
-  await expect(page.getByRole("heading", { name: "Experience", level: 1 })).toBeVisible();
+  // Navigate to an unbuilt slice placeholder route (ADM-012); Experience is built (EXP-030), Projects is not yet.
+  await sidebar.getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL(`${prodOrigin}/admin/projects`);
+  await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
   await expect(page.locator('[data-slot="admin-empty-slot"]')).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Experience" })).toHaveAttribute(
+  await expect(sidebar.getByRole("link", { name: "Projects" })).toHaveAttribute(
     "aria-current",
     "page",
   );
   await expect(topbar.getByText("Content")).toBeVisible();
-  await expect(topbar.getByText("Experience")).toBeVisible();
+  await expect(topbar.getByText("Projects")).toBeVisible();
 
   // Sticky check on scroll (ADM-015)
   await page.evaluate(() => window.scrollBy(0, 200));
