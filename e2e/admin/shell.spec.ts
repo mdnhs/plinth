@@ -120,9 +120,9 @@ test("[ADM-010] [ADM-073] desktop shell renders 256px sticky sidebar, 64px stick
   expect((await sidebar.boundingBox())!.y).toBe(0);
   expect((await topbar.boundingBox())!.y).toBe(0);
 
-  // Keyboard ⌘K / Ctrl+K jump-to palette (ADM-072, OD-49)
+  // Keyboard ⌘K / Ctrl+K opens the Search Card; typing and Enter jump to a page (ADM-028, OD-124)
   await page.keyboard.press("Control+k");
-  const searchInput = topbar.getByPlaceholder("Search or jump to…");
+  const searchInput = topbar.getByRole("combobox", { name: "Search or jump to admin pages" });
   await expect(searchInput).toBeFocused();
   await searchInput.fill("Messages");
   await page.keyboard.press("Enter");
@@ -144,6 +144,106 @@ test("[ADM-010] [ADM-073] desktop shell renders 256px sticky sidebar, 64px stick
       .analyze();
     expect(violations, `axe ${mode}`).toEqual([]);
   }
+
+  await context.close();
+});
+
+test("[ADM-025] [ADM-026] [ADM-027] [ADM-028] topbar Search Card rests in the 64px bar, opens as a popover over the content with recent pages, keyboard and axe", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+
+  // Visit two pages so they are the recents (newest first).
+  await page.goto(`${prodOrigin}/admin/seo`);
+  await page.goto(`${prodOrigin}/admin`);
+  const topbar = page.locator('[data-slot="admin-topbar"]');
+  const card = topbar.locator('[data-slot="search-card"]');
+  const input = topbar.getByRole("combobox", { name: "Search or jump to admin pages" });
+  const main = page.getByRole("main");
+  await expect(input).toBeVisible();
+
+  // Rest: a 300x50 pill centred in the 64px bar, in the search slot (ADM-025).
+  const barBox = (await topbar.boundingBox())!;
+  const slotBox = (await topbar.locator('[data-slot="admin-topbar-search"]').boundingBox())!;
+  const rest = (await card.boundingBox())!;
+  expect(barBox.height).toBe(64);
+  expect(rest.width).toBe(300);
+  expect(rest.height).toBe(50);
+  expect(rest.x).toBe(slotBox.x);
+  expect(rest.y - barBox.y).toBe(7);
+  const mainY = (await main.boundingBox())!.y;
+  expect(await page.evaluate(() => localStorage.getItem("plinth-admin-recent"))).toBe(
+    JSON.stringify(["/admin", "/admin/seo"]),
+  );
+
+  // Open with the shortcut from the page body: a 420-wide popover over the content; nothing moves (ADM-025).
+  await page.locator("body").click({ position: { x: 700, y: 400 } });
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await card.boundingBox())!.width).toBe(420);
+  const open = (await card.boundingBox())!;
+  expect(open.height).toBeGreaterThan(300);
+  expect((await topbar.boundingBox())!.height).toBe(64);
+  expect((await main.boundingBox())!.y).toBe(mainY);
+  expect(open.x + open.width / 2).toBeCloseTo(slotBox.x + slotBox.width / 2, 0);
+  // The card paints above the content below the bar (z-50 inside the z-40 topbar).
+  const onTop = await page.evaluate(
+    ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-slot="search-card"]')),
+    { x: open.x + open.width / 2, y: open.y + open.height - 30 },
+  );
+  expect(onTop).toBe(true);
+
+  // Recent pages, newest first; chips are the nav groups (ADM-026).
+  const listbox = page.getByRole("listbox", { name: "Recent" });
+  await expect(listbox.getByRole("option")).toHaveText([/Overview/, /SEO/]);
+  for (const group of ["Content", "Inbox", "Site"]) {
+    await expect(card.getByRole("button", { name: `Remove ${group}` })).toBeVisible();
+  }
+
+  // Hover: the trash button and its tooltip (ADM-027).
+  await listbox.getByRole("option", { name: "SEO" }).hover();
+  await expect(card.getByText("Remove", { exact: true })).toBeVisible();
+
+  // Keyboard: arrows move the highlight, Escape clears then closes and returns focus (ADM-028).
+  await input.focus();
+  await page.keyboard.press("ArrowDown");
+  const first = listbox.getByRole("option", { name: "Overview" });
+  await expect(input).toHaveAttribute("aria-activedescendant", (await first.getAttribute("id"))!);
+  await page.keyboard.type("zzz");
+  await expect(card.getByText("No pages match “zzz”")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "No pages found" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveValue("");
+  await expect(input).toHaveAttribute("aria-expanded", "true");
+
+  // axe with the card open, Light and Dark (theme="inherit" follows html.dark).
+  for (const mode of ["light", "dark"] as const) {
+    await context.addCookies([{ name: "plinth-mode", value: mode, url: prodOrigin }]);
+    await page.reload();
+    await input.click();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await expect
+      .poll(() => card.evaluate((el) => getComputedStyle(el).backgroundColor))
+      .toBe(mode === "dark" ? "rgb(22, 22, 25)" : "rgb(248, 248, 249)");
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(violations, `axe open search ${mode}`).toEqual([]);
+  }
+
+  // Escape closes; a press outside closes; Enter on a match navigates.
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  await input.click();
+  await page.mouse.click(700, 600);
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.keyboard.type("experience");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${prodOrigin}/admin/experience`);
 
   await context.close();
 });

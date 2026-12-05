@@ -1,23 +1,16 @@
-// client: hosts the controlled global search field and jump-to palette
-"use client";
-
-import type { KeyboardEventHandler, ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
-import { SearchField } from "@/shared/ui/search-field";
 
 export type AdminTopbarProps = {
   section: string;
   page: string;
   siteUrl: string;
-  searchValue: string;
-  onSearchChange: (value: string) => void;
-  onSearchFocus?: () => void;
-  onSearchBlur?: () => void;
-  onSearchKeyDown?: KeyboardEventHandler<HTMLInputElement>;
-  searchRef?: Ref<HTMLInputElement>;
-  showShortcut?: boolean;
-  searchPalette?: ReactNode;
+  /**
+   * The global search in the 300px search slot: the shell passes the Search Card (ADM-025, OD-124), whose open
+   * card overlays the page as a popover, so the bar stays 64 high.
+   */
+  search?: ReactNode;
   /** Before the breadcrumb: the shell's sidebar hamburger (ADM-018, OD-123; owner addition, not in Figma). */
   leading?: ReactNode;
   className?: string;
@@ -25,23 +18,16 @@ export type AdminTopbarProps = {
 
 /*
  * Figma Admin / Topbar 89:1060 (1184x64): white `background`, 1px bottom `border`, px 32, gap 12.
- * Breadcrumb (Body/Small muted-foreground + "/" in input + Label/Small foreground), 300px SearchField
- * ("Search or jump to…"; the instance has showShortcut off, so no ⌘K chip by default, OD-49), and the Outline
- * "View site" button opening the site in a new tab. `leading` (the owner-added hamburger, OD-123) sits before
- * the breadcrumb with the same 12px gap; without it the bar is exactly the Figma node.
+ * Breadcrumb (Body/Small muted-foreground + "/" in input + Label/Small foreground), the 300px search slot, and the
+ * Outline "View site" button opening the site in a new tab. The Figma search field (300x36 "Search or jump to…")
+ * is replaced by the owner-chosen Pin UI Search Card (OD-124, settles OD-49), passed in as `search`. `leading` (the
+ * owner-added hamburger, OD-123) sits before the breadcrumb with the same 12px gap.
  */
 export function AdminTopbar({
   section,
   page,
   siteUrl,
-  searchValue,
-  onSearchChange,
-  onSearchFocus,
-  onSearchBlur,
-  onSearchKeyDown,
-  searchRef,
-  showShortcut = false,
-  searchPalette,
+  search,
   leading,
   className,
 }: AdminTopbarProps) {
@@ -68,18 +54,7 @@ export function AdminTopbar({
       </div>
 
       <div data-slot="admin-topbar-search" className="relative w-[300px] shrink-0">
-        <SearchField
-          ref={searchRef}
-          value={searchValue}
-          onChange={onSearchChange}
-          onFocus={onSearchFocus}
-          onBlur={onSearchBlur}
-          onKeyDown={onSearchKeyDown}
-          placeholder="Search or jump to…"
-          label="Search or jump to admin pages"
-          shortcut={showShortcut ? "⌘K" : undefined}
-        />
-        {searchPalette}
+        {search}
       </div>
 
       <Button variant="outline" asChild>

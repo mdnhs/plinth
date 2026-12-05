@@ -44,6 +44,7 @@ export {
   AdminShellSidebar,
   AdminShellTopbar,
 } from "./components/admin-shell-chrome";
+export { AdminSearch } from "./components/admin-search";
 export { LeaveDialog } from "./components/leave-dialog";
 export { OfflineBanner, useOnline } from "./components/offline-banner";
 export { MAIN_ID, SkipLink } from "./components/skip-link";

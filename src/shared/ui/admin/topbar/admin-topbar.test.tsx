@@ -1,30 +1,25 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import { AdminTopbar } from "./admin-topbar";
 
 describe("AdminTopbar", () => {
-  it("[ADM-014] renders breadcrumb, search field without the ⌘K chip (Figma 89:1060 showShortcut off) and View site external link", async () => {
-    const user = userEvent.setup();
-    const onSearchChange = vi.fn();
+  it("[ADM-014] renders breadcrumb, the search slot and View site external link", async () => {
     const { container } = render(
       <AdminTopbar
         section="Admin"
         page="Overview"
         siteUrl="https://example.test"
-        searchValue=""
-        onSearchChange={onSearchChange}
+        search={<input aria-label="Search slot" />}
       />,
     );
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.getByText("Overview")).toBeInTheDocument();
-    expect(screen.queryByText("⌘K")).toBeNull();
 
-    const search = screen.getByPlaceholderText("Search or jump to…");
-    await user.type(search, "seo");
-    expect(onSearchChange).toHaveBeenCalled();
+    const slot = container.querySelector('[data-slot="admin-topbar-search"]');
+    expect(slot).toHaveClass("w-[300px]");
+    expect(slot).toContainElement(screen.getByRole("textbox", { name: "Search slot" }));
 
     const viewSite = screen.getByRole("link", { name: /View site/i });
     expect(viewSite).toHaveAttribute("href", "https://example.test");
@@ -33,4 +28,3 @@ describe("AdminTopbar", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
-

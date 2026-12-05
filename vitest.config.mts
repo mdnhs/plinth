@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
@@ -17,7 +18,15 @@ function testEnv(): Record<string, string> {
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { tsconfigPaths: true },
+  resolve: {
+    tsconfigPaths: true,
+    // next/font is compiled by Next only; tests get class names from a stub (tests/stubs/next-font-google.ts).
+    alias: {
+      "next/font/google": fileURLToPath(
+        new URL("./tests/stubs/next-font-google.ts", import.meta.url),
+      ),
+    },
+  },
   test: {
     // .env.test (git-ignored), or the shell in CI, supplies TEST_DATABASE_URL for integration tests.
     env: testEnv(),

@@ -25,7 +25,11 @@ describe("LeaveDialog and navigation guard", () => {
     const user = userEvent.setup();
     render(
       <>
-        <AdminShellSidebar ownerName="Plinth" siteDomain="example.test" siteUrl="https://example.test" />
+        <AdminShellSidebar
+          ownerName="Plinth"
+          siteDomain="example.test"
+          siteUrl="https://example.test"
+        />
         <LeaveDialog />
       </>,
     );
@@ -40,7 +44,9 @@ describe("LeaveDialog and navigation guard", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Leave without saving?")).toBeInTheDocument();
     expect(
-      screen.getByText("You changed 2 fields on this page. If you leave now, those changes are lost."),
+      screen.getByText(
+        "You changed 2 fields on this page. If you leave now, those changes are lost.",
+      ),
     ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
 
@@ -56,7 +62,11 @@ describe("LeaveDialog and navigation guard", () => {
     render(
       <>
         <AdminShellTopbar siteUrl="https://example.test" />
-        <AdminShellSidebar ownerName="Plinth" siteDomain="example.test" siteUrl="https://example.test" />
+        <AdminShellSidebar
+          ownerName="Plinth"
+          siteDomain="example.test"
+          siteUrl="https://example.test"
+        />
         <LeaveDialog />
       </>,
     );
@@ -81,6 +91,39 @@ describe("LeaveDialog and navigation guard", () => {
     expect(useUnsavedChanges.getState().forms).toEqual({});
   });
 
+  it("[ADM-027] [ADM-037] a page chosen in the topbar Search Card goes through the guard; the current page only closes", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <AdminShellTopbar siteUrl="https://example.test" />
+        <LeaveDialog />
+      </>,
+    );
+    const input = screen.getByRole("combobox", { name: "Search or jump to admin pages" });
+
+    await user.click(input);
+    await user.type(input, "settings{Enter}");
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(push).not.toHaveBeenCalled();
+
+    act(() => {
+      useUnsavedChanges.getState().register("general", { dirtyCount: 1 });
+    });
+    await user.click(input);
+    await user.type(input, "seo{Enter}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/seo"));
+
+    act(() => {
+      useUnsavedChanges.getState().reset();
+    });
+    await user.click(input);
+    await user.type(input, "projects{Enter}");
+    await waitFor(() => expect(push).toHaveBeenLastCalledWith("/admin/projects"));
+  });
+
   it("[ADM-038] registers beforeunload only while dirty", () => {
     render(<LeaveDialog />);
     const cleanEvent = new Event("beforeunload", { cancelable: true });
@@ -102,4 +145,3 @@ describe("LeaveDialog and navigation guard", () => {
     expect(clearedEvent.defaultPrevented).toBe(false);
   });
 });
-

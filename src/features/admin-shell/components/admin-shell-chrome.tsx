@@ -1,7 +1,7 @@
-// client: connects Sidebar, Topbar, ⌘K jump-to palette, unsaved-changes guard and sign-out
+// client: connects Sidebar, Topbar, the ⌘K Search Card, unsaved-changes guard and sign-out
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { MobileAppBar } from "@/shared/ui/admin/mobile-app-bar";
@@ -28,6 +28,7 @@ import {
   mobileTrailingForPath,
 } from "../lib/admin-nav";
 import { useMobileAppBar } from "../store/mobile-app-bar";
+import { AdminSearch } from "./admin-search";
 import { ADMIN_SIDEBAR_ID, AdminSidebarToggle, useAdminSidebarState } from "./admin-sidebar-state";
 import { selectDirtyTotal, useUnsavedChanges } from "../store/unsaved-changes";
 
@@ -139,106 +140,29 @@ export function AdminShellSidebar({
 }
 
 /**
- * Wired desktop topbar with the sidebar hamburger, breadcrumb, ⌘K jump-to palette and View site (ADM-014,
- * ADM-018, ADM-072, OD-49, OD-123).
+ * Wired desktop topbar with the sidebar hamburger, breadcrumb, the Search Card global search and View site
+ * (ADM-014, ADM-018, ADM-025..ADM-028, OD-123, OD-124). A chosen page goes through the unsaved-changes guard
+ * (ADM-037) like every other in-app navigation.
  */
 export function AdminShellTopbar({ siteUrl, className }: { siteUrl: string; className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
-  const searchRef = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
-
   const { section, page } = breadcrumbForPath(pathname);
-
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return ADMIN_JUMP_TARGETS;
-    return ADMIN_JUMP_TARGETS.filter(
-      (item) => item.label.toLowerCase().includes(q) || item.section.toLowerCase().includes(q),
-    );
-  }, [query]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchRef.current?.focus();
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const jumpTo = (href: string) => {
-    setOpen(false);
-    setQuery("");
-    if (href !== pathname) {
-      void confirmAndNavigate(href, router, searchRef.current);
-    }
-  };
 
   return (
     <AdminTopbar
       section={section}
       page={page}
       siteUrl={siteUrl}
-      searchValue={query}
-      onSearchChange={(value) => {
-        setQuery(value);
-        setOpen(true);
-      }}
-      onSearchFocus={() => setOpen(true)}
-      onSearchBlur={() => {
-        // Allow click on palette items before closing on blur.
-        setTimeout(() => setOpen(false), 120);
-      }}
-      onSearchKeyDown={(event) => {
-        if (event.key === "Escape") {
-          setOpen(false);
-          setQuery("");
-          searchRef.current?.blur();
-        } else if (event.key === "Enter" && matches[0]) {
-          event.preventDefault();
-          jumpTo(matches[0].href);
-        }
-      }}
-      searchRef={searchRef}
       leading={<AdminSidebarToggle />}
       className={className}
-      searchPalette={
-        open ? (
-          <div
-            role="listbox"
-            aria-label="Jump to admin page"
-            className="absolute top-[calc(100%+6px)] right-0 left-0 z-50 max-h-72 overflow-y-auto rounded-lg border border-border bg-background p-space-1-5 shadow-md"
-          >
-            {matches.length === 0 ? (
-              <p className="px-space-2-5 py-space-2 text-caption text-muted-foreground">
-                No matching pages.
-              </p>
-            ) : (
-              matches.map((item) => (
-                <button
-                  key={item.href}
-                  type="button"
-                  role="option"
-                  aria-selected={pathname === item.href}
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                    jumpTo(item.href);
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-space-2-5 rounded-md px-space-2-5 py-space-2 text-left text-label-small text-foreground outline-none hover:bg-muted focus-visible:ring-focus"
-                >
-                  <Icon name={item.icon} size={16} className="text-muted-foreground" />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  <span className="text-caption text-muted-foreground">{item.section}</span>
-                </button>
-              ))
-            )}
-          </div>
-        ) : null
+      search={
+        <AdminSearch
+          pathname={pathname}
+          onNavigate={(href) => {
+            if (href !== pathname) void confirmAndNavigate(href, router);
+          }}
+        />
       }
     />
   );

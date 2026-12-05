@@ -1,11 +1,8 @@
-// client: interactive search field
-"use client";
-
-import { useState } from "react";
+import { AdminSearch } from "@/features/admin-shell";
 import { AdminTopbar } from "@/shared/ui/admin/topbar";
 
+/** The topbar with the shell's Search Card (ADM-025, OD-124) over the real admin destinations; rows do nothing here. */
 export function AdminTopbarEntry() {
-  const [query, setQuery] = useState("");
   return (
     <div className="max-w-full overflow-x-auto">
       <div
@@ -16,11 +13,9 @@ export function AdminTopbarEntry() {
           section="Content"
           page="Experience"
           siteUrl="#site"
-          searchValue={query}
-          onSearchChange={setQuery}
+          search={<AdminSearch pathname="/dev/components" onNavigate={() => {}} />}
         />
       </div>
     </div>
   );
 }
-
