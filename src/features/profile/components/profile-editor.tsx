@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
+  AdminFloatingBar,
   adminFetch,
   showApiErrorToast,
   useOnline,
@@ -869,18 +870,16 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
       </div>
 
       {/* Desktop floating SaveBar (96:2955) */}
-      <div className="pointer-events-none fixed right-6 bottom-6 left-6 z-30 hidden justify-center lg:left-[280px] lg:flex">
-        <div className="pointer-events-auto">
-          <AdminSaveBar
-            state={barState}
-            dirtyCount={dirtyCount}
-            savedDetail={savedDetail}
-            onDiscard={canDiscard ? handleDiscard : undefined}
-            onSaveDraft={() => persist("draft")}
-            onPublish={() => persist("publish")}
-          />
-        </div>
-      </div>
+      <AdminFloatingBar>
+        <AdminSaveBar
+          state={barState}
+          dirtyCount={dirtyCount}
+          savedDetail={savedDetail}
+          onDiscard={canDiscard ? handleDiscard : undefined}
+          onSaveDraft={() => persist("draft")}
+          onPublish={() => persist("publish")}
+        />
+      </AdminFloatingBar>
 
       {/* Mobile docked Action Bar (107:4960) */}
       <div className="fixed inset-x-0 bottom-[60px] z-30 lg:hidden">

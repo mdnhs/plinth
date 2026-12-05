@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
+  AdminFloatingBar,
   adminFetch,
   showApiErrorToast,
   useMobileAppBar,
@@ -625,19 +626,17 @@ export function ExperienceEditor({
       </div>
 
       {/* Floating SaveBar 100:5372. */}
-      <div className="pointer-events-none fixed right-6 bottom-6 left-6 z-30 hidden justify-center lg:left-[280px] lg:flex">
-        <div className="pointer-events-auto" data-testid="experience-save-bar">
-          <AdminSaveBar
-            state={barState}
-            dirtyCount={dirtyCount}
-            savedDetail={savedDetail}
-            disabled={!online}
-            onDiscard={discardAction}
-            onSaveDraft={() => void persist("draft")}
-            onPublish={() => void persist("publish")}
-          />
-        </div>
-      </div>
+      <AdminFloatingBar data-testid="experience-save-bar">
+        <AdminSaveBar
+          state={barState}
+          dirtyCount={dirtyCount}
+          savedDetail={savedDetail}
+          disabled={!online}
+          onDiscard={discardAction}
+          onSaveDraft={() => void persist("draft")}
+          onPublish={() => void persist("publish")}
+        />
+      </AdminFloatingBar>
 
       <input {...galleryEditor.replaceInputProps} />
       <DeleteRoleDialog
