@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { MouseEventHandler } from "react";
+import type { MouseEventHandler, ReactElement } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 
 export type AdminNavItemProps = {
   label: string;
@@ -12,6 +13,12 @@ export type AdminNavItemProps = {
   unread?: number | string;
   disabled?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement | HTMLButtonElement>;
+  /**
+   * Icon-only rail item for the collapsed desktop sidebar (ADM-018, OD-123, owner addition; Figma has no
+   * collapsed state): 40x36, icon centred, label and count kept for screen readers only, an unread dot,
+   * and a Tooltip on the right naming the item. Needs a TooltipProvider above it (the admin root has one).
+   */
+  collapsed?: boolean;
   className?: string;
 };
 
@@ -32,10 +39,13 @@ export function AdminNavItem({
   unread,
   disabled = false,
   onClick,
+  collapsed = false,
   className,
 }: AdminNavItemProps) {
   const classes = [
-    "relative flex w-full items-center gap-space-2-5 rounded-md py-space-2 pr-space-2 pl-space-2-5 outline-none select-none",
+    collapsed
+      ? "relative flex h-9 w-10 items-center justify-center rounded-md outline-none select-none"
+      : "relative flex w-full items-center gap-space-2-5 rounded-md py-space-2 pr-space-2 pl-space-2-5 outline-none select-none",
     "focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring focus-visible:focus-forced",
     disabled
       ? "cursor-not-allowed text-label-nav text-muted-foreground opacity-50"
@@ -61,40 +71,67 @@ export function AdminNavItem({
         size={18}
         className={!active || disabled ? "text-muted-foreground" : undefined}
       />
-      <span data-slot="nav-label" className="min-w-px flex-1 truncate text-left">
+      <span
+        data-slot="nav-label"
+        className={collapsed ? "sr-only" : "min-w-px flex-1 truncate text-left"}
+      >
         {label}
       </span>
-      {unread !== undefined ? (
+      {collapsed ? (
+        unread !== undefined ? (
+          <>
+            <span data-slot="nav-unread" className="sr-only">
+              , {unread} unread
+            </span>
+            <span
+              data-slot="nav-unread-dot"
+              aria-hidden="true"
+              className="absolute top-[6px] right-[6px] size-2 rounded-full bg-success-strong"
+            />
+          </>
+        ) : count !== undefined ? (
+          <span data-slot="nav-count" className="sr-only">
+            , {count}
+          </span>
+        ) : null
+      ) : unread !== undefined ? (
         <span
           data-slot="nav-unread"
           className="inline-flex shrink-0 items-center rounded-full bg-success-strong px-space-1-5 py-px text-label-badge text-primary-foreground"
         >
-          <span className="sr-only">,</span>{" "}
-          {unread}{" "}
-          <span className="sr-only">unread</span>
+          <span className="sr-only">,</span> {unread} <span className="sr-only">unread</span>
         </span>
       ) : count !== undefined ? (
         <span
           data-slot="nav-count"
           className="inline-flex shrink-0 items-center text-caption leading-4 text-muted-foreground"
         >
-          <span className="sr-only">,</span>{" "}
-          {count}
+          <span className="sr-only">,</span> {count}
         </span>
       ) : null}
     </>
   );
 
+  const withTooltip = (element: ReactElement) =>
+    collapsed ? (
+      <Tooltip>
+        <TooltipTrigger asChild>{element}</TooltipTrigger>
+        <TooltipContent side="right">{label}</TooltipContent>
+      </Tooltip>
+    ) : (
+      element
+    );
+
   if (disabled) {
-    return (
+    return withTooltip(
       <span data-slot="admin-nav-item" aria-disabled="true" className={classes}>
         {content}
-      </span>
+      </span>,
     );
   }
 
   if (href) {
-    return (
+    return withTooltip(
       <Link
         href={href}
         data-slot="admin-nav-item"
@@ -104,11 +141,11 @@ export function AdminNavItem({
         className={classes}
       >
         {content}
-      </Link>
+      </Link>,
     );
   }
 
-  return (
+  return withTooltip(
     <button
       type="button"
       data-slot="admin-nav-item"
@@ -117,7 +154,6 @@ export function AdminNavItem({
       className={classes}
     >
       {content}
-    </button>
+    </button>,
   );
 }
-

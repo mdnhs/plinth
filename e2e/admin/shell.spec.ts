@@ -164,4 +164,140 @@ test("[AUTH-029] sign out ends the session and prevents returning to /admin", as
   await context.close();
 });
 
+test("[ADM-018] [ADM-019] [ADM-073] hamburger collapses the sidebar to a 64px rail with tooltips, persists it in a cookie across reloads, and stays axe clean", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await signInContext(context);
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin`);
+
+  const sidebar = page.locator('[data-slot="admin-sidebar"]');
+  const topbar = page.locator('[data-slot="admin-topbar"]');
+  const nav = page.getByRole("navigation", { name: "Admin" });
+  const toggle = topbar.getByRole("button", { name: "Collapse sidebar" });
+
+  // Expanded (default): Figma widths, the hamburger 44x44 at the topbar's left padding, breadcrumb after it.
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  expect((await sidebar.boundingBox())!.width).toBe(256);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAttribute("aria-controls", "admin-sidebar");
+  const toggleBox = (await toggle.boundingBox())!;
+  // Centred in the 63px above the 1px bottom border, like Figma's search field and button (y 13.5).
+  expect(toggleBox).toEqual({ x: 256 + 32, y: 9.5, width: 44, height: 44 });
+  // Borderless ghost button (owner ruling): no border at rest, on hover and on keyboard focus.
+  const borderOf = () =>
+    topbar.locator('[data-slot="admin-sidebar-toggle"]').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth];
+    });
+  expect(await borderOf()).toEqual(["0px", "0px", "0px", "0px"]);
+  expect(await toggle.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    "rgba(0, 0, 0, 0)",
+  );
+  await toggle.hover();
+  expect(await borderOf()).toEqual(["0px", "0px", "0px", "0px"]);
+  await toggle.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(toggle).toBeFocused();
+  expect(await borderOf()).toEqual(["0px", "0px", "0px", "0px"]);
+  expect(await toggle.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+  await page.mouse.move(800, 500);
+  const crumbBox = (await topbar.locator('[data-slot="admin-topbar-breadcrumb"]').boundingBox())!;
+  expect(crumbBox.x).toBe(256 + 32 + 44 + 12);
+  // Search and View site keep their Figma places at the right edge.
+  const searchBox = (await topbar.locator('[data-slot="admin-topbar-search"]').boundingBox())!;
+  expect(searchBox.width).toBe(300);
+
+  // Width transition is 200ms, and 0s with reduced motion.
+  expect(await sidebar.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0.2s");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await sidebar.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+
+  // Collapse.
+  await toggle.click();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  const expandToggle = topbar.getByRole("button", { name: "Expand sidebar" });
+  await expect(expandToggle).toHaveAttribute("aria-expanded", "false");
+  expect(await borderOf()).toEqual(["0px", "0px", "0px", "0px"]);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(64);
+  await expect.poll(async () => (await topbar.boundingBox())!.x).toBe(64);
+  expect((await topbar.boundingBox())!.width).toBe(1440 - 64);
+
+  // Rail items: 40x36 at x 12, names announced, headings kept for screen readers, active state kept.
+  const links = nav.getByRole("link");
+  const count = await links.count();
+  expect(count).toBeGreaterThan(5);
+  for (let i = 0; i < count; i += 1) {
+    const box = (await links.nth(i).boundingBox())!;
+    expect(box.width).toBe(40);
+    expect(box.height).toBe(36);
+    expect(box.x).toBe(12);
+  }
+  const overview = nav.getByRole("link", { name: "Overview" });
+  await expect(overview).toHaveAttribute("aria-current", "page");
+  await expect(overview.locator('[data-slot="nav-active-bar"]')).toBeVisible();
+  await expect(nav.getByRole("heading", { name: "Content", level: 2 })).toHaveClass("sr-only");
+  await expect(sidebar.locator('[data-slot="avatar"]')).toBeVisible();
+  await expect(sidebar.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: /Site is live/ })).toBeVisible();
+
+  // Tooltip on the right of the hovered item.
+  const projects = nav.getByRole("link", { name: "Projects" });
+  await projects.hover();
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toHaveText("Projects");
+  const tipBox = (await page.locator('[data-slot="tooltip-content"]').boundingBox())!;
+  const projectsBox = (await projects.boundingBox())!;
+  expect(tipBox.x).toBeGreaterThanOrEqual(projectsBox.x + projectsBox.width);
+  await page.mouse.move(800, 500);
+
+  // Persisted: cookie, server-rendered collapsed HTML (no flash), and still collapsed after reload and navigation.
+  const cookie = (await context.cookies(`${prodOrigin}/admin`)).find(
+    (c) => c.name === "plinth-admin-sidebar",
+  );
+  expect(cookie?.value).toBe("collapsed");
+  expect(cookie?.path).toBe("/admin");
+  expect(cookie?.sameSite).toBe("Lax");
+  const html = await (await context.request.get(`${prodOrigin}/admin`)).text();
+  expect(html).toMatch(/data-slot="admin-sidebar" data-state="collapsed"/);
+  await page.reload();
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  expect((await sidebar.boundingBox())!.width).toBe(64);
+  await projects.click();
+  await expect(page).toHaveURL(`${prodOrigin}/admin/projects`);
+  await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+  await expect(nav.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+
+  // Axe clean in the collapsed state, Light and Dark.
+  for (const mode of ["light", "dark"] as const) {
+    await context.addCookies([{ name: "plinth-mode", value: mode, url: prodOrigin }]);
+    await page.reload();
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(violations, `axe collapsed ${mode}`).toEqual([]);
+  }
+
+  // Below lg the mobile shell is unchanged: no hamburger.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('[data-slot="admin-sidebar-toggle"]')).toBeHidden();
+  await expect(sidebar).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // Expand again: back to 256 and the cookie says expanded.
+  await topbar.getByRole("button", { name: "Expand sidebar" }).click();
+  await expect(sidebar).toHaveAttribute("data-state", "expanded");
+  expect((await sidebar.boundingBox())!.width).toBe(256);
+  const after = (await context.cookies(`${prodOrigin}/admin`)).find(
+    (c) => c.name === "plinth-admin-sidebar",
+  );
+  expect(after?.value).toBe("expanded");
+
+  await context.close();
+});
+
 test.afterAll(() => dbLock.release());

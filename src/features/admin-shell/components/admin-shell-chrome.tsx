@@ -28,6 +28,7 @@ import {
   mobileTrailingForPath,
 } from "../lib/admin-nav";
 import { useMobileAppBar } from "../store/mobile-app-bar";
+import { ADMIN_SIDEBAR_ID, AdminSidebarToggle, useAdminSidebarState } from "./admin-sidebar-state";
 import { selectDirtyTotal, useUnsavedChanges } from "../store/unsaved-changes";
 
 async function confirmAndNavigate(
@@ -79,7 +80,7 @@ async function performSignOut(signingOut: RefObject<boolean>) {
   }
 }
 
-/** Wired desktop sidebar for `(shell)/layout.tsx` (ADM-011, ADM-037, AUTH-029). */
+/** Wired desktop sidebar for `(shell)/layout.tsx` (ADM-011, ADM-018, ADM-037, AUTH-029). */
 export function AdminShellSidebar({
   ownerName,
   ownerAvatar,
@@ -100,6 +101,7 @@ export function AdminShellSidebar({
   const router = useRouter();
   const signingOut = useRef(false);
   const groups = useMemo(() => withNavCounts(ADMIN_NAV_GROUPS, navCounts), [navCounts]);
+  const { collapsed } = useAdminSidebarState();
 
   const handleNavigate = (href: string, event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -129,12 +131,17 @@ export function AdminShellSidebar({
       activeHref={pathname}
       onNavigate={handleNavigate}
       onSignOut={() => void performSignOut(signingOut)}
+      collapsed={collapsed}
+      id={ADMIN_SIDEBAR_ID}
       className={className}
     />
   );
 }
 
-/** Wired desktop topbar with breadcrumb, ⌘K jump-to palette and View site (ADM-014, ADM-072, OD-49). */
+/**
+ * Wired desktop topbar with the sidebar hamburger, breadcrumb, ⌘K jump-to palette and View site (ADM-014,
+ * ADM-018, ADM-072, OD-49, OD-123).
+ */
 export function AdminShellTopbar({ siteUrl, className }: { siteUrl: string; className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -198,6 +205,7 @@ export function AdminShellTopbar({ siteUrl, className }: { siteUrl: string; clas
         }
       }}
       searchRef={searchRef}
+      leading={<AdminSidebarToggle />}
       className={className}
       searchPalette={
         open ? (

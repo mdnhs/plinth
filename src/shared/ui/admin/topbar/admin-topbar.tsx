@@ -18,6 +18,8 @@ export type AdminTopbarProps = {
   searchRef?: Ref<HTMLInputElement>;
   showShortcut?: boolean;
   searchPalette?: ReactNode;
+  /** Before the breadcrumb: the shell's sidebar hamburger (ADM-018, OD-123; owner addition, not in Figma). */
+  leading?: ReactNode;
   className?: string;
 };
 
@@ -25,7 +27,8 @@ export type AdminTopbarProps = {
  * Figma Admin / Topbar 89:1060 (1184x64): white `background`, 1px bottom `border`, px 32, gap 12.
  * Breadcrumb (Body/Small muted-foreground + "/" in input + Label/Small foreground), 300px SearchField
  * ("Search or jump to…"; the instance has showShortcut off, so no ⌘K chip by default, OD-49), and the Outline
- * "View site" button opening the site in a new tab.
+ * "View site" button opening the site in a new tab. `leading` (the owner-added hamburger, OD-123) sits before
+ * the breadcrumb with the same 12px gap; without it the bar is exactly the Figma node.
  */
 export function AdminTopbar({
   section,
@@ -39,6 +42,7 @@ export function AdminTopbar({
   searchRef,
   showShortcut = false,
   searchPalette,
+  leading,
   className,
 }: AdminTopbarProps) {
   return (
@@ -51,6 +55,7 @@ export function AdminTopbar({
         .filter(Boolean)
         .join(" ")}
     >
+      {leading}
       <div
         data-slot="admin-topbar-breadcrumb"
         className="flex min-w-px flex-1 items-center gap-space-2 whitespace-nowrap"
@@ -86,4 +91,3 @@ export function AdminTopbar({
     </header>
   );
 }
-
