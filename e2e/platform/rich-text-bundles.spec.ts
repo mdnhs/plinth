@@ -1,14 +1,45 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type TestInfo } from "@playwright/test";
+import { testDbNotReadyReason } from "../../src/server/db/test-ready";
+import { e2eDbLock } from "../support/db-lock";
+import {
+  clearPublicExperience,
+  figmaRoles,
+  openFixture,
+  seedPublicExperience,
+  type PublicFixture,
+} from "../support/experience-public";
+import { e2eTestDatabaseUrl } from "../support/test-db";
 
 // RTE-010: the Tiptap editor is loaded lazily (next/dynamic, ssr: false) and only where it is rendered, so no
 // public page ships editor code. Runs against the production server, once (desktop-1440).
 const onlyOnce = (testInfo: TestInfo) =>
   test.skip(testInfo.project.name !== "desktop-1440", "production bundle check runs once");
 
-// The public routes built so far. The Experience slice adds `/experience` and a detail page here (Task 6).
-const PUBLIC_ROUTES = ["/"];
+// The public routes built so far: home, the Experience list and a detail page (published roles are seeded).
+const PUBLIC_ROUTES = ["/", "/experience", "/experience/kestrel-labs"];
+
+const testUrl = e2eTestDatabaseUrl();
+const dbLock = e2eDbLock(testUrl);
+let fx: PublicFixture | undefined;
+let notReady: string | undefined;
+
+test.beforeAll(async ({ playwright }, testInfo) => {
+  if (testInfo.project.name !== "desktop-1440") return;
+  await dbLock.acquire();
+  notReady = await testDbNotReadyReason(testUrl);
+  if (notReady) return;
+  fx = await openFixture(playwright, testUrl!);
+  await seedPublicExperience(fx, figmaRoles("detail"));
+});
+test.afterAll(async () => {
+  if (fx) {
+    await clearPublicExperience(fx).catch(() => {});
+    await fx.close();
+  }
+  await dbLock.release();
+});
 
 // prosemirror-view writes this class name on a focused editor; Tiptap and ProseMirror code carries it.
 const EDITOR_MARKER = "ProseMirror-focused";
@@ -35,6 +66,7 @@ for (const route of PUBLIC_ROUTES) {
     request,
   }, testInfo) => {
     onlyOnce(testInfo);
+    test.skip(Boolean(notReady), `needs a prepared test branch: ${notReady}`);
     const res = await request.get(route);
     expect(res.status()).toBe(200);
     const html = await res.text();

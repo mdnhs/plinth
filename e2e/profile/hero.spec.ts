@@ -165,7 +165,7 @@ test("[PRO-040] 1440 hatch stripes flank the column (Figma 2019:909: x 244 and 1
     ["left", 244],
     ["right", 1168],
   ] as const) {
-    const box = (await slot(page, `hero-stripe-${side}`).boundingBox())!;
+    const box = (await slot(page, `page-stripe-${side}`).boundingBox())!;
     expect([Math.round(box.x), Math.round(box.width)]).toEqual([x, 28]);
   }
 });
@@ -267,8 +267,9 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
   // The bar slides in (reveal transition): wait for it to settle before reading its box.
   await expect.poll(async () => (await visibleBar.boundingBox())!.y).toBe(0);
   expect((await visibleBar.boundingBox())!.height).toBe(56);
-  // No section links: the page renders no other section yet.
-  await expect(bar.locator('[data-slot="sticky-navbar-links"] a')).toHaveCount(0);
+  // One link per section the page renders after the hero (EXP-060: Experience when roles are shown), no others.
+  const rendered = await page.locator("main > section:not(#hero)").count();
+  await expect(bar.locator('[data-slot="sticky-navbar-links"] a')).toHaveCount(rendered);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(bar).toHaveAttribute("data-revealed", "false");
 });
@@ -339,12 +340,17 @@ test("[PRO-048] the hatch stripes run through the top row into the hero (1440)",
     ["left", 244],
     ["right", 1168],
   ] as const) {
-    const top = (await slot(page, `home-top-bar-stripe-${side}`).boundingBox())!;
-    const hero = (await slot(page, `hero-stripe-${side}`).boundingBox())!;
-    expect([Math.round(top.x), Math.round(top.width), top.y]).toEqual([x, 28, 0]);
-    // The row's 1px bottom border crosses the strip (Figma: the row's stroke over the background stripes).
-    expect(hero.y - (top.y + top.height)).toBe(1);
-    expect(Math.round(hero.x)).toBe(x);
+    // One page layer (Figma `Background / side stripes` 2019:909) from the top of the page through the hero.
+    const strip = (await slot(page, `page-stripe-${side}`).boundingBox())!;
+    const hero = (await slot(page, "hero-inner").boundingBox())!;
+    expect([Math.round(strip.x), Math.round(strip.width), strip.y]).toEqual([x, 28, 0]);
+    expect(strip.y + strip.height).toBeGreaterThan(hero.y + hero.height);
+  }
+  // The rows are transparent outside the column, so the strip shows under them and their 1px bottom borders
+  // cross it (Figma: the rows' strokes over the background stripes).
+  for (const row of ["home-top-bar", "hero"]) {
+    const el = row === "hero" ? page.locator("#hero") : slot(page, row);
+    expect(await el.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   }
 });
 
