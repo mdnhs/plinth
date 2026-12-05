@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { siteSettings, user } from "../../src/server/db/schema";
+import { experience, siteSettings, user } from "../../src/server/db/schema";
 import { SITE_SETTINGS_DEFAULTS } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
@@ -31,6 +31,9 @@ let closeDb: (() => Promise<void>) | undefined;
 let owner: TestOwner | undefined;
 
 async function resetSeoDb(targetDb: Db) {
+  // Roles left by other specs (sample roles) add the experience-gallery-alt check (EXP-077); this spec counts checks
+  // without them.
+  await targetDb.delete(experience);
   await targetDb
     .insert(siteSettings)
     .values({

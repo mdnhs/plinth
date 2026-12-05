@@ -251,9 +251,36 @@ test.beforeAll(async ({}, testInfo) => {
   owner = await createTestOwner(auth);
 });
 
-test.afterAll(async () => {
-  if (db) {
+test.afterAll(async ({ playwright }) => {
+  if (db && owner) {
+    // Delete the roles through the API so the cached public reads (tag `experience`, the admin nav count, the SEO
+    // rule) are revalidated; direct row deletes would leave them stale for the next spec files.
     await db.delete(experienceSlugRedirect).catch(() => {});
+    const request = await playwright.request.newContext();
+    const headers = { origin: prodOrigin, "x-forwarded-for": ip() };
+    await request.post(`${prodOrigin}/api/auth/sign-in/email`, {
+      headers,
+      data: { email: owner.email, password: owner.password },
+    });
+    await request.post(`${prodOrigin}/api/auth/two-factor/verify-totp`, {
+      headers,
+      data: { code: totp(owner.secret) },
+    });
+    const list = await request.get(`${prodOrigin}/api/admin/experience`).catch(() => null);
+    const items = list?.ok()
+      ? ((await list.json()).items as { id: string; version: number }[])
+      : [];
+    for (const item of items) {
+      await request
+        .delete(`${prodOrigin}/api/admin/experience/${item.id}`, {
+          headers: { origin: prodOrigin },
+          data: { version: item.version },
+        })
+        .catch(() => {});
+    }
+    await request.dispose();
+  }
+  if (db) {
     await db.delete(experience).catch(() => {});
     await db.delete(experienceOrder).catch(() => {});
     await db
@@ -814,7 +841,9 @@ test("[EXP-042] create, save a draft, publish, and read the role from the public
   );
   // A draft is not public.
   expect((await page.request.get(`${prodOrigin}/api/experience/e2e-northwind`)).status()).toBe(404);
-  // The "Draft saved" toast (bottom-right) covers the SaveBar's Publish button at 1440 until it closes.
+  // The "Draft saved" toast (bottom-right) covers the SaveBar's Publish button at 1440 until it closes; a toast
+  // under the pointer stays open, so the pointer moves away first.
+  await page.mouse.move(0, 0);
   await expect(page.getByText("Draft saved")).toBeHidden({ timeout: 15_000 });
   await bar.getByRole("button", { name: "Publish" }).click();
   await expect(

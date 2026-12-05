@@ -19,7 +19,7 @@ Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, owner-confirmed):
 - Public Experience list: 1920 `69:587`, 1440 `2019:2664`, 768 `73:1627`, 390 `69:1324`. Experience detail: 1920 `62:776`, 1440 `2062:6243`, 768 `2062:6559`, 390 `2062:6941` (gallery 1920 `148:252`).
 - States: `Experience / Gallery lightbox — Desktop` (`2062:13849`; no mobile lightbox node exists, OD-106), `Experience / Loading` (`56:358`), edge case `No logo + long company` (`58:356`), rich text style guide (`58:401`).
 
-Owner questions (proposed defaults applied until answered): `OD-93`..`OD-119` in `docs/figma-issues.md`.
+Owner questions (proposed defaults applied until answered): `OD-93`..`OD-120` in `docs/figma-issues.md`.
 
 Out of scope: the About page's Experience section (`2022:1839`, About slice), the site footer and wordmark (home slice; OD-109), SEC-040/041 for other section types.
 

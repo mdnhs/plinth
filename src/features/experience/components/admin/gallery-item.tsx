@@ -193,7 +193,7 @@ export function GalleryItem({
         {state === "error" ? (
           <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-space-1-5">
             <Icon name="alert-circle" size={20} className="text-destructive" />
-            <span className="text-label-small leading-[18px] whitespace-nowrap text-destructive-strong">
+            <span className="text-label-small leading-[18px] whitespace-nowrap text-destructive-strong dark:text-foreground">
               {errorTitle}
             </span>
             <button

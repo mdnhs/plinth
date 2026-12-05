@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { user } from "../../src/server/db/schema";
+import { experience, user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { prodOrigin, e2eAuthSecret } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
@@ -56,6 +56,8 @@ test.afterAll(async () => {
 test.beforeEach(async ({}, testInfo) => {
   onlyOnce(testInfo);
   test.skip(Boolean(notReady), `needs a prepared test branch: ${notReady}`);
+  // Experience is built (EXP-078 shows a count when roles exist); roles left by other specs would add one.
+  await db?.delete(experience);
 });
 
 async function signInContext(context: BrowserContext) {
