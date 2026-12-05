@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { adminFetch, showApiErrorToast } from "@/features/admin-shell/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Button } from "@/shared/ui/button";
@@ -62,7 +62,17 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
   const [tab, setTab] = useQueryState("tab", tabParser);
   const [query, setQuery] = useQueryState("q", queryParser);
   const [items, setItems] = useState(initial.items);
-  const [orderVersion, setOrderVersion] = useState(initial.orderVersion);
+  // The order version the next save sends: a ref, because saves are queued and each must send the version the
+  // previous one returned (two quick moves must not answer 409 against each other).
+  const orderVersion = useRef(initial.orderVersion);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  // New server data (router.refresh, or Next showing this kept-alive page again) replaces the local list.
+  const [seen, setSeen] = useState(initial);
+  if (seen !== initial) {
+    setSeen(initial);
+    setItems(initial.items);
+    orderVersion.current = initial.orderVersion;
+  }
   const clock = useMemo(() => (now ? new Date(now) : new Date()), [now]);
 
   const counts = listCounts(items);
@@ -73,29 +83,38 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
     const fresh = await adminFetch<AdminExperienceList>("/api/admin/experience");
     if (fresh.ok) {
       setItems(fresh.data.items);
-      setOrderVersion(fresh.data.orderVersion);
+      orderVersion.current = fresh.data.orderVersion;
     }
   }, []);
 
-  const commit = useCallback(
+  const save = useCallback(
     async (next: AdminExperienceListItem[], previous: AdminExperienceListItem[]) => {
       const res = await adminFetch<{ orderVersion: number }>("/api/admin/experience/order", {
         method: "PUT",
-        json: { ids: next.map((i) => i.id), version: orderVersion },
+        json: { ids: next.map((i) => i.id), version: orderVersion.current },
       });
       if (res.ok) {
-        setOrderVersion(res.data.orderVersion);
+        orderVersion.current = res.data.orderVersion;
         return;
       }
       if (res.kind === "version_conflict") {
         await reload();
-        showApiErrorToast(res);
+        showApiErrorToast(res, { subject: "The list order" });
         return;
       }
       setItems(previous);
-      showApiErrorToast(res);
+      showApiErrorToast(res, { subject: "The list order" });
     },
-    [orderVersion, reload],
+    [reload],
+  );
+
+  /** Order saves run one after the other (EXP-032). */
+  const commit = useCallback(
+    (next: AdminExperienceListItem[], previous: AdminExperienceListItem[]) => {
+      queue.current = queue.current.then(() => save(next, previous));
+      return queue.current;
+    },
+    [save],
   );
 
   const reorder = useReorderList({

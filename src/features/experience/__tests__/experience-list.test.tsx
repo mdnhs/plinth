@@ -4,7 +4,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
-import { Toaster } from "@/shared/ui/toast";
+import { Toaster, toast } from "@/shared/ui/toast";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import { ExperienceList } from "../components/admin/experience-list";
 import type { AdminExperienceList, AdminExperienceListItem } from "../schemas/experience";
@@ -126,6 +126,7 @@ describe("ExperienceList (/admin/experience)", () => {
   beforeEach(() => {
     refresh.mockClear();
     push.mockClear();
+    act(() => toast.dismissAll());
     fetchSpy = vi.spyOn(globalThis, "fetch");
   });
   afterEach(() => fetchSpy.mockRestore());
@@ -338,6 +339,43 @@ describe("ExperienceList (/admin/experience)", () => {
     await waitFor(() =>
       expect(screen.getAllByRole("row")[1]).toHaveTextContent("Halcyon Software"),
     );
+    expect(
+      screen.getByText("The list order changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
+  });
+
+  it("[EXP-032] two quick reorders save one after the other, the second with the first's new version", async () => {
+    let first!: (r: Response) => void;
+    fetchSpy
+      .mockImplementationOnce(() => new Promise<Response>((r) => (first = r)))
+      .mockResolvedValueOnce(jsonResponse(200, { orderVersion: 6 }));
+    setup();
+    const handle = () => screen.getByRole("button", { name: "Reorder Jr. Software Engineer" });
+    fireEvent.keyDown(handle(), { key: " " });
+    fireEvent.keyDown(handle(), { key: "ArrowUp" });
+    fireEvent.keyDown(handle(), { key: " " });
+    fireEvent.keyDown(handle(), { key: " " });
+    fireEvent.keyDown(handle(), { key: "ArrowUp" });
+    fireEvent.keyDown(handle(), { key: " " });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    await act(async () => first(jsonResponse(200, { orderVersion: 5 })));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    const bodies = fetchSpy.mock.calls.map((c: unknown[]) =>
+      JSON.parse(String((c[1] as RequestInit).body)),
+    );
+    expect(bodies[0]).toEqual({ ids: [ids[0], ids[2], ids[1]], version: 4 });
+    expect(bodies[1]).toEqual({ ids: [ids[2], ids[0], ids[1]], version: 5 });
+    expect(screen.queryByText(/changed in another tab/)).toBeNull();
+  });
+
+  it("[EXP-030] new server data (a refresh or a revisit) replaces the list state", () => {
+    const view = setup(list([row(0), row(1)]));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    view.rerender(
+      <ExperienceList initial={list([row(0), row(1), row(2)])} now={now.toISOString()} />,
+    );
+    expect(screen.getAllByRole("row")).toHaveLength(4);
+    expect(screen.getByText("Jr. Software Engineer")).toBeInTheDocument();
   });
 
   it("[EXP-032] handles are disabled while a search or another tab is active", () => {
