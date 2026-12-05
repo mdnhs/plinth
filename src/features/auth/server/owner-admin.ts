@@ -1,6 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
 import {
+  passkey as passkeyTable,
   session as sessionTable,
   twoFactor,
   user as userTable,
@@ -120,7 +121,7 @@ export async function createOwner(
 }
 
 /**
- * Replaces the owner's password and TOTP secret (new backup codes) and deletes all sessions. Refuses when no
+ * Replaces the owner's password and TOTP secret (new backup codes), deletes every passkey and all sessions. Refuses when no
  * owner exists. The password is hashed by Better Auth, never returned or logged.
  */
 export async function resetOwner(
@@ -139,6 +140,8 @@ export async function resetOwner(
     const ctx = await auth.$context;
     try {
       await db.delete(sessionTable).where(eq(sessionTable.userId, owner.id));
+      // Passkeys are second factors too (AUTH-056): a reset leaves only the new TOTP.
+      await db.delete(passkeyTable).where(eq(passkeyTable.userId, owner.id));
       // Pending challenges and trusted-device records of the old credentials.
       await db.delete(verificationTable);
       await ctx.internalAdapter.updatePassword(owner.id, await ctx.password.hash(input.password));

@@ -2,12 +2,14 @@ import { Hono } from "hono";
 import {
   adminAccountRoutes,
   adminMe,
+  adminSecurityRoutes,
   adminSessionRoutes,
   authRoutes,
   getAuth,
   requireOwner,
   type AccountDeps,
   type Auth,
+  type SecurityDeps,
 } from "@/features/auth";
 // Importing the feature also registers its upload key reference source (EXP-005) and its slice hooks (EXP-076..079).
 import {
@@ -46,6 +48,8 @@ type AppDeps = {
   profile?: ProfileDeps;
   /** Account & session routes collaborators. */
   account?: AccountDeps;
+  /** Second-factor routes collaborators (rate limiter). */
+  security?: SecurityDeps;
   /** SEO dashboard & audit check collaborators. */
   seo?: SeoDeps;
   /** Storage collaborators (driver, rate limit); tests pass fakes. */
@@ -61,6 +65,7 @@ export function createApp({
   sections = {},
   profile = {},
   account = {},
+  security = {},
   seo = {},
   storage = {},
   experience = {},
@@ -102,6 +107,7 @@ export function createApp({
       .route("/admin/settings", adminSettingsRoutes(auth, settings))
       .route("/admin/account", adminAccountRoutes(auth, account))
       .route("/admin/sessions", adminSessionRoutes(auth, account))
+      .route("/admin/security", adminSecurityRoutes(auth, security))
       .route("/admin/seo", adminSeoRoutes(auth, seo))
       .route("/admin/storage", adminStorageRoutes(auth, wiredStorage))
       .route("/admin/experience", adminExperienceRoutes(auth, experience))

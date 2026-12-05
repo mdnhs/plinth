@@ -160,14 +160,16 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
 
   it("[PLT-002] /api/auth errors keep Better Auth's own shape and still carry x-request-id", async () => {
     const id = "auth-request-id-0001";
-    const res = await app.request("/api/auth/sign-up/email", {
+    // A malformed sign-in (no password) on an allowed path: Better Auth's own validation error.
+    const res = await app.request("/api/auth/sign-in/email", {
       method: "POST",
       headers: {
         "content-type": "application/json",
         "x-forwarded-for": randomIp(),
         "x-request-id": id,
+        origin: BASE,
       },
-      body: JSON.stringify({ email: randomEmail(), password: randomPassword(), name: "Intruder" }),
+      body: JSON.stringify({ email: randomEmail() }),
     });
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.headers.get("x-request-id")).toBe(id);
@@ -264,7 +266,8 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
     const rows = await pool.query<{ len: number }>(
       "select max(length(key)) as len from rate_limit",
     );
-    expect(rows.rows[0]!.len).toBeLessThan(100);
+    // Unknown paths stop at the allowlist (AUTH-049) before the limiter; any key written stays bounded.
+    expect(rows.rows[0]!.len ?? 0).toBeLessThan(100);
   });
 
   it("[AUTH-005] the 6th sign-in in the auth window gets 429 rate_limited, even with the right password", async () => {
@@ -380,7 +383,7 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
     expect(await me.json()).toEqual({ id: owner.id, email: owner.email });
   });
 
-  it("[AUTH-007] a session of a user without TOTP is not an owner session", async () => {
+  it("[AUTH-043] a user without any second factor signs in with the password alone and is the owner (OD-127)", async () => {
     const ctx = await auth.$context;
     const email = randomEmail();
     const password = randomPassword();
@@ -396,7 +399,8 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
     });
     const res = await post("/sign-in/email", { email, password });
     expect(res.status).toBe(200);
-    expect((await get("/api/admin/me", { cookie: cookiesFrom(res) })).status).toBe(401);
+    expect(sessionCookieSet(res)).toBe(true);
+    expect((await get("/api/admin/me", { cookie: cookiesFrom(res) })).status).toBe(200);
   });
 
   it("[AUTH-008] sessions last 30 days, are extended after 24 hours of use and die on sign-out", async () => {

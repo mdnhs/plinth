@@ -1,12 +1,13 @@
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { getDb, type Db } from "@/server/db/client";
+import type { Db } from "@/server/db/client";
 import { account, session as sessionTable } from "@/server/db/schema";
 import { apiError, validate, type AppEnv } from "@/server/middleware";
 import { budgets } from "@/server/rate-limit/budgets";
 import { rateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
-import type { Auth } from "../server/auth";
+import { authDeps, type Auth } from "../server/auth";
+import { readSessionSecondFactor } from "../server/factors";
 import { requireOwner } from "../server/require-owner";
 
 export type AccountDeps = {
@@ -72,11 +73,11 @@ export async function readOwnerSecuritySummary(
 
 /** `/api/admin/account` (`AUTH-035..039`): owner account overview and password rotation. */
 export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = {}) {
-  const resolveDb = () => deps.db?.() ?? getDb();
+  // The auth instance's own database (getDb() in the app), so a test-bound auth never reaches another database.
+  const resolveDb = () => deps.db?.() ?? authDeps(resolveAuth()).db;
   const checkLimit =
     deps.rateLimit ??
-    ((ownerId: string) =>
-      rateLimit("auth-password", ownerId, budgets.auth, { db: resolveDb() }));
+    ((ownerId: string) => rateLimit("auth-password", ownerId, budgets.auth, { db: resolveDb() }));
 
   return new Hono<AppEnv>()
     .get("/", requireOwner(resolveAuth), async (c) => {
@@ -120,6 +121,8 @@ export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
           return apiError(c, 429, "rate_limited", "Too many attempts. Try again later.");
         }
 
+        // Better Auth deletes every session and creates a new one; it keeps how this session passed (AUTH-044).
+        const passed = await readSessionSecondFactor(resolveDb(), c.get("ownerSessionId")!);
         try {
           const authRes = await resolveAuth().api.changePassword({
             headers: c.req.raw.headers,
@@ -147,6 +150,12 @@ export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
             }
             return apiError(c, 400, "bad_request", message);
           }
+          if (passed) {
+            await resolveDb()
+              .update(sessionTable)
+              .set({ secondFactor: passed })
+              .where(and(eq(sessionTable.userId, owner.id), isNull(sessionTable.secondFactor)));
+          }
           for (const setCookie of authRes.headers.getSetCookie?.() ?? []) {
             c.header("set-cookie", setCookie, { append: true });
           }
@@ -162,9 +171,7 @@ export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
                 error: {
                   code: "validation_failed",
                   message: "Validation failed",
-                  issues: [
-                    { path: ["currentPassword"], message: "Current password is incorrect" },
-                  ],
+                  issues: [{ path: ["currentPassword"], message: "Current password is incorrect" }],
                 },
               },
               400,
@@ -178,7 +185,8 @@ export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
 
 /** `/api/admin/sessions` (`AUTH-040..042`): list active sessions and revoke non-current devices. */
 export function adminSessionRoutes(resolveAuth: () => Auth, deps: AccountDeps = {}) {
-  const resolveDb = () => deps.db?.() ?? getDb();
+  // The auth instance's own database (getDb() in the app), so a test-bound auth never reaches another database.
+  const resolveDb = () => deps.db?.() ?? authDeps(resolveAuth()).db;
 
   return new Hono<AppEnv>()
     .get("/", requireOwner(resolveAuth), async (c) => {
@@ -241,4 +249,3 @@ export function adminSessionRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
       return c.json({ revoked: true, id: deleted.id });
     });
 }
-

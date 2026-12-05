@@ -4,6 +4,8 @@ export type Budget = { limit: number; windowSeconds: number };
 export const budgets = {
   auth: { limit: 5, windowSeconds: 15 * 60 },
   totp: { limit: 5, windowSeconds: 5 * 60 },
+  /** Second-factor changes and password re-entry in Account & security, per owner (AUTH-050..055). */
+  security: { limit: 10, windowSeconds: 15 * 60 },
   contact: { limit: 5, windowSeconds: 60 * 60 },
   upload: { limit: 30, windowSeconds: 60 * 60 },
   seoCheck: { limit: 20, windowSeconds: 60 },

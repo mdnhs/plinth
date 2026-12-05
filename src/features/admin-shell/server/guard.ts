@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getAuth, type Auth, type Owner } from "@/features/auth";
+import { getAuth, resolveOwnerSession, type Auth, type Owner } from "@/features/auth";
 import { adminRedirect, type AdminSessionState } from "../lib/admin-redirect";
 
 /** Header set by `src/proxy.ts` with the original `/admin...` pathname + search for Server Components. */
@@ -20,17 +20,15 @@ function hasCookie(cookieHeader: string | null, cookieName: string): boolean {
 }
 
 /**
- * Resolves the admin session state from raw request headers (ADM-004..006). A session counts only when TOTP
- * enrolment is finished (`twoFactorEnabled === true`), matching `requireOwner`.
+ * Resolves the admin session state from raw request headers (ADM-004..006), with the same rule as `requireOwner`
+ * (AUTH-044): with a second factor on the account the session must have passed one; without, the password suffices.
  */
 export async function resolveAdminSession(
   requestHeaders: Headers,
   auth: Auth = getAuth(),
 ): Promise<AdminSessionState> {
-  const session = await auth.api.getSession({ headers: requestHeaders });
-  if (session?.user && session.user.twoFactorEnabled === true) {
-    return { state: "owner", owner: { id: session.user.id, email: session.user.email } };
-  }
+  const resolved = await resolveOwnerSession(auth, requestHeaders);
+  if (resolved) return { state: "owner", owner: resolved.owner };
   const ctx = await auth.$context;
   const twoFactorCookie = ctx.createAuthCookie("two_factor").name;
   if (hasCookie(requestHeaders.get("cookie"), twoFactorCookie)) {

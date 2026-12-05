@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Auth } from "@/features/auth";
-import { listAdminRoutes } from "@/features/auth/testing";
+import { listAdminRoutes, ownerAuthDouble } from "@/features/auth/testing";
 import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
 import type { PublicExperience } from "../schemas/experience";
 
@@ -28,6 +28,7 @@ function fakeAuth(owner: boolean): () => Auth {
       isTrustedOrigin: (origin: string) => origin === BASE,
     }),
   } as unknown as Auth;
+  ownerAuthDouble(auth, BASE);
   return () => auth;
 }
 

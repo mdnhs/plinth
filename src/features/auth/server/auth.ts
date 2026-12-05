@@ -7,6 +7,13 @@ import * as schema from "@/server/db/schema";
 import { getEnv, isProduction } from "@/server/env";
 import { budgets } from "@/server/rate-limit/budgets";
 import { rateLimit } from "@/server/rate-limit/postgres";
+import { markSessionSecondFactor, type SecondFactorMethod } from "./factors";
+import {
+  PASSKEY_OPTIONS_PATH,
+  PASSKEY_VERIFY_PATH,
+  passkeySecondFactor,
+} from "./passkey-second-factor";
+import { relyingPartyFrom, type RelyingParty } from "./webauthn";
 
 /**
  * Issuer shown in authenticator apps when no site title is passed. The default site title (seed) is the same;
@@ -36,7 +43,17 @@ const LIMITED_PATHS = {
   "/sign-in/email": rule(budgets.auth),
   "/two-factor/verify-totp": rule(budgets.totp),
   "/two-factor/verify-backup-code": rule(budgets.totp),
+  [PASSKEY_OPTIONS_PATH]: rule(budgets.totp),
+  [PASSKEY_VERIFY_PATH]: rule(budgets.totp),
 };
+
+/** Paths whose new session passed a second factor (AUTH-044); our passkey endpoint marks its own session too. */
+const FACTOR_BY_PATH: Record<string, SecondFactorMethod> = {
+  "/two-factor/verify-totp": "totp",
+  "/two-factor/verify-backup-code": "backup_code",
+  [PASSKEY_VERIFY_PATH]: "passkey",
+};
+
 const MAX_IP_LENGTH = 45; // longest textual IPv6 address
 
 /**
@@ -57,6 +74,28 @@ export function boundedRateLimitKey(key: string): string {
 
 const origin = (url: string) => new URL(url).origin;
 const expectedOrigins = new WeakMap<object, string[]>();
+export type AuthDeps = {
+  db: Db;
+  rp: RelyingParty;
+  /** Test doubles only: replaces the database read of the AUTH-044 rule (allowed or not). */
+  sessionAllowed?: (userId: string, sessionId: string | undefined) => Promise<boolean>;
+};
+const instanceDeps = new WeakMap<object, AuthDeps>();
+
+/** The database and WebAuthn relying party an auth instance was built with (owner routes and guards use them). */
+export function authDeps(auth: Auth): AuthDeps {
+  const deps = instanceDeps.get(auth);
+  if (!deps) throw new Error("auth instance was not built by createAuth");
+  return deps;
+}
+
+/**
+ * Registers the collaborators of an auth test double (only `src/features/auth/testing` calls this). An
+ * unregistered object fails closed in every guard.
+ */
+export function bindAuthDeps(auth: object, deps: AuthDeps): void {
+  instanceDeps.set(auth, deps);
+}
 const checked = new WeakMap<object, Promise<void>>();
 
 /**
@@ -86,12 +125,17 @@ export function assertTrustedOrigins(auth: Auth): Promise<void> {
 
 export function createAuth(config: AuthConfig) {
   const trusted = [...new Set((config.trustedOrigins ?? []).map(origin))];
-  const auth = buildAuth({ ...config, trustedOrigins: trusted });
+  const rp = relyingPartyFrom(config.baseURL, DEFAULT_ISSUER);
+  const auth = buildAuth({ ...config, trustedOrigins: trusted }, rp);
   expectedOrigins.set(auth, [...new Set([origin(config.baseURL), ...trusted])]);
+  instanceDeps.set(auth, { db: config.db, rp });
   return auth;
 }
 
-function buildAuth({ db, secret, baseURL, trustedOrigins = [], production }: AuthConfig) {
+function buildAuth(
+  { db, secret, baseURL, trustedOrigins = [], production }: AuthConfig,
+  rp: RelyingParty,
+) {
   return betterAuth({
     appName: DEFAULT_ISSUER,
     secret,
@@ -108,6 +152,18 @@ function buildAuth({ db, secret, baseURL, trustedOrigins = [], production }: Aut
     session: {
       expiresIn: 30 * DAY_SECONDS,
       updateAge: DAY_SECONDS,
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // Records how the new session passed the second factor (AUTH-044). Every other new session starts
+          // as password-only (null); the change-password wrapper copies the value to its rotated session.
+          after: async (created, ctx) => {
+            const method = FACTOR_BY_PATH[ctx?.path ?? ""];
+            if (method) await markSessionSecondFactor(db, created.id, method);
+          },
+        },
+      },
     },
     advanced: {
       // Better Auth skips its origin/CSRF check when NODE_ENV is "test"; pin it on so tests see production behaviour.
@@ -149,6 +205,8 @@ function buildAuth({ db, secret, baseURL, trustedOrigins = [], production }: Aut
         totpOptions: { digits: 6, period: 30 },
         backupCodeOptions: { amount: 10, length: 10 },
       }),
+      // Passkeys only as the second step after the password (OD-126); Better Auth's passkey plugin is not used.
+      passkeySecondFactor({ db, rp }),
     ],
   });
 }

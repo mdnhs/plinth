@@ -1,5 +1,11 @@
 export { createAuth, getAuth, DEFAULT_ISSUER, type Auth, type AuthConfig } from "./server/auth";
 export { requireOwner } from "./server/require-owner";
+export {
+  resolveOwnerSession,
+  pendingSecondFactorMethods,
+  type OwnerSession,
+} from "./server/owner-session";
+export { adminSecurityRoutes, type SecurityDeps } from "./api/security-routes";
 export { authRoutes } from "./api/auth-routes";
 export {
   adminAccountRoutes,

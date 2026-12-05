@@ -19,7 +19,17 @@ const fakeAuth = {
     createAuthCookie: (name: string) => ({ name: `__Secure-better-auth.${name}` }),
   }),
 };
-vi.mock("@/features/auth", () => ({ getAuth: () => fakeAuth }));
+// The access rule itself (AUTH-044) is tested in the auth feature; here a session "passes" when the fake user is
+// flagged, so the guard's state mapping is what is under test.
+vi.mock("@/features/auth", () => ({
+  getAuth: () => fakeAuth,
+  resolveOwnerSession: async (auth: typeof fakeAuth, headers: Headers) => {
+    const session = await auth.api.getSession({ headers });
+    return session?.user.twoFactorEnabled
+      ? { owner: { id: session.user.id, email: session.user.email }, sessionId: "s1", headers }
+      : null;
+  },
+}));
 
 const {
   resolveAdminSession,
@@ -50,7 +60,7 @@ describe("resolveAdminSession", () => {
     });
   });
 
-  it("[ADM-004] a session whose user never finished TOTP enrolment is signed_out (as requireOwner)", async () => {
+  it("[ADM-004] a session that requireOwner would refuse (second factor not passed) is signed_out", async () => {
     getSession.mockResolvedValue(user(false));
     await expect(resolveAdminSession(new Headers(), fakeAuth as never)).resolves.toEqual({
       state: "signed_out",

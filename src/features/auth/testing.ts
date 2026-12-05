@@ -11,4 +11,6 @@ export {
   randomIp,
   type TestOwner,
 } from "./testing/owner";
+export { newSoftCredential, attest, assertion, type SoftCredential } from "./testing/webauthn";
+export { ownerAuthDouble } from "./testing/auth-double";
 export { listAdminRoutes, assertAdminRoutesGuarded, type AdminRoute } from "./testing/admin-routes";
