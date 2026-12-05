@@ -7,6 +7,7 @@ import {
   LeaveDialog,
   MAIN_ID,
   OfflineBanner,
+  readAdminNavCounts,
   requireAdminPage,
 } from "@/features/admin-shell";
 import { getPublishedProfile, ownerIdentity } from "@/features/profile";
@@ -19,7 +20,11 @@ import { getEnv } from "@/server/env";
  */
 export default async function AdminShellLayout({ children }: { children: ReactNode }) {
   await requireAdminPage();
-  const [settings, profile] = await Promise.all([getSiteSettings(), getPublishedProfile()]);
+  const [settings, profile, navCounts] = await Promise.all([
+    getSiteSettings(),
+    getPublishedProfile(),
+    readAdminNavCounts(),
+  ]);
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
   const siteDomain = new URL(siteUrl).host;
   const { name: ownerName, avatar: ownerAvatar } = ownerIdentity(profile, settings.title);
@@ -32,6 +37,7 @@ export default async function AdminShellLayout({ children }: { children: ReactNo
           ownerAvatar={ownerAvatar}
           siteDomain={siteDomain}
           siteUrl={siteUrl}
+          navCounts={navCounts}
         />
       </aside>
       <div className="flex h-dvh min-w-px flex-1 flex-col overflow-hidden lg:h-auto lg:overflow-visible">

@@ -137,6 +137,8 @@ export async function duplicateExperience(
 
 export type DeleteExperienceDeps = ExperienceServiceDeps & {
   storage?: StorageDriver;
+  /** Resolves the driver when `storage` is not given (default: the configured R2 driver). */
+  getStorage?: () => Promise<StorageDriver>;
   isReferenced?: (key: string) => Promise<boolean>;
 };
 
@@ -157,7 +159,7 @@ export async function deleteExperience(
   if (keys.size === 0) return;
   let storage: StorageDriver;
   try {
-    storage = deps.storage ?? (await getStorage());
+    storage = deps.storage ?? (await (deps.getStorage ?? getStorage)());
   } catch (error) {
     console.error("experience delete: storage unavailable, objects kept", error);
     return;

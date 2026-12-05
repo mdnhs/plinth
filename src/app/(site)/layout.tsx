@@ -1,4 +1,6 @@
 import "../globals.css";
+// Registers the Experience hooks (hero current role, EXP-079) for every public page.
+import "@/features/experience";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
 import { SystemThemeScript } from "@/shared/ui/theme-script";

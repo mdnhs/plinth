@@ -17,6 +17,7 @@ import {
   ADMIN_JUMP_TARGETS,
   ADMIN_MOBILE_TABS,
   ADMIN_NAV_GROUPS,
+  withNavCounts,
   ADMIN_PRIMARY_ITEM,
   breadcrumbForPath,
   isRootMobilePath,
@@ -80,17 +81,21 @@ export function AdminShellSidebar({
   ownerAvatar,
   siteDomain,
   siteUrl,
+  navCounts,
   className,
 }: {
   ownerName: string;
   ownerAvatar?: ImageSource;
   siteDomain: string;
   siteUrl: string;
+  /** Counts registered by content slices, by href (EXP-078); items without one show no count (ADM-012). */
+  navCounts?: Record<string, { count: number }>;
   className?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const signingOut = useRef(false);
+  const groups = useMemo(() => withNavCounts(ADMIN_NAV_GROUPS, navCounts), [navCounts]);
 
   const handleNavigate = (href: string, event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -115,7 +120,7 @@ export function AdminShellSidebar({
     <AdminSidebar
       owner={{ name: ownerName, role: "Portfolio admin", avatar: ownerAvatar }}
       primaryItem={ADMIN_PRIMARY_ITEM}
-      groups={ADMIN_NAV_GROUPS}
+      groups={groups}
       site={{ label: "Site is live", domain: siteDomain, href: siteUrl }}
       activeHref={pathname}
       onNavigate={handleNavigate}

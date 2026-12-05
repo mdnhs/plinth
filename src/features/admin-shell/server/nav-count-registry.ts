@@ -1,0 +1,31 @@
+/** A Content item's count (sidebar and mobile Content rows) and its optional summary line (EXP-078, ADM-013). */
+export type AdminNavCount = { count: number; summary?: string };
+
+type NavCountProvider = () => Promise<AdminNavCount | null>;
+
+const providers = new Map<string, NavCountProvider>();
+
+/**
+ * Registers the count shown next to an admin nav item (`href`, e.g. `/admin/experience`). Counts render only when
+ * a feature provides one (ADM-012); `null` removes the provider.
+ */
+export function registerAdminNavCount(href: string, provider: NavCountProvider | null): void {
+  if (provider) providers.set(href, provider);
+  else providers.delete(href);
+}
+
+/** Every registered count by href. A provider that fails or returns `null` is left out (no count shown). */
+export async function readAdminNavCounts(): Promise<Record<string, AdminNavCount>> {
+  const entries = await Promise.all(
+    [...providers.entries()].map(async ([href, provider]) => {
+      try {
+        const value = await provider();
+        return value ? ([href, value] as const) : null;
+      } catch (error) {
+        console.error("admin nav count failed, no count shown:", href, error);
+        return null;
+      }
+    }),
+  );
+  return Object.fromEntries(entries.filter((entry) => entry !== null));
+}

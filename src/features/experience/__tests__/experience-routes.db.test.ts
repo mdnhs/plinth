@@ -1,0 +1,393 @@
+import { randomBytes } from "node:crypto";
+import { Pool } from "pg";
+import sharp from "sharp";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAuth } from "@/features/auth";
+import { createTestOwner, signInTestOwner } from "@/features/auth/testing";
+import { createFakeStorage } from "@/features/storage/testing";
+import { resetTestDb } from "@/server/db/test-helpers";
+import { testDbNotReadyReason } from "@/server/db/test-ready";
+import { StorageNotConfiguredError } from "@/server/errors";
+import type { ExperienceEditable } from "../schemas/experience";
+
+const revalidatedTags: string[] = [];
+vi.mock("next/cache", () => ({
+  cacheTag: () => {},
+  cacheLife: () => {},
+  revalidateTag: (tag: string) => {
+    revalidatedTags.push(tag);
+  },
+}));
+
+const testUrl = process.env.TEST_DATABASE_URL;
+// Anything that falls back to `getDb()` reaches the test database, never `.env.local`.
+vi.mock("@/server/db/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/db/client")>();
+  let db: ReturnType<typeof actual.createDb> | undefined;
+  return {
+    ...actual,
+    getDb: () => {
+      db ??= actual.createDb(process.env.TEST_DATABASE_URL!);
+      return db.db;
+    },
+  };
+});
+
+async function notReadyReason(): Promise<string | undefined> {
+  const base = await testDbNotReadyReason(testUrl);
+  if (base) return base;
+  const probe = new Pool({ connectionString: testUrl, max: 1, connectionTimeoutMillis: 5000 });
+  try {
+    await probe.query("select 1 from experience limit 1");
+    await probe.query("select 1 from experience_order limit 1");
+    return undefined;
+  } catch {
+    return "experience tables missing (run `pnpm db:migrate:test`)";
+  } finally {
+    await probe.end().catch(() => {});
+  }
+}
+
+const notReady = await notReadyReason();
+if (notReady) {
+  const message = `Integration tests need a prepared test branch: ${notReady}`;
+  if (process.env.CI) {
+    it("[EXP-020] the test database is prepared in CI", () => {
+      throw new Error(message);
+    });
+  } else {
+    console.warn(`[skipped] ${message}`);
+  }
+}
+
+const { getDb } = await import("@/server/db/client");
+const { createApp } = await import("@/server/app");
+const { emptyExperienceEditable } = await import("../schemas/experience");
+const { readPublishedExperience, readPublishedExperienceBySlug } = await import("../server/queries");
+
+const BASE = "http://localhost:3000";
+const UNKNOWN_ID = "00000000-0000-4000-8000-00000000ffff";
+
+function role(overrides: Partial<ExperienceEditable> = {}): ExperienceEditable {
+  return {
+    ...emptyExperienceEditable(),
+    slug: "acme",
+    role: "Software Engineer",
+    company: "Acme",
+    location: "Lisbon",
+    startMonth: "2024-03",
+    endMonth: "2025-06",
+    summary: "Built the booking flow.",
+    ...overrides,
+  };
+}
+
+describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 }, () => {
+  const db = getDb();
+  const auth = createAuth({
+    db,
+    secret: randomBytes(32).toString("hex"),
+    baseURL: BASE,
+    trustedOrigins: [BASE],
+    production: false,
+  });
+  const storage = createFakeStorage();
+  let storageConfigured = true;
+  const uploads: string[] = [];
+
+  const app = createApp({
+    auth: () => auth,
+    settings: { db: () => db },
+    experience: {
+      db: () => db,
+      getPublished: () => readPublishedExperience(db),
+      getPublishedBySlug: (slug) => readPublishedExperienceBySlug(db, slug),
+      getStorage: async () => {
+        if (!storageConfigured) throw new StorageNotConfiguredError();
+        return storage;
+      },
+      rateLimit: async (ownerId) => {
+        uploads.push(ownerId);
+        return { ok: true };
+      },
+    },
+  });
+
+  let headers: Record<string, string>;
+  const call = (method: string, path: string, body?: unknown) =>
+    app.request(`${BASE}/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  async function createRole(overrides: Partial<ExperienceEditable> = {}) {
+    // No slug on create: it is generated from the company (EXP-007).
+    const input: Partial<ExperienceEditable> = role(overrides);
+    delete input.slug;
+    const res = await call("POST", "/admin/experience", input);
+    expect(res.status).toBe(201);
+    return (await res.json()) as { id: string; version: number };
+  }
+
+  async function publishRole(overrides: Partial<ExperienceEditable> = {}) {
+    const created = await createRole(overrides);
+    const res = await call("POST", `/admin/experience/${created.id}/publish`, {
+      version: created.version,
+      experience: role(overrides),
+    });
+    expect(res.status).toBe(200);
+    return (await res.json()) as { id: string; version: number };
+  }
+
+  beforeEach(async () => {
+    await resetTestDb();
+    revalidatedTags.length = 0;
+    uploads.length = 0;
+    storage.objects.clear();
+    storageConfigured = true;
+    const owner = await createTestOwner(auth);
+    headers = {
+      Cookie: await signInTestOwner(auth, owner),
+      Origin: BASE,
+      "Content-Type": "application/json",
+    };
+  });
+
+  afterAll(async () => {
+    await (db.$client as Pool).end().catch(() => {});
+  });
+
+  it("[EXP-020] the owner creates, lists and reads a role", async () => {
+    const created = await createRole();
+    const list = await call("GET", "/admin/experience");
+    expect(list.status).toBe(200);
+    const body = (await list.json()) as { items: { id: string; slug: string; status: string }[] };
+    expect(body.items).toEqual([expect.objectContaining({ id: created.id, slug: "acme", status: "draft" })]);
+    const one = await call("GET", `/admin/experience/${created.id}`);
+    expect(one.status).toBe(200);
+    expect((await one.json()).editing.company).toBe("Acme");
+  });
+
+  it("[EXP-020] unknown ids answer 404 not_found on every id route", async () => {
+    const routes: [string, string, unknown?][] = [
+      ["GET", `/admin/experience/${UNKNOWN_ID}`],
+      ["PUT", `/admin/experience/${UNKNOWN_ID}/draft`, { version: 1, experience: role() }],
+      ["POST", `/admin/experience/${UNKNOWN_ID}/publish`, { version: 1, experience: role() }],
+      ["POST", `/admin/experience/${UNKNOWN_ID}/discard`, { version: 1 }],
+      ["POST", `/admin/experience/${UNKNOWN_ID}/unpublish`, { version: 1 }],
+      ["POST", `/admin/experience/${UNKNOWN_ID}/duplicate`],
+      ["DELETE", `/admin/experience/${UNKNOWN_ID}`, { version: 1 }],
+    ];
+    for (const [method, path, body] of routes) {
+      const res = await call(method, path, body);
+      expect(res.status, `${method} ${path}`).toBe(404);
+      expect((await res.json()).error.code).toBe("not_found");
+    }
+  });
+
+  it("[EXP-006] an invalid body answers 400 validation_failed with field paths", async () => {
+    const created = await createRole();
+    const res = await call("PUT", `/admin/experience/${created.id}/draft`, {
+      version: created.version,
+      experience: role({ startMonth: "2025-06", endMonth: "2024-01", location: "x".repeat(81) }),
+    });
+    expect(res.status).toBe(400);
+    const { error } = await res.json();
+    expect(error.code).toBe("validation_failed");
+    const paths = error.issues.map((i: { path: string[] }) => i.path.join("."));
+    expect(paths).toContain("experience.location");
+    expect(paths).toContain("experience.endMonth");
+  });
+
+  it("[EXP-006] publishing without the blocking fields answers 400 validation_failed", async () => {
+    const created = await createRole();
+    const res = await call("POST", `/admin/experience/${created.id}/publish`, {
+      version: created.version,
+      experience: role({ summary: "", company: "" }),
+    });
+    expect(res.status).toBe(400);
+    const paths = (await res.json()).error.issues.map((i: { path: string[] }) => i.path.join("."));
+    expect(paths).toEqual(expect.arrayContaining(["experience.summary", "experience.company"]));
+  });
+
+  it("[EXP-003] a stale version answers 409 version_conflict and changes nothing", async () => {
+    const created = await createRole();
+    const saved = await call("PUT", `/admin/experience/${created.id}/draft`, {
+      version: created.version,
+      experience: role({ summary: "First edit." }),
+    });
+    expect(saved.status).toBe(200);
+    const stale = await call("PUT", `/admin/experience/${created.id}/draft`, {
+      version: created.version,
+      experience: role({ summary: "Lost edit." }),
+    });
+    expect(stale.status).toBe(409);
+    expect((await stale.json()).error.code).toBe("version_conflict");
+    const one = await (await call("GET", `/admin/experience/${created.id}`)).json();
+    expect(one.editing.summary).toBe("First edit.");
+  });
+
+  it("[EXP-007] publishing a slug another role uses answers 409 slug_taken", async () => {
+    await publishRole();
+    const second = await createRole({ company: "Beta" });
+    const res = await call("POST", `/admin/experience/${second.id}/publish`, {
+      version: second.version,
+      experience: role({ company: "Beta", slug: "acme" }),
+    });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe("slug_taken");
+  });
+
+  it("[EXP-004] publish revalidates experience and the public API serves the role", async () => {
+    await publishRole();
+    expect(revalidatedTags).toContain("experience");
+    const list = await call("GET", "/experience");
+    expect(list.status).toBe(200);
+    const { items } = await list.json();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ slug: "acme", company: "Acme" });
+  });
+
+  it("[EXP-021] the public API exposes no draft values and no storage keys", async () => {
+    const published = await publishRole();
+    const saved = await call("PUT", `/admin/experience/${published.id}/draft`, {
+      version: published.version,
+      experience: role({ summary: "Private draft summary." }),
+    });
+    expect(saved.status).toBe(200);
+    await createRole({ company: "Hidden Draft Co" });
+    const raw = await (await call("GET", "/experience")).text();
+    expect(raw).not.toContain("Private draft summary.");
+    expect(raw).not.toContain("Hidden Draft Co");
+    expect(raw).not.toMatch(/"(logoKey|ogImageKey|key|draft)"/);
+    const detail = await call("GET", "/experience/acme");
+    expect(detail.status).toBe(200);
+    expect(await detail.text()).not.toContain("Private draft summary.");
+  });
+
+  it("[EXP-021] an unpublished role's slug answers 404 on the public API", async () => {
+    await createRole();
+    const res = await call("GET", "/experience/acme");
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("[EXP-005] discard, move to drafts, duplicate and delete work through the API", async () => {
+    const published = await publishRole();
+    const drafted = await call("PUT", `/admin/experience/${published.id}/draft`, {
+      version: published.version,
+      experience: role({ summary: "Draft." }),
+    });
+    const afterDraft = (await drafted.json()) as { version: number };
+    const discarded = await call("POST", `/admin/experience/${published.id}/discard`, {
+      version: afterDraft.version,
+    });
+    expect(discarded.status).toBe(200);
+    const afterDiscard = (await discarded.json()) as { version: number; hasDraft: boolean };
+    expect(afterDiscard.hasDraft).toBe(false);
+
+    const duplicated = await call("POST", `/admin/experience/${published.id}/duplicate`);
+    expect(duplicated.status).toBe(201);
+    const copy = (await duplicated.json()) as { id: string; version: number; status: string };
+    expect(copy.status).toBe("draft");
+
+    revalidatedTags.length = 0;
+    const unpublished = await call("POST", `/admin/experience/${published.id}/unpublish`, {
+      version: afterDiscard.version,
+    });
+    expect(unpublished.status).toBe(200);
+    expect(revalidatedTags).toContain("experience");
+    expect((await (await call("GET", "/experience")).json()).items).toEqual([]);
+
+    const removed = await call("DELETE", `/admin/experience/${copy.id}`, { version: copy.version });
+    expect(removed.status).toBe(200);
+    expect((await call("GET", `/admin/experience/${copy.id}`)).status).toBe(404);
+  });
+
+  it("[EXP-008] PUT /order rewrites the order; a stale version or another id set answers 409", async () => {
+    const a = await publishRole({ company: "Acme", slug: "acme" });
+    const b = await publishRole({ company: "Beta", slug: "beta", startMonth: "2020-01", endMonth: "2021-01" });
+    const list = (await (await call("GET", "/admin/experience")).json()) as {
+      items: { id: string }[];
+      orderVersion: number;
+    };
+    const reversed = list.items.map((i) => i.id).reverse();
+
+    const mismatched = await call("PUT", "/admin/experience/order", {
+      ids: [a.id],
+      version: list.orderVersion,
+    });
+    expect(mismatched.status).toBe(409);
+
+    revalidatedTags.length = 0;
+    const ok = await call("PUT", "/admin/experience/order", { ids: reversed, version: list.orderVersion });
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).orderVersion).toBe(list.orderVersion + 1);
+    expect(revalidatedTags).toContain("experience");
+
+    const stale = await call("PUT", "/admin/experience/order", { ids: reversed, version: list.orderVersion });
+    expect(stale.status).toBe(409);
+    const after = (await (await call("GET", "/admin/experience")).json()) as { items: { id: string }[] };
+    expect(after.items.map((i) => i.id)).toEqual(reversed);
+    expect(new Set(reversed)).toEqual(new Set([a.id, b.id]));
+  });
+
+  it("[EXP-010] POST /media/process turns an uploaded photo into WebP variants", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000101.png";
+    const bytes = await sharp({
+      create: { width: 1200, height: 800, channels: 3, background: { r: 20, g: 120, b: 200 } },
+    })
+      .png()
+      .toBuffer();
+    await storage.put(key, new Uint8Array(bytes), "image/png");
+    const res = await call("POST", "/admin/experience/media/process", { kind: "photo", key });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { key: string; variants: { key: string }[] };
+    expect(body.key).toMatch(/-w1600\.webp$/);
+    expect(body.variants.map((v) => v.key.match(/-w\d+\.webp$/)?.[0])).toEqual([
+      "-w480.webp",
+      "-w960.webp",
+      "-w1600.webp",
+    ]);
+    expect(storage.objects.has(key)).toBe(false);
+  });
+
+  it("[EXP-010] an object that is not an image answers 400 invalid_media", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000102.png";
+    await storage.put(key, new TextEncoder().encode("not an image"), "image/png");
+    const res = await call("POST", "/admin/experience/media/process", { kind: "photo", key });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("invalid_media");
+  });
+
+  it("[EXP-012] media processing answers 409 storage_not_configured without spending the upload budget", async () => {
+    storageConfigured = false;
+    const res = await call("POST", "/admin/experience/media/process", {
+      kind: "photo",
+      key: "uploads/2026/00000000-0000-4000-8000-000000000103.png",
+    });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe("storage_not_configured");
+    expect(uploads).toEqual([]);
+  });
+
+  it("[EXP-012] media processing uses the upload rate-limit bucket and answers 429 when it is spent", async () => {
+    const limited = createApp({
+      auth: () => auth,
+      settings: { db: () => db },
+      experience: {
+        db: () => db,
+        getStorage: async () => storage,
+        rateLimit: async () => ({ ok: false, retryAfterSeconds: 42 }),
+      },
+    });
+    const res = await limited.request(`${BASE}/api/admin/experience/media/process`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ kind: "photo", key: "uploads/2026/00000000-0000-4000-8000-000000000104.png" }),
+    });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("42");
+  });
+});

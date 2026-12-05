@@ -41,6 +41,20 @@ export const ADMIN_MOBILE_TABS: readonly MobileTabBarItem[] = [
   { id: "site", label: "Site", icon: "settings-01", href: "/admin/site" },
 ];
 
+/** The nav groups with each registered count on its item (EXP-078); other items keep no count (ADM-012). */
+export function withNavCounts(
+  groups: readonly AdminSidebarGroup[],
+  counts: Record<string, { count: number }> = {},
+): AdminSidebarGroup[] {
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => {
+      const stat = counts[item.href];
+      return stat ? { ...item, count: stat.count } : item;
+    }),
+  }));
+}
+
 export const ADMIN_CONTENT_ROUTES = ADMIN_NAV_GROUPS[0]!.items;
 export const ADMIN_SITE_ROUTES = ADMIN_NAV_GROUPS[2]!.items;
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "../globals.css";
+// Registers the Experience hooks (Sections summary, nav count, SEO rule; EXP-077, EXP-078) for every admin page.
+import "@/features/experience";
 import { AdminProviders, SkipLink } from "@/features/admin-shell";
 import { getAdminTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";

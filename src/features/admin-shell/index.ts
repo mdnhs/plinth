@@ -13,6 +13,7 @@ export { showApiErrorToast } from "./lib/api-error-toast";
 export { selectDirtyTotal, useUnsavedChanges } from "./store/unsaved-changes";
 export { AdminProviders } from "./components/admin-toaster";
 export { AdminPageFrame } from "./components/admin-page-frame";
+export { AdminContentList } from "./components/admin-content-list";
 export { AdminSkeletonList } from "./components/admin-skeleton-list";
 export { OverviewDashboard, type OverviewDashboardProps } from "./components/overview-dashboard";
 export {
@@ -27,6 +28,11 @@ export {
   type OverviewSource,
   type OverviewStatsContribution,
 } from "./server/overview-registry";
+export {
+  readAdminNavCounts,
+  registerAdminNavCount,
+  type AdminNavCount,
+} from "./server/nav-count-registry";
 export {
   AdminShellMobileHeader,
   AdminShellMobileTabBar,

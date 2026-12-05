@@ -4,9 +4,10 @@ Feature code `EXP`. Source: design spec sections 14, 17b (rich text), master pla
 
 **Status: draft**
 
-**Delivered: EXP-001..EXP-005, EXP-011**
+**Delivered: EXP-001..EXP-006, EXP-008, EXP-010, EXP-011, EXP-020..EXP-022, EXP-076..EXP-079**
 
 - Task 2 delivered the data model, service, cached reads and the media pipeline (EXP-001..EXP-005, EXP-011). EXP-006, EXP-007, EXP-008 and EXP-010 have their rules tested at the schema, service and pipeline level; the 400/409/308 HTTP answers come with the routes (Task 3) and the detail page (Task 6), so they are delivered there. EXP-012 is the routes and the editor (Tasks 3 and 4).
+- Task 3 delivered the Hono API and the slice hooks (EXP-006, EXP-008, EXP-010, EXP-020..EXP-022, EXP-076..EXP-079). Every admin write that takes a body is capped at 1 MB (413 `payload_too_large`). `GET /api/experience/:slug` answers 308 to the current API URL for an old slug; the 308 of the `/experience/<old>` page (EXP-007) comes with Task 6. EXP-012's API part (409 `storage_not_configured`, the shared `upload` bucket) is tested; the editor part is Task 4. EXP-078's nav count is all roles (drafts included); its summary line counts published roles.
 
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, owner-confirmed):
 - Component: `Experience Card` (`20:32`), `Admin / Gallery Item` (`152:6663`: Default `152:6406`, Hover `152:6584`, Dragging `152:6612`, Uploading `152:6630`, Error `152:6644`).

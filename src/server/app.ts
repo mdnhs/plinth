@@ -9,8 +9,12 @@ import {
   type AccountDeps,
   type Auth,
 } from "@/features/auth";
-// Loaded for its upload key reference source: no media is deleted while a role still stores it (EXP-005).
-import "@/features/experience";
+// Importing the feature also registers its upload key reference source (EXP-005) and its slice hooks (EXP-076..079).
+import {
+  adminExperienceRoutes,
+  publicExperienceRoutes,
+  type ExperienceDeps,
+} from "@/features/experience";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -46,6 +50,8 @@ type AppDeps = {
   seo?: SeoDeps;
   /** Storage collaborators (driver, rate limit); tests pass fakes. */
   storage?: StorageDeps;
+  /** Experience collaborators; tests bind them to the test database / fake storage. */
+  experience?: ExperienceDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -57,6 +63,7 @@ export function createApp({
   account = {},
   seo = {},
   storage = {},
+  experience = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -87,6 +94,7 @@ export function createApp({
       .route("/auth", authRoutes(auth))
       .route("/settings/public", publicSettingsRoutes(settings))
       .route("/profile/public", publicProfileRoutes(profile))
+      .route("/experience", publicExperienceRoutes(experience))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -96,6 +104,7 @@ export function createApp({
       .route("/admin/sessions", adminSessionRoutes(auth, account))
       .route("/admin/seo", adminSeoRoutes(auth, seo))
       .route("/admin/storage", adminStorageRoutes(auth, wiredStorage))
+      .route("/admin/experience", adminExperienceRoutes(auth, experience))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );
