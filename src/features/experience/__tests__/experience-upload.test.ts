@@ -156,6 +156,8 @@ describe("experience uploads", () => {
       put: async () => 403,
     });
     expect(result.ok ? null : result.kind).toBe("failed");
-    expect(result.ok ? null : result.message).toBe("Upload failed · storage refused the file (403)");
+    expect(result.ok ? null : result.message).toBe(
+      "Upload failed · storage refused the file (403)",
+    );
   });
 });
