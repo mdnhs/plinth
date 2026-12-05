@@ -1,195 +1,52 @@
 // client: multi-file dropzone, upload progress tiles and drag/keyboard reorder of the gallery (EXP-037, EXP-038)
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type DragEvent,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import type { ExperienceGalleryItemRow } from "@/server/db/schema";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
-import { toast } from "@/shared/ui/toast";
-import { formatMegabytes, precheckUpload, type UploadResult } from "../../lib/upload";
+import { formatMegabytes } from "../../lib/upload";
 import { EXPERIENCE_LIMITS } from "../../schemas/experience";
 import { EditorCard } from "./editor-card";
 import { GalleryItem } from "./gallery-item";
 import { mediaUrl } from "./logo-tile";
-
-type PendingTile = {
-  id: string;
-  file: File;
-  status: "uploading" | "error";
-  progress: number;
-  /** Error: the caption field reason; `retryPicks` is true when retrying needs another file (size/type, OD-107). */
-  message?: string;
-  retryPicks?: boolean;
-};
+import { thumbKey, type GalleryEditor } from "./use-gallery-editor";
 
 export type GalleryCardProps = {
   gallery: ExperienceGalleryItemRow[];
   onChange: (gallery: ExperienceGalleryItemRow[]) => void;
   publicBaseUrl: string | null;
   disabled: boolean;
-  upload: (file: File, onProgress: (ratio: number) => void) => Promise<UploadResult>;
-  /** Storage turned out not to be configured (409 from presign or process). */
-  onStorageMissing: () => void;
+  /** The shared upload queue and photo edits (one per editor, also used by the mobile gallery). */
+  editor: GalleryEditor;
 };
 
-const newId = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-
-function thumbKey(photo: ExperienceGalleryItemRow): string {
-  const sorted = [...photo.variants].sort((a, b) => a.width - b.width);
-  return sorted.find((v) => v.width >= 424)?.key ?? sorted.at(-1)?.key ?? photo.key;
-}
-
-/** Gallery card `153:1113` (EXP-037, EXP-038). */
-export function GalleryCard({
-  gallery,
-  onChange,
-  publicBaseUrl,
-  disabled,
-  upload,
-  onStorageMissing,
-}: GalleryCardProps) {
-  const [pending, setPending] = useState<PendingTile[]>([]);
-  const [over, setOver] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const replaceRef = useRef<HTMLInputElement>(null);
-  const replaceTarget = useRef<{ photoId?: string; tileId?: string } | null>(null);
-  const galleryRef = useRef(gallery);
-  useEffect(() => {
-    galleryRef.current = gallery;
-  }, [gallery]);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
-
-  const reorder = useReorderList({
-    items: gallery,
-    getId: (p) => p.id,
-    getLabel: (p) => `Photo ${galleryRef.current.findIndex((g) => g.id === p.id) + 1}`,
-    onPreview: onChange,
-    onCommit: (next) => onChange(next),
-    disabled,
-  });
-
-  const runUpload = useCallback(
-    async (tile: PendingTile, replacePhotoId?: string) => {
-      const result = await upload(tile.file, (ratio) =>
-        setPending((list) => list.map((t) => (t.id === tile.id ? { ...t, progress: ratio } : t))),
-      );
-      if (result.ok) {
-        setPending((list) => list.filter((t) => t.id !== tile.id));
-        const photo: ExperienceGalleryItemRow = {
-          id: replacePhotoId ?? tile.id,
-          key: result.image.key,
-          variants: result.image.variants,
-          width: result.image.width,
-          height: result.image.height,
-          caption: galleryRef.current.find((p) => p.id === replacePhotoId)?.caption ?? "",
-        };
-        const current = galleryRef.current;
-        onChange(
-          replacePhotoId
-            ? current.map((p) => (p.id === replacePhotoId ? photo : p))
-            : [...current, photo],
-        );
-        return;
-      }
-      if (result.kind === "storage_not_configured") onStorageMissing();
-      setPending((list) =>
-        list.map((t) =>
-          t.id === tile.id
-            ? {
-                ...t,
-                status: "error",
-                message: result.message,
-                retryPicks: result.kind === "too_large" || result.kind === "invalid_type",
-              }
-            : t,
-        ),
-      );
-    },
-    [onChange, onStorageMissing, upload],
-  );
-
-  const addFiles = (files: File[]) => {
-    if (disabled || files.length === 0) return;
-    const room =
-      EXPERIENCE_LIMITS.gallery -
-      galleryRef.current.length -
-      pending.filter((t) => t.status === "uploading").length;
-    if (room <= 0) {
-      toast({
-        type: "error",
-        title: "You can add up to 20 photos",
-        description: "Delete a photo to add another.",
-      });
-      return;
-    }
-    if (files.length > room) {
-      toast({
-        type: "error",
-        title: "You can add up to 20 photos",
-        description: `Only the first ${room} were added.`,
-      });
-    }
-    for (const file of files.slice(0, room)) {
-      const pre = precheckUpload(file, "photo");
-      const tile: PendingTile = pre
-        ? {
-            id: newId(),
-            file,
-            status: "error",
-            progress: 0,
-            message: pre.message,
-            retryPicks: true,
-          }
-        : { id: newId(), file, status: "uploading", progress: 0 };
-      setPending((list) => [...list, tile]);
-      if (!pre) void runUpload(tile);
-    }
-  };
-
-  const retry = (tile: PendingTile) => {
-    if (tile.retryPicks) {
-      // OD-107: retrying the same oversize file cannot succeed, so Retry opens the picker for this tile.
-      replaceTarget.current = { tileId: tile.id };
-      replaceRef.current?.click();
-      return;
-    }
-    const next = { ...tile, status: "uploading" as const, progress: 0, message: undefined };
-    setPending((list) => list.map((t) => (t.id === tile.id ? next : t)));
-    void runUpload(next);
-  };
-
-  const onReplacePicked = (file: File) => {
-    const target = replaceTarget.current;
-    replaceTarget.current = null;
-    if (!target) return;
-    const pre = precheckUpload(file, "photo");
-    const id = target.tileId ?? newId();
-    const tile: PendingTile = pre
-      ? { id, file, status: "error", progress: 0, message: pre.message, retryPicks: true }
-      : { id, file, status: "uploading", progress: 0 };
-    setPending((list) =>
-      target.tileId ? list.map((t) => (t.id === id ? tile : t)) : [...list, tile],
-    );
-    if (!pre) void runUpload(tile, target.photoId);
-  };
-
-  const startPointer = (id: string, event: PointerEvent<HTMLButtonElement>) => {
-    const tile = (
-      event.currentTarget.closest("[data-slot=gallery-slot]") as HTMLElement | null
-    )?.getBoundingClientRect();
-    const grid = gridRef.current?.getBoundingClientRect();
-    if (tile && grid) {
-      const dx = event.clientX - tile.left;
-      const dy = event.clientY - tile.top;
-      setDrag({ x: event.clientX - grid.left - dx, y: event.clientY - grid.top - dy, dx, dy });
+/**
+ * The lifted tile that follows the pointer while a photo is dragged (`152:6612` desktop, `154:451` mobile): its
+ * position inside the grid, kept until the pointer is released.
+ */
+export function useLiftedTile(gridRef: RefObject<HTMLElement | null>) {
+  const [drag, setDrag] = useState<{ x: number; y: number; width: number } | null>(null);
+  const lift = useCallback(
+    (slot: Element | null, point: { x: number; y: number }) => {
+      const tile = slot?.getBoundingClientRect();
+      const grid = gridRef.current?.getBoundingClientRect();
+      if (!tile || !grid) return;
+      const dx = point.x - tile.left;
+      const dy = point.y - tile.top;
+      setDrag({ x: point.x - grid.left - dx, y: point.y - grid.top - dy, width: tile.width });
       const move = (e: globalThis.PointerEvent) => {
         const g = gridRef.current?.getBoundingClientRect();
-        if (g) setDrag({ x: e.clientX - g.left - dx, y: e.clientY - g.top - dy, dx, dy });
+        if (g)
+          setDrag({ x: e.clientX - g.left - dx, y: e.clientY - g.top - dy, width: tile.width });
       };
       const end = () => {
         setDrag(null);
@@ -200,12 +57,45 @@ export function GalleryCard({
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", end);
       window.addEventListener("pointercancel", end);
-    }
+    },
+    [gridRef],
+  );
+  return { drag, lift };
+}
+
+/** Gallery card `153:1113` (EXP-037, EXP-038). */
+export function GalleryCard({
+  gallery,
+  onChange,
+  publicBaseUrl,
+  disabled,
+  editor,
+}: GalleryCardProps) {
+  const { pending, addFiles } = editor;
+  const [over, setOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const { drag, lift } = useLiftedTile(gridRef);
+
+  const reorder = useReorderList({
+    items: gallery,
+    getId: (p) => p.id,
+    getLabel: (p) => `Photo ${gallery.findIndex((g) => g.id === p.id) + 1}`,
+    onPreview: onChange,
+    onCommit: (next) => onChange(next),
+    disabled,
+  });
+
+  const startPointer = (id: string, event: PointerEvent<HTMLButtonElement>) => {
+    lift(event.currentTarget.closest("[data-slot=gallery-slot]"), {
+      x: event.clientX,
+      y: event.clientY,
+    });
     reorder.onHandlePointerDown(id, event);
   };
 
   const total = gallery.length;
-  const count = total + pending.filter((t) => t.status === "uploading").length;
+  const count = editor.count;
   const dragged = reorder.pointerId ? gallery.find((p) => p.id === reorder.pointerId) : undefined;
   const draggedIndex = dragged ? gallery.indexOf(dragged) : -1;
 
@@ -275,22 +165,6 @@ export function GalleryCard({
           Upload photos
         </Button>
       </div>
-      <input
-        ref={replaceRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        className="sr-only"
-        aria-hidden="true"
-        aria-label="Choose a replacement photo"
-        tabIndex={-1}
-        disabled={disabled}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) onReplacePicked(file);
-        }}
-      />
-
       {/* Label row 153:1125: Label/Default "Photos", Caption hint and counter, gap 8. */}
       <div data-slot="experience-gallery-label" className="flex items-center gap-space-2">
         <span className="text-label-default leading-5 text-foreground">Photos</span>
@@ -331,14 +205,9 @@ export function GalleryCard({
                     total={total}
                     thumbUrl={mediaUrl(publicBaseUrl, thumbKey(photo))}
                     caption={photo.caption}
-                    onCaptionChange={(caption) =>
-                      onChange(gallery.map((p) => (p.id === photo.id ? { ...p, caption } : p)))
-                    }
-                    onReplace={() => {
-                      replaceTarget.current = { photoId: photo.id };
-                      replaceRef.current?.click();
-                    }}
-                    onDelete={() => onChange(gallery.filter((p) => p.id !== photo.id))}
+                    onCaptionChange={(caption) => editor.setCaption(photo.id, caption)}
+                    onReplace={() => editor.replace(photo.id)}
+                    onDelete={() => editor.remove(photo.id)}
                     handle={{
                       pressed: reorder.keyboardId === photo.id,
                       disabled,
@@ -361,7 +230,7 @@ export function GalleryCard({
                 progress={tile.progress}
                 errorTitle={`Upload failed · ${formatMegabytes(tile.file.size)}`}
                 errorMessage={tile.message}
-                onRetry={() => retry(tile)}
+                onRetry={() => editor.retry(tile)}
               />
             </div>
           ))}

@@ -4,11 +4,12 @@ import { initialsOf } from "@/shared/ui/avatar";
 const SIZES = {
   32: { box: "size-8 rounded-sm", text: "text-display-initials-s" },
   40: { box: "size-10 rounded-md", text: "text-display-initials-m" },
+  44: { box: "size-11 rounded-lg", text: "text-display-initials-m" },
   48: { box: "size-12 rounded-md", text: "text-display-initials-l" },
 } as const;
 
 /**
- * A company logo or, without one, its initials on a `primary` tile (OD-95; Figma `92:1666` 40px / radius md,
+ * A company logo or, without one, its initials on a `primary` tile (OD-95; Figma `92:1666` 40px / radius md, `108:5175` 44px / radius lg,
  * `100:5223` 48px, `100:5336` 32px / radius sm). The logo is the contained WebP variant (EXP-011), so a wide logo
  * keeps its padding.
  */

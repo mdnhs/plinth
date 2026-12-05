@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import {
   adminFetch,
   showApiErrorToast,
+  useMobileAppBar,
   useOnline,
   useUnsavedChanges,
   validationSummary,
@@ -31,9 +32,11 @@ import { BasicsCard } from "./basics-card";
 import { ContentCard } from "./content-card";
 import { GalleryCard } from "./gallery-card";
 import { logoVariantKey, mediaUrl } from "./logo-tile";
+import { MobileExperienceEditor } from "./mobile-experience-editor";
 import { PreviewColumn } from "./preview-column";
 import { DeleteRoleDialog, RowMenu, runRoleAction } from "./row-menu";
 import { SharingCard } from "./sharing-card";
+import { useGalleryEditor } from "./use-gallery-editor";
 import { DangerZoneCard, VisibilityCard } from "./visibility-card";
 
 export type ExperienceEditorProps = {
@@ -158,7 +161,10 @@ export function ExperienceEditor({
 
   const focusFirstError = useCallback(() => {
     requestAnimationFrame(() => {
-      const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+      // The mobile and desktop layouts both render some fields (CSS shows one): focus the visible one.
+      const invalid = [
+        ...(formRef.current?.querySelectorAll<HTMLElement>("[aria-invalid='true']") ?? []),
+      ].find((el) => (typeof el.checkVisibility === "function" ? el.checkVisibility() : true));
       invalid?.focus();
       invalid?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     });
@@ -298,6 +304,14 @@ export function ExperienceEditor({
     [],
   );
 
+  const galleryEditor = useGalleryEditor({
+    gallery: value.gallery,
+    onChange: (gallery) => update({ gallery }),
+    disabled: uploadsDisabled,
+    upload: (file, onProgress) => upload(file, "photo", onProgress),
+    onStorageMissing: () => setStorageMissing(true),
+  });
+
   const pickLogo = async (file: File) => {
     if (uploadsDisabled) return;
     setLogo({ uploading: true, error: null, fileName: null });
@@ -362,15 +376,29 @@ export function ExperienceEditor({
       : undefined;
 
   const errorCount = Object.keys(errors).length;
+  const liveSlug = live && current ? current.published.slug : null;
+  const discardAction = isDirty || current?.hasDraft ? () => void discard() : undefined;
+
+  // The mobile app bar's eye (EXP-052): the public page of a live role, disabled otherwise.
+  const setTrailing = useMobileAppBar((s) => s.setTrailing);
+  const clearTrailing = useMobileAppBar((s) => s.clearTrailing);
+  useEffect(() => {
+    setTrailing(
+      liveSlug
+        ? { href: `/experience/${liveSlug}`, external: true, disabled: false }
+        : { disabled: true },
+    );
+  }, [liveSlug, setTrailing]);
+  useEffect(() => () => clearTrailing(), [clearTrailing]);
 
   return (
     <div
       ref={formRef}
-      className="relative flex flex-col gap-space-6 pb-24"
+      className="relative flex flex-col gap-space-4 pb-[150px] lg:gap-space-6 lg:pb-24"
       data-slot="experience-editor"
     >
       {/* Header group 105:4597: back link, then the page header (gap 12). */}
-      <div data-slot="experience-edit-header" className="flex flex-col gap-space-3">
+      <div data-slot="experience-edit-header" className="hidden flex-col gap-space-3 lg:flex">
         <Link
           href="/admin/experience"
           onClick={onBack}
@@ -470,7 +498,42 @@ export function ExperienceEditor({
 
       {/* Columns 100:5201: form 720 (cards 20 apart) and the 360 preview column, gap 24. */}
       <div className="grid items-start gap-space-6 xl:grid-cols-[minmax(0,720px)_360px]">
-        <div data-slot="experience-form" className="flex min-w-0 flex-col gap-space-5">
+        <div
+          data-slot="experience-form"
+          className="flex min-w-0 flex-col gap-space-4 lg:gap-space-5"
+        >
+          {/* Mobile 109:4940 / 2062:13710 below lg (OD-54): the drawn parts, then the desktop cards (OD-93). */}
+          <div className="lg:hidden">
+            <MobileExperienceEditor
+              title={isNew ? "New experience" : "Edit experience"}
+              value={value}
+              update={update}
+              errors={errors}
+              validate={validate}
+              status={current?.status ?? "draft"}
+              statusMeta={statusMeta(
+                current?.status ?? "draft",
+                current?.publishedAt ?? null,
+                clock,
+              )}
+              gallery={{
+                items: value.gallery,
+                onChange: (gallery) => update({ gallery }),
+                publicBaseUrl,
+                disabled: uploadsDisabled,
+                editor: galleryEditor,
+              }}
+              bar={{
+                state: barState,
+                dirtyCount,
+                savedDetail,
+                disabled: !online,
+                onDiscard: discardAction,
+                onSaveDraft: () => void persist("draft"),
+                onPublish: () => void persist("publish"),
+              }}
+            />
+          </div>
           <BasicsCard
             value={value}
             update={update}
@@ -500,14 +563,15 @@ export function ExperienceEditor({
             mediaBaseUrl={publicBaseUrl}
             onUploadImage={uploadsDisabled ? undefined : uploadDetailsImage}
           />
-          <GalleryCard
-            gallery={value.gallery}
-            onChange={(gallery) => update({ gallery })}
-            publicBaseUrl={publicBaseUrl}
-            disabled={uploadsDisabled}
-            upload={(file, onProgress) => upload(file, "photo", onProgress)}
-            onStorageMissing={() => setStorageMissing(true)}
-          />
+          <div className="hidden lg:contents">
+            <GalleryCard
+              gallery={value.gallery}
+              onChange={(gallery) => update({ gallery })}
+              publicBaseUrl={publicBaseUrl}
+              disabled={uploadsDisabled}
+              editor={galleryEditor}
+            />
+          </div>
           <SharingCard
             value={value}
             update={update}
@@ -525,26 +589,27 @@ export function ExperienceEditor({
             <DangerZoneCard onDelete={() => setConfirmDelete(true)} disabled={!online} />
           ) : null}
         </div>
-        <div className="xl:sticky xl:top-20">
+        <div className="hidden lg:block xl:sticky xl:top-20">
           <PreviewColumn value={value} logoUrl={logoUrl} />
         </div>
       </div>
 
       {/* Floating SaveBar 100:5372. */}
-      <div className="pointer-events-none fixed right-6 bottom-6 left-6 z-30 flex justify-center lg:left-[280px]">
+      <div className="pointer-events-none fixed right-6 bottom-6 left-6 z-30 hidden justify-center lg:left-[280px] lg:flex">
         <div className="pointer-events-auto" data-testid="experience-save-bar">
           <AdminSaveBar
             state={barState}
             dirtyCount={dirtyCount}
             savedDetail={savedDetail}
             disabled={!online}
-            onDiscard={isDirty || current?.hasDraft ? () => void discard() : undefined}
+            onDiscard={discardAction}
             onSaveDraft={() => void persist("draft")}
             onPublish={() => void persist("publish")}
           />
         </div>
       </div>
 
+      <input {...galleryEditor.replaceInputProps} />
       <DeleteRoleDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}

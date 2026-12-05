@@ -23,6 +23,7 @@ import {
 } from "../../lib/admin";
 import type { AdminExperienceList, AdminExperienceListItem } from "../../schemas/experience";
 import { LogoTile, logoVariantKey, mediaUrl } from "./logo-tile";
+import { MobileExperienceList } from "./mobile-experience-list";
 import { RowMenu } from "./row-menu";
 
 const tabParser = parseAsStringLiteral(LIST_TABS).withDefault("all");
@@ -117,224 +118,252 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
             ? { title: "No published roles" }
             : null;
 
-  return (
-    <div className="flex flex-col gap-space-6" data-slot="experience-list-page">
-      {/* Page header 92:1619: items-end, gap 16; title block gap 4; actions gap 8. */}
-      <div data-slot="experience-list-header" className="flex items-end gap-space-4">
-        <div className="flex min-w-px flex-1 flex-col gap-space-1">
-          <h1 className="text-heading-admin-page text-foreground">Experience</h1>
-          <p className="text-body-small text-foreground-secondary">
-            Roles shown in the Experience section. Newest first by default — drag to change the
-            order.
-          </p>
-        </div>
-        <div data-slot="experience-list-actions" className="flex shrink-0 items-center gap-space-2">
-          {/* Widths pinned to Figma (155 / 151): Chrome sets these Manrope labels about 1px narrower. */}
-          <Button asChild variant="outline" className="w-[155px]">
-            <a href="/#experience" target="_blank" rel="noopener noreferrer">
-              <Icon name="view" size={16} />
-              Preview section
-            </a>
-          </Button>
-          <Button asChild className="w-[151px]">
+  const empty =
+    items.length === 0 ? (
+      <EmptyState
+        icon="briefcase-01"
+        title="No roles yet"
+        description="Add the places you've worked; they appear in the Experience section."
+        action={
+          <Button asChild>
             <Link href="/admin/experience/new">
               <Icon name="plus-sign" size={16} />
               Add experience
             </Link>
           </Button>
-        </div>
+        }
+      />
+    ) : emptyCopy && shown.length === 0 ? (
+      <EmptyState icon={query.trim() ? "search-01" : "briefcase-01"} title={emptyCopy.title} />
+    ) : null;
+
+  return (
+    <>
+      {/* Below lg the mobile list of `108:5117` (OD-54); one list state, two layouts switched by CSS. */}
+      <div className="lg:hidden">
+        <MobileExperienceList
+          items={items}
+          shown={shown}
+          counts={counts}
+          tab={tab}
+          onTabChange={(next) => void setTab(next)}
+          reorderable={reorderable}
+          storagePublicBaseUrl={initial.storagePublicBaseUrl}
+          empty={empty}
+          onPreview={setItems}
+          onCommit={(next, previous) => void commit(next, previous)}
+          onDone={() => {
+            void reload();
+            router.refresh();
+          }}
+        />
       </div>
-
-      {/* List area 92:1624: gap 16. */}
-      <div className="flex flex-col gap-space-4">
-        {/* Toolbar 92:1625: bottom stroke, gap 24, tabs (gap 24) and the 260px search (8px above the stroke). */}
-        <div
-          data-slot="experience-list-toolbar"
-          className="flex items-end gap-space-6 border-b border-border"
-        >
-          {/* Tab widths pinned to Figma (46 / 95 / 71): Chrome sets the labels about 1px narrower. */}
-          <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[46px] [&_[role=tab]:nth-child(2)]:min-w-[95px] [&_[role=tab]:nth-child(3)]:min-w-[71px] [&_[role=tablist]]:gap-space-6">
-            <Tabs value={tab} onValueChange={(v) => void setTab(v as ListTab)} label="Filter roles">
-              <Tab value="all" count={counts.all}>
-                All
-              </Tab>
-              <Tab value="published" count={counts.published}>
-                Published
-              </Tab>
-              <Tab value="drafts" count={counts.drafts}>
-                Drafts
-              </Tab>
-            </Tabs>
+      <div className="hidden flex-col gap-space-6 lg:flex" data-slot="experience-list-page">
+        {/* Page header 92:1619: items-end, gap 16; title block gap 4; actions gap 8. */}
+        <div data-slot="experience-list-header" className="flex items-end gap-space-4">
+          <div className="flex min-w-px flex-1 flex-col gap-space-1">
+            <h1 className="text-heading-admin-page text-foreground">Experience</h1>
+            <p className="text-body-small text-foreground-secondary">
+              Roles shown in the Experience section. Newest first by default — drag to change the
+              order.
+            </p>
           </div>
-          <div data-slot="experience-list-search" className="w-[260px] shrink-0 pb-space-2">
-            <SearchField
-              value={query}
-              onChange={(value) => void setQuery(value || null)}
-              placeholder="Search roles or companies…"
-            />
+          <div
+            data-slot="experience-list-actions"
+            className="flex shrink-0 items-center gap-space-2"
+          >
+            {/* Widths pinned to Figma (155 / 151): Chrome sets these Manrope labels about 1px narrower. */}
+            <Button asChild variant="outline" className="w-[155px]">
+              <a href="/#experience" target="_blank" rel="noopener noreferrer">
+                <Icon name="view" size={16} />
+                Preview section
+              </a>
+            </Button>
+            <Button asChild className="w-[151px]">
+              <Link href="/admin/experience/new">
+                <Icon name="plus-sign" size={16} />
+                Add experience
+              </Link>
+            </Button>
           </div>
         </div>
 
-        <p className="sr-only" aria-live="polite">
-          {reorder.announcement}
-        </p>
-
-        {/* Card 92:1645: radius xl, 1px `border`, `card`, Shadow/sm. */}
-        <div
-          role="table"
-          aria-label="Roles"
-          data-slot="experience-list-card"
-          className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
-        >
-          <div role="rowgroup">
-            {/* Table head 92:1646: `surface-subtle`, padding 10/16, gap 16, Label/Group uppercase. */}
-            <div
-              role="row"
-              data-slot="experience-list-head"
-              className="flex items-start gap-space-4 border-b border-border bg-surface-subtle px-space-4 py-space-2-5 text-label-group text-foreground-secondary uppercase"
-            >
-              <span role="columnheader" className="h-4 w-[74px] shrink-0">
-                <span className="sr-only">Order and logo</span>
-              </span>
-              <span role="columnheader" className="min-w-px flex-1">
-                Role
-              </span>
-              <span role="columnheader" className="h-4 w-[220px] shrink-0">
-                Period
-              </span>
-              <span role="columnheader" className="h-4 w-[110px] shrink-0">
-                Status
-              </span>
-              <span role="columnheader" className="h-4 w-[110px] shrink-0">
-                Updated
-              </span>
-              <span role="columnheader" className="h-4 w-[84px] shrink-0">
-                <span className="sr-only">Actions</span>
-              </span>
+        {/* List area 92:1624: gap 16. */}
+        <div className="flex flex-col gap-space-4">
+          {/* Toolbar 92:1625: bottom stroke, gap 24, tabs (gap 24) and the 260px search (8px above the stroke). */}
+          <div
+            data-slot="experience-list-toolbar"
+            className="flex items-end gap-space-6 border-b border-border"
+          >
+            {/* Tab widths pinned to Figma (46 / 95 / 71): Chrome sets the labels about 1px narrower. */}
+            <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[46px] [&_[role=tab]:nth-child(2)]:min-w-[95px] [&_[role=tab]:nth-child(3)]:min-w-[71px] [&_[role=tablist]]:gap-space-6">
+              <Tabs
+                value={tab}
+                onValueChange={(v) => void setTab(v as ListTab)}
+                label="Filter roles"
+              >
+                <Tab value="all" count={counts.all}>
+                  All
+                </Tab>
+                <Tab value="published" count={counts.published}>
+                  Published
+                </Tab>
+                <Tab value="drafts" count={counts.drafts}>
+                  Drafts
+                </Tab>
+              </Tabs>
+            </div>
+            <div data-slot="experience-list-search" className="w-[260px] shrink-0 pb-space-2">
+              <SearchField
+                value={query}
+                onChange={(value) => void setQuery(value || null)}
+                placeholder="Search roles or companies…"
+              />
             </div>
           </div>
-          <div role="rowgroup">
-            {shown.map((item) => {
-              const label = item.role || item.company || "Untitled role";
-              const moving = reorder.movingId === item.id;
-              const logo = mediaUrl(
-                initial.storagePublicBaseUrl,
-                logoVariantKey(item.logoKey, item.logoVariants, 80),
-              );
-              return (
-                <div
-                  key={item.id}
-                  role="row"
-                  ref={reorder.register(item.id)}
-                  data-slot="experience-row"
-                  data-moving={moving || undefined}
-                  className="group flex items-center gap-space-4 border-b border-border px-space-4 py-space-3-5 last:border-b-0 hover:bg-surface-subtle data-[moving]:bg-surface-subtle"
-                >
-                  {/* Lead 92:1658: handle 18 + logo 40, gap 16. */}
-                  <div
-                    role="cell"
-                    data-slot="experience-row-lead"
-                    className="flex shrink-0 items-center gap-space-4"
-                  >
-                    <button
-                      type="button"
-                      aria-label={`Reorder ${label}`}
-                      aria-pressed={reorder.keyboardId === item.id}
-                      disabled={!reorderable}
-                      data-slot="experience-row-handle"
-                      onPointerDown={(e) => reorder.onHandlePointerDown(item.id, e)}
-                      onKeyDown={(e) => reorder.onHandleKeyDown(item.id, e)}
-                      className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-muted-foreground outline-none group-hover:text-foreground focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 active:cursor-grabbing"
-                    >
-                      <Icon name="drag-drop-vertical" size={18} />
-                    </button>
-                    <LogoTile company={item.company} logoUrl={logo} size={40} />
-                  </div>
-                  <div
-                    role="cell"
-                    data-slot="experience-row-role"
-                    className="flex min-w-px flex-1 flex-col gap-space-0-5"
-                  >
-                    <span className="truncate text-label-strong leading-[19px] text-foreground">
-                      {label}
-                    </span>
-                    <span className="truncate text-label-xsmall leading-4 text-muted-foreground">
-                      {[item.company, item.location].filter(Boolean).join(" · ")}
-                    </span>
-                  </div>
-                  <div
-                    role="cell"
-                    data-slot="experience-row-period"
-                    className="flex h-5 w-[220px] shrink-0 items-center text-body-small text-foreground"
-                  >
-                    <Period item={item} />
-                  </div>
-                  <div role="cell" className="flex h-[22px] w-[110px] shrink-0 items-start">
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <div
-                    role="cell"
-                    className="h-5 w-[110px] shrink-0 text-label-xsmall leading-5 text-muted-foreground"
-                  >
-                    {relativeTime(item.updatedAt, clock)}
-                  </div>
-                  <div
-                    role="cell"
-                    data-slot="experience-row-actions"
-                    className="flex shrink-0 items-start gap-space-1"
-                  >
-                    <Link
-                      href={`/admin/experience/${item.id}`}
-                      aria-label={`Edit ${[item.role, item.company].filter(Boolean).join(" · ") || "role"}`}
-                      className={ICON_LINK}
-                    >
-                      <Icon name="pencil-edit-02" size={22} />
-                    </Link>
-                    <RowMenu
-                      role={item}
-                      onEdit={() => router.push(`/admin/experience/${item.id}`)}
-                      onDone={() => {
-                        void reload();
-                        router.refresh();
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {items.length === 0 ? (
-            <EmptyState
-              icon="briefcase-01"
-              title="No roles yet"
-              description="Add the places you've worked; they appear in the Experience section."
-              action={
-                <Button asChild>
-                  <Link href="/admin/experience/new">
-                    <Icon name="plus-sign" size={16} />
-                    Add experience
-                  </Link>
-                </Button>
-              }
-            />
-          ) : emptyCopy && shown.length === 0 ? (
-            <EmptyState
-              icon={query.trim() ? "search-01" : "briefcase-01"}
-              title={emptyCopy.title}
-            />
-          ) : null}
-        </div>
 
-        {/* Footnote 92:1790: 16px alert-circle, gap 8, Caption `muted-foreground`. */}
-        <p
-          data-slot="experience-list-footnote"
-          className="flex items-center gap-space-2 text-caption leading-4 text-muted-foreground"
-        >
-          <Icon name="alert-circle" size={16} className="shrink-0" />
-          Drafts never appear on the site. The role marked “I currently work here” shows “Present”
-          in green.
-        </p>
+          <p className="sr-only" aria-live="polite">
+            {reorder.announcement}
+          </p>
+
+          {/* Card 92:1645: radius xl, 1px `border`, `card`, Shadow/sm. */}
+          <div
+            role="table"
+            aria-label="Roles"
+            data-slot="experience-list-card"
+            className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+          >
+            <div role="rowgroup">
+              {/* Table head 92:1646: `surface-subtle`, padding 10/16, gap 16, Label/Group uppercase. */}
+              <div
+                role="row"
+                data-slot="experience-list-head"
+                className="flex items-start gap-space-4 border-b border-border bg-surface-subtle px-space-4 py-space-2-5 text-label-group text-foreground-secondary uppercase"
+              >
+                <span role="columnheader" className="h-4 w-[74px] shrink-0">
+                  <span className="sr-only">Order and logo</span>
+                </span>
+                <span role="columnheader" className="min-w-px flex-1">
+                  Role
+                </span>
+                <span role="columnheader" className="h-4 w-[220px] shrink-0">
+                  Period
+                </span>
+                <span role="columnheader" className="h-4 w-[110px] shrink-0">
+                  Status
+                </span>
+                <span role="columnheader" className="h-4 w-[110px] shrink-0">
+                  Updated
+                </span>
+                <span role="columnheader" className="h-4 w-[84px] shrink-0">
+                  <span className="sr-only">Actions</span>
+                </span>
+              </div>
+            </div>
+            <div role="rowgroup">
+              {shown.map((item) => {
+                const label = item.role || item.company || "Untitled role";
+                const moving = reorder.movingId === item.id;
+                const logo = mediaUrl(
+                  initial.storagePublicBaseUrl,
+                  logoVariantKey(item.logoKey, item.logoVariants, 80),
+                );
+                return (
+                  <div
+                    key={item.id}
+                    role="row"
+                    ref={reorder.register(item.id)}
+                    data-slot="experience-row"
+                    data-moving={moving || undefined}
+                    className="group flex items-center gap-space-4 border-b border-border px-space-4 py-space-3-5 last:border-b-0 hover:bg-surface-subtle data-[moving]:bg-surface-subtle"
+                  >
+                    {/* Lead 92:1658: handle 18 + logo 40, gap 16. */}
+                    <div
+                      role="cell"
+                      data-slot="experience-row-lead"
+                      className="flex shrink-0 items-center gap-space-4"
+                    >
+                      <button
+                        type="button"
+                        aria-label={`Reorder ${label}`}
+                        aria-pressed={reorder.keyboardId === item.id}
+                        disabled={!reorderable}
+                        data-slot="experience-row-handle"
+                        onPointerDown={(e) => reorder.onHandlePointerDown(item.id, e)}
+                        onKeyDown={(e) => reorder.onHandleKeyDown(item.id, e)}
+                        className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-muted-foreground outline-none group-hover:text-foreground focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 active:cursor-grabbing"
+                      >
+                        <Icon name="drag-drop-vertical" size={18} />
+                      </button>
+                      <LogoTile company={item.company} logoUrl={logo} size={40} />
+                    </div>
+                    <div
+                      role="cell"
+                      data-slot="experience-row-role"
+                      className="flex min-w-px flex-1 flex-col gap-space-0-5"
+                    >
+                      <span className="truncate text-label-strong leading-[19px] text-foreground">
+                        {label}
+                      </span>
+                      <span className="truncate text-label-xsmall leading-4 text-muted-foreground">
+                        {[item.company, item.location].filter(Boolean).join(" · ")}
+                      </span>
+                    </div>
+                    <div
+                      role="cell"
+                      data-slot="experience-row-period"
+                      className="flex h-5 w-[220px] shrink-0 items-center text-body-small text-foreground"
+                    >
+                      <Period item={item} />
+                    </div>
+                    <div role="cell" className="flex h-[22px] w-[110px] shrink-0 items-start">
+                      <StatusBadge status={item.status} />
+                    </div>
+                    <div
+                      role="cell"
+                      className="h-5 w-[110px] shrink-0 text-label-xsmall leading-5 text-muted-foreground"
+                    >
+                      {relativeTime(item.updatedAt, clock)}
+                    </div>
+                    <div
+                      role="cell"
+                      data-slot="experience-row-actions"
+                      className="flex shrink-0 items-start gap-space-1"
+                    >
+                      <Link
+                        href={`/admin/experience/${item.id}`}
+                        aria-label={`Edit ${[item.role, item.company].filter(Boolean).join(" · ") || "role"}`}
+                        className={ICON_LINK}
+                      >
+                        <Icon name="pencil-edit-02" size={22} />
+                      </Link>
+                      <RowMenu
+                        role={item}
+                        onEdit={() => router.push(`/admin/experience/${item.id}`)}
+                        onDone={() => {
+                          void reload();
+                          router.refresh();
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {empty}
+          </div>
+
+          {/* Footnote 92:1790: 16px alert-circle, gap 8, Caption `muted-foreground`. */}
+          <p
+            data-slot="experience-list-footnote"
+            className="flex items-center gap-space-2 text-caption leading-4 text-muted-foreground"
+          >
+            <Icon name="alert-circle" size={16} className="shrink-0" />
+            Drafts never appear on the site. The role marked “I currently work here” shows “Present”
+            in green.
+          </p>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

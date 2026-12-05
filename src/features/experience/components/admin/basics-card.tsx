@@ -113,7 +113,7 @@ function LogoRow({
       }}
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
-      className="flex items-center gap-space-4 rounded-lg border border-dashed border-border px-space-4 py-space-3-5 data-[over]:border-brand data-[over]:bg-brand-subtle"
+      className="flex flex-wrap items-center gap-space-4 rounded-lg border border-dashed border-border px-space-4 py-space-3-5 data-[over]:border-brand data-[over]:bg-brand-subtle lg:flex-nowrap"
     >
       <LogoTile company={company} logoUrl={logoUrl} size={48} alt="Company logo" />
       <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
@@ -183,7 +183,8 @@ export function BasicsCard({
       title="Basics"
       description="Who you worked for and when."
     >
-      <div data-slot="experience-row" className="grid grid-cols-2 gap-space-4">
+      {/* Below lg, Role, Company, the dates and the switch are in the mobile Basics card (109:4964). */}
+      <div data-slot="experience-row" className="hidden grid-cols-2 gap-space-4 lg:grid">
         <Input
           label="Role"
           value={value.role}
@@ -199,7 +200,7 @@ export function BasicsCard({
           onBlur={() => validate("company")}
         />
       </div>
-      <div data-slot="experience-row" className="grid grid-cols-2 gap-space-4">
+      <div data-slot="experience-row" className="grid grid-cols-1 gap-space-4 lg:grid-cols-2">
         <Input
           label="Location"
           leadingIcon="location-01"
@@ -214,7 +215,10 @@ export function BasicsCard({
           onChange={(v) => update({ employmentType: v as ExperienceSnapshotRow["employmentType"] })}
         />
       </div>
-      <div data-slot="experience-row" className="grid grid-cols-2 items-start gap-space-4">
+      <div
+        data-slot="experience-row"
+        className="hidden grid-cols-2 items-start gap-space-4 lg:grid"
+      >
         <Input
           label="Start date"
           type="month"
@@ -247,19 +251,21 @@ export function BasicsCard({
           />
         )}
       </div>
-      <ToggleRow
-        title="I currently work here"
-        description="Shows “Present” in green and keeps this role at the top."
-      >
-        <Switch
-          label="I currently work here"
-          labelHidden
-          checked={value.isCurrent}
-          onCheckedChange={(checked) =>
-            update(checked ? { isCurrent: true, endMonth: null } : { isCurrent: false })
-          }
-        />
-      </ToggleRow>
+      <div className="hidden lg:contents">
+        <ToggleRow
+          title="I currently work here"
+          description="Shows “Present” in green and keeps this role at the top."
+        >
+          <Switch
+            label="I currently work here"
+            labelHidden
+            checked={value.isCurrent}
+            onCheckedChange={(checked) =>
+              update(checked ? { isCurrent: true, endMonth: null } : { isCurrent: false })
+            }
+          />
+        </ToggleRow>
+      </div>
       <LogoRow company={value.company} {...logo} />
     </EditorCard>
   );

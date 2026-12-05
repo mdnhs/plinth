@@ -20,10 +20,14 @@ import {
   withNavCounts,
   ADMIN_PRIMARY_ITEM,
   breadcrumbForPath,
+  hidesMobileTabBar,
   isRootMobilePath,
   mobileBackHrefForPath,
   mobileTabIdForPath,
+  mobileTitleForPath,
+  mobileTrailingForPath,
 } from "../lib/admin-nav";
+import { useMobileAppBar } from "../store/mobile-app-bar";
 import { selectDirtyTotal, useUnsavedChanges } from "../store/unsaved-changes";
 
 async function confirmAndNavigate(
@@ -131,13 +135,7 @@ export function AdminShellSidebar({
 }
 
 /** Wired desktop topbar with breadcrumb, ⌘K jump-to palette and View site (ADM-014, ADM-072, OD-49). */
-export function AdminShellTopbar({
-  siteUrl,
-  className,
-}: {
-  siteUrl: string;
-  className?: string;
-}) {
+export function AdminShellTopbar({ siteUrl, className }: { siteUrl: string; className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -265,6 +263,9 @@ export function AdminShellMobileHeader({
   const isRoot = isRootMobilePath(pathname);
   const { page } = breadcrumbForPath(pathname);
   const backHref = mobileBackHrefForPath(pathname);
+  const override = useMobileAppBar((s) => s.trailing);
+  const routeTrailing = mobileTrailingForPath(pathname);
+  const trailing = routeTrailing ? { ...routeTrailing, ...override } : null;
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -307,8 +308,9 @@ export function AdminShellMobileHeader({
         ) : (
           <MobileAppBar
             type="detail"
-            title={page}
+            title={mobileTitleForPath(pathname)}
             backHref={backHref}
+            trailing={trailing}
             onBack={handleBack}
             trailingLabel="Account menu"
             onTrailing={() => setAccountOpen(true)}
@@ -353,11 +355,7 @@ export function AdminShellMobileHeader({
             />
             <div className="flex max-h-64 flex-col gap-space-0-5 overflow-y-auto">
               {matches.map((item) => (
-                <BottomSheetItem
-                  key={item.href}
-                  icon={item.icon}
-                  onClick={() => jumpTo(item.href)}
-                >
+                <BottomSheetItem key={item.href} icon={item.icon} onClick={() => jumpTo(item.href)}>
                   {item.label}
                 </BottomSheetItem>
               ))}
@@ -374,6 +372,7 @@ export function AdminShellMobileTabBar({ className }: { className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const activeId = mobileTabIdForPath(pathname);
+  const hidden = hidesMobileTabBar(pathname);
 
   const handleSelect = (href: string, event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -393,10 +392,10 @@ export function AdminShellMobileTabBar({ className }: { className?: string }) {
     }
   };
 
+  if (hidden) return null;
   return (
     <div className={["sticky bottom-0 z-40", className].filter(Boolean).join(" ")}>
       <MobileTabBar items={ADMIN_MOBILE_TABS} activeId={activeId} onSelect={handleSelect} />
     </div>
   );
 }
-

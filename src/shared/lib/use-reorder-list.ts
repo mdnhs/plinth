@@ -10,6 +10,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+/** How long a press must be held before the item lifts (EXP-050, EXP-053). */
+export const LONG_PRESS_MS = 500;
+
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   const next = list.slice();
   const [item] = next.splice(from, 1);
@@ -111,11 +114,9 @@ export function useReorderList<T>({
     [disabled, getId, getLabel, keyboardId, onCommit, onPreview],
   );
 
-  const onHandlePointerDown = useCallback(
-    (id: string, event: ReactPointerEvent<HTMLElement>) => {
-      if (disabled) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      event.preventDefault();
+  /** Starts a pointer move of `id`; the item follows the pointer until it is released. */
+  const beginPointerDrag = useCallback(
+    (id: string) => {
       const before = itemsRef.current.slice();
       setPointerId(id);
       setKeyboardId(null);
@@ -141,10 +142,15 @@ export function useReorderList<T>({
         });
         if (best !== from) onPreview(moveItem(list, from, best));
       };
+      // While a touch drag runs the page must not scroll under the finger.
+      const noScroll = (e: TouchEvent) => {
+        if (e.cancelable) e.preventDefault();
+      };
       const end = () => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", end);
+        window.removeEventListener("touchmove", noScroll);
         setPointerId(null);
         const after = itemsRef.current.slice();
         if (before.some((item, i) => getId(item) !== getId(after[i]!))) {
@@ -158,8 +164,69 @@ export function useReorderList<T>({
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", end);
       window.addEventListener("pointercancel", end);
+      window.addEventListener("touchmove", noScroll, { passive: false });
     },
-    [disabled, getId, getLabel, onCommit, onPreview],
+    [getId, getLabel, onCommit, onPreview],
+  );
+
+  const onHandlePointerDown = useCallback(
+    (id: string, event: ReactPointerEvent<HTMLElement>) => {
+      if (disabled) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      event.preventDefault();
+      beginPointerDrag(id);
+    },
+    [beginPointerDrag, disabled],
+  );
+
+  /**
+   * Long press (EXP-050, EXP-053): holding the pointer still for `delay` ms on an item starts the pointer move;
+   * moving more than 8px first (a scroll) or releasing cancels it. The click that follows a drag is swallowed so
+   * a card link does not open. `onStart` runs when the item lifts (for a pointer-following preview).
+   */
+  const onLongPressPointerDown = useCallback(
+    (
+      id: string,
+      event: ReactPointerEvent<HTMLElement>,
+      onStart?: (point: { x: number; y: number }) => void,
+      delay = LONG_PRESS_MS,
+    ) => {
+      if (disabled) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const start = { x: event.clientX, y: event.clientY };
+      let last = start;
+      const track = (e: PointerEvent) => {
+        last = { x: e.clientX, y: e.clientY };
+        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) cancel();
+      };
+      const cancel = () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("pointermove", track);
+        window.removeEventListener("pointerup", cancel);
+        window.removeEventListener("pointercancel", cancel);
+      };
+      const timer = window.setTimeout(() => {
+        cancel();
+        const swallow = (e: MouseEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+        };
+        const release = () => {
+          window.removeEventListener("pointerup", release);
+          window.removeEventListener("pointercancel", release);
+          window.addEventListener("click", swallow, { capture: true, once: true });
+          window.setTimeout(() => window.removeEventListener("click", swallow, true), 0);
+        };
+        window.addEventListener("pointerup", release);
+        window.addEventListener("pointercancel", release);
+        beginPointerDrag(id);
+        onStart?.(last);
+      }, delay);
+      window.addEventListener("pointermove", track);
+      window.addEventListener("pointerup", cancel);
+      window.addEventListener("pointercancel", cancel);
+    },
+    [beginPointerDrag, disabled],
   );
 
   return {
@@ -171,5 +238,6 @@ export function useReorderList<T>({
     register,
     onHandleKeyDown,
     onHandlePointerDown,
+    onLongPressPointerDown,
   };
 }

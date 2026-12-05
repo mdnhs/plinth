@@ -1,3 +1,4 @@
+import type { MobileTrailingAction } from "@/shared/ui/admin/mobile-app-bar";
 import type { MobileTabBarItem } from "@/shared/ui/admin/mobile-tab-bar";
 import type { AdminSidebarGroup, AdminSidebarItem } from "@/shared/ui/admin/sidebar";
 
@@ -79,7 +80,10 @@ export function isRootMobilePath(pathname: string): boolean {
 }
 
 export function mobileTabIdForPath(pathname: string): string {
-  if (pathname === "/admin/content" || ADMIN_CONTENT_ROUTES.some((i) => pathname.startsWith(i.href))) {
+  if (
+    pathname === "/admin/content" ||
+    ADMIN_CONTENT_ROUTES.some((i) => pathname.startsWith(i.href))
+  ) {
     return "content";
   }
   if (pathname.startsWith("/admin/messages")) {
@@ -91,7 +95,40 @@ export function mobileTabIdForPath(pathname: string): string {
   return "overview";
 }
 
+/** `/admin/experience/new` and `/admin/experience/<id>`: the editor screens of `109:4940`. */
+const EXPERIENCE_EDITOR = /^\/admin\/experience\/[^/]+$/;
+
+export type { MobileTrailingAction };
+
+/** The Detail app bar title (ADM-021): the page label, or the editor title of Figma `109:4940` (EXP-052). */
+export function mobileTitleForPath(pathname: string): string {
+  if (pathname === "/admin/experience/new") return "New experience";
+  if (EXPERIENCE_EDITOR.test(pathname)) return "Edit experience";
+  return breadcrumbForPath(pathname).page;
+}
+
+/**
+ * The Detail app bar's one action (Figma `107:4776` "back, centered title, one action"): "+" on the Experience
+ * list (`108:5117`, EXP-050), the eye (View on site) on its editor (`109:4940`, EXP-052; disabled until the editor
+ * reports a live role). Other pages keep the account menu.
+ */
+export function mobileTrailingForPath(pathname: string): MobileTrailingAction | null {
+  if (pathname === "/admin/experience") {
+    return { label: "Add experience", icon: "plus-sign", href: "/admin/experience/new" };
+  }
+  if (EXPERIENCE_EDITOR.test(pathname)) {
+    return { label: "View on site", icon: "view", disabled: true };
+  }
+  return null;
+}
+
+/** Editor screens dock the Mobile Action Bar where the tab bar was (`109:4940` draws no tab bar, EXP-052). */
+export function hidesMobileTabBar(pathname: string): boolean {
+  return EXPERIENCE_EDITOR.test(pathname);
+}
+
 export function mobileBackHrefForPath(pathname: string): string {
+  if (EXPERIENCE_EDITOR.test(pathname)) return "/admin/experience";
   const tab = mobileTabIdForPath(pathname);
   if (tab === "content") return "/admin/content";
   if (tab === "site") return "/admin/site";
@@ -110,4 +147,3 @@ export function breadcrumbForPath(pathname: string): { section: string; page: st
   if (pathname === "/admin/site") return { section: "Site", page: "Site" };
   return { section: "Admin", page: "Overview" };
 }
-

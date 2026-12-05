@@ -6,6 +6,17 @@ import Link from "next/link";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { Avatar } from "@/shared/ui/avatar";
 import { Icon } from "@/shared/ui/icon/icon";
+import type { IconName } from "@/shared/ui/icon/icons";
+
+/** The Detail bar's one action (Figma "Trailing"): a link, an external link (new tab) or a disabled button. */
+export type MobileTrailingAction = {
+  label: string;
+  icon: IconName;
+  href?: string;
+  /** Opens `href` in a new tab (View on site). */
+  external?: boolean;
+  disabled?: boolean;
+};
 
 export type MobileAppBarProps =
   | {
@@ -24,11 +35,16 @@ export type MobileAppBarProps =
       onBack?: (event?: MouseEvent<HTMLAnchorElement>) => void;
       trailingLabel?: string;
       onTrailing?: () => void;
+      /** Replaces the overflow button with a page action (EXP-050 "+", EXP-052 eye). */
+      trailing?: MobileTrailingAction | null;
       className?: string;
     };
 
 const actionBtnClasses =
   "flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground outline-none hover:bg-surface-subtle focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:outline-solid focus-visible:outline-1 focus-visible:outline-ring focus-visible:focus-forced";
+
+/** The 40px Figma buttons keep their size; an invisible 2px ring makes the touch target 44x44 (EXP-053). */
+const hit44 = "relative after:absolute after:-inset-0.5";
 
 /**
  * Mobile top app bar (`ADM-015..018`, Figma `107:4776`): Root (`Overview`/hubs with search + 32px
@@ -95,7 +111,7 @@ export function MobileAppBar(props: MobileAppBarProps) {
           aria-label={props.backLabel ?? "Back"}
           data-slot="mobile-app-bar-back"
           onClick={(e) => props.onBack?.(e)}
-          className={actionBtnClasses}
+          className={`${actionBtnClasses} ${hit44}`}
         >
           <Icon name="arrow-left-01" size={22} />
         </Link>
@@ -105,7 +121,7 @@ export function MobileAppBar(props: MobileAppBarProps) {
           aria-label={props.backLabel ?? "Back"}
           data-slot="mobile-app-bar-back"
           onClick={() => props.onBack?.()}
-          className={actionBtnClasses}
+          className={`${actionBtnClasses} ${hit44}`}
         >
           <Icon name="arrow-left-01" size={22} />
         </button>
@@ -116,13 +132,15 @@ export function MobileAppBar(props: MobileAppBarProps) {
       >
         {props.title}
       </span>
-      {props.onTrailing ? (
+      {props.trailing ? (
+        <TrailingAction action={props.trailing} />
+      ) : props.onTrailing ? (
         <button
           type="button"
           aria-label={props.trailingLabel ?? "More actions"}
           data-slot="mobile-app-bar-trailing"
           onClick={props.onTrailing}
-          className={actionBtnClasses}
+          className={`${actionBtnClasses} ${hit44}`}
         >
           <Icon name="more-horizontal" size={22} />
         </button>
@@ -133,3 +151,41 @@ export function MobileAppBar(props: MobileAppBarProps) {
   );
 }
 
+function TrailingAction({ action }: { action: MobileTrailingAction }) {
+  const className = `${actionBtnClasses} ${hit44} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`;
+  const icon = <Icon name={action.icon} size={22} />;
+  if (action.href && !action.disabled) {
+    return action.external ? (
+      <a
+        href={action.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={action.label}
+        data-slot="mobile-app-bar-trailing"
+        className={className}
+      >
+        {icon}
+      </a>
+    ) : (
+      <Link
+        href={action.href}
+        aria-label={action.label}
+        data-slot="mobile-app-bar-trailing"
+        className={className}
+      >
+        {icon}
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={action.label}
+      disabled={action.disabled}
+      data-slot="mobile-app-bar-trailing"
+      className={className}
+    >
+      {icon}
+    </button>
+  );
+}

@@ -307,7 +307,7 @@ test.beforeEach(async ({}, testInfo) => {
 
 /** After a theme reload: the page (and, on the editor, the lazy rich text editor) has rendered. */
 async function ready(page: Page) {
-  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator("main h1").filter({ visible: true })).toBeVisible();
   if (page.url().includes("/admin/experience/")) {
     await expect(page.locator('[data-slot="rich-text-document"]')).toBeVisible();
   }
@@ -813,7 +813,7 @@ test("[EXP-041] the preview column matches Figma 100:5325 / 100:5355 (strict, vi
   // Typing updates the preview without a request (EXP-041).
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
-  await page.getByLabel("Role").fill("Staff Engineer");
+  await page.getByLabel("Role").filter({ visible: true }).fill("Staff Engineer");
   await expect(page.getByTestId("experience-preview-card")).toContainText("Staff Engineer");
   expect(requests.filter((u) => u.includes("/api/"))).toEqual([]);
   await context.close();
@@ -825,11 +825,14 @@ test("[EXP-042] create, save a draft, publish, and read the role from the public
   test.setTimeout(120_000);
   const { context, page } = await openPage(browser, "/admin/experience/new");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New experience");
-  await page.getByLabel("Role", { exact: true }).fill("Platform Engineer");
-  await page.getByLabel("Company", { exact: true }).fill("E2E Northwind");
-  await page.getByLabel("Start date").fill("2024-03");
+  await page
+    .getByLabel("Role", { exact: true })
+    .filter({ visible: true })
+    .fill("Platform Engineer");
+  await page.getByLabel("Company", { exact: true }).filter({ visible: true }).fill("E2E Northwind");
+  await page.getByLabel("Start date").filter({ visible: true }).fill("2024-03");
   await page.getByRole("switch", { name: "I currently work here" }).click();
-  await page.getByLabel("Summary").fill("Runs the platform.");
+  await page.getByLabel("Summary").filter({ visible: true }).fill("Runs the platform.");
   // After the first save Next keeps the /new page mounted but hidden (Activity): use the visible editor.
   const bar = page.getByTestId("experience-save-bar").filter({ visible: true });
   await bar.getByRole("button", { name: "Save draft" }).click();
@@ -860,7 +863,7 @@ test("[EXP-042] the SaveBar shows the dirty count and leaving asks Leave without
 }) => {
   const { context, page } = await openPage(browser, `/admin/experience/${ids[0]}`);
   await page.getByLabel("Location").fill("Porto, Portugal");
-  await page.getByLabel("Role").fill("Staff Engineer");
+  await page.getByLabel("Role").filter({ visible: true }).fill("Staff Engineer");
   const bar = page.locator('[data-slot="admin-save-bar"]');
   await expect(bar).toContainText("Unsaved changes");
   await expect(bar).toContainText("2 fields edited");
@@ -874,7 +877,7 @@ test("[EXP-042] the SaveBar shows the dirty count and leaving asks Leave without
     "You changed 2 fields on this role. If you leave now, those changes are lost.",
   );
   await dialog.getByRole("button", { name: "Keep editing" }).click();
-  await expect(page.getByLabel("Role")).toHaveValue("Staff Engineer");
+  await expect(page.getByLabel("Role").filter({ visible: true })).toHaveValue("Staff Engineer");
   await page
     .getByRole("navigation", { name: "Admin" })
     .getByRole("link", { name: "Overview" })
@@ -894,10 +897,10 @@ test("[EXP-043] a save from a second tab answers 409 and keeps the edits", async
     .getByRole("button", { name: "Save draft" })
     .click();
   await expect(second.getByText("Draft saved")).toBeVisible();
-  await page.getByLabel("Role").fill("Staff Engineer");
+  await page.getByLabel("Role").filter({ visible: true }).fill("Staff Engineer");
   await page.getByTestId("experience-save-bar").getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText(/changed in another tab/)).toBeVisible();
-  await expect(page.getByLabel("Role")).toHaveValue("Staff Engineer");
+  await expect(page.getByLabel("Role").filter({ visible: true })).toHaveValue("Staff Engineer");
   await context.close();
 });
 

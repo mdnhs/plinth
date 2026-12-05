@@ -1,3 +1,1 @@
-export { MobileAppBar, type MobileAppBarProps } from "./mobile-app-bar";
-export { mobileAppBarFigma } from "./mobile-app-bar.figma";
-
+export { MobileAppBar, type MobileAppBarProps, type MobileTrailingAction } from "./mobile-app-bar";

@@ -15,6 +15,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push, replace: vi.fn() }),
 }));
 
+// The mobile list (lg:hidden in the browser) is covered by experience-mobile.test.tsx; jsdom applies no CSS.
+vi.mock("../components/admin/mobile-experience-list", () => ({ MobileExperienceList: () => null }));
+
 const now = new Date("2026-12-05T12:00:00Z");
 const ids = [
   "00000000-0000-4000-8000-000000000001",

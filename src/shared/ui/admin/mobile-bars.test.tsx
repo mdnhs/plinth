@@ -73,4 +73,19 @@ describe("Admin mobile bars", () => {
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
+  it("[ADM-064] MobileActionBar disables Save draft, Publish and Discard while saving is impossible", () => {
+    render(
+      <MobileActionBar
+        state="dirty"
+        dirtyCount={2}
+        disabled
+        onDiscard={vi.fn()}
+        onSaveDraft={vi.fn()}
+        onPublish={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
+  });
 });

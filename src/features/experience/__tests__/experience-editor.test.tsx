@@ -25,6 +25,12 @@ vi.mock("@/shared/lib/rasterize-svg", async (orig) => ({
   rasterizeSvgToPng: (file: File) => rasterize(file),
 }));
 
+// The mobile layout (lg:hidden in the browser) is covered by experience-mobile.test.tsx; jsdom applies no CSS, so it
+// is left out here and every query finds the desktop control.
+vi.mock("../components/admin/mobile-experience-editor", () => ({
+  MobileExperienceEditor: () => null,
+}));
+
 // The Tiptap editor is covered by RTE tests; here a textarea stands in for it.
 vi.mock("@/shared/ui/rich-text-editor", () => ({
   RichTextEditor: ({ label }: { label: string }) => <textarea aria-label={label} />,
@@ -373,7 +379,9 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
       height: 10,
       caption,
     });
-    setup({ role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "Second")] }) }) });
+    setup({
+      role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "Second")] }) }),
+    });
     const handle = screen.getByRole("button", { name: "Reorder photo 1" });
     fireEvent.keyDown(handle, { key: " " });
     fireEvent.keyDown(handle, { key: "ArrowRight" });

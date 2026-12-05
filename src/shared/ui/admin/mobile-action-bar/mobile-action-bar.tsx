@@ -12,6 +12,8 @@ export type MobileActionBarProps = {
   onDiscard?: () => void;
   onSaveDraft?: () => void;
   onPublish?: () => void;
+  /** Saving is impossible (offline, ADM-064 / EXP-043): Save draft, Publish and Discard are disabled. */
+  disabled?: boolean;
   className?: string;
 };
 
@@ -26,6 +28,7 @@ export function MobileActionBar({
   onDiscard,
   onSaveDraft,
   onPublish,
+  disabled = false,
   className,
 }: MobileActionBarProps) {
   const isDirty = state === "dirty";
@@ -51,10 +54,7 @@ export function MobileActionBar({
         <div className="flex min-w-px flex-1 items-center gap-space-1-5">
           {isDirty ? (
             <>
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full bg-warning"
-              />
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warning" />
               <span className="truncate font-medium text-foreground">
                 Unsaved changes · {dirtyCount} {fieldWord}
               </span>
@@ -82,7 +82,8 @@ export function MobileActionBar({
           <button
             type="button"
             onClick={onDiscard}
-            className="shrink-0 cursor-pointer text-caption leading-4 text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-focus"
+            disabled={disabled}
+            className="relative shrink-0 cursor-pointer text-caption leading-4 text-muted-foreground underline underline-offset-2 outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-foreground focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
           >
             Discard
           </button>
@@ -91,14 +92,23 @@ export function MobileActionBar({
 
       {/* Figma Buttons 107:4914: Save draft 176 and Publish 174 wide at 390 (the node's flex split), Publish 38 high. */}
       <div className="grid grid-cols-[176fr_174fr] items-start gap-space-2">
-        <Button variant="outline" disabled={!isDirty} onClick={onSaveDraft} className="w-full">
+        <Button
+          variant="outline"
+          disabled={!isDirty || disabled}
+          onClick={onSaveDraft}
+          className="w-full"
+        >
           Save draft
         </Button>
-        <Button variant="primary" disabled={isSaving} onClick={onPublish} className="w-full">
+        <Button
+          variant="primary"
+          disabled={isSaving || disabled}
+          onClick={onPublish}
+          className="w-full"
+        >
           {isSaving ? "Publishing…" : "Publish"}
         </Button>
       </div>
     </div>
   );
 }
-

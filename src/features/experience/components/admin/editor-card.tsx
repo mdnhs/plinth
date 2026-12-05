@@ -24,11 +24,11 @@ export function EditorCard({
       aria-labelledby={id}
       data-testid={slot}
       data-slot="experience-card"
-      className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+      className="overflow-hidden rounded-xl border border-border bg-card lg:shadow-sm"
     >
       <div
         data-slot="experience-card-header"
-        className="flex flex-col gap-space-0-5 border-b border-border px-space-6 py-space-4"
+        className="flex flex-col gap-space-0-5 border-b border-border px-space-4 py-space-4 lg:px-space-6"
       >
         <h2 id={id} className="text-heading-h4 leading-[19px] text-foreground">
           {title}
@@ -39,7 +39,7 @@ export function EditorCard({
       </div>
       <div
         data-slot="experience-card-body"
-        className={`flex flex-col px-space-6 pt-space-5 pb-space-6 ${bodyGap}`}
+        className={`flex flex-col p-space-4 lg:px-space-6 lg:pt-space-5 lg:pb-space-6 ${bodyGap}`}
       >
         {children}
       </div>
@@ -66,6 +66,28 @@ export function ToggleRow({
         <span className="text-caption leading-4 text-muted-foreground">{description}</span>
       </div>
       {children}
+    </div>
+  );
+}
+
+/** A mobile group label (`109:4962` "BASICS"): padding 0/4, Label/Group `foreground-secondary`, uppercase. */
+export function MobileGroupLabel({
+  id,
+  preWrap = false,
+  children,
+}: {
+  id: string;
+  preWrap?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div data-slot="experience-mobile-label" className="flex items-center px-space-1">
+      <h2
+        id={id}
+        className={`min-w-px flex-1 text-label-group text-foreground-secondary uppercase ${preWrap ? "whitespace-pre-wrap" : ""}`}
+      >
+        {children}
+      </h2>
     </div>
   );
 }

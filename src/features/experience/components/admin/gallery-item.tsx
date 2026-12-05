@@ -25,6 +25,14 @@ export type GalleryItemProps = {
   onRetry?: () => void;
   onReplace?: () => void;
   onDelete?: () => void;
+  /**
+   * Mobile tile (`2062:13710`, OD-121): fills its grid column (155 at 390), is not tilted while dragged, and the
+   * thumbnail is a button that opens the photo's actions; a long press on it starts the drag.
+   */
+  mobile?: {
+    onOpenActions: () => void;
+    onLongPress: (event: PointerEvent<HTMLButtonElement>) => void;
+  };
   handle?: {
     pressed: boolean;
     disabled?: boolean;
@@ -61,6 +69,7 @@ export function GalleryItem({
   onReplace,
   onDelete,
   handle,
+  mobile,
 }: GalleryItemProps) {
   const dragging = state === "dragging";
   const percent = Math.round(progress * 100);
@@ -78,7 +87,7 @@ export function GalleryItem({
       }
       data-slot="gallery-item"
       data-state={state}
-      className={`group/tile relative flex w-[212px] flex-col gap-space-2 ${dragging ? "z-10 rotate-2 drop-shadow-[0_24px_24px_rgb(0_0_0/0.16)]" : ""}`}
+      className={`group/tile relative flex flex-col gap-space-2 ${mobile ? "w-full" : "w-[212px]"} ${dragging ? `z-10 drop-shadow-[0_24px_24px_rgb(0_0_0/0.16)] ${mobile ? "" : "rotate-2"}` : ""}`}
     >
       <div
         data-slot="gallery-item-thumb"
@@ -101,19 +110,30 @@ export function GalleryItem({
             className="pointer-events-none object-cover"
           />
         ) : null}
+        {mobile && state === "default" ? (
+          <button
+            type="button"
+            aria-label={`Actions for photo ${position}`}
+            data-slot="gallery-item-open"
+            onClick={mobile.onOpenActions}
+            onPointerDown={mobile.onLongPress}
+            onContextMenu={(e) => e.preventDefault()}
+            className="absolute inset-0 cursor-pointer outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-focus"
+          />
+        ) : null}
         {state === "uploading" ? (
           <div aria-hidden="true" className="absolute -inset-px bg-foreground" />
         ) : null}
         {state === "default" ? (
           <div
             aria-hidden="true"
-            className="absolute -inset-px bg-black/25 opacity-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:opacity-100"
+            className="pointer-events-none absolute -inset-px bg-black/25 opacity-0 group-hover/tile:opacity-100 group-has-[:focus-visible]/tile:opacity-100"
           />
         ) : null}
 
         <div
           data-slot="gallery-item-badges"
-          className={`absolute flex items-start gap-space-1 ${dragging ? "top-1.5 left-1.5" : "top-[7px] left-[7px]"}`}
+          className={`pointer-events-none absolute flex items-start gap-space-1 ${dragging ? "top-1.5 left-1.5" : "top-[7px] left-[7px]"}`}
         >
           <span aria-hidden="true" className={BADGE}>
             {position}

@@ -10,5 +10,6 @@ export { showApiErrorToast } from "./lib/api-error-toast";
 export { OverviewDashboard, type OverviewDashboardProps } from "./components/overview-dashboard";
 export { OfflineBanner, useOnline } from "./components/offline-banner";
 export { selectDirtyTotal, useUnsavedChanges } from "./store/unsaved-changes";
+export { useMobileAppBar } from "./store/mobile-app-bar";
 
 export { LeaveDialog } from "./components/leave-dialog";
