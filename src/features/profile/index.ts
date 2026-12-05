@@ -59,9 +59,9 @@ export {
   type ProfileDeps,
 } from "./api/profile-routes";
 export { HeroSection, type HeroSectionProps } from "./components/hero-section";
+export { HomeTopBar, type HomeTopBarProps } from "./components/home-top-bar";
 export { navbarShortName, toNavbarProfile } from "./components/navbar-profile";
 export { ownerIdentity, type OwnerIdentity } from "./lib/owner-identity";
 export { HeroEmptyState, type HeroEmptyStateProps } from "./components/hero-empty-state";
 export { ProfileStatusPill, resolveStatusBadgeText } from "./components/profile-status-pill";
 export { SOCIAL_PLATFORM_META } from "./components/social-meta";
-

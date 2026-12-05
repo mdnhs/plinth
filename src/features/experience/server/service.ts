@@ -1,4 +1,4 @@
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { getStorage, type StorageDriver } from "@/features/storage";
 import { cacheTags, commitAndRevalidate } from "@/server/cache";
@@ -38,6 +38,22 @@ export type ExperienceServiceDeps = { db?: Db };
  */
 const PUBLIC_TAGS = [cacheTags.experience, cacheTags.profile];
 
+/**
+ * A public-affecting write: the tags above, then the `/experience/[slug]` route. Next caches an entry first rendered
+ * for a slug unknown at build (the detail share images) without its data tags, so the route path is revalidated as
+ * well (EXP-068); the detail page itself renders per request from the tagged read.
+ */
+async function commitPublic<T>(work: () => Promise<T>): Promise<T> {
+  const result = await commitAndRevalidate(PUBLIC_TAGS, work);
+  try {
+    revalidatePath("/experience/[slug]", "page");
+  } catch (error) {
+    // Outside a request (scripts, unit tests) there is no route cache to revalidate.
+    console.warn("experience detail pages not revalidated", error);
+  }
+  return result;
+}
+
 const db = (deps: ExperienceServiceDeps) => deps.db ?? getDb();
 
 /** Parses with `schema` or throws `ExperienceValidationError` with field paths (EXP-004, EXP-006). */
@@ -73,7 +89,9 @@ export async function getPublishedExperienceBySlug(
   return readPublishedExperienceBySlug(getDb(), slug);
 }
 
-export async function readAdminExperienceList(deps: ExperienceServiceDeps = {}): Promise<AdminExperienceList> {
+export async function readAdminExperienceList(
+  deps: ExperienceServiceDeps = {},
+): Promise<AdminExperienceList> {
   return readAdminExperienceListRows(db(deps));
 }
 
@@ -110,7 +128,7 @@ export async function publishExperience(
   deps: ExperienceServiceDeps = {},
 ): Promise<AdminExperience> {
   const payload = parse(experiencePublishableSchema, input);
-  return commitAndRevalidate(PUBLIC_TAGS, () =>
+  return commitPublic(() =>
     writePublishedExperience(db(deps), id, payload, version),
   );
 }
@@ -130,7 +148,7 @@ export async function unpublishExperience(
   version: number,
   deps: ExperienceServiceDeps = {},
 ): Promise<AdminExperience> {
-  return commitAndRevalidate(PUBLIC_TAGS, () => writeUnpublished(db(deps), id, version));
+  return commitPublic(() => writeUnpublished(db(deps), id, version));
 }
 
 /** Duplicate (EXP-005, OD-102): a draft copy below the original; nothing public changes. */
@@ -159,7 +177,7 @@ export async function deleteExperience(
   deps: DeleteExperienceDeps = {},
 ): Promise<void> {
   const database = db(deps);
-  const keys = await commitAndRevalidate(PUBLIC_TAGS, () =>
+  const keys = await commitPublic(() =>
     removeExperience(database, id, version),
   );
   if (keys.size === 0) return;
@@ -190,7 +208,7 @@ export async function reorderExperience(
   version: number,
   deps: ExperienceServiceDeps = {},
 ): Promise<{ orderVersion: number }> {
-  const orderVersion = await commitAndRevalidate(PUBLIC_TAGS, () =>
+  const orderVersion = await commitPublic(() =>
     writeOrder(db(deps), ids, version),
   );
   return { orderVersion };

@@ -4,6 +4,8 @@ import "@/features/experience";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
 import { SystemThemeScript } from "@/shared/ui/theme-script";
+import { PageStripes } from "@/shared/ui/page-stripes";
+import { UrlStateProvider } from "@/shared/ui/url-state";
 import { buildRootMetadata } from "@/features/seo";
 import { htmlClassName, rootViewport } from "../_root/document";
 
@@ -31,7 +33,15 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning={system || undefined}
     >
       <head>{system ? <SystemThemeScript /> : null}</head>
-      <body>{children}</body>
+      <body>
+        <UrlStateProvider>
+          {/* The page's side stripes sit under every row (Figma `Background / side stripes`). */}
+          <div className="relative">
+            <PageStripes />
+            {children}
+          </div>
+        </UrlStateProvider>
+      </body>
     </html>
   );
 }

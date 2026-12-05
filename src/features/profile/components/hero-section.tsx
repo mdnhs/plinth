@@ -6,7 +6,6 @@ import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { PublishedProfile } from "../schemas/profile";
 import type { HeroProofStat } from "../server/queries";
-import { HatchStripes } from "./hatch-stripes";
 import { ProfileStatusPill } from "./profile-status-pill";
 import { SOCIAL_PLATFORM_META } from "./social-meta";
 
@@ -53,10 +52,8 @@ export function HeroSection({
     <section
       id="hero"
       aria-label={profile.fullName}
-      className="relative w-full border-b border-border bg-background"
+      className="relative w-full border-b border-border"
     >
-      <HatchStripes slot="hero-stripe" />
-
       <div
         data-slot="hero-inner"
         className="relative mx-auto w-full max-w-[896px] bg-background lg:border-x lg:border-border"

@@ -4,6 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getPublishedProfile = vi.fn();
 const getSiteSettings = vi.fn();
 const getHeroProofStats = vi.fn();
+const getExperienceTimeline = vi.fn();
+const getHomepageLayout = vi.fn();
+
+vi.mock("@/features/experience", () => ({
+  getExperienceTimeline: () => getExperienceTimeline(),
+  ExperienceSection: (props: { title: string; intro?: string; roles: unknown[] }) => (
+    <section data-testid="experience" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/sections", () => ({ getHomepageLayout: () => getHomepageLayout() }));
 
 vi.mock("@/features/profile", () => ({
   getPublishedProfile: () => getPublishedProfile(),
@@ -44,12 +54,23 @@ const settings = (description = "") => ({
   mode: "system",
 });
 
+const allTypes = ["experience", "github", "projects", "stack", "education", "blog"] as const;
+const layout = (over: Record<string, object> = {}) => ({
+  version: 1,
+  updatedAt: null,
+  sections: allTypes.map((type) => ({ type, visible: true, ...over[type] })),
+});
+
 describe("public home page", () => {
   beforeEach(() => {
     getPublishedProfile.mockReset();
     getSiteSettings.mockReset();
     getHeroProofStats.mockReset();
     getHeroProofStats.mockResolvedValue([]);
+    getExperienceTimeline.mockReset();
+    getExperienceTimeline.mockResolvedValue({ roles: [], stats: {} });
+    getHomepageLayout.mockReset();
+    getHomepageLayout.mockResolvedValue(layout());
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -58,7 +79,9 @@ describe("public home page", () => {
     render(await HomePage());
     expect(screen.queryByTestId("hero")).toBeNull();
     expect(screen.queryByTestId("navbar")).toBeNull();
-    expect(JSON.parse(screen.getByTestId("empty").dataset.props!)).toEqual({ siteTitle: "My Site" });
+    expect(JSON.parse(screen.getByTestId("empty").dataset.props!)).toEqual({
+      siteTitle: "My Site",
+    });
 
     getSiteSettings.mockResolvedValue(settings("About this site"));
     render(await HomePage());
@@ -110,5 +133,39 @@ describe("public home page", () => {
 
     getPublishedProfile.mockResolvedValue({ fullName: "Owner", bio: "Published bio" });
     expect(await generateMetadata()).toMatchObject({ description: "Published bio" });
+  });
+
+  it("[EXP-060] renders the Experience section with the layout intro and lists it in the navbar", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getHomepageLayout.mockResolvedValue(layout({ experience: { intro: "Where I worked." } }));
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("experience").dataset.props!)).toEqual({
+      roles: [{ slug: "a" }],
+      title: "Experience",
+      intro: "Where I worked.",
+    });
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+    ]);
+    // After the hero, in page order.
+    expect(screen.getByTestId("hero").nextElementSibling).toBe(screen.getByTestId("experience"));
+  });
+
+  it("[EXP-060] no section and no navbar link when the layout hides it or no role is shown", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getHomepageLayout.mockResolvedValue(layout({ experience: { visible: false } }));
+    const { unmount } = render(await HomePage());
+    expect(screen.queryByTestId("experience")).toBeNull();
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([]);
+    unmount();
+
+    getHomepageLayout.mockResolvedValue(layout());
+    getExperienceTimeline.mockResolvedValue({ roles: [], stats: {} });
+    render(await HomePage());
+    expect(screen.queryByTestId("experience")).toBeNull();
   });
 });

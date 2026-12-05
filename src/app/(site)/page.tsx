@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { ExperienceSection, getExperienceTimeline } from "@/features/experience";
 import {
   getHeroProofStats,
   getPublishedProfile,
@@ -6,6 +8,7 @@ import {
   toNavbarProfile,
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
+import { getHomepageLayout, type SectionConfig } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
@@ -19,11 +22,43 @@ export async function generateMetadata() {
   });
 }
 
+type RenderedSection = { id: string; label: string; node: ReactNode };
+
+/**
+ * The page sections after the hero, in the homepage layout order (SEC-040, SEC-041): a section renders only when the
+ * layout shows it and its slice has content; slices without a public section yet render nothing.
+ */
+async function layoutSections(sections: SectionConfig[]): Promise<RenderedSection[]> {
+  const timeline = await getExperienceTimeline();
+  const rendered: RenderedSection[] = [];
+  for (const section of sections) {
+    if (!section.visible) continue;
+    if (section.type === "experience" && timeline.roles.length > 0) {
+      // EXP-060: title = the layout's title override or the section label; intro from the layout (OD-104).
+      const title = section.title ?? "Experience";
+      rendered.push({
+        id: "experience",
+        label: "Experience",
+        node: (
+          <ExperienceSection
+            key="experience"
+            roles={timeline.roles}
+            title={title}
+            intro={section.intro}
+          />
+        ),
+      });
+    }
+  }
+  return rendered;
+}
+
 export default async function HomePage() {
-  const [profile, settings, proofStats] = await Promise.all([
+  const [profile, settings, proofStats, layout] = await Promise.all([
     getPublishedProfile(),
     getSiteSettings(),
     getHeroProofStats(),
+    getHomepageLayout(),
   ]);
   if (!profile) {
     return (
@@ -35,16 +70,22 @@ export default async function HomePage() {
       </main>
     );
   }
+  const sections = await layoutSections(layout.sections);
   return (
     <>
-      {/* PRO-041: the navbar lists only the sections this page renders; the hero is the only one so far. */}
-      <HomeNavbar sections={[]} profile={toNavbarProfile(profile)} resumeHref={profile.resumeUrl} />
+      {/* PRO-041: the navbar lists only the sections this page renders. */}
+      <HomeNavbar
+        sections={sections.map(({ id, label }) => ({ id, label }))}
+        profile={toNavbarProfile(profile)}
+        resumeHref={profile.resumeUrl}
+      />
       <main>
         <HeroSection
           profile={profile}
           accent={settings.accent as ThemeAccent}
           proofStats={proofStats}
         />
+        {sections.map((s) => s.node)}
       </main>
     </>
   );

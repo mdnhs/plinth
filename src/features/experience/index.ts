@@ -66,7 +66,11 @@ export {
   publicExperienceRoutes,
   type ExperienceDeps,
 } from "./api/experience-routes";
-export { ExperienceNotFoundError, ExperienceValidationError, SlugTakenError } from "./server/errors";
+export {
+  ExperienceNotFoundError,
+  ExperienceValidationError,
+  SlugTakenError,
+} from "./server/errors";
 export {
   experienceSitemapEntries,
   experienceSummaryText,
@@ -77,3 +81,16 @@ export { experienceGalleryAltRule, EXPERIENCE_GALLERY_ALT_RULE_ID } from "./serv
 export { slugFromCompany } from "./server/slug";
 export { readExperienceEditorContext } from "./server/editor-context";
 export { formatDuration, formatMonth, formatPeriod, inclusiveMonths } from "./lib/period";
+export {
+  getExperienceDetail,
+  getExperienceDetailSlugs,
+  getExperienceTimeline,
+  type ExperienceDetailView,
+  type ExperienceTimelineView,
+} from "./server/public-view";
+export { ExperienceSection } from "./components/public/experience-section";
+export { ExperiencePageHeader } from "./components/public/experience-page-header";
+export { ExperienceTimeline } from "./components/public/experience-timeline";
+export { ExperienceTimelineSkeleton } from "./components/public/experience-skeleton";
+export { ExperienceDetail } from "./components/public/experience-detail";
+export { HatchRow, PageRow } from "./components/public/page-row";

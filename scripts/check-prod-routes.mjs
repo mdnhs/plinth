@@ -47,11 +47,21 @@ for (const file of files(appDir)) {
 
 // SET-010: routes that must keep a prerendered static shell. A request-bound root layout (cookies(), headers()
 // with `instant = false`) turns them into dynamic routes, which are not in the prerender manifest.
-const STATIC_SHELL_ROUTES = ["/"];
+// EXP-068: the Experience list is static; a detail page is a prerendered static shell (layout, navbar) whose role
+// renders per request from the tagged cached read (partial prerendering).
+const STATIC_SHELL_ROUTES = ["/", "/experience"];
+const PARTIAL_SHELL_ROUTES = ["/experience/[slug]"];
 for (const route of STATIC_SHELL_ROUTES) {
   const info = prerender.routes?.[route];
   if (!info) shellProblems.push(`${route} is not prerendered (dynamic, no static shell)`);
   else if (!(info.htmlSize > 0)) shellProblems.push(`${route} is prerendered without HTML`);
+}
+
+for (const route of PARTIAL_SHELL_ROUTES) {
+  const info = prerender.dynamicRoutes?.[route];
+  if (!info) shellProblems.push(`${route} has no prerendered shell (fully dynamic)`);
+  else if (info.renderingMode !== "PARTIALLY_STATIC" || !(info.htmlSize > 0))
+    shellProblems.push(`${route} is not a partially static route with a prerendered shell`);
 }
 
 // SET-010, source side: the public route group never reads request data. Catches it with a clear message even
@@ -89,4 +99,6 @@ if (shellProblems.length)
   console.error(`Public routes are not cacheable (SET-010):\n${shellProblems.join("\n")}`);
 if (problems.length || shellProblems.length) process.exit(1);
 console.log("OK: no prerendered /dev content in .next");
-console.log(`OK: static shell prerendered for ${STATIC_SHELL_ROUTES.join(", ")}`);
+console.log(
+  `OK: static shell prerendered for ${[...STATIC_SHELL_ROUTES, ...PARTIAL_SHELL_ROUTES].join(", ")}`,
+);
