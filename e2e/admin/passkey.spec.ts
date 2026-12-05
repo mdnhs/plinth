@@ -96,8 +96,9 @@ test("[AUTH-062] [AUTH-061] add a passkey, sign out, password then passkey reach
 
   // Sign in with password + TOTP (the owner starts with the authenticator app).
   await passwordStep(page);
-  await page.getByRole("textbox", { name: "Digit 1 of 6" }).click();
-  await page.keyboard.type(totp(owner!.secret));
+  const code = totp(owner!.secret);
+  for (let i = 0; i < 6; i++) await page.getByLabel(`Digit ${i + 1} of 6`).fill(code[i]!);
+  await page.getByRole("button", { name: "Verify" }).click();
   await expect(page).toHaveURL(`${prodOrigin}/admin`);
 
   // Add a passkey in Settings > Account & security.
