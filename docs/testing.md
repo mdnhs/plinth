@@ -230,6 +230,21 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Lifted tile (`154:451`) | `maskImages`, `iconBudget` 20 | within | ring 2px `accent-500`, no tilt, 155 wide are strict |
 | Content row (`108:4934`) | `iconBudget` 44 | 95 / 96 | briefcase-01 and arrow-right-02 glyph differences |
 
+## Experience public pages (Experience plan Task 6, 2026-12-05)
+
+`e2e/experience/{section,list,detail,lightbox}.spec.ts` (page viewports 1920, 1440, 768, 390; production server, test branch, `e2eDbLock`). Fixtures in `e2e/support/experience-public.ts`: the three roles of the Figma frames with the frames' exact copy (the card and the detail page draw different details, so each spec picks its copy), media resolved against `https://e2e-media.example.test` (public media URLs must be https) and answered by `page.route` with a flat grey image, and the owner API (sections intro, a no-op order save that revalidates `experience` and `profile`). Public pages render a static theme, so Dark and the violet accent are switched on `<html>` in place (`setPageTheme`) before `expectMatchesFigma`.
+
+Baselines are whole page frames, not components: hosted-MCP 1x exports of `Home` (cut to the Divider 1 + Experience header + content rows), `Experience list` and `Experience detail` cut just above the footer (manifest `crop`), and the lightbox frame, in `e2e/figma-baseline/<project>/experience-{home-section,list-page,detail-page,lightbox}.png`. A `body` screenshot of the list and detail pages is therefore the whole frame: navbar row, header, hatch dividers, stripes and the 896 column.
+
+| Subject | Masks / options | Measured at 1440 / budget | Why |
+|---|---|---|---|
+| Home section (`2062:5744` y 820..1932) | images, rich-text list markers, skill pills, page stripes; `iconBudget` 20, `cornerCap` 28 | 78 / 108 | stripes: the hatch phase depends on the (non-Figma) hero above; pills: their width follows the text width (strict covers them) |
+| List page (`2019:2664` y 0..1289) | images, navbar actions box and avatar (OD-109: no Resume / Contact Me, no photo in e2e), list markers, pills, stripes | 61 / 128 | as above |
+| Detail page (`2062:6243` y 0..1374) | images (gallery tiles), navbar, list markers, skill badges and the dates badge, stripes | 4 / 68 | as above |
+| Lightbox (`2062:13849`) | images, the close / previous / next circles and the "+8" thumb (OD-131: their icons are invisible in Figma) | | |
+
+The page stripes are masked in the pixel layer because each Figma frame stretches its own copy of the hatch vector (OD-133); `expectPageStripes` checks their x, width, full page height, `muted` fill and outer 1px border instead. The timeline rail line is 1.5px in Figma, which renders as two 75% pixels; it is drawn as a 2px line at 75% `border` and checked by the strict layer (width 2).
+
 ## Database tests
 Integration tests use the Neon `test` branch. Vitest reads `TEST_DATABASE_URL` from `.env.test` (git-ignored) and falls back to the shell variable (CI supplies it that way); the `db:*:test` scripts read `.env.test` only. they skip when it is missing, except with `CI=true`, where a missing URL fails the run. Apply migrations with `pnpm db:migrate:test`; it also writes the marker row `kind = 'test'` into the table `_plinth_env` of that database (no migration ever creates it, so production never has it). `pnpm db:seed:test` seeds the test branch (the neutral rows plus the fictional sample profile, `--sample`), `pnpm db:reset:test` empties its tables. Tests that need a published profile seed it explicitly with `seedSample(db)` from `src/server/db/seed-sample.ts`; the default `seed(db)` creates no profile.
 
