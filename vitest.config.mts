@@ -7,12 +7,21 @@ import { defineConfig } from "vitest/config";
 
 // TEST_DATABASE_URL is read from .env.test and falls back to the shell (CI exports it there). Safety does not
 // come from ignoring the shell but from assertNotProduction plus the `_plinth_env` marker (src/server/db).
+const BLOCKED_DATABASE_URL = "postgres://blocked:blocked@127.0.0.1:1/vitest_blocked";
+
 function testEnv(): Record<string, string> {
   const env = loadEnv("test", process.cwd(), "");
   try {
     const fromFile = parseEnv(readFileSync(".env.test", "utf8")).TEST_DATABASE_URL;
     if (fromFile) env.TEST_DATABASE_URL = fromFile;
   } catch {}
+  // loadEnv also reads .env.local, which names the owner's live database. No test may reach it through a
+  // getDb() fallback, so DATABASE_URL is replaced by an address nothing listens on; the real URLs are kept
+  // under test-only names for the reset guard (src/server/db/test-helpers.ts).
+  env.PLINTH_VITEST_PRODUCTION_URL = env.DATABASE_URL ?? "";
+  env.PLINTH_VITEST_PRODUCTION_URL_UNPOOLED = env.DATABASE_URL_UNPOOLED ?? "";
+  env.DATABASE_URL = BLOCKED_DATABASE_URL;
+  env.DATABASE_URL_UNPOOLED = BLOCKED_DATABASE_URL;
   return env;
 }
 

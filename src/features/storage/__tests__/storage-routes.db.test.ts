@@ -78,6 +78,8 @@ describe.skipIf(Boolean(notReady))(
     let limit = 3;
     const app = createApp({
       auth: () => auth,
+      // The storage test result is recorded through the settings database: always the test branch.
+      settings: { db: () => db },
       storage: {
         getStorage: () => getStorage(),
         rateLimit: (id) => rateLimit("upload", id, { ...budgets.upload, limit }, { db }),

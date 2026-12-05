@@ -17,7 +17,11 @@ import {
   experienceVersionInputSchema,
   type PublicExperience,
 } from "../schemas/experience";
-import { ExperienceNotFoundError, ExperienceValidationError, SlugTakenError } from "../server/errors";
+import {
+  ExperienceNotFoundError,
+  ExperienceValidationError,
+  SlugTakenError,
+} from "../server/errors";
 import { processExperienceMedia } from "../server/media";
 import { isExperienceUploadKeyReferenced } from "../server/queries";
 import {
@@ -65,17 +69,22 @@ const uuid = z.uuid();
 
 /** Unknown ids answer 404 `not_found` (EXP-020); a malformed id is unknown too, so it never reaches the database. */
 const knownIdShape: MiddlewareHandler<AppEnv> = async (c, next) => {
-  if (!uuid.safeParse(c.req.param("id")).success) return apiError(c, 404, "not_found", "Role not found");
+  if (!uuid.safeParse(c.req.param("id")).success)
+    return apiError(c, 404, "not_found", "Role not found");
   await next();
 };
 
 /** Maps the experience service errors to the API answers (EXP-006, EXP-007, EXP-010, EXP-020). */
 function experienceErrors(error: Error, c: Parameters<typeof errorHandler>[1]) {
-  if (error instanceof ExperienceNotFoundError) return apiError(c, 404, "not_found", "Role not found");
+  if (error instanceof ExperienceNotFoundError)
+    return apiError(c, 404, "not_found", "Role not found");
   if (error instanceof SlugTakenError) return apiError(c, 409, "slug_taken", error.message);
   if (error instanceof ExperienceValidationError) {
     return apiError(c, 400, "validation_failed", "Validation failed", {
-      issues: error.issues.map((issue) => ({ path: issue.path.map(String), message: issue.message })),
+      issues: error.issues.map((issue) => ({
+        path: issue.path.map(String),
+        message: issue.message,
+      })),
     });
   }
   if (error instanceof InvalidMediaError) {
@@ -121,8 +130,8 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
   const resolveStorage = () => (deps.getStorage ? deps.getStorage() : getStorage());
   const isReferenced =
     deps.isReferenced ?? ((key: string) => isExperienceUploadKeyReferenced(resolveDb(), key));
-  const limitUpload =
-    deps.rateLimit ?? ((id: string) => rateLimit("upload", id, budgets.upload));
+  const limitUpload = deps.rateLimit ??
+    ((id: string) => rateLimit("upload", id, budgets.upload, { db: resolveDb() }));
   const owner = requireOwner(resolveAuth);
 
   return new Hono<AppEnv>()
@@ -212,7 +221,9 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
       limitBody,
       validate("json", experienceVersionInputSchema),
       async (c) =>
-        c.json(await unpublishExperience(c.req.param("id"), c.req.valid("json").version, service())),
+        c.json(
+          await unpublishExperience(c.req.param("id"), c.req.valid("json").version, service()),
+        ),
     )
     .post("/:id/duplicate", owner, knownIdShape, async (c) =>
       c.json(await duplicateExperience(c.req.param("id"), service()), 201),

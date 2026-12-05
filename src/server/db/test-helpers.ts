@@ -19,6 +19,19 @@ export function assertSafeResetTarget({ nodeEnv, testUrl, productionUrls }: Guar
 }
 
 /**
+ * The URLs the reset target must differ from. Under vitest DATABASE_URL is a blocked address and the real
+ * ones are kept under test-only names (vitest.config.mts); the blocked address itself proves nothing.
+ */
+function productionUrls(): Array<string | undefined> {
+  const {
+    PLINTH_VITEST_PRODUCTION_URL: kept,
+    PLINTH_VITEST_PRODUCTION_URL_UNPOOLED: keptUnpooled,
+  } = process.env;
+  if (kept !== undefined || keptUnpooled !== undefined) return [kept, keptUnpooled];
+  return [process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED];
+}
+
+/**
  * Empties every app table of the dedicated Neon `test` branch (TEST_DATABASE_URL). It only truncates when
  * (1) NODE_ENV is "test", (2) the test URL's endpoint differs from DATABASE_URL and DATABASE_URL_UNPOOLED
  * (pooled and direct forms compared alike; fails closed when neither is set), and (3) the connected database
@@ -29,7 +42,7 @@ export async function resetTestDb(): Promise<void> {
   assertSafeResetTarget({
     nodeEnv: process.env.NODE_ENV,
     testUrl,
-    productionUrls: [process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED],
+    productionUrls: productionUrls(),
   });
   const tables = (Object.values(schema) as unknown[])
     .filter((value) => is(value, PgTable))

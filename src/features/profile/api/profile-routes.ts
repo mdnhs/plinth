@@ -54,7 +54,8 @@ export function adminProfileRoutes(resolveAuth: () => Auth, deps: ProfileDeps = 
   const resolveDb = () => deps.db?.() ?? getDb();
   const resolveStorage = () => (deps.getStorage ? deps.getStorage() : getStorage());
   const limitUpload =
-    deps.rateLimit ?? ((id: string) => rateLimit("upload", id, budgets.upload));
+    deps.rateLimit ??
+    ((id: string) => rateLimit("upload", id, budgets.upload, { db: resolveDb() }));
   const isReferenced =
     deps.isReferenced ?? ((key: string) => isUploadKeyReferenced(resolveDb(), key));
 
