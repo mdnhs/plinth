@@ -13,4 +13,5 @@ export { selectDirtyTotal, useUnsavedChanges } from "./store/unsaved-changes";
 export { useMobileAppBar } from "./store/mobile-app-bar";
 
 export { LeaveDialog } from "./components/leave-dialog";
+export { DiscardDraftDialog } from "./components/discard-draft-dialog";
 export { AdminFloatingBar } from "./components/admin-floating-bar";

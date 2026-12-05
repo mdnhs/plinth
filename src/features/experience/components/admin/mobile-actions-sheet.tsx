@@ -6,7 +6,15 @@ import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/shared/ui/sheet";
-import { DeleteRoleDialog, runRoleAction, type RoleAction, type RowMenuRole } from "./row-menu";
+import { DiscardDraftDialog } from "@/features/admin-shell/client";
+import {
+  DeleteRoleDialog,
+  canDiscardDraft,
+  discardRoleDraft,
+  runRoleAction,
+  type RoleAction,
+  type RowMenuRole,
+} from "./row-menu";
 
 /*
  * `· Actions (sheet)` 108:5278 (390x367): the bottom Sheet with radius 20 on the top corners (the Bottom Sheet
@@ -123,8 +131,9 @@ export function ActionsSheetItem({
 
 /**
  * The mobile list's ⋯ sheet (EXP-051): title = role, subtitle `Company · Status`; Edit, View on site (disabled for
- * drafts and when the detail page is off, OD-110), Duplicate, Move to drafts (hidden on drafts, OD-103), separator,
- * Delete (the OD-113 confirm dialog). The rules and toasts are the desktop row menu's (`runRoleAction`).
+ * drafts and when the detail page is off, OD-110), Duplicate, Move to drafts (hidden on drafts, OD-103), Discard draft
+ * (published roles with a saved draft, its confirm dialog; EXP-054, OD-125), separator, Delete (the OD-113 confirm
+ * dialog). The rules and toasts are the desktop row menu's (`runRoleAction`, `discardRoleDraft`).
  */
 export function MobileActionsSheet({
   role,
@@ -138,6 +147,7 @@ export function MobileActionsSheet({
   onDone: (action: RoleAction) => void;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [target, setTarget] = useState<RowMenuRole | null>(null);
   const run = async (subject: RowMenuRole, action: RoleAction) => {
     if (await runRoleAction(subject, action)) onDone(action);
@@ -171,6 +181,17 @@ export function MobileActionsSheet({
                 Move to drafts
               </ActionsSheetItem>
             ) : null}
+            {canDiscardDraft(role) ? (
+              <ActionsSheetItem
+                icon="cancel-01"
+                onClick={() => {
+                  setTarget(role);
+                  setDiscardOpen(true);
+                }}
+              >
+                Discard draft
+              </ActionsSheetItem>
+            ) : null}
             <ActionsSheetItem
               icon="delete-02"
               destructive
@@ -191,6 +212,17 @@ export function MobileActionsSheet({
         onConfirm={() => {
           setConfirmOpen(false);
           if (target) void run(target, "delete");
+        }}
+      />
+      <DiscardDraftDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        onConfirm={() => {
+          setDiscardOpen(false);
+          if (!target) return;
+          void discardRoleDraft(target, () => onDone("discard")).then(
+            (updated) => updated && onDone("discard"),
+          );
         }}
       />
     </>

@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUnsavedChanges } from "@/features/admin-shell/client";
 import { SAMPLE_PROFILE as PROFILE_DEFAULTS } from "@/server/db/seed-sample";
+import { Toaster, toast } from "@/shared/ui/toast";
 import type { AdminProfileState } from "../schemas/profile";
 import { ProfileEditor } from "../components/profile-editor";
 
@@ -36,7 +37,9 @@ describe("ProfileEditor admin UI", () => {
   });
 
   it("[PRO-020] [PRO-021] [PRO-022] [PRO-024] renders live Hero & Google Search previews and updates counters/dirty state on edit", () => {
-    render(<ProfileEditor initialState={makeInitialState()} siteHost="alexrivera.dev" accent="green" />);
+    render(
+      <ProfileEditor initialState={makeInitialState()} siteHost="alexrivera.dev" accent="green" />,
+    );
 
     const nameInput = screen.getByLabelText("Full name");
     fireEvent.change(nameInput, { target: { value: "Nadia Rahman" } });
@@ -57,7 +60,9 @@ describe("ProfileEditor admin UI", () => {
   });
 
   it("[PRO-023] [PRO-045] social links reorder via keyboard and support adding/toggling links", () => {
-    render(<ProfileEditor initialState={makeInitialState()} siteHost="alexrivera.dev" accent="green" />);
+    render(
+      <ProfileEditor initialState={makeInitialState()} siteHost="alexrivera.dev" accent="green" />,
+    );
 
     const githubReorder = screen.getByRole("button", { name: "Reorder GitHub" });
     fireEvent.keyDown(githubReorder, { key: " " });
@@ -72,7 +77,9 @@ describe("ProfileEditor admin UI", () => {
   it("[PRO-025] [PRO-026] validates on blur/save, saves draft cleanly, publishes, and preserves edits on 409 conflict", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
-    render(<ProfileEditor initialState={makeInitialState()} siteHost="alexrivera.dev" accent="green" />);
+    render(
+      <ProfileEditor initialState={makeInitialState()} siteHost="alexrivera.dev" accent="green" />,
+    );
 
     const nameInput = screen.getByLabelText("Full name");
     fireEvent.change(nameInput, { target: { value: "" } });
@@ -117,5 +124,89 @@ describe("ProfileEditor admin UI", () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
     expect(screen.getByLabelText("Full name")).toHaveValue("Conflict Owner");
   });
-});
+  describe("Discard draft (PRO-028, OD-125)", () => {
+    const json = (status: number, body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+      });
+    const drafted = () =>
+      makeInitialState({
+        editing: { ...PROFILE_DEFAULTS, fullName: "Draft Owner" },
+        hasDraft: true,
+        draftUpdatedAt: new Date("2026-12-04T00:00:00Z"),
+        version: 4,
+      });
+    const renderEditor = (state: AdminProfileState) =>
+      render(
+        <>
+          <ProfileEditor initialState={state} siteHost="alexrivera.dev" accent="green" />
+          <Toaster />
+        </>,
+      );
+    beforeEach(() => act(() => toast.dismissAll()));
 
+    it("[PRO-028] the header offers Discard draft only when a published profile has a saved draft", () => {
+      const view = renderEditor(drafted());
+      expect(screen.getByRole("button", { name: "Discard draft" })).toBeEnabled();
+      view.unmount();
+      const clean = renderEditor(makeInitialState());
+      expect(screen.queryByRole("button", { name: "Discard draft" })).toBeNull();
+      clean.unmount();
+      // Never published: the draft is the only content.
+      renderEditor(
+        makeInitialState({ hasDraft: true, publishedAt: null, draftUpdatedAt: new Date() }),
+      );
+      expect(screen.queryByRole("button", { name: "Discard draft" })).toBeNull();
+    });
+
+    it("[PRO-028] Discard draft confirms, posts the version and shows the published profile", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      fetchSpy.mockResolvedValueOnce(json(200, makeInitialState({ version: 5 })));
+      renderEditor(drafted());
+      expect(screen.getByLabelText("Full name")).toHaveValue("Draft Owner");
+      fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
+      const dialog = await screen.findByRole("dialog", { name: "Discard the saved draft?" });
+      expect(dialog).toHaveTextContent("The live site doesn't change.");
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Discard draft" }));
+      expect(await screen.findByText("Draft discarded")).toBeInTheDocument();
+      expect(fetchSpy.mock.calls[0]?.[0]).toBe("/api/admin/profile/discard");
+      expect(JSON.parse(String((fetchSpy.mock.calls[0]?.[1] as RequestInit).body))).toEqual({
+        version: 4,
+      });
+      expect(screen.getByLabelText("Full name")).toHaveValue(PROFILE_DEFAULTS.fullName);
+      expect(screen.queryByRole("button", { name: "Discard draft" })).toBeNull();
+    });
+
+    it("[PRO-028] a 409 on Discard draft offers Reload, which loads the latest profile", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      fetchSpy
+        .mockResolvedValueOnce(
+          json(409, { error: { code: "version_conflict", message: "stale", requestId: "r" } }),
+        )
+        .mockResolvedValueOnce(
+          json(
+            200,
+            makeInitialState({
+              editing: { ...PROFILE_DEFAULTS, fullName: "Other Tab" },
+              hasDraft: true,
+              version: 9,
+            }),
+          ),
+        );
+      renderEditor(drafted());
+      fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
+      fireEvent.click(
+        within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard draft" }),
+      );
+      expect(
+        await screen.findByText("Your profile changed in another tab. Reload to see the latest."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Full name")).toHaveValue("Draft Owner");
+      fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+      await waitFor(() => expect(screen.getByLabelText("Full name")).toHaveValue("Other Tab"));
+      expect(fetchSpy.mock.calls[1]?.[0]).toBe("/api/admin/profile");
+    });
+  });
+});

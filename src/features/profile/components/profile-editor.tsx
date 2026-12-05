@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   AdminFloatingBar,
+  DiscardDraftDialog,
   adminFetch,
   showApiErrorToast,
   useOnline,
@@ -112,6 +113,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [confirmDiscardDraft, setConfirmDiscardDraft] = useState(false);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const resumeInputRef = useRef<HTMLInputElement>(null);
@@ -231,14 +233,36 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
     showApiErrorToast(res);
   };
 
-  const handleDiscard = async () => {
-    if (isDirty) {
-      setDraft(baseline);
-      setErrors({});
-      setSubmitAttempted(false);
-      return;
-    }
-    if (!state.hasDraft || !online) return;
+  /** SaveBar / action bar Discard: resets the unsaved edits (the bars disable it when there are none). */
+  const handleDiscard = () => {
+    setDraft(baseline);
+    setErrors({});
+    setSubmitAttempted(false);
+  };
+
+  /** Shows the server's profile in the form (after a discard, or the Reload of a 409). */
+  const applyServerState = (next: AdminProfileState) => {
+    setState(next);
+    setDraft(next.editing);
+    setBaseline(next.editing);
+    setVersion(next.version);
+    setErrors({});
+    setSubmitAttempted(false);
+  };
+
+  const reloadProfile = async () => {
+    const res = await adminFetch<AdminProfileState>("/api/admin/profile");
+    if (res.ok) applyServerState(res.data);
+    else showApiErrorToast(res);
+  };
+
+  /**
+   * Header "Discard draft" (PRO-028, OD-125): throws the saved draft away with the version check; the published
+   * profile is untouched and shown again. Offered only when a published profile has a saved draft.
+   */
+  const handleDiscardDraft = async () => {
+    setConfirmDiscardDraft(false);
+    if (!online) return;
     setSaving(true);
     const res = await adminFetch<AdminProfileState>("/api/admin/profile/discard", {
       method: "POST",
@@ -246,14 +270,15 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
     });
     setSaving(false);
     if (res.ok) {
-      setState(res.data);
-      setDraft(res.data.editing);
-      setBaseline(res.data.editing);
-      setVersion(res.data.version);
-      toast({ type: "success", title: "Draft discarded" });
+      applyServerState(res.data);
+      toast({
+        type: "success",
+        title: "Draft discarded",
+        description: "The editor shows the published version again.",
+      });
       return;
     }
-    showApiErrorToast(res);
+    showApiErrorToast(res, { subject: "Your profile", onReload: () => void reloadProfile() });
   };
 
   const handleUpload = async (kind: "avatar" | "resume", event: ChangeEvent<HTMLInputElement>) => {
@@ -388,7 +413,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
       ? `Published · ${formatShortDate(String(state.publishedAt))}`
       : undefined;
 
-  const canDiscard = isDirty || state.hasDraft;
+  const canDiscardDraft = state.hasDraft && state.publishedAt !== null;
 
   return (
     <div className="relative flex flex-col gap-space-6 pb-24" data-slot="profile-editor">
@@ -402,13 +427,31 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
           </p>
         </div>
 
-        <Button asChild variant="outline">
-          <a href="/" target="_blank" rel="noopener noreferrer">
-            <span>View on site</span>
-            <Icon name="arrow-up-right-01" size={16} />
-          </a>
-        </Button>
+        <div className="flex shrink-0 flex-wrap items-center gap-space-2">
+          {canDiscardDraft ? (
+            // Not drawn in Figma (OD-125): a saved draft of the published profile can be thrown away.
+            <Button
+              variant="ghost"
+              disabled={!online || saving}
+              onClick={() => setConfirmDiscardDraft(true)}
+            >
+              Discard draft
+            </Button>
+          ) : null}
+          <Button asChild variant="outline">
+            <a href="/" target="_blank" rel="noopener noreferrer">
+              <span>View on site</span>
+              <Icon name="arrow-up-right-01" size={16} />
+            </a>
+          </Button>
+        </div>
       </div>
+      <DiscardDraftDialog
+        open={confirmDiscardDraft}
+        onOpenChange={setConfirmDiscardDraft}
+        withUnsavedEdits={isDirty}
+        onConfirm={() => void handleDiscardDraft()}
+      />
 
       {/* Validation summary (ADM-063) & storage alert */}
       {submitAttempted && errorCount > 0 ? (
@@ -875,7 +918,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
           state={barState}
           dirtyCount={dirtyCount}
           savedDetail={savedDetail}
-          onDiscard={canDiscard ? handleDiscard : undefined}
+          onDiscard={isDirty ? handleDiscard : undefined}
           onSaveDraft={() => persist("draft")}
           onPublish={() => persist("publish")}
         />
@@ -887,7 +930,7 @@ export function ProfileEditor({ initialState, siteHost, accent }: ProfileEditorP
           state={barState}
           dirtyCount={dirtyCount}
           savedDetail={savedDetail}
-          onDiscard={canDiscard ? handleDiscard : undefined}
+          onDiscard={isDirty ? handleDiscard : undefined}
           onSaveDraft={() => persist("draft")}
           onPublish={() => persist("publish")}
         />

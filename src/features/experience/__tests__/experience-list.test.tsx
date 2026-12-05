@@ -275,6 +275,89 @@ describe("ExperienceList (/admin/experience)", () => {
     expect(await screen.findByText("Couldn't save changes")).toBeInTheDocument();
   });
 
+  it("[EXP-044] Discard draft shows only for a published role with a saved draft", async () => {
+    const user = userEvent.setup();
+    setup(list([row(0, { hasDraft: true }), row(1), row(2)]));
+    const items = async (i: number) => {
+      await user.click(screen.getAllByRole("button", { name: /More actions/ })[i]!);
+      const menu = await screen.findByRole("menu");
+      const names = within(menu)
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent);
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      return names;
+    };
+    expect(await items(0)).toEqual([
+      "Edit",
+      "View on site",
+      "Duplicate",
+      "Move to drafts",
+      "Discard draft",
+      "Delete",
+    ]);
+    expect(await items(1)).not.toContain("Discard draft");
+    // A never-published role's draft is its only content: no Discard draft.
+    expect(await items(2)).not.toContain("Discard draft");
+  });
+
+  it("[EXP-044] Discard draft asks first, then discards with the version and refreshes", async () => {
+    const user = userEvent.setup();
+    fetchSpy.mockResolvedValueOnce(jsonResponse(200, { id: ids[0] }));
+    setup(list([row(0, { hasDraft: true }), row(1), row(2)]));
+    await user.click(screen.getAllByRole("button", { name: /More actions/ })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Discard draft" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Discard the saved draft?");
+    expect(dialog).toHaveTextContent("The live site doesn't change.");
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Discard draft" }));
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        `/api/admin/experience/${ids[0]}/discard`,
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ version: 3 }) }),
+      ),
+    );
+    expect(await screen.findByText("Draft discarded")).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("[EXP-044] Cancel in the Discard draft dialog sends nothing", async () => {
+    const user = userEvent.setup();
+    setup(list([row(0, { hasDraft: true }), row(1), row(2)]));
+    await user.click(screen.getAllByRole("button", { name: /More actions/ })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Discard draft" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("[EXP-044] a 409 on Discard draft offers Reload, which reloads the list", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(
+        jsonResponse(409, { error: { code: "version_conflict", message: "stale" } }),
+      )
+      .mockResolvedValueOnce(jsonResponse(200, list()));
+    setup(list([row(0, { hasDraft: true }), row(1), row(2)]));
+    await user.click(screen.getAllByRole("button", { name: /More actions/ })[0]!);
+    await user.click(await screen.findByRole("menuitem", { name: "Discard draft" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard draft" }),
+    );
+    expect(
+      await screen.findByText("This role changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Reload" }));
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith("/api/admin/experience", expect.anything()),
+    );
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it("[EXP-032] keyboard reorder announces the position and saves the new order", async () => {
     fetchSpy.mockResolvedValueOnce(jsonResponse(200, { orderVersion: 5 }));
     setup();

@@ -706,6 +706,72 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("[EXP-044] the ⋯ menu offers Discard draft only for a published role with a saved draft", async () => {
+    const user = userEvent.setup();
+    const menuItems = async () => {
+      await user.click(screen.getByRole("button", { name: /More actions/ }));
+      const names = within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent);
+      await user.keyboard("{Escape}");
+      return names;
+    };
+    const drafted = setup({ role: role({ hasDraft: true, editing: kestrel({ role: "Staff" }) }) });
+    expect(await menuItems()).toContain("Discard draft");
+    drafted.unmount();
+    const clean = setup();
+    expect(await menuItems()).not.toContain("Discard draft");
+    clean.unmount();
+    setup({ role: role({ status: "draft", publishedAt: null, hasDraft: true }) });
+    expect(await menuItems()).not.toContain("Discard draft");
+  });
+
+  it("[EXP-044] Discard draft confirms, discards with the version and the form shows the published role", async () => {
+    const user = userEvent.setup();
+    fetchSpy.mockResolvedValueOnce(json(200, role({ version: 4 })));
+    setup({
+      role: role({
+        hasDraft: true,
+        editing: kestrel({ role: "Staff Engineer" }),
+        draftUpdatedAt: new Date("2026-12-05T11:00:00Z"),
+      }),
+    });
+    expect(screen.getByLabelText("Role")).toHaveValue("Staff Engineer");
+    await user.click(screen.getByRole("button", { name: /More actions/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Discard draft" }));
+    const dialog = await screen.findByRole("dialog", { name: "Discard the saved draft?" });
+    await user.click(within(dialog).getByRole("button", { name: "Discard draft" }));
+    expect(await screen.findByText("Draft discarded")).toBeInTheDocument();
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(url).toBe(`/api/admin/experience/${ID}/discard`);
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ version: 3 });
+    expect(screen.getByLabelText("Role")).toHaveValue("Software Engineer");
+    expect(saveBar()).toHaveTextContent("Published");
+    expect(saveBar()).not.toHaveTextContent("Draft");
+  });
+
+  it("[EXP-044] a 409 on Discard draft offers Reload, which refetches the role", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockResolvedValueOnce(
+        json(200, role({ hasDraft: true, version: 7, editing: kestrel({ role: "Lead" }) })),
+      );
+    setup({ role: role({ hasDraft: true, editing: kestrel({ role: "Staff Engineer" }) }) });
+    await user.click(screen.getByRole("button", { name: /More actions/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Discard draft" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard draft" }),
+    );
+    expect(
+      await screen.findByText("This role changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Role")).toHaveValue("Staff Engineer");
+    await user.click(screen.getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect(screen.getByLabelText("Role")).toHaveValue("Lead"));
+    expect(fetchSpy.mock.calls[1]![0]).toBe(`/api/admin/experience/${ID}`);
+  });
+
   it("[EXP-038] an upload Error tile can be removed", async () => {
     setup();
     const big = new File([new Uint8Array(8.2 * 1024 * 1024)], "team.jpg", { type: "image/jpeg" });

@@ -477,10 +477,21 @@ export function ExperienceEditor({
               <RowMenu
                 role={menuRole(current)}
                 withEdit={false}
-                onDone={(action) => {
+                unsavedEdits={isDirty}
+                onReload={() => void reloadRole(current.id)}
+                onDone={(action, updated) => {
                   if (action === "delete") {
                     unregister("experience");
                     router.push("/admin/experience");
+                  } else if (action === "discard" && updated) {
+                    // The saved draft is gone: the form shows the published role (unsaved edits go too, as the
+                    // confirm said). EXP-044, OD-125.
+                    setCurrent(updated);
+                    setBaseline(updated.editing);
+                    setValue(updated.editing);
+                    setErrors({});
+                    setSummary(null);
+                    router.refresh();
                   } else {
                     router.refresh();
                     void adminFetch<AdminExperience>(`/api/admin/experience/${current.id}`).then(
@@ -660,5 +671,6 @@ function menuRole(current: AdminExperience) {
     status: current.status,
     version: current.version,
     showDetailsLink: current.published.showDetailsLink,
+    hasDraft: current.hasDraft,
   };
 }

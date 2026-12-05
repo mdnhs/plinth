@@ -374,6 +374,40 @@ describe("Mobile actions sheet (108:5227)", () => {
     expect(String(url)).toBe(`/api/admin/experience/${ids[0]}`);
     expect((init as RequestInit).method).toBe("DELETE");
   });
+
+  it("[EXP-054] the sheet offers Discard draft only for a published role with a saved draft", () => {
+    const { mobile } = setupList(list([item(0, { hasDraft: true }), item(1), item(2)]));
+    const open = (i: number) => {
+      fireEvent.click(mobile.getAllByRole("button", { name: /More actions/ })[i]!);
+      return screen.getByRole("dialog");
+    };
+    expect(within(open(0)).getByRole("button", { name: "Discard draft" })).toBeEnabled();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(within(open(1)).queryByRole("button", { name: "Discard draft" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    // Never published: the draft is the role's only content.
+    expect(within(open(2)).queryByRole("button", { name: "Discard draft" })).toBeNull();
+  });
+
+  it("[EXP-054] Discard draft confirms, then discards with the version and reloads the list", async () => {
+    fetchSpy.mockResolvedValueOnce(json(200, {})).mockResolvedValue(json(200, list()));
+    const { mobile } = setupList(list([item(0, { hasDraft: true }), item(1), item(2)]));
+    fireEvent.click(mobile.getAllByRole("button", { name: /More actions/ })[0]!);
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Discard draft" }),
+    );
+    const confirm = await screen.findByRole("dialog", { name: "Discard the saved draft?" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.click(within(confirm).getByRole("button", { name: "Discard draft" }));
+    await screen.findByText("Draft discarded");
+    const [url, init] = fetchSpy.mock.calls[0]!;
+    expect(String(url)).toBe(`/api/admin/experience/${ids[0]}/discard`);
+    expect((init as RequestInit).method).toBe("POST");
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+      version: item(0).version,
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
 });
 
 describe("Mobile Edit experience (109:4940)", () => {

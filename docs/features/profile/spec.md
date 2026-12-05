@@ -4,7 +4,7 @@ Feature code `PRO`. Source: design spec sections 7, 8b, 9, 9b, 17b; master plan 
 
 **Status: in progress**
 
-**Delivered: PRO-001..PRO-008, PRO-010..PRO-016, PRO-020..PRO-027, PRO-030, PRO-033, PRO-034, PRO-036, PRO-040..PRO-048**
+**Delivered: PRO-001..PRO-008, PRO-010..PRO-016, PRO-020..PRO-028, PRO-030, PRO-033, PRO-034, PRO-036, PRO-040..PRO-048**
 
 Not yet proven by a test (set back from done on 2026-12-05, review of the Phase 4 tests): PRO-031 (brand-colour mapping of the covers), PRO-032 (offscreen pause, WebGL failure fallback; only the reduced-motion pause is tested), PRO-035 (mobile picker grid, bottom bar and Customize sheet; the e2e only opens and closes it).
 
@@ -62,6 +62,7 @@ Owner questions (proposed defaults recorded below; confirmed before `plan.md`): 
 - **PRO-025** SaveBar & dirty state (`ADM-035..ADM-038`): edits update the unsaved-changes store immediately (`Unsaved changes · N fields edited`), enabling `Discard` and `Save draft` and triggering the `Leave without saving?` dialog on navigation or `beforeunload` on reload. `Save draft` persists draft and updates status to `All changes saved · Draft · <time>`; `Publish` persists and clears draft status.
 - **PRO-026** Validation & error states (`ADM-063..065`): inline errors on blur and save (e.g., empty Full name, headline > 48, bio > 280, invalid social URL), error summary banner + focus/scroll to first invalid field, 409 `version_conflict` toast preserving edits, offline banner disabling saves (`ADM-064`), 401 expiry redirect (`ADM-007`).
 - **PRO-027** Mobile 390 admin (`ADM-034`, `OD-85`): single-column stacked form cards with detail `MobileAppBar` (`< Profile & hero`), bottom `MobileActionBar` (`107:4960`) when dirty/draft, 44px minimum touch targets, zero horizontal overflow.
+- **PRO-028** Discard draft (owner-decided, not drawn; OD-125): when the profile was published and has a saved draft, the page header shows a ghost "Discard draft" button before View on site (disabled offline or while saving). It opens the destructive confirm of EXP-044, then calls `POST /api/admin/profile/discard` with the `version` (PRO-005); success toasts "Draft discarded" and the form shows the published profile. A 409 shows "Your profile changed in another tab. Reload to see the latest." with Reload, which loads `GET /api/admin/profile`. Never shown before the first publish or without a saved draft. The SaveBar and mobile action bar Discard only reset unsaved edits.
 
 ## Cover background library & picker
 
