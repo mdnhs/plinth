@@ -192,7 +192,8 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   await page.reload();
   await expect(page.getByText(/last checked/i)).toBeVisible();
 
-  // Save Defaults fixes empty description -> Run SEO check improves score to 83 / 100 (5 of 6 checks).
+  // Save Defaults fixes empty description -> Run SEO check improves score to 86 / 100 (6 of 7 checks: the six
+  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, which passes with no roles).
   await page.getByLabel("Title template").fill("%s — Plinth Studio");
   await page
     .getByLabel("Default description")
@@ -205,8 +206,8 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Run SEO check" }).click();
-  await expect(page.getByText("5 of 6 checks passed")).toBeVisible();
-  await expect(page.getByText("83 / 100")).toBeVisible();
+  await expect(page.getByText("6 of 7 checks passed")).toBeVisible();
+  await expect(page.getByText("86 / 100")).toBeVisible();
 
   // Disable indexing via confirmation dialog -> live GET /robots.txt returns Disallow: / and GET / contains noindex (SEO-030).
   await page.getByRole("switch", { name: "Let search engines index the site" }).click();
