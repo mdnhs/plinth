@@ -87,11 +87,12 @@ export function GalleryCard({
   });
 
   const startPointer = (id: string, event: PointerEvent<HTMLButtonElement>) => {
+    // Nothing lifts when reordering is off (a disabled handle) or for a non-primary button.
+    if (!reorder.onHandlePointerDown(id, event)) return;
     lift(event.currentTarget.closest("[data-slot=gallery-slot]"), {
       x: event.clientX,
       y: event.clientY,
     });
-    reorder.onHandlePointerDown(id, event);
   };
 
   const total = gallery.length;

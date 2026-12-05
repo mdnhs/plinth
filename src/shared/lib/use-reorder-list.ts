@@ -58,6 +58,10 @@ export function useReorderList<T>({
   /** Removes the listeners of a running pointer drag or long press (also on unmount). */
   const cleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => () => cleanupRef.current?.(), []);
+  /** A pointer drag is running: the list's touchmove listener keeps the page from scrolling (EXP-050, EXP-053). */
+  const draggingRef = useRef(false);
+  /** A long press is being held or its drag runs: a touch context menu would cover it (EXP-050). */
+  const pressingRef = useRef(false);
 
   // Several moves can happen before React re-renders with the new order (fast pointer events, key repeat), so
   // the latest order is written to the ref at once instead of waiting for the effect above.
@@ -159,16 +163,13 @@ export function useReorderList<T>({
         });
         if (best !== from) preview(moveItem(list, from, best));
       };
-      // While a touch drag runs the page must not scroll under the finger.
-      const noScroll = (e: TouchEvent) => {
-        if (e.cancelable) e.preventDefault();
-      };
       const detach = () => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
         window.removeEventListener("pointercancel", cancel);
         window.removeEventListener("keydown", onKey);
-        window.removeEventListener("touchmove", noScroll);
+        draggingRef.current = false;
+        pressingRef.current = false;
         if (cleanupRef.current === detach) cleanupRef.current = null;
       };
       const cancel = () => {
@@ -199,18 +200,20 @@ export function useReorderList<T>({
       window.addEventListener("pointerup", end);
       window.addEventListener("pointercancel", cancel);
       window.addEventListener("keydown", onKey);
-      window.addEventListener("touchmove", noScroll, { passive: false });
+      draggingRef.current = true;
       cleanupRef.current = detach;
     },
     [getId, getLabel, onCommit, preview],
   );
 
+  /** Starts a drag from the handle; returns false (and does nothing) when reordering is off or not the main button. */
   const onHandlePointerDown = useCallback(
-    (id: string, event: ReactPointerEvent<HTMLElement>) => {
-      if (disabled) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
+    (id: string, event: ReactPointerEvent<HTMLElement>): boolean => {
+      if (disabled) return false;
+      if (event.pointerType === "mouse" && event.button !== 0) return false;
       event.preventDefault();
       beginPointerDrag(id);
+      return true;
     },
     [beginPointerDrag, disabled],
   );
@@ -240,6 +243,7 @@ export function useReorderList<T>({
         window.removeEventListener("pointermove", track);
         window.removeEventListener("pointerup", cancel);
         window.removeEventListener("pointercancel", cancel);
+        pressingRef.current = false;
         if (cleanupRef.current === cancel) cleanupRef.current = null;
       };
       const timer = window.setTimeout(() => {
@@ -257,6 +261,7 @@ export function useReorderList<T>({
         window.addEventListener("pointerup", release);
         window.addEventListener("pointercancel", release);
         beginPointerDrag(id);
+        pressingRef.current = true;
         onStart?.(last);
       }, delay);
       window.addEventListener("pointermove", track);
@@ -264,9 +269,34 @@ export function useReorderList<T>({
       window.addEventListener("pointercancel", cancel);
       cleanupRef.current?.();
       cleanupRef.current = cancel;
+      pressingRef.current = true;
     },
     [beginPointerDrag, disabled],
   );
+
+  /**
+   * Ref for the list or grid element. Its touchstart/touchmove listeners are attached when it mounts and are not
+   * passive, so the browser waits for them; a touchmove is cancelled only while a drag runs (a ref, not state), so
+   * a swipe still scrolls the page and a lifted item follows the finger without scrolling it (EXP-050, EXP-053).
+   */
+  const bindTouchArea = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const onTouchStart = () => {};
+    const onTouchMove = (e: TouchEvent) => {
+      if (draggingRef.current && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchstart", onTouchStart, { passive: false });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+    };
+  }, []);
+
+  /** Keeps a touch long press from opening the browser's context menu while it is held or dragging (EXP-050). */
+  const onContextMenu = useCallback((event: { preventDefault: () => void }) => {
+    if (pressingRef.current || draggingRef.current) event.preventDefault();
+  }, []);
 
   return {
     /** The id being moved (keyboard or pointer). */
@@ -278,5 +308,7 @@ export function useReorderList<T>({
     onHandleKeyDown,
     onHandlePointerDown,
     onLongPressPointerDown,
+    bindTouchArea,
+    onContextMenu,
   };
 }
