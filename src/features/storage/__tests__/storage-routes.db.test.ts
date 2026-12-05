@@ -167,6 +167,31 @@ describe.skipIf(Boolean(notReady))(
       expect(fake.presigned).toHaveLength(0);
     });
 
+    it("[EXP-010] POST /presign accepts an SVG only for the logo purpose and signs it as a download, never as SVG", async () => {
+      const ok = await request("/api/admin/storage/presign", {
+        method: "POST",
+        cookie,
+        body: { contentType: "image/svg+xml", size: 2048, purpose: "logo" },
+      });
+      expect(ok.status).toBe(200);
+      const body = await ok.json();
+      expect(body.key).toMatch(/^uploads\/\d{4}\/[0-9a-f-]{36}\.svg$/);
+      // Until the server rasterises and deletes it, the raw SVG object is stored as an opaque download.
+      expect(body.headers).toEqual({ "Content-Type": "application/octet-stream" });
+      expect(fake.presigned).toEqual([
+        { key: body.key, contentType: "application/octet-stream", maxBytes: 2048 },
+      ]);
+      for (const bad of [
+        { contentType: "image/svg+xml", size: 2048 },
+        { contentType: "image/svg+xml", size: 2048, purpose: "photo" },
+        { contentType: "image/svg+xml", size: 2 * 1024 * 1024, purpose: "logo" },
+      ]) {
+        const res = await request("/api/admin/storage/presign", { method: "POST", cookie, body: bad });
+        expect(res.status, JSON.stringify(bad)).toBe(400);
+      }
+      expect(fake.presigned).toHaveLength(1);
+    });
+
     it("[MED-004] presign is rate limited with the upload budget per owner", async () => {
       const send = () =>
         request("/api/admin/storage/presign", {

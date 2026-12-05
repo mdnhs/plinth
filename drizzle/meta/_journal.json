@@ -50,6 +50,13 @@
       "when": 1795774541017,
       "tag": "0006_clumsy_jack_murdock",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796447087805,
+      "tag": "0007_clear_roland_deschain",
+      "breakpoints": true
     }
   ]
 }

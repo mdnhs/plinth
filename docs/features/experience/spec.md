@@ -4,6 +4,10 @@ Feature code `EXP`. Source: design spec sections 14, 17b (rich text), master pla
 
 **Status: draft**
 
+**Delivered: EXP-001..EXP-005, EXP-011**
+
+- Task 2 delivered the data model, service, cached reads and the media pipeline (EXP-001..EXP-005, EXP-011). EXP-006, EXP-007, EXP-008 and EXP-010 have their rules tested at the schema, service and pipeline level; the 400/409/308 HTTP answers come with the routes (Task 3) and the detail page (Task 6), so they are delivered there. EXP-012 is the routes and the editor (Tasks 3 and 4).
+
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, owner-confirmed):
 - Component: `Experience Card` (`20:32`), `Admin / Gallery Item` (`152:6663`: Default `152:6406`, Hover `152:6584`, Dragging `152:6612`, Uploading `152:6630`, Error `152:6644`).
 - Admin desktop 1440: `Admin v2 — Experience` (`92:1451`, row menu open `116:5653`), `Admin v2 — Edit experience` (`2062:8518`), `· Leave without saving` (`100:5184`, dialog `100:5374`).
