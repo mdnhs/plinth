@@ -246,3 +246,68 @@ describe("isEmptyRichText", () => {
     ).toBe(false);
   });
 });
+
+describe("normalizeRichText on hostile nesting", () => {
+  const LEVELS = 10_000;
+  const nest = (wrap: (inner: unknown) => unknown, leaf: unknown) => {
+    let node = leaf;
+    for (let i = 0; i < LEVELS; i += 1) node = wrap(node);
+    return node;
+  };
+  const text = { type: "text", text: "deep" };
+  const cases: [string, unknown][] = [
+    ["unknown blocks", doc(nest((n) => ({ type: "section", content: [n] }), p("deep")))],
+    ["list items", doc(nest((n) => ({ type: "listItem", content: [n] }), p("deep")))],
+    ["blockquotes", doc(nest((n) => ({ type: "blockquote", content: [n] }), p("deep")))],
+    [
+      "bullet lists",
+      doc(
+        nest(
+          (n) => ({ type: "bulletList", content: [{ type: "listItem", content: [n] }] }),
+          p("deep"),
+        ),
+      ),
+    ],
+    [
+      "unknown inline wrappers",
+      doc({ type: "paragraph", content: [nest((n) => ({ type: "span", content: [n] }), text)] }),
+    ],
+    [
+      "inline wrappers in a heading with a string level",
+      doc({
+        type: "heading",
+        attrs: { level: "x" },
+        content: [nest((n) => ({ type: "span", content: [n] }), text)],
+      }),
+    ],
+    [
+      "code blocks",
+      doc({ type: "codeBlock", content: [nest((n) => ({ type: "x", content: [n] }), text)] }),
+    ],
+  ];
+
+  for (const [name, value] of cases) {
+    it(`[RTE-002] returns a bounded document for ${LEVELS} levels of ${name}`, () => {
+      const out = normalizeRichText(value);
+      const depth = (n: unknown): number => {
+        const c = (n as { content?: unknown[] }).content ?? [];
+        return 1 + Math.max(0, ...c.map(depth));
+      };
+      expect(depth(out)).toBeLessThanOrEqual(10);
+      expect(normalizeRichText(out)).toEqual(out);
+      expect(isEmptyRichText(value)).toBe(isEmptyRichText(out));
+    });
+  }
+});
+
+describe("image keys", () => {
+  it("[RTE-004] only image uploads (jpg, png, webp, avif) are images, never a pdf key", () => {
+    const img = (src: string) =>
+      normalizeRichText(doc({ type: "image", attrs: { src, alt: "A", width: 1, height: 1 } }));
+    for (const ext of ["jpg", "png", "webp", "avif"]) {
+      const src = KEY.replace(/webp$/, ext);
+      expect(img(src).content[0]).toMatchObject({ type: "image", attrs: { src } });
+    }
+    expect(img(KEY.replace(/webp$/, "pdf"))).toEqual(EMPTY_RICH_TEXT);
+  });
+});

@@ -15,9 +15,9 @@ Owner questions: `OD-115`, `OD-116` in `docs/figma-issues.md`.
 ## Shape and safety
 
 - **RTE-001** One extension set, `src/shared/lib/rich-text/extensions.ts`, is used by both the editor and the renderer: doc, paragraph, text, hardBreak, heading (levels 2 and 3), bold, italic, underline, bulletList, orderedList, listItem, link, image, code, codeBlock, blockquote. Nothing else is registered anywhere.
-- **RTE-002** Content is stored as Tiptap/ProseMirror JSON. `richTextDocSchema` (Zod) accepts only the node and mark types of RTE-001 with their allowed attributes, at most 20,000 characters of text and depth 8; `normalizeRichText(doc)` drops unknown nodes/marks and attributes (keeping their text) and is applied on every save.
+- **RTE-002** Content is stored as Tiptap/ProseMirror JSON. `richTextDocSchema` (Zod) accepts only the node and mark types of RTE-001 with their allowed attributes, at most 20,000 characters of text, 5,000 nodes (every node counts: doc, blocks, list items, text, hard breaks, images; marks do not), 100 images and depth 8; the node and image caps are checked on the raw value first, iteratively, so oversized input is refused in linear time. `normalizeRichText(doc)` drops unknown nodes/marks and attributes (keeping their text), never throws (input nested deeper than 64 raw levels is dropped) and is applied on every save (`richTextInputSchema`: caps, normalize, validate).
 - **RTE-003** Links: only `https:`, `http:`, `mailto:` and site-relative `/…` or `#…` hrefs survive normalization; `javascript:`, `data:` and others lose the link mark. The renderer adds `target="_blank" rel="noopener noreferrer"` to external links and nothing to internal ones.
-- **RTE-004** Images: `src` must be an app upload key (`uploadKeySchema`), never a URL; `alt` is required (empty string allowed only when marked decorative); width and height are stored. Pasted remote images and `<img>` with other sources are removed.
+- **RTE-004** Images: `src` must be an app image upload key (`uploadKeySchema` with a jpg, png, webp or avif extension; never a PDF key), never a URL; images render only under an `https:` media base URL with a hostname (or a same-site `/…` path); `alt` is required (empty string allowed only when marked decorative); width and height are stored. Pasted remote images and `<img>` with other sources are removed.
 - **RTE-005** Pasting HTML containing `<script>`, event-handler attributes, `<iframe>`, `<style>` or unknown elements keeps only the allowed structure and text; a test pastes such HTML and asserts the stored JSON and the rendered HTML.
 
 ## Editor (`src/shared/ui/rich-text-editor`)
@@ -31,6 +31,6 @@ Owner questions: `OD-115`, `OD-116` in `docs/figma-issues.md`.
 
 ## Renderer (`RichTextContent`)
 
-- **RTE-020** `RichTextContent({ doc, variant: "article" | "card" })` is a server component that renders `normalizeRichText(doc)` with `generateHTML` from the RTE-001 set; it ships no client JavaScript and renders nothing for an empty document (`isEmptyRichText`).
+- **RTE-020** `RichTextContent({ doc, variant: "article" | "card" })` is a server component that renders `normalizeRichText(doc)` without a DOM: a strict, escaping serializer for exactly the RTE-001 nodes and marks that gives the same markup as Tiptap's `generateHTML` for that set (parity test); it ships no client JavaScript and renders nothing for an empty document (`isEmptyRichText`).
 - **RTE-021** Typography per `58:401`: h2 → Heading/H3, h3 → Heading/H4, p / strong / a, ul, ol, blockquote, inline code, pre > code; `card` variant uses the Experience Card details sizes (Body/Small), `article` the detail-page sizes. Strict layer per element in Light and Dark; visual layer against `58:401`.
 - **RTE-022** `toPlainText(doc, max)` returns the text content with single spaces between blocks, cut at a word boundary with "…"; used for `detailsText` and SEO fallbacks.

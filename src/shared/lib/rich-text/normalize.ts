@@ -13,6 +13,19 @@ import type {
 /** Deepest block node allowed below the document (doc = 0): three nested list levels end at 7. */
 export const RICH_TEXT_MAX_DEPTH = 8;
 
+/**
+ * Raw nesting below which input is still read. Deeper subtrees (hostile JSON can nest thousands of levels)
+ * are dropped, so every recursion here is bounded and normalizing never overflows the stack.
+ */
+const RAW_NESTING_LIMIT = 64;
+
+/** An upload key that is an image (RTE-004): never a PDF or other upload. */
+export function isImageKey(value: unknown): value is string {
+  return (
+    uploadKeySchema.safeParse(value).success && /\.(?:jpg|png|webp|avif)$/.test(value as string)
+  );
+}
+
 export const EMPTY_RICH_TEXT: RichTextDoc = { type: "doc", content: [{ type: "paragraph" }] };
 
 type Raw = { type?: unknown; text?: unknown; attrs?: unknown; marks?: unknown; content?: unknown };
@@ -53,7 +66,12 @@ function textNode(text: string, marks: RichTextMark[]): RichTextText {
 }
 
 /** Inline content: text and hard breaks; anything else is unwrapped to its text, images are dropped. */
-function normalizeInline(nodes: unknown[], out: RichTextInline[] = []): RichTextInline[] {
+function normalizeInline(
+  nodes: unknown[],
+  out: RichTextInline[] = [],
+  level = 0,
+): RichTextInline[] {
+  if (level > RAW_NESTING_LIMIT) return out;
   for (const n of nodes) {
     if (!isObject(n)) continue;
     if (n.type === "text") {
@@ -62,7 +80,7 @@ function normalizeInline(nodes: unknown[], out: RichTextInline[] = []): RichText
     } else if (n.type === "hardBreak") {
       out.push({ type: "hardBreak" });
     } else if (n.type !== "image") {
-      normalizeInline(children(n), out);
+      normalizeInline(children(n), out, level + 1);
     }
   }
   return out;
@@ -76,20 +94,21 @@ function withContent<T extends { type: string }>(node: T, content: RichTextInlin
   return content.length > 0 ? { ...node, content } : node;
 }
 
-function plainText(nodes: unknown[]): string {
+function plainText(nodes: unknown[], level = 0): string {
+  if (level > RAW_NESTING_LIMIT) return "";
   let s = "";
   for (const n of nodes) {
     if (!isObject(n)) continue;
     if (n.type === "text" && typeof n.text === "string") s += n.text;
     else if (n.type === "hardBreak") s += "\n";
-    else s += plainText(children(n));
+    else s += plainText(children(n), level + 1);
   }
   return s;
 }
 
 function normalizeImage(n: Raw): RichTextBlock | null {
   const a = attrsOf(n);
-  if (!uploadKeySchema.safeParse(a.src).success) return null;
+  if (!isImageKey(a.src)) return null;
   const decorative = a.decorative === true;
   const alt = typeof a.alt === "string" ? a.alt.trim().slice(0, MAX_ALT) : "";
   if (!decorative && alt.length === 0) return null;
@@ -109,13 +128,13 @@ function normalizeImage(n: Raw): RichTextBlock | null {
 }
 
 /** Collects the text blocks of a subtree as paragraphs (used when nesting is too deep). */
-function flatten(n: unknown, out: RichTextBlock[]) {
-  if (!isObject(n)) return;
+function flatten(n: unknown, out: RichTextBlock[], level: number) {
+  if (!isObject(n) || level > RAW_NESTING_LIMIT) return;
   if (n.type === "paragraph" || n.type === "heading" || n.type === "codeBlock") {
     const content =
       n.type === "codeBlock"
-        ? normalizeInline([{ type: "text", text: plainText(children(n)) }])
-        : normalizeInline(children(n));
+        ? normalizeInline([{ type: "text", text: plainText(children(n), level + 1) }])
+        : normalizeInline(children(n), [], level + 1);
     out.push(paragraph(content));
   } else if (n.type === "image") {
     const image = normalizeImage(n);
@@ -123,7 +142,7 @@ function flatten(n: unknown, out: RichTextBlock[]) {
   } else if (n.type === "text" || n.type === "hardBreak") {
     out.push(paragraph(normalizeInline([n])));
   } else {
-    for (const c of children(n)) flatten(c, out);
+    for (const c of children(n)) flatten(c, out, level + 1);
   }
 }
 
@@ -136,13 +155,14 @@ function listItem(content: RichTextBlock[]): RichTextListItem {
   return { type: "listItem", content: [{ type: "paragraph" }, ...content] };
 }
 
-function normalizeList(n: Raw, depth: number): RichTextListItem[] {
+function normalizeList(n: Raw, depth: number, level: number): RichTextListItem[] {
   const items: RichTextListItem[] = [];
   for (const c of children(n)) {
     if (!isObject(c)) continue;
-    if (c.type === "listItem") items.push(listItem(normalizeBlocks(children(c), depth + 2)));
+    if (c.type === "listItem")
+      items.push(listItem(normalizeBlocks(children(c), depth + 2, level + 2)));
     else {
-      const blocks = normalizeBlocks([c], depth + 2);
+      const blocks = normalizeBlocks([c], depth + 2, level + 1);
       if (blocks.length > 0) items.push(listItem(blocks));
     }
   }
@@ -153,12 +173,13 @@ function normalizeList(n: Raw, depth: number): RichTextListItem[] {
  * Block content at `depth` (doc children are at 1). Known blocks are rebuilt with their allowed attributes;
  * loose inline content is wrapped in a paragraph; unknown nodes are replaced by their normalized children.
  */
-function normalizeBlocks(nodes: unknown[], depth: number): RichTextBlock[] {
+function normalizeBlocks(nodes: unknown[], depth: number, level: number): RichTextBlock[] {
   const out: RichTextBlock[] = [];
+  if (level > RAW_NESTING_LIMIT) return out;
   let pending: unknown[] = [];
   const flush = () => {
     if (pending.length === 0) return;
-    const inline = normalizeInline(pending);
+    const inline = normalizeInline(pending, [], level);
     pending = [];
     if (inline.length > 0) out.push(paragraph(inline));
   };
@@ -171,22 +192,22 @@ function normalizeBlocks(nodes: unknown[], depth: number): RichTextBlock[] {
     flush();
     switch (n.type) {
       case "paragraph":
-        out.push(paragraph(normalizeInline(children(n))));
+        out.push(paragraph(normalizeInline(children(n), [], level + 1)));
         break;
       case "heading": {
-        const level = attrsOf(n).level;
-        const mapped = typeof level === "number" && level >= 3 ? 3 : 2;
+        const headingLevel = attrsOf(n).level;
+        const mapped = typeof headingLevel === "number" && headingLevel >= 3 ? 3 : 2;
         out.push(
           withContent(
             { type: "heading", attrs: { level: mapped } },
-            normalizeInline(children(n)),
+            normalizeInline(children(n), [], level + 1),
           ) as RichTextBlock,
         );
         break;
       }
       case "codeBlock": {
         const lang = attrsOf(n).language;
-        const text = plainText(children(n));
+        const text = plainText(children(n), level + 1);
         const node = {
           type: "codeBlock" as const,
           attrs: { language: typeof lang === "string" && LANGUAGE.test(lang) ? lang : null },
@@ -203,10 +224,10 @@ function normalizeBlocks(nodes: unknown[], depth: number): RichTextBlock[] {
       case "orderedList": {
         // A list needs its paragraphs two levels down; deeper than that, keep only the text.
         if (depth + 2 > RICH_TEXT_MAX_DEPTH) {
-          flatten(n, out);
+          flatten(n, out, level);
           break;
         }
-        const items = normalizeList(n, depth);
+        const items = normalizeList(n, depth, level);
         if (items.length === 0) break;
         if (n.type === "bulletList") out.push({ type: "bulletList", content: items });
         else {
@@ -229,26 +250,29 @@ function normalizeBlocks(nodes: unknown[], depth: number): RichTextBlock[] {
       }
       case "blockquote": {
         if (depth + 1 > RICH_TEXT_MAX_DEPTH) {
-          flatten(n, out);
+          flatten(n, out, level);
           break;
         }
-        const content = normalizeBlocks(children(n), depth + 1);
+        const content = normalizeBlocks(children(n), depth + 1, level + 1);
         if (content.length > 0) out.push({ type: "blockquote", content });
         break;
       }
       default:
         // Unknown (or misplaced, e.g. a listItem outside a list): keep what it contains.
-        out.push(...normalizeBlocks(children(n), depth));
+        for (const b of normalizeBlocks(children(n), depth, level + 1)) out.push(b);
     }
   }
   flush();
   return out;
 }
 
-/** RTE-002: the stored shape of any value; applied on every save. Never throws. */
+/**
+ * RTE-002: the stored shape of any value; applied on every save. Never throws: every recursion is bounded
+ * (RAW_NESTING_LIMIT), deeper input is dropped.
+ */
 export function normalizeRichText(doc: unknown): RichTextDoc {
   if (!isObject(doc) || doc.type !== "doc") return structuredClone(EMPTY_RICH_TEXT);
-  const content = normalizeBlocks(children(doc), 1);
+  const content = normalizeBlocks(children(doc), 1, 1);
   return content.length > 0 ? { type: "doc", content } : structuredClone(EMPTY_RICH_TEXT);
 }
 

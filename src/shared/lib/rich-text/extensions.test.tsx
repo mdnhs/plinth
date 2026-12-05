@@ -1,5 +1,5 @@
-import { getSchema } from "@tiptap/core";
-import { generateJSON } from "@tiptap/html/server";
+// jsdom project: Tiptap parses pasted HTML with the browser DOMParser, as in the editor.
+import { generateHTML, generateJSON, getSchema } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 import { richTextExtensions } from "./extensions";
 import { normalizeRichText } from "./normalize";
@@ -90,5 +90,69 @@ describe("pasted HTML", () => {
     );
     expect(html).toContain("<strong>bold</strong>");
     expect(html).toContain(`src="https://cdn.example/${KEY}"`);
+  });
+});
+
+describe("server renderer parity", () => {
+  it("[RTE-020] richTextToHtml gives the markup of Tiptap's own renderer for the whole set", () => {
+    const doc = normalizeRichText({
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Title & <x>" }] },
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "a",
+              marks: [{ type: "bold" }, { type: "italic" }, { type: "underline" }],
+            },
+            { type: "hardBreak" },
+            { type: "text", text: "c", marks: [{ type: "code" }] },
+            {
+              type: "text",
+              text: "e",
+              marks: [{ type: "link", attrs: { href: 'https://e.dev/?q="1"' } }, { type: "bold" }],
+            },
+            {
+              type: "text",
+              text: "i",
+              marks: [{ type: "italic" }, { type: "link", attrs: { href: "/in" } }],
+            },
+          ],
+        },
+        {
+          type: "orderedList",
+          attrs: { start: 4 },
+          content: [
+            {
+              type: "listItem",
+              content: [
+                { type: "paragraph", content: [{ type: "text", text: "o" }] },
+                {
+                  type: "bulletList",
+                  content: [{ type: "listItem", content: [{ type: "paragraph" }] }],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "blockquote",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "q" }] }],
+        },
+        {
+          type: "codeBlock",
+          attrs: { language: "ts" },
+          content: [{ type: "text", text: "a < b\n" }],
+        },
+        { type: "image", attrs: { src: KEY, alt: 'A "q"', width: 8, height: 6 } },
+        { type: "image", attrs: { src: KEY, alt: "", decorative: true, width: 8, height: 6 } },
+      ],
+    });
+    const base = "https://cdn.example";
+    expect(richTextToHtml(doc, { mediaBaseUrl: base })).toBe(
+      generateHTML(doc, richTextExtensions({ mediaBaseUrl: base })),
+    );
   });
 });

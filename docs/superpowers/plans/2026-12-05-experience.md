@@ -47,7 +47,7 @@ Tests: one per case for validation, version conflicts, publish revalidation read
 
 Files: `src/features/experience/api/experience-routes.ts` (`adminExperienceRoutes`, `publicExperienceRoutes`, `type ExperienceDeps`), mount in `src/server/app.ts`, `src/features/experience/server/{registrations.ts,seo-rules.ts}`, `src/features/experience/index.ts`, the import in `src/app/sitemap.ts`, tests `experience-routes.test.ts` / `.db.test.ts`.
 
-Interfaces: routes of EXP-020/021 with `requireOwner` and the origin check; `registerSectionSummary("experience", …)`, `registerSitemapSource(…)`, `registerSeoRule("experience-gallery-alt", …)`, `registerCurrentRoleProvider(…)`, the sidebar/Content-sheet role count. Tests: 401 per route group, route-table check, cache headers, 404 for unpublished slug, each registration's output.
+Interfaces: routes of EXP-020/021 with `requireOwner` and the origin check; a Hono `bodyLimit` on every route that accepts rich text (no route in the app has one yet; Task 1 review: a body of 20,000 characters of text plus 5,000 nodes fits well under 1 MB, so cap those JSON bodies at 1 MB and test the 413); `registerSectionSummary("experience", …)`, `registerSitemapSource(…)`, `registerSeoRule("experience-gallery-alt", …)`, `registerCurrentRoleProvider(…)`, the sidebar/Content-sheet role count. Tests: 401 per route group, route-table check, cache headers, 404 for unpublished slug, each registration's output.
 
 ### Task 4: Admin desktop (EXP-030..EXP-043, EXP-085 desktop)
 

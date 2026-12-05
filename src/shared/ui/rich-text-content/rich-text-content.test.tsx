@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { RichTextContent } from "./rich-text-content";
@@ -46,5 +46,27 @@ describe("RichTextContent", () => {
       expect(source, file).not.toMatch(/^\s*(\/\/[^\n]*\n\s*)*["']use client["']/);
       expect(source, file).not.toMatch(/@tiptap\/react|rich-text-editor|useState|useEffect/);
     }
+  });
+
+  it("[RTE-020] no client module imports the server renderer", () => {
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const path = `${dir}/${e.name}`;
+        if (e.isDirectory()) walk(path);
+        else if (/\.(tsx?|mts)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) files.push(path);
+      }
+    };
+    walk("src");
+    const client = files.filter((f) =>
+      /^(\s*\/\/[^\n]*\n)*\s*["']use client["']/.test(readFileSync(f, "utf8")),
+    );
+    expect(client.length).toBeGreaterThan(10);
+    const offenders = client.filter((f) =>
+      /from\s+["'][^"']*(rich-text\/render-html|ui\/rich-text-content(\/index|\/rich-text-content)?|@tiptap\/html)["']/.test(
+        readFileSync(f, "utf8"),
+      ),
+    );
+    expect(offenders).toEqual([]);
   });
 });

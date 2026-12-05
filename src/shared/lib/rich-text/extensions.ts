@@ -3,20 +3,15 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Underline from "@tiptap/extension-underline";
 import StarterKit from "@tiptap/starter-kit";
-import { uploadKeySchema } from "@/shared/lib/upload-key";
 import { isExternalHref, sanitizeHref } from "./links";
+import { mediaUrl } from "./media";
+import { isImageKey } from "./normalize";
 
 export type RichTextExtensionOptions = {
   /** Public base URL of the media bucket; images render without `src` when it is missing. */
   mediaBaseUrl?: string | null;
 };
 
-/** Public URL of an upload key under the bucket's base URL (same encoding as the R2 driver). */
-export function mediaUrl(base: string, key: string): string {
-  return `${base.replace(/\/+$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}`;
-}
-
-const isUploadKey = (value: unknown) => uploadKeySchema.safeParse(value).success;
 const positiveInt = (value: string | null) => {
   const n = value && /^\d+$/.test(value) ? Number(value) : NaN;
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -51,7 +46,7 @@ const RichTextImage = Image.extend<{ mediaBaseUrl: string | null }>({
       {
         tag: "img",
         getAttrs: (el) =>
-          isUploadKey(el.getAttribute("data-key") ?? el.getAttribute("src")) ? null : false,
+          isImageKey(el.getAttribute("data-key") ?? el.getAttribute("src")) ? null : false,
       },
     ];
   },
@@ -63,11 +58,11 @@ const RichTextImage = Image.extend<{ mediaBaseUrl: string | null }>({
       height: number | null;
       decorative: boolean;
     };
-    const base = this.options.mediaBaseUrl;
+    const url = isImageKey(src) ? mediaUrl(this.options.mediaBaseUrl, src) : null;
     return [
       "img",
       {
-        ...(base && isUploadKey(src) ? { src: mediaUrl(base, src) } : {}),
+        ...(url ? { src: url } : {}),
         alt: decorative ? "" : alt,
         width,
         height,

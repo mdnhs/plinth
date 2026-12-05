@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { RICH_TEXT_MAX_CHARS, richTextDocSchema, richTextInputSchema } from "./schema";
+import {
+  RICH_TEXT_MAX_CHARS,
+  RICH_TEXT_MAX_IMAGES,
+  RICH_TEXT_MAX_NODES,
+  richTextDocSchema,
+  richTextInputSchema,
+} from "./schema";
 
 const p = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
 const doc = (...content: unknown[]) => ({ type: "doc", content });
@@ -71,5 +77,57 @@ describe("richTextDocSchema", () => {
     expect(richTextInputSchema.safeParse(doc(p("a".repeat(RICH_TEXT_MAX_CHARS + 1)))).success).toBe(
       false,
     );
+  });
+});
+
+describe("richTextDocSchema size caps", () => {
+  const KEY = "uploads/2026/0f8fad5b-d9cb-469f-a165-70867728950e.webp";
+  const image = {
+    type: "image",
+    attrs: { src: KEY, alt: "A", width: 1, height: 1, decorative: false },
+  };
+
+  it("[RTE-002] caps the node count at 5,000 and the image count at 100", () => {
+    expect(RICH_TEXT_MAX_NODES).toBe(5_000);
+    expect(RICH_TEXT_MAX_IMAGES).toBe(100);
+    const images = (n: number) => ({
+      type: "doc",
+      content: Array.from({ length: n }, () => image),
+    });
+    expect(richTextDocSchema.safeParse(images(100)).success).toBe(true);
+    expect(richTextDocSchema.safeParse(images(101)).success).toBe(false);
+    const paragraphs = (n: number) => ({
+      type: "doc",
+      content: Array.from({ length: n }, () => p("x")),
+    });
+    expect(richTextDocSchema.safeParse(paragraphs(2_499)).success).toBe(true); // 1 + 2,499 x 2 nodes
+    expect(richTextDocSchema.safeParse(paragraphs(2_500)).success).toBe(false);
+  });
+
+  it("[RTE-002] rejects 200,000 hard breaks and 50,000 images quickly, on both schemas", () => {
+    const breaks = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: Array.from({ length: 200_000 }, () => ({ type: "hardBreak" })),
+        },
+      ],
+    };
+    const images = { type: "doc", content: Array.from({ length: 50_000 }, () => image) };
+    for (const value of [breaks, images]) {
+      const started = performance.now();
+      expect(richTextDocSchema.safeParse(value).success).toBe(false);
+      expect(richTextInputSchema.safeParse(value).success).toBe(false);
+      expect(performance.now() - started).toBeLessThan(500);
+    }
+  });
+
+  it("[RTE-002] rejects 10,000 nested levels without throwing", () => {
+    let node: unknown = p("deep");
+    for (let i = 0; i < 10_000; i += 1) node = { type: "blockquote", content: [node] };
+    expect(() => richTextDocSchema.safeParse(doc(node))).not.toThrow();
+    expect(richTextDocSchema.safeParse(doc(node)).success).toBe(false);
+    expect(() => richTextInputSchema.safeParse(doc(node))).not.toThrow();
   });
 });

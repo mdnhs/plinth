@@ -99,4 +99,22 @@ describe("RichTextEditor", () => {
     expect(box.getAttribute("aria-placeholder")).toBe("Write the details…");
     expect(screen.getByText("Write the details…").getAttribute("aria-hidden")).toBe("true");
   });
+
+  it("[RTE-012] loads a stored document that needs normalizing instead of showing it empty", async () => {
+    setup({
+      value: {
+        type: "doc",
+        content: [
+          {
+            type: "section",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Kept" }] }],
+          },
+          { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Title" }] },
+        ],
+      } as unknown as RichTextDoc,
+    });
+    const box = await screen.findByRole("textbox", { name: "Details" });
+    expect(box.textContent).toContain("Kept");
+    expect(box.querySelector("h2")?.textContent).toBe("Title");
+  });
 });

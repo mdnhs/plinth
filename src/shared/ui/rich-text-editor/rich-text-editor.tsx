@@ -66,7 +66,8 @@ export function RichTextEditor({
 
   const editor = useEditor({
     extensions: richTextExtensions({ mediaBaseUrl }),
-    content: value,
+    // A stored document that needs repair (old or hostile JSON) is loaded normalized, never shown empty.
+    content: normalizeRichText(value),
     immediatelyRender: true,
     editorProps: { attributes },
     onUpdate: ({ editor: e }) => onChangeRef.current(normalizeRichText(e.getJSON())),
@@ -80,8 +81,9 @@ export function RichTextEditor({
 
   // A new value from the caller (reset, load) replaces the document; our own echo does not.
   useEffect(() => {
-    if (!sameJson(normalizeRichText(editor.getJSON()), normalizeRichText(value))) {
-      editor.commands.setContent(value, { emitUpdate: false });
+    const next = normalizeRichText(value);
+    if (!sameJson(normalizeRichText(editor.getJSON()), next)) {
+      editor.commands.setContent(next, { emitUpdate: false });
     }
   }, [editor, value]);
 
