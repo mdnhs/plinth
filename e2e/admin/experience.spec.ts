@@ -833,28 +833,62 @@ test("[EXP-042] create, save a draft, publish, and read the role from the public
   await page.getByLabel("Start date").filter({ visible: true }).fill("2024-03");
   await page.getByRole("switch", { name: "I currently work here" }).click();
   await page.getByLabel("Summary").filter({ visible: true }).fill("Runs the platform.");
-  // After the first save Next keeps the /new page mounted but hidden (Activity): use the visible editor.
   const bar = page.getByTestId("experience-save-bar").filter({ visible: true });
   await bar.getByRole("button", { name: "Save draft" }).click();
+  // The URL becomes the role's edit page; the same editor stays mounted (history.replaceState).
   await expect(page).toHaveURL(/\/admin\/experience\/[0-9a-f-]{36}$/);
-  // Next keeps the previous route (/new) mounted but hidden (Activity), so only visible matches count.
   await expect(page.getByText("Draft · never published").filter({ visible: true })).toBeVisible();
   await expect(page.getByLabel("Detail page URL").filter({ visible: true })).toHaveValue(
     "e2e-northwind",
   );
   // A draft is not public.
   expect((await page.request.get(`${prodOrigin}/api/experience/e2e-northwind`)).status()).toBe(404);
-  // The "Draft saved" toast (bottom-right) covers the SaveBar's Publish button at 1440 until it closes; a toast
-  // under the pointer stays open, so the pointer moves away first.
-  await page.mouse.move(0, 0);
-  await expect(page.getByText("Draft saved")).toBeHidden({ timeout: 15_000 });
-  await bar.getByRole("button", { name: "Publish" }).click();
+  // The "Draft saved" toast sits above the SaveBar (ADM-035), so Publish is clickable at once.
+  const toastBox = (await page.getByText("Draft saved").boundingBox())!;
+  const publish = bar.getByRole("button", { name: "Publish" });
+  const publishBox = (await publish.boundingBox())!;
+  expect(toastBox.y + toastBox.height).toBeLessThan(publishBox.y);
+  await publish.click({ trial: true, timeout: 2_000 });
+  await publish.click();
   await expect(
     page.getByText(/Live on the site · last published/).filter({ visible: true }),
   ).toBeVisible();
   const pub = await page.request.get(`${prodOrigin}/api/experience/e2e-northwind`);
   expect(pub.status()).toBe(200);
   expect((await pub.json()).role).toBe("Platform Engineer");
+  await context.close();
+});
+
+test("[EXP-034] list -> Add -> Save draft -> All experience -> Add shows an empty form and the new row", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { context, page } = await openPage(browser, "/admin/experience");
+  await page.getByRole("link", { name: "Add experience" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/admin\/experience\/new$/);
+  const role = page.getByLabel("Role", { exact: true }).filter({ visible: true });
+  await role.fill("Kept Alive Engineer");
+  await page
+    .getByLabel("Company", { exact: true })
+    .filter({ visible: true })
+    .fill("E2E Activity Co");
+  await page
+    .getByTestId("experience-save-bar")
+    .filter({ visible: true })
+    .getByRole("button", { name: "Save draft" })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/experience\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "All experience" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/admin\/experience$/);
+  await expect(
+    page.getByRole("row").filter({ hasText: "Kept Alive Engineer" }).filter({ visible: true }),
+  ).toHaveCount(1);
+  await page.getByRole("link", { name: "Add experience" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/admin\/experience\/new$/);
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(
+    "New experience",
+  );
+  await expect(page.getByLabel("Role", { exact: true }).filter({ visible: true })).toHaveValue("");
   await context.close();
 });
 
