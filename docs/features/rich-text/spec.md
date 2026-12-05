@@ -4,6 +4,10 @@ Feature code `RTE`. Source: design spec section 17b ("Rich text (every long-text
 
 **Status: draft**
 
+**Delivered: RTE-001..RTE-005, RTE-011..RTE-015, RTE-020..RTE-022**
+
+Task 1 of `docs/superpowers/plans/2026-12-05-experience.md` built the shared editor and renderer. RTE-010 is built (lazy `next/dynamic`, `ssr: false`) and asserted on the production build for `/` (`e2e/platform/rich-text-bundles.spec.ts`); `/experience` and a detail page do not exist yet, so it is delivered when Task 6 adds them to that spec's route list.
+
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`): editor field `Field / Details` (`100:5236`: toolbar `100:5241`, document `100:5263`) in `Admin v2 — Edit experience` (`2062:8518`); rendered content `Rich text style guide (backend content)` (`58:401`) and the article blocks of the detail pages (`62:833`, `2062:6243`). The blog "Write post" editor (`98:3455`, floating toolbar `98:3506`) is the blog slice's variant and is not built here.
 
 Owner questions: `OD-115`, `OD-116` in `docs/figma-issues.md`.

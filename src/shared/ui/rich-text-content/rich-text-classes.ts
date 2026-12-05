@@ -1,0 +1,52 @@
+/*
+ * RTE-021: the typography of rendered rich text, shared by the renderer (both variants) and the editor's
+ * document area (card variant, RTE-012). Pure class strings, so the editor can import them without the
+ * server renderer.
+ *
+ * Figma `Rich text style guide (backend content)` 58:401 (article): h2 = Heading/H3 (24 line), h3 =
+ * Heading/H4 (19 line); p = Body/Default in `muted-foreground`; strong SemiBold `foreground`; links
+ * `foreground`, underlined from the font; ul / ol Body/Default `foreground-secondary`, markers outside with
+ * 22.5px (1.5 em) indent; blockquote 2px `foreground` left rule, padding 16, Body/Large `foreground`; inline
+ * code Mono/Small on `muted`, padding 2/6, radius sm (box 20 high); pre Mono/Small on `muted`, 1px `border`,
+ * radius lg, padding 14/16; images at content width with radius lg (OD-115). Blocks are 12 apart (the
+ * detail page's rich text 2019:2850).
+ *
+ * Card (Experience Card details 27:42 and the editor document 100:5263): Body/Small `foreground`, h2 =
+ * Heading/H4 (19), blocks 8 apart; list items are drawn as "• text" lines 8 apart: the marker is a "• " (or
+ * "1. ") before the item's first paragraph, in the text's own font, so wrapped lines start under it.
+ * The card h3 is not drawn: Label/Strong (docs/figma-issues.md).
+ */
+const shared = [
+  "flex min-w-0 flex-col break-words",
+  "[&_strong]:font-semibold [&_strong]:text-foreground",
+  "[&_em]:italic [&_u]:underline",
+  "[&_a]:text-foreground [&_a]:underline [&_a]:decoration-from-font [&_a]:[text-underline-position:from-font]",
+  "[&_:not(pre)>code]:rounded-sm [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-space-1-5 [&_:not(pre)>code]:py-space-0-5 [&_:not(pre)>code]:text-mono-small [&_:not(pre)>code]:leading-4 [&_:not(pre)>code]:text-foreground",
+  "[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-border [&_pre]:bg-muted [&_pre]:px-space-4 [&_pre]:py-space-3-5 [&_pre]:text-mono-small [&_pre]:leading-4 [&_pre]:text-foreground",
+  "[&_blockquote]:border-l-2 [&_blockquote]:border-foreground [&_blockquote]:pl-space-4 [&_blockquote]:text-foreground",
+  "[&_img]:h-auto [&_img]:w-full [&_img]:rounded-lg",
+].join(" ");
+
+const variants = {
+  article: [
+    "gap-space-3 text-body-default text-muted-foreground",
+    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
+    "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
+    "[&_ul]:text-foreground-secondary [&_ol]:text-foreground-secondary",
+    "[&_blockquote]:text-body-large",
+  ].join(" "),
+  card: [
+    "gap-space-2 text-body-small text-foreground",
+    "[&_h2]:text-heading-h4 [&_h2]:leading-[19px]",
+    "[&_h3]:text-label-strong [&_h3]:leading-[19px]",
+    "[&_ul]:flex [&_ul]:flex-col [&_ul]:gap-space-2 [&_ol]:flex [&_ol]:flex-col [&_ol]:gap-space-2 [&_li]:list-none",
+    "[&_ul>li>p:first-child]:before:content-['•_'] [&_ol>li>p:first-child]:before:content-[counter(list-item)'._']",
+  ].join(" "),
+} as const;
+
+export type RichTextVariant = keyof typeof variants;
+
+export function richTextClassName(variant: RichTextVariant): string {
+  return `${shared} ${variants[variant]}`;
+}

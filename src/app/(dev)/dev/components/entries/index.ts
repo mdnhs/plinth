@@ -47,6 +47,8 @@ import { AdminTopbarEntry } from "./admin-topbar";
 import { AdminSaveBarEntry } from "./admin-save-bar";
 import { AdminLeaveDialogEntry } from "./admin-leave-dialog";
 import { AdminMobileBarsEntry } from "./admin-mobile-bars";
+import { RichTextEditorEntry } from "./rich-text-editor";
+import { RichTextContentEntry } from "./rich-text-content";
 
 export type GalleryEntry = { name: string; title: string; node: ReactNode };
 
@@ -121,5 +123,7 @@ registerEntry("admin-topbar", createElement(AdminTopbarEntry), "Admin topbar");
 registerEntry("admin-save-bar", createElement(AdminSaveBarEntry), "Admin save bar");
 registerEntry("admin-leave-dialog", createElement(AdminLeaveDialogEntry), "Admin leave dialog");
 registerEntry("admin-mobile-bars", createElement(AdminMobileBarsEntry), "Admin mobile bars");
+registerEntry("rich-text-editor", createElement(RichTextEditorEntry), "Rich text editor");
+registerEntry("rich-text-content", createElement(RichTextContentEntry), "Rich text content");
 
 export const galleryEntries = registry.entries;

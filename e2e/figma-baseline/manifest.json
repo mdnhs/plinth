@@ -583,12 +583,7 @@
     "name": "sign-in-card",
     "nodeId": "101:4708",
     "project": "desktop-1440",
-    "crop": [
-      20,
-      12,
-      400,
-      468
-    ]
+    "crop": [20, 12, 400, 468]
   },
   {
     "name": "admin-topbar",
@@ -599,56 +594,31 @@
     "name": "admin-mobile-app-bar-root",
     "nodeId": "107:4750",
     "project": "design-system",
-    "crop": [
-      0,
-      39,
-      390,
-      57
-    ]
+    "crop": [0, 39, 390, 57]
   },
   {
     "name": "admin-mobile-app-bar-detail",
     "nodeId": "107:4763",
     "project": "design-system",
-    "crop": [
-      0,
-      39,
-      390,
-      57
-    ]
+    "crop": [0, 39, 390, 57]
   },
   {
     "name": "admin-mobile-tab-bar",
     "nodeId": "107:4777",
     "project": "design-system",
-    "crop": [
-      0,
-      0,
-      390,
-      67
-    ]
+    "crop": [0, 0, 390, 67]
   },
   {
     "name": "admin-mobile-action-bar-dirty",
     "nodeId": "107:4910",
     "project": "design-system",
-    "crop": [
-      16,
-      16,
-      390,
-      109
-    ]
+    "crop": [16, 16, 390, 109]
   },
   {
     "name": "overview-quick-actions",
     "nodeId": "90:1334",
     "project": "desktop-1440",
-    "crop": [
-      0,
-      8,
-      360,
-      225
-    ]
+    "crop": [0, 8, 360, 225]
   },
   {
     "name": "overview-header",
@@ -684,5 +654,64 @@
     "name": "profile-status-box",
     "nodeId": "96:2747",
     "project": "desktop-1440"
+  },
+  {
+    "name": "rich-text-editor",
+    "nodeId": "100:5236",
+    "project": "design-system"
+  },
+  {
+    "name": "rich-text-content-h2",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 70, 658, 24]
+  },
+  {
+    "name": "rich-text-content-h3",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 116, 658, 19]
+  },
+  {
+    "name": "rich-text-content-p",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 157, 658, 48]
+  },
+  {
+    "name": "rich-text-content-ul",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 227, 658, 72]
+  },
+  {
+    "name": "rich-text-content-ol",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 321, 658, 72]
+  },
+  {
+    "name": "rich-text-content-blockquote",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 415, 658, 28]
+  },
+  {
+    "name": "rich-text-content-code",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 465, 77, 20]
+  },
+  {
+    "name": "rich-text-content-pre",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 507, 658, 78]
+  },
+  {
+    "name": "rich-text-content-img",
+    "nodeId": "58:401",
+    "project": "design-system",
+    "crop": [206, 607, 658, 240]
   }
 ]

@@ -363,3 +363,15 @@ Logged while writing `docs/features/experience/spec.md` and `docs/features/rich-
 - **[OD-114] Owner decision needed.** **OG image.** The Search & sharing card shows an OG preview with "Replace image" and "1200 × 630"; the design spec generates OG images per page type with `next/og`. **Options:** (a) generated image (role, company, period, accent) unless the owner uploads one, which is cropped to 1200x630; (b) upload only. **Current default:** (a).
 - **[OD-115] Owner decision needed.** **Rich text toolbar.** "Paragraph ▾" options are not drawn; the style guide (`58:401`) has no underline and no image row. **Options:** (a) Paragraph / Heading (h2) / Subheading (h3); underline rendered as `<u>`; image requires alt text and renders at content width; (b) other. **Current default:** (a).
 - **[OD-116] Owner decision needed.** **Rich text link UI.** No link editing popover is drawn. **Options:** (a) a popover built from Input and Button with Apply / Remove; (b) design a node. **Current default:** (a).
+
+## Rich text implementation notes (Experience plan Task 1, 2026-12-05)
+
+Implementation notes, no owner decision needed unless marked.
+
+- **Style guide vs detail page list colour.** `58:401` draws ul / ol in `foreground-secondary`; the detail page's rich text (`2019:2852`) draws its list in `muted-foreground`. The renderer follows the style guide (RTE-021 names `58:401`).
+- **figcaption.** `58:401` shows "img + figcaption", but RTE-001 has no caption node or attribute; images render at content width with radius lg and no caption. The gallery keeps the caption's 8 + 16 px as an empty box that the visual test masks.
+- **Inline code row.** The `58:401` code row is 20 high (the chip alone); in Chrome an inline `code` sits in its paragraph's 24px line, so the rendered row is 24 high. The chip itself is 77x20 as drawn.
+- **Card variant h3, card lists.** The card (Experience Card details, editor document `100:5263`) draws only an H4 heading and "• text" lines 8 apart. h2 renders Heading/H4; the undrawn h3 uses Label/Strong; list markers are "• " / "1. " in the text font before the item (wrapped lines start under the marker, as the drawn text would).
+- **Toolbar tools.** The Link, Image and Code tools have no radius in `100:5241` (the text tools have radius sm); built as drawn. Hover and focus are not drawn: hover `accent`, focus the project accent glow. "Paragraph ▾" is 86 wide in Figma with a small caret: Manrope has no ▾ and the fallback glyph is 8.3px at 13px, so the caret is set at 8px (5px wide) and the tool keeps a min width of 86 so it does not jump between Paragraph / Heading / Subheading.
+- **Editor minimum height and placeholder.** Not drawn: the document keeps the drawn 139px as its minimum height; the placeholder is Body/Small `muted-foreground` at the text position.
+- **Link and Image popovers (OD-115, OD-116 defaults).** Built from the Dropdown Menu surface with the project Input, Checkbox and Buttons: Link has URL, Apply, Remove; Image has Choose image, Alt text, "Decorative image (no alt text)" and Insert image.
