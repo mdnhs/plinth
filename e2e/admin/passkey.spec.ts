@@ -84,7 +84,7 @@ async function passwordStep(page: Page) {
   await expect(page).toHaveURL(`${prodOrigin}/admin/sign-in/code`);
 }
 
-test("[AUTH-062] add a passkey, sign out, password then passkey reaches the admin, then remove it", async ({
+test("[AUTH-062] [AUTH-061] add a passkey, sign out, password then passkey reaches the admin, then remove it", async ({
   browser,
 }) => {
   const context = await browser.newContext({

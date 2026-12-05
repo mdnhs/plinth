@@ -132,7 +132,7 @@ describe("Admin sign-in and 2-step UI", () => {
     expect(screen.getByLabelText("Recovery code")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
-  it("[AUTH-060] the code screen offers a passkey; passkey-only hides the 6-digit boxes", async () => {
+  it("[AUTH-060] [AUTH-061] the code screen offers a passkey; passkey-only hides the 6-digit boxes", async () => {
     const user = userEvent.setup();
     const { container, unmount } = render(
       <TwoFactorForm

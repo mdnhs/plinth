@@ -54,7 +54,7 @@ describe("SecondFactors (Account & security)", () => {
     expect(screen.getByRole("button", { name: "Set up" })).toBeVisible();
   });
 
-  it("[AUTH-058] authenticator setup: password, local QR and manual key, code, then backup codes once", async () => {
+  it("[AUTH-058] [AUTH-061] authenticator setup: password, local QR and manual key, code, then backup codes once", async () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .fn()
@@ -128,7 +128,7 @@ describe("SecondFactors (Account & security)", () => {
     ).toBeVisible();
   });
 
-  it("[AUTH-059] removing the last factor warns about password-only and needs the password", async () => {
+  it("[AUTH-059] [AUTH-061] removing the last factor warns about password-only and needs the password", async () => {
     const user = userEvent.setup();
     const fetchMock = vi
       .fn()
