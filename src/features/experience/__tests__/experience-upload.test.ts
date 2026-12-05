@@ -143,5 +143,19 @@ describe("experience uploads", () => {
     };
     const result = await uploadExperienceImage(png(), "photo", () => {}, { fetcher, put });
     expect(result.ok ? null : result.kind).toBe("failed");
+    // A blocked CORS preflight looks like a network error to the browser, so only this case names CORS.
+    expect(result.ok ? null : result.message).toBe(
+      "Upload failed · check your connection or the bucket CORS rule",
+    );
+  });
+
+  it("[EXP-038] a storage answer other than 2xx is a failure that does not blame CORS", async () => {
+    const { fetcher } = okFetcher();
+    const result = await uploadExperienceImage(png(), "photo", () => {}, {
+      fetcher,
+      put: async () => 403,
+    });
+    expect(result.ok ? null : result.kind).toBe("failed");
+    expect(result.ok ? null : result.message).toBe("Upload failed · storage refused the file (403)");
   });
 });

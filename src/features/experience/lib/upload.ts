@@ -133,10 +133,19 @@ export async function uploadExperienceImage(
   try {
     const status = await put(presign.data.url, presign.data.headers, body, onProgress);
     if (status < 200 || status >= 300) {
-      return { ok: false, kind: "failed", message: "Upload failed · check the bucket CORS rule" };
+      return {
+        ok: false,
+        kind: "failed",
+        message: `Upload failed · storage refused the file (${status})`,
+      };
     }
   } catch {
-    return { ok: false, kind: "failed", message: "Upload failed · check your connection" };
+    // The browser reports a blocked CORS preflight as a network error, so this is the only case that names CORS.
+    return {
+      ok: false,
+      kind: "failed",
+      message: "Upload failed · check your connection or the bucket CORS rule",
+    };
   }
   onProgress(1);
 
