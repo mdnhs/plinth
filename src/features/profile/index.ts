@@ -1,6 +1,9 @@
+import { registerUploadKeyReferenceSource } from "@/features/storage";
 import { registerProfileOverview } from "./server/overview";
+import { profileReferencesUploadKey } from "./server/queries";
 
 registerProfileOverview();
+registerUploadKeyReferenceSource("profile", profileReferencesUploadKey);
 
 export {
   mediaProcessInputSchema,
@@ -20,6 +23,7 @@ export {
 export {
   emptyProfileEditable,
   isUploadKeyReferenced,
+  profileReferencesUploadKey,
   readAdminProfile,
   readPublishedProfile,
   registerCurrentRoleProvider,

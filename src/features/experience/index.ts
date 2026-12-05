@@ -1,3 +1,8 @@
+import { registerUploadKeyReferenceSource } from "@/features/storage";
+import { experienceReferencesUploadKey } from "./server/queries";
+
+registerUploadKeyReferenceSource("experience", experienceReferencesUploadKey);
+
 export {
   EXPERIENCE_LIMITS,
   EXPERIENCE_SLUG_PATTERN,
@@ -42,9 +47,11 @@ export {
   readPublishedExperience,
   readPublishedExperienceBySlug,
   isExperienceUploadKeyReferenced,
+  experienceReferencesUploadKey,
 } from "./server/queries";
 export {
   EXPERIENCE_MEDIA_MAX_BYTES,
+  EXPERIENCE_SVG_MESSAGES,
   processExperienceMedia,
   type ExperienceMediaDeps,
   type ExperienceMediaKind,

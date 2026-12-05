@@ -31,7 +31,7 @@ Figma: editor field `100:5236` (toolbar idle and with Bold active), renderer `58
 
 ### Task 2: Data, media pipeline and service (EXP-001..EXP-012)
 
-**Owner decision (OD-94):** logo uploads accept SVG. The presign route allows `image/svg+xml` only for the logo kind; media processing rasterises it with sharp (`limitInputPixels`) to the WebP variants, deletes the original, never stores or serves raw SVG, and rejects what it cannot rasterise. Tests include a hostile SVG (script, event handlers, external `href`) and an SVG uploaded as a photo (rejected).
+**Owner decision (OD-94):** logo uploads accept SVG (at most 1 MB; raster logos 5 MB). The presign route allows `image/svg+xml` only for the logo kind; media processing rasterises it with sharp (`limitInputPixels`) to the WebP variants, deletes the original, never stores or serves raw SVG, and rejects what it cannot rasterise. Tests include a hostile SVG (script, event handlers, external `href`) and an SVG uploaded as a photo (rejected).
 
 Files: `src/server/db/schema/experience.ts` (+ index export, migration via `pnpm db:generate`), `src/server/cache/tags.ts` (`experience: "experience"`), `src/shared/lib/upload-key.ts` (photo `-w480|960|1600`, logo `-w128|256`, og variant shapes), `src/features/storage/server/image-pipeline.ts` (generic sharp pipeline extracted from `profile/server/media.ts`, profile keeps a thin wrapper and its tests stay green), `src/features/experience/{schemas/experience.ts,server/queries.ts,server/service.ts,server/media.ts,server/slug.ts,lib/period.ts}`, `src/server/db/seed-sample.ts` (three sample roles with gallery), tests `src/features/experience/__tests__/*.test.ts` and `*.db.test.ts`.
 

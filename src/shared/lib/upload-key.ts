@@ -26,6 +26,9 @@ export const originalUploadKeySchema = z
  */
 export const svgUploadKeySchema = z.string().regex(SVG_UPLOAD_KEY, "Invalid uploaded object key");
 
+/** A generated WebP variant only (EXP-011): what experience image fields store, never an unprocessed original. */
+export const processedImageKeySchema = z.string().regex(VARIANT_KEY, "Invalid processed image key");
+
 /** A key the app may store: a generated upload or one of its generated WebP variants. */
 export const uploadKeySchema = z
   .string()

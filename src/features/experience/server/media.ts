@@ -30,6 +30,13 @@ const INVALID_TYPE: Record<ExperienceMediaKind, string> = {
   og: "Please upload a JPG, PNG or WebP image.",
 };
 
+/** The SVG logo errors (EXP-010, OD-94): their own wording, not the raster one. */
+export const EXPERIENCE_SVG_MESSAGES = {
+  invalid:
+    "This SVG can't be used. Upload a plain drawing (no scripts, embedded images, styles, filters or links), or a PNG.",
+  tooLarge: "SVG logos must be smaller than 1 MB and at most 10,000 units wide and high.",
+} as const;
+
 export type ExperienceMediaResult = {
   kind: ExperienceMediaKind;
   /** The largest variant: what a stored `key` field points at. */
@@ -70,6 +77,8 @@ export async function processExperienceMedia(
       tooLarge: `File must be smaller than ${maxBytes / 1024 / 1024} MB.`,
       invalidType: INVALID_TYPE[input.kind],
       pixelLimit: "Image must be at most 40 megapixels.",
+      svgInvalid: EXPERIENCE_SVG_MESSAGES.invalid,
+      svgTooLarge: EXPERIENCE_SVG_MESSAGES.tooLarge,
     },
   });
   const largest = image.variants[image.variants.length - 1];

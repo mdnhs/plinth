@@ -1,10 +1,11 @@
 import { crc32 } from "node:zlib";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
-import { InvalidMediaError } from "@/features/storage";
+import { InvalidMediaError, sanitizeSvg } from "@/features/storage";
 import { createFakeStorage, type FakeStorage } from "@/features/storage/testing";
 import {
   EXPERIENCE_MEDIA_MAX_BYTES,
+  EXPERIENCE_SVG_MESSAGES,
   processExperienceMedia,
   type ExperienceMediaKind,
 } from "../server/media";
@@ -202,22 +203,48 @@ describe("experience media pipeline", () => {
     }
   });
 
-  it("[EXP-010] an editor-exported SVG (XML declaration, comment, public DOCTYPE) is rasterised", async () => {
+  it("[EXP-010] a Figma-exported logo SVG (clip path, gradient, evenodd paths) is rasterised", async () => {
     const storage = createFakeStorage();
-    const exported =
-      '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generator: Adobe Illustrator 27.0 -->\n' +
-      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' +
-      svgText(
-        '<style>.st0{fill:#123456;}</style><rect class="st0" width="64" height="32"/>',
-        'version="1.1" xml:space="preserve" viewBox="0 0 64 32"',
-      );
-    const key = await put(storage, "svg", exported);
+    const figma = `<svg width="120" height="40" viewBox="0 0 120 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_12_34)">
+<path d="M10 10H110V30H10V10Z" fill="#1E1E1E"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M20 15C25 12 35 12 40 15V25H20V15Z" fill="url(#paint0_linear_12_34)"/>
+<circle cx="60" cy="20" r="6" stroke="white" stroke-width="2" stroke-opacity="0.8"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_12_34" x1="20" y1="15" x2="40" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF7A00"/>
+<stop offset="1" stop-color="#FF0069"/>
+</linearGradient>
+<clipPath id="clip0_12_34">
+<rect width="120" height="40" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+`;
+    const key = await put(storage, "svg", figma);
     const result = await run(storage, "logo", key);
     expect(result.variants).toHaveLength(2);
     expect(await storage.get(key)).toBeNull();
   });
 
-  it("[EXP-010] a hostile SVG (script, event handler, external href) is refused and deleted", async () => {
+  it("[EXP-010] an Illustrator-style SVG (XML declaration, comment, public DOCTYPE, xlink, style attributes) is rasterised", async () => {
+    const storage = createFakeStorage();
+    const exported =
+      '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generator: Adobe Illustrator 27.0 -->\n' +
+      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' +
+      svgText(
+        '<defs><rect id="r" width="20" height="10"/></defs><title>Logo</title>' +
+          '<g style="fill:#123456;fill-opacity:0.9"><rect width="64" height="32"/></g>' +
+          '<use xlink:href="#r" x="4" y="4" style="fill:url(#none)"/>',
+        'version="1.1" x="0px" y="0px" xml:space="preserve" viewBox="0 0 64 32"',
+      );
+    const key = await put(storage, "svg", exported);
+    const result = await run(storage, "logo", key);
+    expect(result.variants).toHaveLength(2);
+  });
+
+  it("[EXP-010] a hostile SVG (script, event handler, external href) is refused with the SVG message and deleted", async () => {
     const storage = createFakeStorage();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const hostile = svgText(
@@ -225,32 +252,96 @@ describe("experience media pipeline", () => {
         '<image href="https://evil.example/track.png" width="10" height="10"/>',
     );
     const key = await put(storage, "svg", hostile);
-    expect(await reason(run(storage, "logo", key))).toBe("invalid_type");
-    expect(await storage.get(key)).toBeNull();
+    const error = await run(storage, "logo", key).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(InvalidMediaError);
+    expect((error as InvalidMediaError).reason).toBe("invalid_type");
+    expect((error as InvalidMediaError).message).toBe(EXPERIENCE_SVG_MESSAGES.invalid);
     expect(storage.objects.size).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
 
-  it("[EXP-010] each scriptable or external SVG feature on its own is refused", async () => {
+  it("[EXP-010] every scriptable, external, embedded or escaped SVG payload is refused", async () => {
+    const bigPng = Buffer.from(await pngWithClaimedSize(12_000, 12_000)).toString("base64");
     const cases = [
       svgText("<script>1</script>"),
       svgText('<g onclick="x()"><rect width="1" height="1"/></g>'),
       svgText('<use xlink:href="https://evil.example/a.svg#x"/>'),
       svgText('<image href="file:///etc/passwd" width="1" height="1"/>'),
-      svgText('<image href="data:image/png;base64,AAAA" width="1" height="1"/>'),
+      svgText(`<image href="data:image/png;base64,${bigPng}" width="10" height="10"/>`),
+      // Decoy: a quoted `href='#q` inside another attribute must not hide the real href.
+      svgText(`<image title=" href='#q" href='data:image/png;base64,${bigPng}' width="10" height="10"/>`),
+      svgText(
+        '<xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="data:text/plain,hello" parse="text"/>',
+      ),
       svgText('<rect width="1" height="1" fill="url(https://evil.example/p)"/>'),
-      svgText('<style>@import url("https://evil.example/x.css");</style>'),
+      svgText('<rect width="1" height="1" style="fill:u\\72l(data:image/png;base64,AAAA)"/>'),
+      svgText('<rect width="1" height="1" fill="u\\72l(#a)"/>'),
+      svgText('<style>@\\69mport url("https://evil.example/x.css");</style>'),
+      svgText('<style>.a{fill:red}</style><rect class="a" width="1" height="1"/>'),
+      svgText('<rect width="1" height="1" style="background-image:url(#a)"/>'),
+      svgText('<rect width="1" height="1" fill="image(https://evil.example/x.png)"/>'),
       svgText('<foreignObject width="1" height="1"><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>'),
+      svgText('<rect xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:label="x" width="1" height="1"/>'),
+      svgText('<g xml:base="https://evil.example/"><use href="#a"/></g><rect id="a" width="1" height="1"/>'),
+      svgText('<filter id="f"><feTurbulence baseFrequency="0.9"/></filter><rect width="1" height="1" filter="url(#f)"/>'),
       `<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY a "aaaaaaaa">]>${svgText("<text>&a;</text>")}`,
       `<?xml-stylesheet href="https://evil.example/x.css"?>${svgText("")}`,
+      `<svg xmlns="http://www.w3.org/1999/xhtml"><rect width="1" height="1"/></svg>`,
     ];
     for (const body of cases) {
       const storage = createFakeStorage();
       const key = await put(storage, "svg", body);
-      expect(await reason(run(storage, "logo", key)), body).toBe("invalid_type");
-      expect(storage.objects.size, body).toBe(0);
+      expect(await reason(run(storage, "logo", key)), body.slice(0, 200)).toBe("invalid_type");
+      expect(storage.objects.size, body.slice(0, 200)).toBe(0);
     }
+  });
+
+  it("[EXP-010] use bombs (nested, self-referencing or dangling use) are refused", async () => {
+    let fanOut = '<defs><rect id="a0" width="1" height="1"/>';
+    for (let i = 1; i <= 10; i++) {
+      fanOut += `<g id="a${i}">${`<use href="#a${i - 1}"/>`.repeat(10)}</g>`;
+    }
+    fanOut += '</defs><use href="#a10"/>';
+    const cases = [
+      svgText(fanOut),
+      svgText('<g id="x"><use href="#x"/></g>'),
+      svgText('<use href="#missing"/>'),
+      svgText(`${'<rect id="r" width="1" height="1"/>'}${'<use href="#r"/>'.repeat(300)}`),
+    ];
+    for (const body of cases) {
+      const storage = createFakeStorage();
+      const key = await put(storage, "svg", body);
+      expect(await reason(run(storage, "logo", key)), body.slice(0, 120)).toBe("invalid_type");
+      expect(storage.objects.size).toBe(0);
+    }
+  });
+
+  it("[EXP-010] too many elements or too deep nesting is refused", async () => {
+    const cases = [
+      svgText('<rect width="1" height="1"/>'.repeat(20_000)),
+      svgText(`${"<g>".repeat(100)}<rect width="1" height="1"/>${"</g>".repeat(100)}`),
+    ];
+    for (const body of cases) {
+      const storage = createFakeStorage();
+      const key = await put(storage, "svg", body);
+      expect(await reason(run(storage, "logo", key))).toBe("invalid_type");
+      expect(storage.objects.size).toBe(0);
+    }
+  });
+
+  it("[EXP-010] the rasterised SVG is a re-serialised allowlisted tree, not the uploaded bytes", () => {
+    const result = sanitizeSvg(
+      '<?xml version="1.0"?><!-- secret comment --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x">' +
+        svgText('<title>A &amp; B</title><rect width="10" height="10" fill="#fff"/>'),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.svg).not.toContain("secret comment");
+    expect(result.svg).not.toContain("DOCTYPE");
+    expect(result.svg).toContain('<rect width="10" height="10" fill="#fff"/>');
+    expect(result.svg).toContain("<title>A &amp; B</title>");
+    expect(result.svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
   });
 
   it("[EXP-010] an SVG uploaded as a photo or a share image is refused and deleted", async () => {
@@ -267,19 +358,31 @@ describe("experience media pipeline", () => {
     expect(storage.objects.size).toBe(0);
   });
 
-  it("[EXP-010] an SVG that cannot be rasterised, is oversize or claims a huge canvas is refused and deleted", async () => {
-    const cases: [string, Uint8Array | string][] = [
-      ["malformed", '<svg xmlns="http://www.w3.org/2000/svg"><rect'],
-      ["not utf-8", new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0x20, 0xff, 0xfe, 0x3e])],
-      ["not svg", "<html><body>hi</body></html>"],
-      ["oversize", svgText(`<!-- ${"x".repeat(1024 * 1024)} -->`)],
-      ["huge canvas", svgText('<rect width="1" height="1"/>', 'width="100000" height="100000"')],
+  it("[EXP-010] an SVG that cannot be parsed, is over 1 MB or declares a huge canvas is refused and deleted", async () => {
+    const cases: [string, Uint8Array | string, string, string][] = [
+      ["malformed", '<svg xmlns="http://www.w3.org/2000/svg"><rect', "invalid_type", EXPERIENCE_SVG_MESSAGES.invalid],
+      [
+        "not utf-8",
+        new Uint8Array([0x3c, 0x73, 0x76, 0x67, 0x20, 0xff, 0xfe, 0x3e]),
+        "invalid_type",
+        EXPERIENCE_SVG_MESSAGES.invalid,
+      ],
+      ["not svg", "<html><body>hi</body></html>", "invalid_type", EXPERIENCE_SVG_MESSAGES.invalid],
+      ["oversize", svgText(`<!-- ${"x".repeat(1024 * 1024)} -->`), "too_large", EXPERIENCE_SVG_MESSAGES.tooLarge],
+      [
+        "huge canvas",
+        svgText('<rect width="1" height="1"/>', 'width="100000" height="100000"'),
+        "too_large",
+        EXPERIENCE_SVG_MESSAGES.tooLarge,
+      ],
     ];
-    for (const [label, body] of cases) {
+    for (const [label, body, expectedReason, expectedMessage] of cases) {
       const storage = createFakeStorage();
       const key = await put(storage, "svg", body);
-      const why = await reason(run(storage, "logo", key));
-      expect(["invalid_type", "too_large", "corrupt"], label).toContain(why);
+      const error = await run(storage, "logo", key).catch((e: unknown) => e);
+      expect(error, label).toBeInstanceOf(InvalidMediaError);
+      expect((error as InvalidMediaError).reason, label).toBe(expectedReason);
+      expect((error as InvalidMediaError).message, label).toBe(expectedMessage);
       expect(storage.objects.size, label).toBe(0);
     }
   });

@@ -9,8 +9,8 @@ import { richTextDocSchema } from "@/shared/lib/rich-text/schema";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
 import {
   originalUploadKeySchema,
+  processedImageKeySchema,
   svgUploadKeySchema,
-  uploadKeySchema,
 } from "@/shared/lib/upload-key";
 
 /** Fixed employment types (OD-97); stored only, not shown publicly. */
@@ -48,14 +48,14 @@ export const experienceSlugSchema = z
 const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "Use a month like 2024-03");
 
 const variantSchema = z.strictObject({
-  key: uploadKeySchema,
+  key: processedImageKeySchema,
   width: z.number().int().positive().max(4096),
   height: z.number().int().positive().max(4096),
 });
 
 const galleryItemSchema = z.strictObject({
   id: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/, "Invalid photo id"),
-  key: uploadKeySchema,
+  key: processedImageKeySchema,
   variants: z.array(variantSchema).max(6),
   width: z.number().int().positive().max(20_000),
   height: z.number().int().positive().max(20_000),
@@ -77,7 +77,7 @@ const editableFields = {
   startMonth: monthSchema.nullable(),
   endMonth: monthSchema.nullable(),
   isCurrent: z.boolean(),
-  logoKey: uploadKeySchema.nullable(),
+  logoKey: processedImageKeySchema.nullable(),
   logoVariants: z.array(variantSchema).max(4),
   summary: text(EXPERIENCE_LIMITS.summary, "the summary"),
   details: richTextDocSchema,
@@ -95,7 +95,7 @@ const editableFields = {
     .max(EXPERIENCE_LIMITS.gallery, `Add at most ${EXPERIENCE_LIMITS.gallery} photos`),
   metaTitle: text(EXPERIENCE_LIMITS.metaTitle, "the meta title"),
   metaDescription: text(EXPERIENCE_LIMITS.metaDescription, "the meta description"),
-  ogImageKey: uploadKeySchema.nullable(),
+  ogImageKey: processedImageKeySchema.nullable(),
   showOnHomepage: z.boolean(),
   showDetailsLink: z.boolean(),
 };

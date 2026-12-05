@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { isUploadKeyReferencedAnywhere } from "@/features/storage";
 import type { Db } from "@/server/db/client";
 import { profile, siteSettings } from "@/server/db/schema";
 import { VersionConflictError } from "@/server/errors";
@@ -231,25 +232,19 @@ export async function readPublishedProfile(db: Db): Promise<PublishedProfile | n
 }
 
 /**
- * True when `key` is in use: the published avatar, its variants or the resume, the same in the saved draft, or the
- * site's share image (`PRO-011`). Media processing never deletes such a key.
+ * True when the profile stores `key`: the published avatar, its variants or the resume, or the same in the saved
+ * draft (`PRO-011`). Registered with the storage reference registry from `index.ts`.
  */
-export async function isUploadKeyReferenced(db: Db, key: string): Promise<boolean> {
-  const [[row], [settingsRow]] = await Promise.all([
-    db
-      .select({
-        avatarKey: profile.avatarKey,
-        avatarVariants: profile.avatarVariants,
-        resumeKey: profile.resumeKey,
-        draft: profile.draft,
-      })
-      .from(profile)
-      .where(eq(profile.id, ROW_ID)),
-    db
-      .select({ ogImageKey: siteSettings.ogImageKey })
-      .from(siteSettings)
-      .where(eq(siteSettings.id, ROW_ID)),
-  ]);
+export async function profileReferencesUploadKey(db: Db, key: string): Promise<boolean> {
+  const [row] = await db
+    .select({
+      avatarKey: profile.avatarKey,
+      avatarVariants: profile.avatarVariants,
+      resumeKey: profile.resumeKey,
+      draft: profile.draft,
+    })
+    .from(profile)
+    .where(eq(profile.id, ROW_ID));
   const keys = new Set<string>();
   const add = (snapshot: {
     avatarKey: string | null;
@@ -264,8 +259,15 @@ export async function isUploadKeyReferenced(db: Db, key: string): Promise<boolea
     add(row);
     if (row.draft) add(row.draft);
   }
-  if (settingsRow?.ogImageKey) keys.add(settingsRow.ogImageKey);
   return keys.has(key);
+}
+
+/**
+ * True when any feature stores `key` (the profile, a role, the site share image), when a lookup fails or when a
+ * source is missing (`PRO-011`, `EXP-005`). Media processing never deletes such a key.
+ */
+export async function isUploadKeyReferenced(db: Db, key: string): Promise<boolean> {
+  return isUploadKeyReferencedAnywhere(db, key);
 }
 
 export function toPublicProfilePayload(

@@ -83,6 +83,25 @@ describe("experience schemas", () => {
     ).toBe(false);
   });
 
+  it("[EXP-011] stored logo, gallery and share image keys must be processed WebP variants, never originals", () => {
+    const original = key(9, "", "png");
+    const variant = { key: key(9, "-w480"), width: 480, height: 320 };
+    const photo = { id: "p1", key: key(9, "-w1600"), variants: [variant], width: 1600, height: 1067, caption: "" };
+    expect(
+      experienceEditableSchema.safeParse(
+        valid({ logoKey: key(8, "-w256"), ogImageKey: key(7, "-og"), gallery: [photo] }),
+      ).success,
+    ).toBe(true);
+    expect(paths(experienceEditableSchema.safeParse(valid({ logoKey: original })))).toContain("logoKey");
+    expect(paths(experienceEditableSchema.safeParse(valid({ ogImageKey: original })))).toContain("ogImageKey");
+    expect(
+      paths(experienceEditableSchema.safeParse(valid({ gallery: [{ ...photo, key: original }] }))),
+    ).toContain("gallery.0.key");
+    expect(
+      paths(experienceEditableSchema.safeParse(valid({ logoVariants: [{ ...variant, key: original }] }))),
+    ).toContain("logoVariants.0.key");
+  });
+
   it("[EXP-006] location, meta title and meta description have their length limits", () => {
     expect(paths(experienceEditableSchema.safeParse(valid({ location: "l".repeat(81) })))).toContain("location");
     expect(paths(experienceEditableSchema.safeParse(valid({ metaTitle: "t".repeat(61) })))).toContain("metaTitle");

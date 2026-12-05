@@ -1,5 +1,5 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
-import { isUploadKeyReferenced } from "@/features/profile";
+import { isUploadKeyReferencedAnywhere } from "@/features/storage";
 import type { Db } from "@/server/db/client";
 import {
   experience,
@@ -126,7 +126,10 @@ function publicVariants(base: string | null, variants: ExperienceMediaVariant[])
   });
 }
 
-/** Published columns with resolved media URLs (EXP-002); no draft value and no storage key leaves this function. */
+/**
+ * Published columns with resolved media URLs (EXP-002). No draft value is read; media appear only as public URLs
+ * (which contain the object key, as every public R2 URL does), never as bare key fields.
+ */
 function toPublicExperience(row: Row, base: string | null): PublicExperience {
   const logoUrl = row.logoKey ? mediaUrl(base, row.logoKey) : null;
   return {
@@ -576,11 +579,8 @@ export async function writeOrder(db: Db, ids: string[], version: number): Promis
   });
 }
 
-/**
- * True when `key` is stored by any role (published columns or draft), the profile or settings (EXP-005). Media
- * deletion never removes such a key; a failing lookup throws, and callers treat that as referenced.
- */
-export async function isExperienceUploadKeyReferenced(db: Db, key: string): Promise<boolean> {
+/** True when any role stores `key` (published columns or draft). Registered with the storage reference registry. */
+export async function experienceReferencesUploadKey(db: Db, key: string): Promise<boolean> {
   const rows = await db
     .select({
       logoKey: experience.logoKey,
@@ -595,5 +595,13 @@ export async function isExperienceUploadKeyReferenced(db: Db, key: string): Prom
     if (snapshotKeys(row).has(key)) return true;
     if (row.draft && snapshotKeys(row.draft).has(key)) return true;
   }
-  return isUploadKeyReferenced(db, key);
+  return false;
+}
+
+/**
+ * True when any feature stores `key` (a role, the profile, the site share image), when a lookup fails or when a
+ * source is missing (EXP-005). Media deletion never removes such a key.
+ */
+export async function isExperienceUploadKeyReferenced(db: Db, key: string): Promise<boolean> {
+  return isUploadKeyReferencedAnywhere(db, key);
 }

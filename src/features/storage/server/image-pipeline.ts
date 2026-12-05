@@ -1,4 +1,5 @@
 import sharp, { type Metadata } from "sharp";
+import { sanitizeSvg } from "./svg-sanitize";
 import type { StorageDriver } from "./driver";
 
 /** Why an uploaded object was refused (400 `invalid_media`); the object is deleted unless it is referenced. */
@@ -79,35 +80,8 @@ export function detectMagicBytes(bytes: Uint8Array): DetectedFileType | null {
 export const MAX_IMAGE_INPUT_PIXELS = 40_000_000;
 /** An SVG is markup; it is refused above this size before it is parsed (matches the presign cap). */
 export const MAX_SVG_BYTES = 1024 * 1024;
-
-/**
- * Why an SVG is refused before it is rasterised (EXP-010), or null when it is a plain self-contained drawing.
- * The rasteriser (librsvg) runs no script and loads nothing from the network, but the pipeline is stricter: no
- * DTD or entities (expansion bombs), no script, event handler, `foreignObject` or stylesheet import, and no
- * reference to anything outside the document (`href`, `xlink:href`, `src` or `url(...)` must point at `#id`).
- */
-export function svgRejection(text: string): string | null {
-  const body = text.replace(/^\uFEFF/, "");
-  // A plain `<!DOCTYPE svg PUBLIC …>` (editor exports) is allowed and removed before rasterising; an internal
-  // subset or an entity is not.
-  if (/<!ENTITY/i.test(body) || /<!DOCTYPE[^>]*\[/i.test(body)) return "DTD or entity";
-  if (!/^\s*(?:<\?xml[^>]*\?>\s*)?(?:(?:<!--[\s\S]*?-->|<!DOCTYPE[^>[]*>)\s*)*<svg[\s>]/i.test(body)) {
-    return "not an SVG document";
-  }
-  if (/<\?xml-stylesheet/i.test(body)) return "external stylesheet";
-  if (/<\s*(?:[a-z0-9_-]+:)?(?:script|foreignObject|iframe|embed|object)\b/i.test(body)) {
-    return "script or embedded content";
-  }
-  if (/[\s"'/]on[a-z]+\s*=/i.test(body)) return "event handler";
-  if (/@import/i.test(body)) return "stylesheet import";
-  for (const match of body.matchAll(/(?:^|[\s"'])(?:[a-z0-9_-]+:)?(?:href|src)\s*=\s*(["'])(.*?)\1/gis)) {
-    if (!/^\s*#/.test(match[2] ?? "")) return "external reference";
-  }
-  for (const match of body.matchAll(/url\(\s*(["']?)(.*?)\1\s*\)/gis)) {
-    if (!/^\s*#/.test(match[2] ?? "")) return "external reference";
-  }
-  return null;
-}
+/** Longest time one variant may take to render. */
+export const SHARP_TIMEOUT_SECONDS = 15;
 
 export type ImageVariantSpec = {
   /** Appended to the original key without its extension, e.g. `-w480` gives `<base>-w480.webp`. */
@@ -137,6 +111,10 @@ export type ProcessImageOptions = {
     invalidType: string;
     pixelLimit: string;
     tooSmall?: string;
+    /** An SVG that is not a plain, self-contained drawing (EXP-010). */
+    svgInvalid?: string;
+    /** An SVG over 1 MB or with a huge declared canvas (EXP-010). */
+    svgTooLarge?: string;
   };
 };
 
@@ -195,19 +173,27 @@ export async function processImageUpload(
     if (!options.allowSvg) {
       return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
     }
+    const svgInvalid = options.messages.svgInvalid ?? options.messages.invalidType;
+    const svgTooLarge = options.messages.svgTooLarge ?? options.messages.tooLarge;
     if (bytes.byteLength > MAX_SVG_BYTES) {
-      return reject(new InvalidMediaError("too_large", options.messages.tooLarge));
+      return reject(new InvalidMediaError("too_large", svgTooLarge));
     }
     let text: string;
     try {
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     } catch {
-      return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
+      return reject(new InvalidMediaError("invalid_type", svgInvalid));
     }
-    if (svgRejection(text) !== null) {
-      return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
+    // Strict XML parse + allowlist; only the re-serialised tree is ever handed to the rasteriser.
+    const sanitized = sanitizeSvg(text);
+    if (!sanitized.ok) {
+      return reject(
+        sanitized.tooLarge
+          ? new InvalidMediaError("too_large", svgTooLarge)
+          : new InvalidMediaError("invalid_type", svgInvalid),
+      );
     }
-    bytes = new TextEncoder().encode(text.replace(/<!DOCTYPE[^>[]*>/gi, ""));
+    bytes = new TextEncoder().encode(sanitized.svg);
     // Render the drawing large enough for the biggest variant, within the pixel limit.
     let base: Metadata;
     try {
@@ -215,13 +201,11 @@ export async function processImageUpload(
     } catch (error) {
       const pixels = error instanceof Error && /pixel limit/i.test(error.message);
       return reject(
-        pixels
-          ? new InvalidMediaError("too_large", options.messages.pixelLimit)
-          : new InvalidMediaError("invalid_type", options.messages.invalidType),
+        pixels ? new InvalidMediaError("too_large", svgTooLarge) : new InvalidMediaError("invalid_type", svgInvalid),
       );
     }
     if (base.format !== "svg" || !base.width || !base.height) {
-      return reject(new InvalidMediaError("invalid_type", options.messages.invalidType));
+      return reject(new InvalidMediaError("invalid_type", svgInvalid));
     }
     const target = Math.max(...options.variants.map((v) => Math.max(v.width, v.height ?? 0)));
     const wanted = (72 * target) / Math.min(base.width, base.height);
@@ -261,7 +245,8 @@ export async function processImageUpload(
   const variants: ProcessedImageVariant[] = [];
   try {
     for (const spec of options.variants) {
-      const pipeline = sharp(bytes, decodeOptions).rotate();
+      // A bounded render time: a pathological drawing or image cannot hold a worker forever.
+      const pipeline = sharp(bytes, decodeOptions).timeout({ seconds: SHARP_TIMEOUT_SECONDS }).rotate();
       const resized =
         spec.fit === "cover"
           ? pipeline.resize(spec.width, spec.height ?? spec.width, { fit: "cover", position: "attention" })
@@ -279,7 +264,7 @@ export async function processImageUpload(
       throw new InvalidMediaError("too_large", options.messages.pixelLimit);
     }
     if (svgUpload) {
-      throw new InvalidMediaError("invalid_type", options.messages.invalidType);
+      throw new InvalidMediaError("invalid_type", options.messages.svgInvalid ?? options.messages.invalidType);
     }
     throw error;
   }

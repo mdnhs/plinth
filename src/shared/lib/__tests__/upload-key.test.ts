@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { originalUploadKeySchema, svgUploadKeySchema, uploadKeySchema } from "../upload-key";
+import {
+  originalUploadKeySchema,
+  processedImageKeySchema,
+  svgUploadKeySchema,
+  uploadKeySchema,
+} from "../upload-key";
 
 const uuid = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
 
@@ -61,6 +66,15 @@ describe("upload key schemas", () => {
     expect(originalUploadKeySchema.safeParse(svg).success).toBe(false);
     for (const bad of [`uploads/2026/${uuid}.png`, `uploads/2026/../${uuid}.svg`, `uploads/2026/x.svg`]) {
       expect(svgUploadKeySchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it("[EXP-011] processedImageKeySchema accepts only generated WebP variants", () => {
+    for (const suffix of ["-w128", "-w256", "-w512", "-w480", "-w960", "-w1600", "-og"]) {
+      expect(processedImageKeySchema.safeParse(`uploads/2026/${uuid}${suffix}.webp`).success, suffix).toBe(true);
+    }
+    for (const bad of ["png", "webp", "jpg", "pdf", "svg"].map((ext) => `uploads/2026/${uuid}.${ext}`)) {
+      expect(processedImageKeySchema.safeParse(bad).success, bad).toBe(false);
     }
   });
 });

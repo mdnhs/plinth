@@ -23,10 +23,16 @@ export {
   MAX_SVG_BYTES,
   detectMagicBytes,
   processImageUpload,
-  svgRejection,
   type DetectedFileType,
   type ImageVariantSpec,
   type ProcessImageOptions,
   type ProcessedImage,
   type ProcessedImageVariant,
 } from "./server/image-pipeline";
+export { SVG_LIMITS, sanitizeSvg, type SanitizedSvg } from "./server/svg-sanitize";
+export {
+  REQUIRED_UPLOAD_KEY_SOURCES,
+  isUploadKeyReferencedAnywhere,
+  registerUploadKeyReferenceSource,
+  type UploadKeyReferenceSource,
+} from "./server/key-references";

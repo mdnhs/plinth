@@ -9,6 +9,8 @@ import {
   type AccountDeps,
   type Auth,
 } from "@/features/auth";
+// Loaded for its upload key reference source: no media is deleted while a role still stores it (EXP-005).
+import "@/features/experience";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";

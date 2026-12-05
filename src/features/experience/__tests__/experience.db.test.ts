@@ -74,6 +74,9 @@ if (notReady) {
 }
 
 const { getDb } = await import("@/server/db/client");
+// The feature entry points register their upload key reference sources (profile, experience; settings is built in).
+const { isUploadKeyReferenced, processUploadedProfileMedia } = await import("@/features/profile");
+await import("../index");
 const service = await import("../server/service");
 const { isExperienceUploadKeyReferenced } = await import("../server/queries");
 const { emptyExperienceEditable } = await import("../schemas/experience");
@@ -324,7 +327,7 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     const own = key("-w1600");
     const sharedWithRole = key("-w256");
     const usedByProfile = key("-w512");
-    const usedBySettings = key("").replace(".webp", ".png");
+    const usedBySettings = key("-w128");
     const inDetails = key("-w960");
     for (const k of [own, sharedWithRole, usedByProfile, usedBySettings, inDetails]) {
       await storage.put(k, new Uint8Array([1]), "image/webp");
@@ -390,6 +393,28 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     log.mockRestore();
     expect(await service.readAdminExperience(created.id)).toBeNull();
     expect(await storage.get(own)).not.toBeNull();
+  });
+
+  it("[EXP-005] profile media processing never deletes a key that only a role stores", async () => {
+    const storage = createFakeStorage();
+    const logo = key("-w256");
+    await storage.put(logo, new TextEncoder().encode("not an image"), "image/png");
+    await create({ logoKey: logo });
+    const error = await processUploadedProfileMedia(
+      storage,
+      { key: logo, kind: "avatar" },
+      { isReferenced: (k) => isUploadKeyReferenced(db, k) },
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(await storage.get(logo)).not.toBeNull();
+    // Once no role stores it, the same failure deletes it.
+    await db.delete(experience);
+    await processUploadedProfileMedia(
+      storage,
+      { key: logo, kind: "avatar" },
+      { isReferenced: (k) => isUploadKeyReferenced(db, k) },
+    ).catch(() => {});
+    expect(await storage.get(logo)).toBeNull();
   });
 
   it("[EXP-007] a published slug change stores a redirect and the old slug resolves to the new one", async () => {
