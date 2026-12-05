@@ -65,6 +65,19 @@ const galleryItemSchema = z.strictObject({
     .max(EXPERIENCE_LIMITS.caption, `Keep captions under ${EXPERIENCE_LIMITS.caption} characters`),
 });
 
+/** Every image `src` in a rich text document (block images, at any depth). */
+function detailsImageKeys(doc: RichTextDoc): string[] {
+  const keys: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== "object") return;
+    const record = node as { type?: unknown; attrs?: { src?: unknown }; content?: unknown };
+    if (record.type === "image" && typeof record.attrs?.src === "string") keys.push(record.attrs.src);
+    if (Array.isArray(record.content)) for (const child of record.content) walk(child);
+  };
+  walk(doc);
+  return keys;
+}
+
 const text = (max: number, label: string) =>
   z.string().trim().max(max, `Keep ${label} under ${max} characters`);
 
@@ -80,7 +93,10 @@ const editableFields = {
   logoKey: processedImageKeySchema.nullable(),
   logoVariants: z.array(variantSchema).max(4),
   summary: text(EXPERIENCE_LIMITS.summary, "the summary"),
-  details: richTextDocSchema,
+  details: richTextDocSchema.refine(
+    (doc) => detailsImageKeys(doc).every((src) => processedImageKeySchema.safeParse(src).success),
+    "Images in details must be uploaded photos (processed WebP variants)",
+  ),
   skills: z
     .array(
       z

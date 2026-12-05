@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Pool } from "pg";
 import sharp from "sharp";
+import { budgets } from "@/server/rate-limit/budgets";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAuth } from "@/features/auth";
 import { createTestOwner, signInTestOwner } from "@/features/auth/testing";
@@ -389,5 +390,43 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     });
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("42");
+  });
+
+  it("[EXP-010] rasterising an SVG logo also spends the SVG render budget and answers 429 when it is spent", async () => {
+    const svgCalls: string[] = [];
+    const limited = createApp({
+      auth: () => auth,
+      settings: { db: () => db },
+      experience: {
+        db: () => db,
+        getStorage: async () => storage,
+        rateLimit: async () => ({ ok: true }),
+        rateLimitSvg: async (ownerId) => {
+          svgCalls.push(ownerId);
+          return { ok: false, retryAfterSeconds: 7 };
+        },
+      },
+    });
+    const send = (body: unknown) =>
+      limited.request(`${BASE}/api/admin/experience/media/process`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+    const svgKey = "uploads/2026/00000000-0000-4000-8000-000000000105.svg";
+    await storage.put(svgKey, new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), "x");
+    const res = await send({ kind: "logo", key: svgKey });
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("7");
+    expect(svgCalls).toHaveLength(1);
+    // A raster logo does not touch the SVG budget.
+    const png = "uploads/2026/00000000-0000-4000-8000-000000000106.png";
+    await storage.put(png, new Uint8Array(await sharp({ create: { width: 300, height: 300, channels: 3, background: "#000" } }).png().toBuffer()), "image/png");
+    expect((await send({ kind: "logo", key: png })).status).toBe(200);
+    expect(svgCalls).toHaveLength(1);
+  });
+
+  it("[EXP-010] the SVG render budget is 20 per hour per owner", () => {
+    expect(budgets.svgRender).toEqual({ limit: 20, windowSeconds: 3600 });
   });
 });

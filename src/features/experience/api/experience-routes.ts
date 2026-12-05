@@ -54,6 +54,8 @@ export type ExperienceDeps = {
   /** Whether an upload key is stored anywhere (never deleted by media processing or role deletion). */
   isReferenced?: (key: string) => Promise<boolean>;
   rateLimit?: (ownerId: string) => Promise<RateLimitResult>;
+  /** The extra SVG render budget (EXP-010): spent only when an SVG logo is rasterised. */
+  rateLimitSvg?: (ownerId: string) => Promise<RateLimitResult>;
 };
 
 const limitBody: MiddlewareHandler<AppEnv> = bodyLimit({
@@ -121,6 +123,8 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
     deps.isReferenced ?? ((key: string) => isExperienceUploadKeyReferenced(resolveDb(), key));
   const limitUpload =
     deps.rateLimit ?? ((id: string) => rateLimit("upload", id, budgets.upload));
+  const limitSvgRender =
+    deps.rateLimitSvg ?? ((id: string) => rateLimit("svgRender", id, budgets.svgRender));
   const owner = requireOwner(resolveAuth);
 
   return new Hono<AppEnv>()
@@ -147,7 +151,15 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
           c.header("Retry-After", String(limited.retryAfterSeconds));
           return apiError(c, 429, "rate_limited", "Too many uploads. Try again later.");
         }
-        return c.json(await processExperienceMedia(c.req.valid("json"), { storage, isReferenced }));
+        const input = c.req.valid("json");
+        if (input.key.endsWith(".svg")) {
+          const svgLimited = await limitSvgRender(ownerId);
+          if (!svgLimited.ok) {
+            c.header("Retry-After", String(svgLimited.retryAfterSeconds));
+            return apiError(c, 429, "rate_limited", "Too many SVG logos. Try again later or upload a PNG.");
+          }
+        }
+        return c.json(await processExperienceMedia(input, { storage, isReferenced }));
       },
     )
     .get("/:id", owner, knownIdShape, async (c) => {

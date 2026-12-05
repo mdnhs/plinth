@@ -317,6 +317,117 @@ describe("experience media pipeline", () => {
     }
   });
 
+  /** The reviewer's mask fan-out: a mask of `m` rects, a group of `n` masked rects, `u` uses of the group. */
+  const maskFanOut = (m: number, n: number, u: number) =>
+    svgText(
+      `<defs><mask id="m">${'<rect width="2" height="2" fill="white"/>'.repeat(m)}</mask>` +
+        `<g id="g">${'<rect width="4" height="4" mask="url(#m)"/>'.repeat(n)}</g></defs>` +
+        '<use href="#g"/>'.repeat(u),
+    );
+
+  it("[EXP-010] mask and clip-path fan-out bombs are refused in under a second", async () => {
+    let chain = "<defs>";
+    for (let i = 0; i < 30; i++) {
+      const inner = i === 0 ? "" : ` mask="url(#c${i - 1})"`;
+      chain += `<mask id="c${i}">${`<rect width="2" height="2"${inner}/>`.repeat(130)}</mask>`;
+    }
+    chain += '</defs><rect width="4" height="4" mask="url(#c29)"/>';
+    const clipFanOut = svgText(
+      `<defs><clipPath id="k">${'<rect width="2" height="2"/>'.repeat(400)}</clipPath>` +
+        `<g id="g">${'<rect width="4" height="4" style="clip-path:url(#k)"/>'.repeat(400)}</g></defs>` +
+        '<use href="#g"/>'.repeat(10),
+    );
+    const cases: [string, string][] = [
+      ["200/200/10", maskFanOut(200, 200, 10)],
+      ["400/400/100", maskFanOut(400, 400, 100)],
+      ["2000/2800/99", maskFanOut(2000, 2800, 99)],
+      ["nested mask chain 30 deep", svgText(chain)],
+      ["clip-path fan-out via style", clipFanOut],
+    ];
+    for (const [label, body] of cases) {
+      const storage = createFakeStorage();
+      const key = await put(storage, "svg", body);
+      const started = performance.now();
+      expect(await reason(run(storage, "logo", key)), label).toBe("invalid_type");
+      expect(performance.now() - started, label).toBeLessThan(1000);
+      expect(storage.objects.size, label).toBe(0);
+    }
+  });
+
+  it("[EXP-010] masks or clip paths inside mask or clip path content, and too many masked instances, are refused", () => {
+    expect(
+      sanitizeSvg(
+        svgText(
+          '<defs><clipPath id="a"><rect width="1" height="1"/></clipPath>' +
+            '<mask id="b"><rect width="1" height="1" clip-path="url(#a)"/></mask></defs><rect width="2" height="2" mask="url(#b)"/>',
+        ),
+      ).ok,
+    ).toBe(false);
+    expect(
+      sanitizeSvg(
+        svgText(
+          '<defs><mask id="a"><rect width="1" height="1"/></mask>' +
+            '<clipPath id="b"><rect width="1" height="1" style="mask:url(#a)"/></clipPath></defs><rect width="2" height="2" clip-path="url(#b)"/>',
+        ),
+      ).ok,
+    ).toBe(false);
+    // 64 masked instances pass, 65 do not (instances count after use expansion).
+    const masked = (n: number, uses: number) =>
+      svgText(
+        `<defs><mask id="m"><rect width="2" height="2" fill="white"/></mask>` +
+          `<g id="g">${'<rect width="4" height="4" mask="url(#m)"/>'.repeat(n)}</g></defs>` +
+          '<use href="#g"/>'.repeat(uses),
+      );
+    // The group itself (in defs) counts once, each use once more.
+    expect(sanitizeSvg(masked(16, 3)).ok).toBe(true);
+    expect(sanitizeSvg(masked(13, 4)).ok).toBe(false);
+    // A self-referencing mask is a cycle.
+    expect(
+      sanitizeSvg(svgText('<defs><mask id="m"><rect width="1" height="1" fill="url(#m)"/></mask></defs><rect width="2" height="2" mask="url(#m)"/>')).ok,
+    ).toBe(false);
+    // Dash patterns can multiply drawing work without bound; they are refused.
+    expect(sanitizeSvg(svgText('<line x1="0" y1="0" x2="1000000" y2="0" stroke="#000" stroke-dasharray="0.001"/>')).ok).toBe(false);
+  });
+
+  it("[EXP-010] the expanded instantiation cost (use, mask, clip-path, gradients, path data) is capped", () => {
+    // 60 uses of a 200-element group: few elements in the file, 12,000 instantiated.
+    const fan = svgText(`<defs><g id="g">${'<rect width="1" height="1"/>'.repeat(200)}</g></defs>${'<use href="#g"/>'.repeat(60)}`);
+    expect(sanitizeSvg(fan).ok).toBe(false);
+    const small = svgText(`<defs><g id="g">${'<rect width="1" height="1"/>'.repeat(50)}</g></defs>${'<use href="#g"/>'.repeat(20)}`);
+    expect(sanitizeSvg(small).ok).toBe(true);
+    // Long path data counts by length, so one huge path used many times is refused too.
+    const d = `M0 0${" L1 1 L2 0".repeat(4_000)}`;
+    expect(sanitizeSvg(svgText(`<defs><path id="p" d="${d}"/></defs>${'<use href="#p"/>'.repeat(20)}`)).ok).toBe(false);
+  });
+
+  it("[EXP-010] a Figma logo with a mask and clip paths still rasterises", async () => {
+    const storage = createFakeStorage();
+    const figma = `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_1_2" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+<circle cx="24" cy="24" r="24" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_1_2)">
+<g clip-path="url(#clip0_1_2)">
+<rect width="48" height="48" fill="url(#paint0_linear_1_2)"/>
+<path d="M12 30L24 12L36 30H12Z" fill="white"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_1_2" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6E56CF"/>
+<stop offset="1" stop-color="#E54666"/>
+</linearGradient>
+<clipPath id="clip0_1_2">
+<rect width="48" height="48" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+`;
+    const key = await put(storage, "svg", figma);
+    const result = await run(storage, "logo", key);
+    expect(result.variants).toHaveLength(2);
+  });
+
   it("[EXP-010] too many elements or too deep nesting is refused", async () => {
     const cases = [
       svgText('<rect width="1" height="1"/>'.repeat(20_000)),

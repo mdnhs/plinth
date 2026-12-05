@@ -21,6 +21,13 @@ export const SVG_LIMITS = {
   canvasSide: 10_000,
   attributeLength: 100_000,
   textLength: 10_000,
+  /**
+   * Largest expanded instantiation cost: every element counts once where it is written and again each time a `use`,
+   * `mask`, `clip-path` or paint reference instantiates it; path data counts one unit per 16 characters, text 20 per character.
+   */
+  expandedCost: 10_000,
+  /** Largest number of masked or clipped instances after `use` expansion (each one renders its mask). */
+  maskedInstances: 64,
 } as const;
 
 const ELEMENTS = new Set([
@@ -59,8 +66,6 @@ const PRESENTATION = new Set([
   "stroke-linecap",
   "stroke-linejoin",
   "stroke-miterlimit",
-  "stroke-dasharray",
-  "stroke-dashoffset",
   "stroke-opacity",
   "opacity",
   "clip-path",
@@ -68,6 +73,7 @@ const PRESENTATION = new Set([
   "mask",
   "stop-color",
   "stop-opacity",
+  "mask-type",
   "color",
   "display",
   "visibility",
@@ -368,12 +374,105 @@ function checkReferences(root: Node): void {
   }
 }
 
+const URL_REF = /url\(\s*["']?#([A-Za-z_][\w.-]{0,127})/g;
+
+/** Every `#id` a node points at: `href`, and `url(#id)` in any attribute or `style`. */
+function referencesOf(node: Node): string[] {
+  const ids: string[] = [];
+  for (const [name, value] of node.attrs) {
+    if (name === "href") ids.push(value.slice(1));
+    for (const match of value.matchAll(URL_REF)) ids.push(match[1]!);
+  }
+  return ids;
+}
+
+/** True when the node itself is masked or clipped (attribute or `style` property with a `url()`). */
+function isMasked(node: Node): boolean {
+  for (const [name, value] of node.attrs) {
+    if ((name === "mask" || name === "clip-path") && /url\(/i.test(value)) return true;
+    if (name === "style") {
+      for (const declaration of value.split(";")) {
+        const [property, ...rest] = declaration.split(":");
+        const prop = property?.trim().toLowerCase();
+        if ((prop === "mask" || prop === "clip-path") && /url\(/i.test(rest.join(":"))) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Bounds the work librsvg does (EXP-010): the expanded cost (each reference pays the referenced subtree's expanded
+ * cost, memoised; cycles are refused; path data costs one unit per 16 characters and text 20 per character) and the number of masked/clipped instances after `use` expansion. Mask and
+ * clip path content may not itself be masked or clipped, so mask chains cannot nest. sharp's timeout cannot
+ * interrupt librsvg, so these bounds are what keeps a render short.
+ */
+function checkCost(root: Node): void {
+  const byId = new Map<string, Node>();
+  const walk = (node: Node) => {
+    const id = node.attrs.find(([n]) => n === "id")?.[1];
+    if (id !== undefined) byId.set(id, node);
+    for (const child of node.children) if (typeof child !== "string") walk(child);
+  };
+  walk(root);
+
+  const costMemo = new Map<Node, number>();
+  const maskedMemo = new Map<Node, number>();
+  const visiting = new Set<Node>();
+  const elementsOf = (node: Node) => node.children.filter((c): c is Node => typeof c !== "string");
+
+  const cost = (node: Node): number => {
+    const known = costMemo.get(node);
+    if (known !== undefined) return known;
+    if (visiting.has(node)) throw new Refused("reference cycle");
+    visiting.add(node);
+    const data = node.attrs.find(([n]) => n === "d" || n === "points")?.[1] ?? "";
+    const text = node.children.reduce((n, c) => n + (typeof c === "string" ? c.length : 0), 0);
+    let total = 1 + Math.ceil(data.length / 16) + text * 20;
+    for (const child of elementsOf(node)) total += cost(child);
+    for (const id of referencesOf(node)) {
+      const target = byId.get(id);
+      if (target) total += cost(target);
+      if (total > SVG_LIMITS.expandedCost) throw new Refused("expanded drawing too large");
+    }
+    visiting.delete(node);
+    if (total > SVG_LIMITS.expandedCost) throw new Refused("expanded drawing too large");
+    costMemo.set(node, total);
+    return total;
+  };
+
+  const masked = (node: Node): number => {
+    const known = maskedMemo.get(node);
+    if (known !== undefined) return known;
+    let total = isMasked(node) ? 1 : 0;
+    for (const child of elementsOf(node)) total += masked(child);
+    if (node.name === "use") {
+      const target = byId.get(node.attrs.find(([n]) => n === "href")?.[1]?.slice(1) ?? "");
+      if (target) total += masked(target);
+    }
+    if (total > SVG_LIMITS.maskedInstances) throw new Refused("too many masked instances");
+    maskedMemo.set(node, total);
+    return total;
+  };
+
+  cost(root);
+  masked(root);
+  const insideMasks = (node: Node, inside: boolean) => {
+    for (const child of elementsOf(node)) {
+      if (inside && masked(child) > 0) throw new Refused("masked content inside a mask or clip path");
+      insideMasks(child, inside || child.name === "mask" || child.name === "clipPath");
+    }
+  };
+  insideMasks(root, false);
+}
+
 /** Parses, allowlists and re-serialises an SVG upload; `ok: false` with the reason when it is refused. */
 export function sanitizeSvg(text: string): SanitizedSvg {
   try {
     const root = parseTree(text.replace(/^﻿/, ""));
     checkCanvas(root);
     checkReferences(root);
+    checkCost(root);
     return { ok: true, svg: serialize(root, true) };
   } catch (error) {
     if (error instanceof Refused) return { ok: false, reason: error.reason, tooLarge: error.tooLarge };

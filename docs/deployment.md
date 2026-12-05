@@ -124,6 +124,7 @@ Only the four variables above live in the environment. Every other credential (P
 | `totp` | Postgres, `/two-factor/verify-totp` and `/two-factor/verify-backup-code` (each path its own window) | 5 per 5 min per client address |
 | Better Auth default | Postgres, every other `/api/auth/*` path (one bucket per client) | 100 per 60 s |
 | `upload` | Postgres, `POST /api/admin/storage/presign` (after the driver check, so a 409 costs nothing) | 30 per hour per owner |
+| `svgRender` | Postgres, `POST /api/admin/experience/media/process` for an SVG logo (after the `upload` budget) | 20 per hour per owner |
 | `contact` | Postgres, reserved for the contact form slice | 5 per hour per client |
 
 Budgets are code constants in `src/server/rate-limit/budgets.ts`; they are not settings. The client key rule and its Vercel assumption are in "Client address and sign-in rate limits" above.

@@ -102,6 +102,17 @@ describe("experience schemas", () => {
     ).toContain("logoVariants.0.key");
   });
 
+  it("[EXP-006] images in details must be processed WebP variants, never originals", () => {
+    const image = (src: string) => ({
+      type: "doc",
+      content: [{ type: "image", attrs: { src, alt: "Team", width: 10, height: 10, decorative: false } }],
+    });
+    expect(experienceEditableSchema.safeParse({ ...valid(), details: image(key(5, "-w960")) }).success).toBe(true);
+    expect(paths(experienceEditableSchema.safeParse({ ...valid(), details: image(key(5, "", "jpg")) }))).toContain(
+      "details",
+    );
+  });
+
   it("[EXP-006] location, meta title and meta description have their length limits", () => {
     expect(paths(experienceEditableSchema.safeParse(valid({ location: "l".repeat(81) })))).toContain("location");
     expect(paths(experienceEditableSchema.safeParse(valid({ metaTitle: "t".repeat(61) })))).toContain("metaTitle");
