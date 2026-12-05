@@ -2,6 +2,10 @@ import type { ImageLoaderProps } from "next/image";
 
 /** Standard square avatar widths generated in R2 as WebP variants (`PRO-012`). */
 export const PROFILE_AVATAR_WIDTHS = [128, 256, 512] as const;
+/** Experience gallery photo variants (`EXP-011`). */
+export const GALLERY_PHOTO_WIDTHS = [480, 960, 1600] as const;
+/** Experience company logo variants (`EXP-011`). */
+export const LOGO_WIDTHS = [128, 256] as const;
 
 const VARIANT_KEY_RE = /^(.*)-w\d+\.webp$/i;
 
@@ -25,7 +29,16 @@ export function selectVariantWidth(requestedWidth: number, available: readonly n
  *   (`-w128.webp`, `-w256.webp`, `-w512.webp`) without relying on build-time `remotePatterns`.
  * - Arbitrary remote URLs pass through unchanged.
  */
-export function r2ImageLoader({ src, width }: ImageLoaderProps): string {
+export function r2ImageLoader(props: ImageLoaderProps): string {
+  return mapVariant(props, PROFILE_AVATAR_WIDTHS);
+}
+
+/** The same loader for another set of generated widths (gallery photos, logos: `EXP-065`). */
+export function r2LoaderFor(widths: readonly number[]): (props: ImageLoaderProps) => string {
+  return (props) => mapVariant(props, widths);
+}
+
+function mapVariant({ src, width }: ImageLoaderProps, widths: readonly number[]): string {
   if (!src) return src;
   if (src.startsWith("/")) return src;
   const qIndex = src.indexOf("?");
@@ -33,7 +46,6 @@ export function r2ImageLoader({ src, width }: ImageLoaderProps): string {
   const query = qIndex === -1 ? "" : src.slice(qIndex);
   const match = VARIANT_KEY_RE.exec(base);
   if (!match) return src;
-  const targetWidth = selectVariantWidth(width, PROFILE_AVATAR_WIDTHS);
+  const targetWidth = selectVariantWidth(width, widths);
   return `${match[1]}-w${targetWidth}.webp${query}`;
 }
-

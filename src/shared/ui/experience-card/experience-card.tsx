@@ -18,6 +18,10 @@ type ExperienceCardProps = {
   children?: ReactNode;
   /** Target of the "View Details" link shown under the details when Open; no link without it. */
   detailsHref?: string;
+  /** "Present" in SemiBold, as the public page frames draw it (`I2019:1893;20:8`); the component `20:32` is Regular. */
+  strongPresent?: boolean;
+  /** Heading level of the role: 3 under a section heading (default), 2 on a page whose only heading is the h1. */
+  headingLevel?: 2 | 3;
 };
 
 /*
@@ -35,7 +39,10 @@ export function ExperienceCard({
   onOpenChange,
   children,
   detailsHref,
+  strongPresent = false,
+  headingLevel = 3,
 }: ExperienceCardProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const parts = period.split(/(\bPresent\b)/);
   return (
     <Collapsible.Root
@@ -46,13 +53,16 @@ export function ExperienceCard({
       <div className="flex items-center justify-between overflow-hidden">
         <div className="flex min-w-0 flex-1 flex-col gap-space-1-5">
           <div className="flex flex-col gap-space-0-5">
-            <h3 className="text-heading-h3 text-foreground">{role}</h3>
+            <Heading className="text-heading-h3 text-foreground">{role}</Heading>
             <p className="text-label-default leading-5 text-muted-foreground">{company}</p>
           </div>
           <p className="text-body-small whitespace-pre-wrap text-muted-foreground">
             {parts.map((part, i) =>
               part === "Present" ? (
-                <span key={i} className="text-brand-foreground">
+                <span
+                  key={i}
+                  className={`text-brand-foreground ${strongPresent ? "font-semibold" : ""}`}
+                >
                   {part}
                 </span>
               ) : (

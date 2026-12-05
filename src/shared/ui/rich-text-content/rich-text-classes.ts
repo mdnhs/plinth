@@ -15,6 +15,11 @@
  * Heading/H4 (19), blocks 8 apart; list items are drawn as "• text" lines 8 apart: the marker is a "• " (or
  * "1. ") before the item's first paragraph, in the text's own font, so wrapped lines start under it.
  * The card h3 is not drawn: Label/Strong (docs/figma-issues.md).
+ *
+ * Timeline (the public Experience Card details as the page frames draw them, `I2019:1893;27:43`, 390
+ * `I65:1643;27:43`; OD-130): Body/Small `muted-foreground` lines 22 high with no space between blocks, h2 = Manrope
+ * SemiBold 15 / 22 `foreground`, ul / ol markers outside with a 1.5 em (21px) indent. Figma's mixed-size text box is
+ * 1px taller than its lines (177 for eight 22px lines), so the block carries 1px of bottom padding.
  */
 const shared = [
   "flex min-w-0 flex-col break-words",
@@ -42,6 +47,22 @@ const variants = {
     "[&_h3]:text-label-strong [&_h3]:leading-[19px]",
     "[&_ul]:flex [&_ul]:flex-col [&_ul]:gap-space-2 [&_ol]:flex [&_ol]:flex-col [&_ol]:gap-space-2 [&_li]:list-none",
     "[&_ul>li>p:first-child]:before:content-['•_'] [&_ol>li>p:first-child]:before:content-[counter(list-item)'._']",
+  ].join(" "),
+  // The detail page body as its frames draw it (`2019:2850`, OD-134): the article look, but list text in
+  // `muted-foreground` and list items 4px apart.
+  detail: [
+    "gap-space-3 text-body-default text-muted-foreground",
+    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
+    "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
+    "[&_li+li]:mt-space-1",
+    "[&_blockquote]:text-body-large",
+  ].join(" "),
+  timeline: [
+    "pb-px text-body-small text-muted-foreground",
+    "[&_h2]:text-[15px] [&_h2]:leading-[22px] [&_h2]:font-semibold [&_h2]:text-foreground",
+    "[&_h3]:text-label-strong [&_h3]:leading-[22px] [&_h3]:text-foreground",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[1.5em] [&_ol]:pl-[1.5em]",
   ].join(" "),
 } as const;
 
