@@ -19,7 +19,7 @@ Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, owner-confirmed):
 - Public Experience list: 1920 `69:587`, 1440 `2019:2664`, 768 `73:1627`, 390 `69:1324`. Experience detail: 1920 `62:776`, 1440 `2062:6243`, 768 `2062:6559`, 390 `2062:6941` (gallery 1920 `148:252`).
 - States: `Experience / Gallery lightbox — Desktop` (`2062:13849`; no mobile lightbox node exists, OD-106), `Experience / Loading` (`56:358`), edge case `No logo + long company` (`58:356`), rich text style guide (`58:401`).
 
-Owner questions (proposed defaults applied until answered): `OD-93`..`OD-120` in `docs/figma-issues.md`.
+Owner questions (proposed defaults applied until answered): `OD-93`..`OD-122` in `docs/figma-issues.md`.
 
 Out of scope: the About page's Experience section (`2022:1839`, About slice), the site footer and wordmark (home slice; OD-109), SEC-040/041 for other section types.
 
@@ -67,8 +67,8 @@ Out of scope: the About page's Experience section (`2022:1839`, About slice), th
 
 - **EXP-050** List (`108:5117`): app bar "Experience" with back and "+", segmented filter `All · 3 / Published · 3 / Drafts · 0` (nuqs), cards (44px logo, role, company, period, Status badge, ⋯), hint "Long-press a card to reorder"; long-press drag and keyboard reorder as EXP-032. Strict and visual layers Light and Dark.
 - **EXP-051** Actions sheet (`108:5227`): BottomSheet titled with the role and `Company · Status`, rows Edit, View on site, Duplicate, Move to drafts, separator, Delete (rules of EXP-031).
-- **EXP-052** Edit (`109:4940`): app bar "Edit experience" with back and the eye button (View on site; disabled for drafts), status row ("Live · edits stay private until you publish" / draft copy), BASICS card (Role, Company, Start, End, current switch), SUMMARY card (counter, "Keep it to 2 lines."), then the remaining desktop cards stacked single-column (OD-93), MobileActionBar with the Discard link (OD-92).
-- **EXP-053** Gallery on mobile (`2062:13710`): "GALLERY · N / 20" label, Add photos tile ("Camera or photo library · up to 5 MB each", `accept="image/*"` with several files), 2-column grid of gallery items, "Press and hold a photo to reorder. The first one is the cover."; touch targets at least 44x44; no horizontal overflow.
+- **EXP-052** Edit (`109:4940`): app bar "Edit experience" with back and the eye button (View on site; disabled for drafts), status row ("Live · edits stay private until you publish" / the desktop meta for a draft, OD-122), BASICS card (Role, Company, Start, End, current switch), SUMMARY card (counter, "Keep it to 2 lines."), then the remaining desktop cards stacked single-column (OD-93), MobileActionBar with the Discard link (OD-92).
+- **EXP-053** Gallery on mobile (`2062:13710`): "GALLERY · N / 20" label, Add photos tile ("Camera or photo library · up to 5 MB each", `accept="image/*"` with several files), 2-column grid of gallery items, "Press and hold a photo to reorder. The first one is the cover."; tapping a photo opens its actions (Make cover, Replace, Delete; OD-121); touch targets at least 44x44; no horizontal overflow.
 
 ## Public site
 

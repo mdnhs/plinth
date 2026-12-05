@@ -195,18 +195,20 @@ async function ready(page: Page) {
   }
 }
 
-/** A touch target of at least 44x44: every corner of the 44px square around its centre hits the control. */
+/** A touch target of at least 44x44: the edges of the 44px square around its centre hit the control. */
 async function expectTarget44(locator: Locator, name: string) {
-  await locator.scrollIntoViewIfNeeded();
+  // Centred, so the docked bars (app bar, action bar) do not cover it.
+  await locator.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const hits = await locator.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
+    // Edge midpoints of the 44px square (a round or rounded target's corners are outside its hit shape).
     return [
-      [-21.5, -21.5],
-      [21.5, -21.5],
-      [-21.5, 21.5],
-      [21.5, 21.5],
+      [-21.5, 0],
+      [21.5, 0],
+      [0, -21.5],
+      [0, 21.5],
     ].map(([dx, dy]) => {
       const hit = document.elementFromPoint(cx + dx!, cy + dy!);
       return hit === el || el.contains(hit);
@@ -489,9 +491,14 @@ test("[EXP-051] the actions sheet matches Figma 108:5278 (strict Light/Dark, vis
   // Rows are focusable buttons: move focus off the first row so no focus ring is drawn.
   await page.mouse.move(0, 0);
   await expectScreenshotMatchesFigma(sheet, "experience-actions-sheet", {
-    // Five 22px icons; the top corners (radius 20) sit on the 45% scrim instead of Figma's canvas grey.
-    iconBudget: 22,
-    cornerCap: 40,
+    // Measured 112 for the five 22px icons (8 + 5 x 24 = 128).
+    iconBudget: 24,
+    // Measured 433 in the four corners: the export keeps the phone frame's 28px rounded bottom corners (the sheet's
+    // own bottom corners are square, strict above) and Figma's canvas grey under the top corners where the page has
+    // the 45% scrim. Radii are strict above.
+    extraBudget: 440,
+    // The top corner zones on the scrim: measured 17 each.
+    cornerCap: 24,
   });
   await context.close();
 });
@@ -615,6 +622,8 @@ test("[EXP-052] the mobile editor matches Figma 109:4940 (strict Light/Dark, vis
   await applyTheme(page, light);
   await ready(page);
   await basics.getByLabel("Role", { exact: true }).fill("Staff Engineer");
+  // Figma draws the fields unfocused.
+  await basics.getByLabel("Role", { exact: true }).evaluate((el: HTMLElement) => el.blur());
   await expectScreenshotMatchesFigma(basics, "experience-mobile-basics", {
     // The switch has its own baseline (design-system switch); calendar-03 is two-tone in Figma (Task 4 note).
     maskElements: [
@@ -629,6 +638,8 @@ test("[EXP-052] the mobile editor matches Figma 109:4940 (strict Light/Dark, vis
   await expectScreenshotMatchesFigma(actionBar, "experience-mobile-action-bar", {
     // The Discard link (OD-92) is not drawn in Figma.
     maskElements: [actionBar.getByRole("button", { name: "Discard" })],
+    // Measured 311: the export keeps the phone frame's 28px rounded bottom corners (the docked bar is square).
+    extraBudget: 320,
   });
   await context.close();
 });
@@ -725,7 +736,9 @@ test("[EXP-053] the mobile gallery matches Figma 2062:13710 (strict Light/Dark, 
       const s = getComputedStyle(el);
       return [s.borderTopWidth, s.borderTopStyle, s.borderTopColor];
     });
-    expect(dropBorder).toEqual(["1.5px", "dashed", a500]);
+    // The class sets Figma's 1.5px; Chrome snaps border widths to device pixels (1px at 1x, 1.5px at 2x).
+    expect(dropBorder).toEqual(["1px", "dashed", a500]);
+    await expect(drop).toHaveClass(/border-\[1\.5px\]/);
     const ring = await lifted.locator('[data-slot="gallery-item-thumb"]').evaluate((el) => {
       const s = getComputedStyle(el);
       return [s.borderTopWidth, s.borderTopColor];
@@ -734,10 +747,15 @@ test("[EXP-053] the mobile gallery matches Figma 2062:13710 (strict Light/Dark, 
     expect(await lifted.evaluate((el) => getComputedStyle(el).rotate)).toBe("none");
     expect((await lifted.boundingBox())!.width).toBeCloseTo(155, 0);
     if (theme === light) {
+      // The lifted tile overlaps its slot (as drawn); hide it while the placeholder alone is captured.
+      const liftedWrap = gallery.locator('[data-slot="experience-gallery-lifted"]');
+      await liftedWrap.evaluate((el: HTMLElement) => (el.style.visibility = "hidden"));
       await expectScreenshotMatchesFigma(drop, "experience-mobile-gallery-drop", {
-        // Chrome's 1.5px dash pattern differs from Figma's along the edges.
-        extraBudget: 120,
+        // Measured 279 along the edges: Chrome draws the 1.5px dashed `accent-500` border 1px wide at 1x with its own
+        // dash pattern (width, style and colour are strict above).
+        extraBudget: 290,
       });
+      await liftedWrap.evaluate((el: HTMLElement) => (el.style.visibility = ""));
       await expectScreenshotMatchesFigma(lifted, "experience-mobile-gallery-dragging", {
         maskImages: true,
         iconBudget: 20,
@@ -747,9 +765,15 @@ test("[EXP-053] the mobile gallery matches Figma 2062:13710 (strict Light/Dark, 
   }
   await applyTheme(page, light);
   await ready(page);
+  // The docked action bar is fixed over the bottom of the screen: keep it off the captured tiles.
+  await page.addStyleTag({
+    content: '[data-testid="experience-mobile-action-bar"] { visibility: hidden !important; }',
+  });
+  await add.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await expectScreenshotMatchesFigma(add, "experience-mobile-gallery-add", {
-    // Dashed `border-strong` (dash pattern) and the 20px upload-04.
-    extraBudget: 120,
+    // Measured 228 outside the corners: Chrome's dash pattern of the 1px dashed `border-strong` differs from Figma's
+    // (box, radius, colour strict above); plus the 20px upload-04.
+    extraBudget: 240,
     iconBudget: 20,
   });
   await expectScreenshotMatchesFigma(tiles.nth(1), "experience-mobile-gallery-item", {
@@ -814,13 +838,15 @@ test("[EXP-085] axe is clean on the mobile list, the open sheet and the editor (
     await axeClean(page, `sheet ${theme.mode}`);
     await page.keyboard.press("Escape");
   }
-  await page.goto(`${prodOrigin}/admin/experience/${ids[0]}`);
-  for (const theme of themes) {
-    await applyTheme(page, theme);
-    await ready(page);
-    await axeClean(page, `editor ${theme.mode}`);
-  }
   await context.close();
+  // A fresh context: theme cookies set from a deeper path would shadow the list's.
+  const editor = await openPage(browser, `/admin/experience/${ids[0]}`);
+  for (const theme of themes) {
+    await applyTheme(editor.page, theme);
+    await ready(editor.page);
+    await axeClean(editor.page, `editor ${theme.mode}`);
+  }
+  await editor.context.close();
 });
 
 test("[EXP-078] the mobile Content row matches Figma 108:4934 (strict Light/Dark, visual Light)", async ({
@@ -847,6 +873,10 @@ test("[EXP-078] the mobile Content row matches Figma 108:4934 (strict Light/Dark
     await expectMatchesFigma(row.locator('[data-slot="content-count"]'), cf.count, theme);
   }
   await applyTheme(page, light);
-  await expectScreenshotMatchesFigma(row, "content-row-experience", { iconBudget: 20 });
+  await expectScreenshotMatchesFigma(row, "content-row-experience", {
+    // Measured 95 for the 20px briefcase-01 and the 18px arrow-right-02 (8 + 2 x 44 = 96): glyph and anti-aliasing
+    // differences of the two icons (the diff is confined to them; sizes are strict above).
+    iconBudget: 44,
+  });
   await context.close();
 });

@@ -115,23 +115,28 @@ export function MobileExperienceList({
                 if ((e.target as HTMLElement).closest("[data-no-long-press]")) return;
                 reorder.onLongPressPointerDown(item.id, e);
               }}
+              // A link or image would start the browser's own drag and cancel the pointer move.
+              onDragStart={(e) => e.preventDefault()}
               onContextMenu={(e) => {
                 if (reorder.pointerId) e.preventDefault();
               }}
               className="relative flex flex-col gap-space-2-5 rounded-xl border border-border bg-card py-[14px] pr-space-2 pl-[14px] select-none [-webkit-touch-callout:none] has-[a:focus-visible]:ring-focus data-[moving]:z-10 data-[moving]:border-accent-500 data-[moving]:shadow-lg"
             >
               <div data-slot="experience-mobile-card-top" className="flex items-center gap-space-3">
-                <button
-                  type="button"
-                  aria-label={`Reorder ${label}`}
-                  aria-pressed={reorder.keyboardId === item.id}
-                  disabled={!reorderable}
-                  data-slot="experience-mobile-card-handle"
-                  onKeyDown={(e) => reorder.onHandleKeyDown(item.id, e)}
-                  className="relative z-10 flex shrink-0 cursor-grab rounded-lg outline-none focus-visible:ring-focus disabled:cursor-default"
-                >
+                {/* The logo is the keyboard handle: a transparent button over the tile (its initials are not part of
+                    the button's name). */}
+                <div className="relative flex shrink-0">
                   <LogoTile company={item.company} logoUrl={logo} size={44} />
-                </button>
+                  <button
+                    type="button"
+                    aria-label={`Reorder ${label}`}
+                    aria-pressed={reorder.keyboardId === item.id}
+                    disabled={!reorderable}
+                    data-slot="experience-mobile-card-handle"
+                    onKeyDown={(e) => reorder.onHandleKeyDown(item.id, e)}
+                    className="absolute inset-0 z-10 cursor-grab rounded-lg outline-none focus-visible:ring-focus disabled:cursor-default"
+                  />
+                </div>
                 <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
                   <Link
                     href={`/admin/experience/${item.id}`}

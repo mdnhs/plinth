@@ -45,6 +45,7 @@ export const mobileListFigma = {
     padding: [0, 0, 0, 4],
     gap: 6,
     font: "caption",
+    lineHeight: 16,
     color: "muted-foreground",
     radius: 0,
   },
@@ -192,6 +193,7 @@ export const contentRowFigma = {
     radius: 9999,
     background: "muted",
     font: "label-xsmall",
+    lineHeight: 16,
     color: "muted-foreground",
   },
 } satisfies ComponentFigma;
