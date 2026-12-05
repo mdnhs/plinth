@@ -1,4 +1,4 @@
-// client: Account & security card with password change modal, 2-step status and session revocation
+// client: Account & security card with password change modal, second factors and session revocation
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -15,8 +15,8 @@ import {
 } from "@/shared/ui/dialog";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
-import { Switch } from "@/shared/ui/switch";
 import { toast } from "@/shared/ui/toast";
+import { SecondFactors, type SecurityState } from "./second-factors";
 import { SettingsCard } from "./settings-card-shell";
 
 export type AdminSessionItem = {
@@ -33,6 +33,7 @@ export type AccountCardProps = {
   email: string;
   passwordUpdatedAt: string | null;
   initialSessions: AdminSessionItem[];
+  initialSecondFactors: SecurityState;
 };
 
 function formatTimeAgo(iso: string | null): string {
@@ -79,9 +80,14 @@ function summarizeUserAgent(ua: string | null): { mobile: boolean; label: string
 
 /**
  * Settings › Account & security card (`AUTH-035..042`, Figma `99:3735`): email + password change
- * modal, required 2-step status (`OD-65`), and active session list with per-device revocation.
+ * modal, second factors (authenticator app, passkeys, backup codes; AUTH-057, OD-128), and active session list with per-device revocation.
  */
-export function AccountCard({ email, passwordUpdatedAt, initialSessions }: AccountCardProps) {
+export function AccountCard({
+  email,
+  passwordUpdatedAt,
+  initialSessions,
+  initialSecondFactors,
+}: AccountCardProps) {
   const [sessions, setSessions] = useState<AdminSessionItem[]>(initialSessions);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [pwOpen, setPwOpen] = useState(false);
@@ -185,29 +191,19 @@ export function AccountCard({ email, passwordUpdatedAt, initialSessions }: Accou
           </Button>
         </div>
 
-        <div className="flex items-start justify-between gap-space-4">
-          <div className="flex min-w-px flex-col">
-            <span className="text-label-strong text-foreground">Two-step verification</span>
-            <span className="text-caption text-muted-foreground">
-              Ask for a 6-digit code from an authenticator app when signing in. Always required for
-              owner access.
-            </span>
-          </div>
-          <Switch
-            checked
-            onCheckedChange={() => {}}
-            disabled
-            label="Two-step verification"
-            labelHidden
-          />
-        </div>
+        <SecondFactors
+          initial={initialSecondFactors}
+          onFactorChange={() => setSessions((prev) => prev.filter((item) => item.current))}
+        />
 
         <div
           data-slot="account-sessions"
           className="divide-y divide-border overflow-hidden rounded-lg border border-border"
         >
           {sessions.length === 0 ? (
-            <p className="p-space-4 text-caption text-muted-foreground">No active sessions found.</p>
+            <p className="p-space-4 text-caption text-muted-foreground">
+              No active sessions found.
+            </p>
           ) : (
             sessions.map((item) => {
               const info = summarizeUserAgent(item.userAgent);
@@ -227,7 +223,10 @@ export function AccountCard({ email, passwordUpdatedAt, initialSessions }: Accou
                         {info.label}
                       </span>
                       <span className="truncate text-caption text-muted-foreground">
-                        {[item.ipAddress, item.current ? "active now" : formatTimeAgo(item.updatedAt)]
+                        {[
+                          item.ipAddress,
+                          item.current ? "active now" : formatTimeAgo(item.updatedAt),
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
@@ -314,4 +313,3 @@ export function AccountCard({ email, passwordUpdatedAt, initialSessions }: Accou
     </>
   );
 }
-

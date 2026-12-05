@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { requireAdminPage } from "@/features/admin-shell";
-import { getAuth, readOwnerSecuritySummary } from "@/features/auth";
+import { getAuth, readOwnerSecondFactors, readOwnerSecuritySummary } from "@/features/auth";
 import { listSecretStatus, readSiteSettings, SettingsFrame } from "@/features/site-settings";
 import { buildCorsRule } from "@/features/storage";
 import { getDb } from "@/server/db/client";
@@ -12,10 +12,11 @@ export default async function AdminSettingsPage() {
   const db = getDb();
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
 
-  const [settings, secrets, security] = await Promise.all([
+  const [settings, secrets, security, secondFactors] = await Promise.all([
     readSiteSettings(db),
     listSecretStatus({ db }),
     readOwnerSecuritySummary(db, getAuth(), requestHeaders, owner.id, owner.email),
+    readOwnerSecondFactors(db, owner.id),
   ]);
 
   const secretConfigured =
@@ -29,7 +30,7 @@ export default async function AdminSettingsPage() {
       corsRuleJson={JSON.stringify(buildCorsRule(siteUrl), null, 2)}
       account={{ email: security.email, passwordUpdatedAt: security.passwordUpdatedAt }}
       initialSessions={security.sessions}
+      secondFactors={secondFactors}
     />
   );
 }
-

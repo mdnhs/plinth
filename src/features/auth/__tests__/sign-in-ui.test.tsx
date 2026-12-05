@@ -38,7 +38,12 @@ describe("Admin sign-in and 2-step UI", () => {
   it("[AUTH-020] SignInForm validates fields, toggles Forgot password help, and is axe clean", async () => {
     const user = userEvent.setup();
     const { container } = render(
-      <SignInForm ownerName="Alex Rivera" siteDomain="alexrivera.dev" nextPath="/admin/sections" expired />,
+      <SignInForm
+        ownerName="Alex Rivera"
+        siteDomain="alexrivera.dev"
+        nextPath="/admin/sections"
+        expired
+      />,
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(/session expired/i);
@@ -67,7 +72,9 @@ describe("Admin sign-in and 2-step UI", () => {
     );
     globalThis.fetch = fetchSpy as typeof fetch;
 
-    render(<SignInForm ownerName="Alex Rivera" siteDomain="alexrivera.dev" nextPath="/admin/seo" />);
+    render(
+      <SignInForm ownerName="Alex Rivera" siteDomain="alexrivera.dev" nextPath="/admin/seo" />,
+    );
 
     await user.type(screen.getByLabelText("Email"), "owner@example.com");
     await user.type(screen.getByLabelText("Password"), "correct horse battery staple");
@@ -106,9 +113,7 @@ describe("Admin sign-in and 2-step UI", () => {
 
   it("[AUTH-022] [AUTH-023] [AUTH-025] TwoFactorForm supports OTP paste, keyboard backspace, recovery toggle and axe", async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <TwoFactorForm siteDomain="alexrivera.dev" nextPath="/admin" />,
-    );
+    const { container } = render(<TwoFactorForm siteDomain="alexrivera.dev" nextPath="/admin" />);
 
     const digit1 = screen.getByLabelText("Digit 1 of 6");
     const digit2 = screen.getByLabelText("Digit 2 of 6");
@@ -127,5 +132,53 @@ describe("Admin sign-in and 2-step UI", () => {
     expect(screen.getByLabelText("Recovery code")).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
-});
+  it("[AUTH-060] the code screen offers a passkey; passkey-only hides the 6-digit boxes", async () => {
+    const user = userEvent.setup();
+    const { container, unmount } = render(
+      <TwoFactorForm
+        siteDomain="example.test"
+        nextPath="/admin"
+        methods={{ totp: true, passkey: true }}
+      />,
+    );
+    expect(screen.getByRole("group", { name: "6-digit verification code" })).toBeVisible();
+    expect(screen.getByText("Lost your phone?")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Use a passkey" }));
+    expect(screen.getByRole("heading", { name: "Use your passkey" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "6-digit verification code" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Use 6-digit code" })).toBeVisible();
+    expect(await axe(container)).toHaveNoViolations();
+    unmount();
 
+    render(
+      <TwoFactorForm
+        siteDomain="example.test"
+        nextPath="/admin"
+        methods={{ totp: false, passkey: true }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Use your passkey" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "6-digit verification code" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use 6-digit code" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Use a recovery code" })).toBeVisible();
+  });
+
+  it("[AUTH-060] a failed passkey prompt shows the error and keeps the screen", async () => {
+    const user = userEvent.setup();
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ code: "INVALID_TWO_FACTOR_COOKIE", message: "x" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      }),
+    ) as typeof fetch;
+    render(
+      <TwoFactorForm
+        siteDomain="example.test"
+        nextPath="/admin"
+        methods={{ totp: false, passkey: true }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Use a passkey" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The passkey couldn't be verified");
+  });
+});

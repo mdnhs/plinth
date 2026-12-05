@@ -38,6 +38,12 @@ const baseProps = {
     email: "owner@example.com",
     passwordUpdatedAt: "2026-11-20T00:00:00.000Z",
   },
+  secondFactors: {
+    totp: { enabled: true },
+    passkeys: [],
+    backupCodes: { available: true },
+    passwordOnly: false,
+  },
   initialSessions: [
     {
       id: "sess-current",
@@ -81,7 +87,7 @@ describe("SettingsFrame and cards", () => {
     vi.restoreAllMocks();
   });
 
-  it("[SET-020] [SET-021] [SET-022] [AUTH-035] [AUTH-040] renders sub-nav sections, read-only domain, locked 2-step switch, and passes axe", async () => {
+  it("[SET-020] [SET-021] [SET-022] [AUTH-035] [AUTH-040] [AUTH-057] renders sub-nav sections, read-only domain, second factors (AUTH-057), and passes axe", async () => {
     const { container } = render(
       <AdminProviders>
         <SettingsFrame initialSettings={makeSettings()} {...baseProps} />
@@ -101,9 +107,9 @@ describe("SettingsFrame and cards", () => {
     expect(screen.getByText(/HTTPS active/i)).toBeVisible();
     expect(screen.getByText("Not configured")).toBeVisible();
 
-    const twoFactor = screen.getByRole("switch", { name: "Two-step verification" });
-    expect(twoFactor).toBeChecked();
-    expect(twoFactor).toBeDisabled();
+    const factors = screen.getByRole("group", { name: "Two-step verification" });
+    expect(factors).toHaveTextContent("Authenticator app");
+    expect(factors).toHaveTextContent("On · asks for a 6-digit code");
 
     expect(screen.getByText("This device")).toBeVisible();
     expect(screen.getByText("iPhone · Safari")).toBeVisible();

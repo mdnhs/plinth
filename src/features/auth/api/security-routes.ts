@@ -35,6 +35,41 @@ import {
 import { requireOwner } from "../server/require-owner";
 import { parseTransports, WEBAUTHN_CHALLENGE_SECONDS } from "../server/webauthn";
 
+export type OwnerSecondFactors = {
+  totp: { enabled: boolean };
+  passkeys: { id: string; name: string; createdAt: string; lastUsedAt: string | null }[];
+  backupCodes: { available: boolean };
+  passwordOnly: boolean;
+};
+
+/** The owner's second factors without secrets or public keys (AUTH-050); also the settings page's initial data. */
+export async function readOwnerSecondFactors(db: Db, ownerId: string): Promise<OwnerSecondFactors> {
+  const [state, keys] = await Promise.all([
+    readFactorState(db, ownerId),
+    db
+      .select({
+        id: passkeyTable.id,
+        name: passkeyTable.name,
+        createdAt: passkeyTable.createdAt,
+        lastUsedAt: passkeyTable.lastUsedAt,
+      })
+      .from(passkeyTable)
+      .where(eq(passkeyTable.userId, ownerId))
+      .orderBy(asc(passkeyTable.createdAt)),
+  ]);
+  return {
+    totp: { enabled: state.totp },
+    passkeys: keys.map((k) => ({
+      id: k.id,
+      name: k.name || "Passkey",
+      createdAt: k.createdAt.toISOString(),
+      lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
+    })),
+    backupCodes: { available: state.backupCodes && hasSecondFactor(state) },
+    passwordOnly: !hasSecondFactor(state),
+  };
+}
+
 export type SecurityDeps = {
   /** Owner-keyed limiter for password re-entry and factor changes; tests pass a fake. */
   rateLimit?: (ownerId: string) => Promise<RateLimitResult>;
@@ -96,7 +131,6 @@ function fieldError(c: Context<AppEnv>, path: string, message: string) {
  * that leaves password-only sign-in (OD-127); backup codes exist only while a factor exists.
  */
 export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps = {}) {
-  const ctxOf = (auth: Auth) => ({ ...authDeps(auth) });
   const limit = (auth: Auth, ownerId: string) =>
     deps.rateLimit?.(ownerId) ??
     rateLimit("security", ownerId, budgets.security, { db: authDeps(auth).db });
@@ -137,31 +171,7 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
   return new Hono<AppEnv>()
     .get("/", requireOwner(resolveAuth), async (c) => {
       const owner = c.get("owner")!;
-      const { db } = ctxOf(resolveAuth());
-      const [state, keys] = await Promise.all([
-        readFactorState(db, owner.id),
-        db
-          .select({
-            id: passkeyTable.id,
-            name: passkeyTable.name,
-            createdAt: passkeyTable.createdAt,
-            lastUsedAt: passkeyTable.lastUsedAt,
-          })
-          .from(passkeyTable)
-          .where(eq(passkeyTable.userId, owner.id))
-          .orderBy(asc(passkeyTable.createdAt)),
-      ]);
-      return c.json({
-        totp: { enabled: state.totp },
-        passkeys: keys.map((k) => ({
-          id: k.id,
-          name: k.name || "Passkey",
-          createdAt: k.createdAt.toISOString(),
-          lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
-        })),
-        backupCodes: { available: state.backupCodes && hasSecondFactor(state) },
-        passwordOnly: !hasSecondFactor(state),
-      });
+      return c.json(await readOwnerSecondFactors(authDeps(resolveAuth()).db, owner.id));
     })
     .post("/totp/start", requireOwner(resolveAuth), validate("json", passwordBody), async (c) => {
       const owner = c.get("owner")!;

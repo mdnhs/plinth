@@ -218,7 +218,9 @@ test("[SET-020] [SET-024] [SET-025] [SET-030] [SET-035] [SET-040] [SET-041] [SET
     "aria-current",
     "location",
   );
-  await expect(page.getByRole("switch", { name: "Two-step verification" })).toBeDisabled();
+  await expect(page.getByRole("group", { name: "Two-step verification" })).toContainText(
+    "Authenticator app",
+  );
   await expect(page.getByText("This device")).toBeVisible();
 
   // Revoke the second session and verify that otherContext loses admin access.

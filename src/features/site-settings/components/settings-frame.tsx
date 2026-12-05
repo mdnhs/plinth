@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useScrollSpy } from "@/shared/lib/use-scroll-spy";
 import type { SiteSettings } from "../schemas/settings";
 import { AccountCard, type AdminSessionItem } from "./account-card";
+import type { SecurityState } from "./second-factors";
 import { GeneralCard } from "./general-card";
 import { SeoSharingCard } from "./seo-sharing-card";
 import { StorageCard } from "./storage-card";
@@ -23,6 +24,8 @@ export type SettingsFrameProps = {
   corsRuleJson: string;
   account: { email: string; passwordUpdatedAt: string | null };
   initialSessions: AdminSessionItem[];
+  /** The owner's second factors at render time (AUTH-057). */
+  secondFactors: SecurityState;
 };
 
 /**
@@ -36,6 +39,7 @@ export function SettingsFrame({
   corsRuleJson,
   account,
   initialSessions,
+  secondFactors,
 }: SettingsFrameProps) {
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
   const { activeId } = useScrollSpy(SECTIONS.map((s) => s.id));
@@ -88,6 +92,7 @@ export function SettingsFrame({
             email={account.email}
             passwordUpdatedAt={account.passwordUpdatedAt}
             initialSessions={initialSessions}
+            initialSecondFactors={secondFactors}
           />
           <StorageCard
             settings={settings}

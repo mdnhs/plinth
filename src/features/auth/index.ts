@@ -5,7 +5,12 @@ export {
   pendingSecondFactorMethods,
   type OwnerSession,
 } from "./server/owner-session";
-export { adminSecurityRoutes, type SecurityDeps } from "./api/security-routes";
+export {
+  adminSecurityRoutes,
+  readOwnerSecondFactors,
+  type OwnerSecondFactors,
+  type SecurityDeps,
+} from "./api/security-routes";
 export { authRoutes } from "./api/auth-routes";
 export {
   adminAccountRoutes,

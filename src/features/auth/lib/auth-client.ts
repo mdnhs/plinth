@@ -90,9 +90,7 @@ export async function signInWithEmail({
   );
 }
 
-export async function verifyTotpCode(
-  code: string,
-): Promise<AuthActionResult<{ token?: string }>> {
+export async function verifyTotpCode(code: string): Promise<AuthActionResult<{ token?: string }>> {
   return postAuth(
     "/two-factor/verify-totp",
     { code },
@@ -110,3 +108,28 @@ export async function verifyBackupCode(
   );
 }
 
+/**
+ * Passkey as the second step (AUTH-045, AUTH-060): asks the server for request options bound to the pending
+ * challenge, runs the browser prompt, and sends the assertion. A cancelled prompt is an `invalid` result.
+ */
+export async function verifyWithPasskey(): Promise<AuthActionResult<{ status?: boolean }>> {
+  const invalid = "The passkey couldn't be verified. Try again or use another method.";
+  const options = await postAuth<PublicKeyCredentialRequestOptionsJSON>(
+    "/two-factor/passkey/options",
+    {},
+    invalid,
+  );
+  if (!options.ok) return options;
+  let response: unknown;
+  try {
+    const { startAuthentication } = await import("@simplewebauthn/browser");
+    response = await startAuthentication({ optionsJSON: options.data });
+  } catch {
+    return { ok: false, kind: "invalid", message: invalid };
+  }
+  return postAuth("/two-factor/verify-passkey", { response }, invalid);
+}
+
+type PublicKeyCredentialRequestOptionsJSON = Parameters<
+  typeof import("@simplewebauthn/browser").startAuthentication
+>[0]["optionsJSON"];
