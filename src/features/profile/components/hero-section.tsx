@@ -1,7 +1,6 @@
 import { cn } from "@/shared/lib/utils";
-import Image from "next/image";
 import { CoverBackgroundCanvas } from "@/features/cover-backgrounds/client";
-import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
+import { R2Image } from "@/shared/ui/r2-image";
 import type { ThemeAccent } from "@/shared/lib/theme";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -101,8 +100,7 @@ export function HeroSection({
             className="absolute top-[-48px] left-space-5 flex size-24 items-center justify-center overflow-hidden rounded-full border-[5px] border-background bg-brand-muted text-heading-h2 text-foreground md:top-[-64px] md:left-space-8 md:size-32"
           >
             {profile.avatarUrl ? (
-              <Image
-                loader={r2ImageLoader}
+              <R2Image
                 src={profile.avatarUrl}
                 width={128}
                 height={128}

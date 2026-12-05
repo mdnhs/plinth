@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
-import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
+import { R2Image } from "@/shared/ui/r2-image";
 
 type AvatarSize = 24 | 32 | 36 | 40 | 48;
 
@@ -50,15 +50,28 @@ export function Avatar({ src, name, size }: AvatarProps) {
       className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${sizes[size]} ${src ? "" : "bg-brand-muted"}`}
     >
       {src ? (
-        <Image
-          loader={src.src.startsWith("/") ? undefined : r2ImageLoader}
-          src={src.src}
-          width={src.width}
-          height={src.height}
-          alt=""
-          sizes={`${size}px`}
-          className="size-full rounded-full object-cover"
-        />
+        <>
+          {src.src.startsWith("/") ? (
+            <Image
+              src={src.src}
+              width={src.width}
+              height={src.height}
+              alt=""
+              sizes={`${size}px`}
+              className="size-full rounded-full object-cover"
+            />
+          ) : (
+            // Remote (R2) pictures need the variant loader, which only a client component may hold.
+            <R2Image
+              src={src.src}
+              width={src.width}
+              height={src.height}
+              alt=""
+              sizes={`${size}px`}
+              className="size-full rounded-full object-cover"
+            />
+          )}
+        </>
       ) : (
         initialsOf(name) || "?"
       )}

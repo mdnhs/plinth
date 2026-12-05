@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
-import { r2ImageLoader } from "@/shared/lib/r2-image-loader";
+import { R2Image } from "@/shared/ui/r2-image";
 
 /** A page section the navbars link to (`#<id>`). */
 export type NavSection = { id: string; label: string };
@@ -70,15 +70,28 @@ export function Brand({ profile }: { profile: NavbarProfile }) {
   return (
     <div data-slot="navbar-brand" className="flex shrink-0 items-center gap-space-2">
       {profile.avatar ? (
-        <Image
-          loader={profile.avatar.src.startsWith("/") ? undefined : r2ImageLoader}
-          src={profile.avatar.src}
-          width={profile.avatar.width}
-          height={profile.avatar.height}
-          alt=""
-          sizes="28px"
-          className="size-7 shrink-0 rounded-full object-cover"
-        />
+        <>
+          {profile.avatar.src.startsWith("/") ? (
+            <Image
+              src={profile.avatar.src}
+              width={profile.avatar.width}
+              height={profile.avatar.height}
+              alt=""
+              sizes="28px"
+              className="size-7 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            // Remote (R2) pictures need the variant loader, which only a client component may hold.
+            <R2Image
+              src={profile.avatar.src}
+              width={profile.avatar.width}
+              height={profile.avatar.height}
+              alt=""
+              sizes="28px"
+              className="size-7 shrink-0 rounded-full object-cover"
+            />
+          )}
+        </>
       ) : null}
       <span
         data-slot="navbar-name"
