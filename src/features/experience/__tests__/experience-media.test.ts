@@ -86,7 +86,7 @@ describe("experience media pipeline", () => {
     ]);
   });
 
-  it("[EXP-011] a logo produces square -w128 and -w256 cover crops", async () => {
+  it("[EXP-011] a logo produces square -w128 and -w256 variants", async () => {
     const storage = createFakeStorage();
     const key = await put(storage, "png", await png(600, 300));
     const result = await run(storage, "logo", key);
@@ -95,6 +95,22 @@ describe("experience media pipeline", () => {
       [true, 256, 256],
     ]);
     expect(result.key).toBe(result.variants[1]!.key);
+  });
+
+  it("[EXP-011] a wide logo is contained with transparent padding, never cut", async () => {
+    const storage = createFakeStorage();
+    // 600x300 opaque blue: contained in 256x256 it is 256x128, centred, with 64 transparent rows above and below.
+    const key = await put(storage, "png", await png(600, 300));
+    const result = await run(storage, "logo", key);
+    const { data, info } = await sharp((await storage.get(result.key))!.body)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3]!;
+    // The left and right edges of the middle row are opaque: the logo keeps its full width.
+    expect([alpha(0, 128), alpha(255, 128), alpha(128, 128)]).toEqual([255, 255, 255]);
+    // The padding rows are transparent.
+    expect([alpha(128, 0), alpha(128, 255), alpha(0, 10), alpha(255, 245)]).toEqual([0, 0, 0, 0]);
   });
 
   it("[EXP-011] a share image produces one 1200x630 cover crop", async () => {

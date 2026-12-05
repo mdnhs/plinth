@@ -87,10 +87,13 @@ export type ImageVariantSpec = {
   /** Appended to the original key without its extension, e.g. `-w480` gives `<base>-w480.webp`. */
   suffix: string;
   width: number;
-  /** For `cover` crops; `inside` variants are width-bounded and keep the aspect ratio. */
+  /** For `cover` and `contain`; `inside` variants are width-bounded and keep the aspect ratio. */
   height?: number;
-  /** `cover` crops to exactly width x height; `inside` scales down to the width and never upscales. */
-  fit: "cover" | "inside";
+  /**
+   * `cover` crops to exactly width x height; `contain` fits the whole image into width x height and pads the rest
+   * with transparency (nothing is cut, e.g. a wide logo); `inside` scales down to the width and never upscales.
+   */
+  fit: "cover" | "contain" | "inside";
 };
 
 export type ProcessedImageVariant = { key: string; width: number; height: number };
@@ -196,7 +199,12 @@ export async function processImageUpload(
       const resized =
         spec.fit === "cover"
           ? pipeline.resize(spec.width, spec.height ?? spec.width, { fit: "cover", position: "attention" })
-          : pipeline.resize({ width: spec.width, withoutEnlargement: true });
+          : spec.fit === "contain"
+            ? pipeline.resize(spec.width, spec.height ?? spec.width, {
+                fit: "contain",
+                background: { r: 0, g: 0, b: 0, alpha: 0 },
+              })
+            : pipeline.resize({ width: spec.width, withoutEnlargement: true });
       const { data, info } = await resized.webp({ quality: 86 }).toBuffer({ resolveWithObject: true });
       const variantKey = `${baseKey}${spec.suffix}.webp`;
       await storage.put(variantKey, new Uint8Array(data), "image/webp");

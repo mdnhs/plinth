@@ -17,10 +17,13 @@ export const EXPERIENCE_MEDIA_MAX_BYTES = {
   og: 10 * 1024 * 1024,
 } as const satisfies Record<ExperienceMediaKind, number>;
 
-/** Variant shapes (EXP-011); `uploadKeySchema` accepts exactly these suffixes. */
+/**
+ * Variant shapes (EXP-011); `uploadKeySchema` accepts exactly these suffixes. Logos are contained in their square
+ * with transparent padding (controller ruling, Task 4): a wide or tall logo is never cut.
+ */
 const VARIANTS: Record<ExperienceMediaKind, readonly ImageVariantSpec[]> = {
   photo: [480, 960, 1600].map((width) => ({ suffix: `-w${width}`, width, fit: "inside" as const })),
-  logo: [128, 256].map((width) => ({ suffix: `-w${width}`, width, height: width, fit: "cover" as const })),
+  logo: [128, 256].map((width) => ({ suffix: `-w${width}`, width, height: width, fit: "contain" as const })),
   og: [{ suffix: "-og", width: 1200, height: 630, fit: "cover" }],
 };
 
