@@ -55,6 +55,19 @@ export function useReorderList<T>({
   }, [items]);
   const beforeRef = useRef<T[] | null>(null);
   const elements = useRef(new Map<string, HTMLElement>());
+  /** Removes the listeners of a running pointer drag or long press (also on unmount). */
+  const cleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cleanupRef.current?.(), []);
+
+  // Several moves can happen before React re-renders with the new order (fast pointer events, key repeat), so
+  // the latest order is written to the ref at once instead of waiting for the effect above.
+  const preview = useCallback(
+    (next: T[]) => {
+      itemsRef.current = next;
+      onPreview(next);
+    },
+    [onPreview],
+  );
 
   const register = useCallback(
     (id: string) => (el: HTMLElement | null) => {
@@ -94,7 +107,7 @@ export function useReorderList<T>({
         const before = beforeRef.current;
         beforeRef.current = null;
         setKeyboardId(null);
-        if (before) onPreview(before);
+        if (before) preview(before);
         setAnnouncement(`Reordering ${label} cancelled.`);
         return;
       }
@@ -108,15 +121,19 @@ export function useReorderList<T>({
       event.preventDefault();
       const target = index + delta;
       if (target < 0 || target >= list.length) return;
-      onPreview(moveItem(list, index, target));
+      preview(moveItem(list, index, target));
       setAnnouncement(`${label}, position ${target + 1} of ${list.length}`);
     },
-    [disabled, getId, getLabel, keyboardId, onCommit, onPreview],
+    [disabled, getId, getLabel, keyboardId, onCommit, preview],
   );
 
-  /** Starts a pointer move of `id`; the item follows the pointer until it is released. */
+  /**
+   * Starts a pointer move of `id`; the item follows the pointer until it is released. Escape or a pointercancel
+   * (the browser took the gesture over) puts the list back and saves nothing.
+   */
   const beginPointerDrag = useCallback(
     (id: string) => {
+      cleanupRef.current?.();
       const before = itemsRef.current.slice();
       setPointerId(id);
       setKeyboardId(null);
@@ -140,17 +157,34 @@ export function useReorderList<T>({
             best = i;
           }
         });
-        if (best !== from) onPreview(moveItem(list, from, best));
+        if (best !== from) preview(moveItem(list, from, best));
       };
       // While a touch drag runs the page must not scroll under the finger.
       const noScroll = (e: TouchEvent) => {
         if (e.cancelable) e.preventDefault();
       };
-      const end = () => {
+      const detach = () => {
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", end);
-        window.removeEventListener("pointercancel", end);
+        window.removeEventListener("pointercancel", cancel);
+        window.removeEventListener("keydown", onKey);
         window.removeEventListener("touchmove", noScroll);
+        if (cleanupRef.current === detach) cleanupRef.current = null;
+      };
+      const cancel = () => {
+        detach();
+        setPointerId(null);
+        const moved = before.findIndex((item) => getId(item) === id);
+        if (before.some((item, i) => getId(item) !== getId(itemsRef.current[i]!))) preview(before);
+        if (moved !== -1) setAnnouncement(`Reordering ${getLabel(before[moved]!)} cancelled.`);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        cancel();
+      };
+      const end = () => {
+        detach();
         setPointerId(null);
         const after = itemsRef.current.slice();
         if (before.some((item, i) => getId(item) !== getId(after[i]!))) {
@@ -163,10 +197,12 @@ export function useReorderList<T>({
       };
       window.addEventListener("pointermove", move);
       window.addEventListener("pointerup", end);
-      window.addEventListener("pointercancel", end);
+      window.addEventListener("pointercancel", cancel);
+      window.addEventListener("keydown", onKey);
       window.addEventListener("touchmove", noScroll, { passive: false });
+      cleanupRef.current = detach;
     },
-    [getId, getLabel, onCommit, onPreview],
+    [getId, getLabel, onCommit, preview],
   );
 
   const onHandlePointerDown = useCallback(
@@ -204,6 +240,7 @@ export function useReorderList<T>({
         window.removeEventListener("pointermove", track);
         window.removeEventListener("pointerup", cancel);
         window.removeEventListener("pointercancel", cancel);
+        if (cleanupRef.current === cancel) cleanupRef.current = null;
       };
       const timer = window.setTimeout(() => {
         cancel();
@@ -225,6 +262,8 @@ export function useReorderList<T>({
       window.addEventListener("pointermove", track);
       window.addEventListener("pointerup", cancel);
       window.addEventListener("pointercancel", cancel);
+      cleanupRef.current?.();
+      cleanupRef.current = cancel;
     },
     [beginPointerDrag, disabled],
   );
