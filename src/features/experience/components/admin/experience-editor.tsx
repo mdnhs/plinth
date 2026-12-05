@@ -391,7 +391,7 @@ export function ExperienceEditor({
           </div>
           <div className="flex shrink-0 items-start gap-space-2">
             {live ? (
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="w-[131px]">
                 <a
                   href={`/experience/${current.published.slug}`}
                   target="_blank"
@@ -402,7 +402,12 @@ export function ExperienceEditor({
                 </a>
               </Button>
             ) : (
-              <Button variant="outline" disabled trailingIcon="arrow-up-right-01">
+              <Button
+                variant="outline"
+                disabled
+                trailingIcon="arrow-up-right-01"
+                className="w-[131px]"
+              >
                 View on site
               </Button>
             )}

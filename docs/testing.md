@@ -190,6 +190,28 @@ Page screens are compared in the viewport projects against the production server
 
 The hero's status pill text differs from Figma's sample ("Currently at Kestrel Labs" needs the Experience slice; the e2e profile is open to work), so the test gives the pill the sample's 179px width before the pixel comparison; text is masked, and padding, gap, font, fill, border and the dot's halo are strict. The public theme comes from the saved settings, not cookies, so the hero is compared in Light/green only.
 
+## Experience admin (Experience plan Task 4, 2026-12-05)
+
+`e2e/admin/experience.spec.ts` (desktop-1440, production server, test branch, `e2eDbLock`) and `e2e/design-system/experience-gallery-item.spec.ts`. Baselines are hosted-MCP 1x exports (`maxDimension` at the node's long edge) in `e2e/figma-baseline/desktop-1440/experience-*.png` and `design-system/experience-gallery-item-*.png`; cards exported with Shadow/sm bleed are cut with the manifest `crop`; the unfilled header frames are flattened on `app-background`. Helpers: `hideOverlays` hides the sticky topbar and the floating SaveBar before a card is captured (cards taller than the viewport are captured while scrolling). New option `extraBudget` (`figma-pixels.ts`): extra pixels for a named, measured non-icon difference.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| List header (`92:1619`) | `iconBudget` 12; button widths pinned 155 / 151 | within | Chrome sets the labels ~1px narrower |
+| List toolbar (`92:1625`) | `iconBudget` 13; tab widths pinned 46 / 95 / 71 | 20 / 21 | search icon, count pill edges |
+| List card (`92:1645`, row 2 hovered) | `iconBudget` 23, `cornerCap` 28, the three logo tiles masked | 209 / 215 | nine icons; logos are sample images in Figma (OD-95) |
+| Row menu (`116:5653`, View on site highlighted) | `iconBudget` 18, Delete icon masked | 96 / 98 | Figma's Delete row shows a pencil (instance default) |
+| Edit header (`105:4597`) | `iconBudget` 12, View on site width pinned 131 | within | |
+| Basics, Content, Gallery, Search & sharing, Visibility cards | `maskOutside` the card body, `extraBudget` 8 | 12 to 15 past the arc bands | the 14px card corners with Shadow/sm differ beyond the 2r = 28 corner budget; headers are strict only (profile precedent) |
+| Basics | logo row, current switch and the two calendar icons masked; `iconBudget` 22 | 59 / 60 | dashed stroke pattern; Switch has its own baseline; calendar-03 is two-tone in Figma |
+| Content | rich text field, skills field, slug field masked | within | RTE has its own baseline; chip input drawn focused with "Rea"; slug prefix is the site host |
+| Gallery | photo grid and dropzone masked | within | tile states compared to `152:6663`; dropzone tile on Figma's half pixel (strict) |
+| Search & sharing | OG image masked; `iconBudget` 20 | 36 / 36 | vector pattern art; upload-04 |
+| Danger zone (`100:5319`) | `maskOutside` the Delete button, its glyph masked | within | destructive-bordered corners exceed 2r; the trash glyph differs in 86 px |
+| Live preview (`100:5325`) | logo and chips masked; `iconBudget` 31 | 100 / 101 | laptop, smartphone, refresh |
+| Ready to publish (`100:5355`) | `iconBudget` 16 | 100 / 104 | six 16px status icons |
+| Gallery item Error (`152:6644`) | `iconBudget` 23 | 53 / 54 | 20px alert and 14px refresh on half pixels; mutation: search-01 for alert-circle fails (146 / 54) |
+| Gallery item Dragging (`152:6612`) | `maskOutside` the tile, `maskImages`, `iconBudget` 118 | 125 / 126 | anti-aliasing along the four edges rotated 2° (angle found by a sweep against the export); the drop-shadow filter cannot express Shadow/lg's -12 spread, so the bleed is masked; ring width / colour, handle fill and the 2deg rotate are strict (a no-tilt mutation fails the strict check) |
+
 ## Database tests
 Integration tests use the Neon `test` branch. Vitest reads `TEST_DATABASE_URL` from `.env.test` (git-ignored) and falls back to the shell variable (CI supplies it that way); the `db:*:test` scripts read `.env.test` only. they skip when it is missing, except with `CI=true`, where a missing URL fails the run. Apply migrations with `pnpm db:migrate:test`; it also writes the marker row `kind = 'test'` into the table `_plinth_env` of that database (no migration ever creates it, so production never has it). `pnpm db:seed:test` seeds the test branch (the neutral rows plus the fictional sample profile, `--sample`), `pnpm db:reset:test` empties its tables. Tests that need a published profile seed it explicitly with `seedSample(db)` from `src/server/db/seed-sample.ts`; the default `seed(db)` creates no profile.
 

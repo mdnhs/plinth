@@ -364,6 +364,26 @@ describe("ExperienceEditor (/admin/experience/[id])", () => {
     expect(saveBar()).toHaveTextContent("1 field edited");
   });
 
+  it("[EXP-038] photos reorder by keyboard and the first one becomes the cover", () => {
+    const photo = (n: number, caption: string) => ({
+      id: `p${n}`,
+      key: `uploads/2026/00000000-0000-4000-8000-00000000000${n}-w1600.webp`,
+      variants: [],
+      width: 10,
+      height: 10,
+      caption,
+    });
+    setup({ role: role({ editing: kestrel({ gallery: [photo(1, "First"), photo(2, "Second")] }) }) });
+    const handle = screen.getByRole("button", { name: "Reorder photo 1" });
+    fireEvent.keyDown(handle, { key: " " });
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Reorder photo 2" }), { key: " " });
+    const tiles = screen.getAllByTestId("gallery-item");
+    expect(tiles[0]).toHaveAccessibleName("Photo 1 of 2, Second");
+    expect(within(tiles[0]!).getByText("Cover")).toBeInTheDocument();
+    expect(saveBar()).toHaveTextContent("1 field edited");
+  });
+
   it("[EXP-012] without storage the dropzone, Upload photos and Replace are disabled with the Settings alert", () => {
     setup({ role: role({ storageConfigured: false, storagePublicBaseUrl: null }) });
     expect(screen.getByRole("link", { name: "Configure Storage" })).toHaveAttribute(

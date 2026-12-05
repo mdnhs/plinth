@@ -178,6 +178,7 @@ export async function compareWithFigma(
     imagePad?: number;
     cornerCap?: number;
     iconBudget?: number;
+    extraBudget?: number;
   } = {},
 ): Promise<PixelResult> {
   const info = test.info();
@@ -281,6 +282,7 @@ export async function compareWithFigma(
       icons: shapes.icons,
       cornerCap: options.cornerCap,
       iconBudget: options.iconBudget,
+      extraBudget: options.extraBudget,
     });
     if (!result.pass) {
       writeFileSync(info.outputPath(`${name}-actual.png`), actual);
@@ -313,6 +315,7 @@ export async function expectScreenshotMatchesFigma(
    * imagePad px for a drop shadow around them (Figma's shadow bleed renders darker than Chrome's).
    * iconBudget: allowance per icon (default 4; measured 15 to 21 differing pixels on a diagonal 18px arrow).
    * cornerCap: per-corner allowance cap for large radii (default 16; measured 18 to 21 on r=13 pill corners).
+   * extraBudget: pixels for a named, measured non-icon difference (see figma-pixels Regions.extraBudget).
    */
   options: {
     maskOutside?: Locator;
@@ -321,6 +324,7 @@ export async function expectScreenshotMatchesFigma(
     imagePad?: number;
     cornerCap?: number;
     iconBudget?: number;
+    extraBudget?: number;
   } = {},
 ): Promise<void> {
   const r = await compareWithFigma(locator, name, options);

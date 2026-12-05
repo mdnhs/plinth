@@ -4,7 +4,7 @@
 import { GalleryItem } from "@/features/experience/client";
 
 // Figma `Admin / Gallery Item` 152:6663: Default 152:6406, Hover 152:6584, Dragging 152:6612 (exported with its
-// tilt and shadow bleed at 291x263; the tile sits at 39/16 inside that frame), Uploading 152:6630, Error 152:6644.
+// tilt and shadow bleed at 291x263; the tile sits at 39/15.5 inside that frame, tilted 2°), Uploading 152:6630, Error 152:6644.
 // The thumbnail photo is a stand-in: the visual layer masks the image.
 const thumb = "/design-system/project-screenshot.png";
 const noop = () => {};
@@ -34,7 +34,7 @@ export function ExperienceGalleryItemEntry() {
         />
       </div>
       <div data-figma="experience-gallery-item-dragging" className="relative h-[263px] w-[291px]">
-        <div className="absolute top-4 left-[39px]">
+        <div className="absolute top-[15.5px] left-[39px]">
           <GalleryItem
             state="dragging"
             position={2}

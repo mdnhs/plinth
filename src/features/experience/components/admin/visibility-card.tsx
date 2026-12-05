@@ -58,7 +58,12 @@ export function DangerZoneCard({
           Removes it from the site and the admin. You’ll be asked to confirm.
         </span>
       </div>
-      <Button variant="outline" disabled={disabled} onClick={onDelete} className="text-destructive">
+      <Button
+        variant="outline"
+        disabled={disabled}
+        onClick={onDelete}
+        className="w-[99px] text-destructive"
+      >
         <Icon name="delete-02" size={16} />
         Delete
       </Button>

@@ -9,7 +9,7 @@ import { formatMonth } from "../../lib/period";
 import { LogoTile } from "./logo-tile";
 
 const OPTION =
-  "flex cursor-pointer items-start rounded-sm px-space-2 py-space-1 text-foreground outline-none focus-visible:ring-focus aria-pressed:bg-background aria-pressed:shadow-xs";
+  "flex cursor-pointer items-start rounded-sm px-space-2 py-space-1 text-muted-foreground outline-none aria-pressed:text-foreground focus-visible:ring-focus aria-pressed:bg-background aria-pressed:shadow-xs";
 
 /** Live preview `100:5325` and Ready to publish `100:5355`. */
 export function PreviewColumn({
@@ -90,7 +90,7 @@ export function PreviewColumn({
               <p className="text-caption leading-4 text-foreground">{value.summary}</p>
             ) : null}
             {chips.length > 0 ? (
-              <div className="flex flex-wrap gap-space-1">
+              <div data-slot="preview-chips" className="flex flex-wrap gap-space-1">
                 {chips.map((skill) => (
                   <span
                     key={skill}

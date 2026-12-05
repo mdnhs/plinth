@@ -59,7 +59,7 @@ function SelectField({
         </select>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-space-3 flex -translate-y-1/2 text-foreground"
+          className="pointer-events-none absolute top-1/2 right-[13px] flex -translate-y-1/2 text-muted-foreground"
         >
           <Icon name="arrow-down-01" size={16} />
         </span>
@@ -145,6 +145,7 @@ function LogoRow({
         type="file"
         accept="image/svg+xml,.svg,image/png,image/jpeg,image/webp"
         className="sr-only"
+        aria-hidden="true"
         aria-label="Upload company logo"
         aria-describedby={messageId}
         tabIndex={-1}

@@ -78,7 +78,7 @@ export function GalleryItem({
       }
       data-slot="gallery-item"
       data-state={state}
-      className={`group/tile relative flex w-[212px] flex-col gap-space-2 ${dragging ? "z-10 rotate-[1.5deg] drop-shadow-[0_24px_24px_rgb(0_0_0/0.16)]" : ""}`}
+      className={`group/tile relative flex w-[212px] flex-col gap-space-2 ${dragging ? "z-10 rotate-2 drop-shadow-[0_24px_24px_rgb(0_0_0/0.16)]" : ""}`}
     >
       <div
         data-slot="gallery-item-thumb"

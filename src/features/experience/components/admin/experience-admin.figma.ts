@@ -70,8 +70,8 @@ export const experienceListFigma = {
   },
   // Role 92:1668: 384x37, gap 2; Label/Strong + Label/XSmall `muted-foreground`.
   role: { height: 37, gap: 2, radius: 0 },
-  roleTitle: { font: "label-strong", color: "foreground", radius: 0 },
-  roleMeta: { font: "label-xsmall", color: "muted-foreground", radius: 0 },
+  roleTitle: { font: "label-strong", lineHeight: 19, color: "foreground", radius: 0 },
+  roleMeta: { font: "label-xsmall", lineHeight: 16, color: "muted-foreground", radius: 0 },
   period: { width: 220, height: 20, font: "body-small", color: "foreground", radius: 0 },
   present: { color: "brand-foreground", radius: 0 },
   updated: { width: 110, height: 20, font: "label-xsmall", color: "muted-foreground", radius: 0 },
@@ -84,7 +84,14 @@ export const experienceListFigma = {
     border: { width: 1, color: "input" },
     background: "background",
   },
-  footnote: { height: 16, gap: 8, font: "caption", color: "muted-foreground", radius: 0 },
+  footnote: {
+    height: 16,
+    gap: 8,
+    font: "caption",
+    lineHeight: 16,
+    color: "muted-foreground",
+    radius: 0,
+  },
   // Row menu 116:5653: 210x189, `background`, 1px `border`, radius lg, padding 4, Shadow/md.
   menu: {
     width: 210,
@@ -100,7 +107,8 @@ export const experienceListFigma = {
 export const experienceEditorFigma = {
   // Header group 105:4597: 1104x90, gap 12; back link Label/Small `muted-foreground`, gap 4.
   headerGroup: { width: 1104, height: 90, gap: 12, radius: 0 },
-  backLink: { height: 18, gap: 4, font: "label-small", color: "muted-foreground" },
+  // radius 4 is ours: the focus ring of the link (the node has none).
+  backLink: { height: 18, gap: 4, font: "label-small", color: "muted-foreground", radius: 4 },
   pageTitle: { height: 32, font: "heading-admin-page", color: "foreground", radius: 0 },
   card: { ...card, width: 720 },
   // Card headers: padding 16/24, 70 high with a Caption (Basics, Content, Gallery), 52 with a title only.
@@ -254,6 +262,7 @@ export const experienceEditorFigma = {
     padding: [10, 16, 12, 16],
     gap: 6,
     font: "caption",
+    lineHeight: 16,
     color: "muted-foreground",
     radius: 0,
   },

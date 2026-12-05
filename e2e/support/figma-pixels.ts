@@ -30,6 +30,11 @@ export type Regions = {
   cornerCap?: number;
   /** Allowance per icon instead of ICON_BUDGET (diagonal arrows differ by more anti-aliased pixels). */
   iconBudget?: number;
+  /**
+   * Extra pixels for a named, measured non-icon difference the corner zones cannot hold (e.g. a 14px card corner with
+   * Shadow/sm that spills past the 1.5px arc band). Each use states what it covers and its measured count.
+   */
+  extraBudget?: number;
 };
 
 /** Per-pixel YIQ threshold (pixelmatch). 0.01 still sees white -> zinc 50; 0.02 does not. */
@@ -107,7 +112,7 @@ export function compareOutsideText(
   const { width: w, height: h } = expected;
   const base = {
     otherPixels: 0,
-    otherBudget: otherBudget(regions.icons, regions.iconBudget),
+    otherBudget: otherBudget(regions.icons, regions.iconBudget) + (regions.extraBudget ?? 0),
     corners: [] as PixelResult["corners"],
     diffPixels: 0,
     nonTextPixels: 0,

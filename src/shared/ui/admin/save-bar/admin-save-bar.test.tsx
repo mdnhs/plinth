@@ -26,5 +26,11 @@ describe("AdminSaveBar", () => {
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Publish" })).toBeEnabled();
   });
-});
 
+  it("[ADM-064] disabled (offline) turns off Save draft and Publish but keeps Discard", () => {
+    render(<AdminSaveBar state="dirty" dirtyCount={1} disabled />);
+    expect(screen.getByRole("button", { name: "Discard" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
+  });
+});

@@ -78,9 +78,10 @@ export function Input({
       </div>
       {leadingIcon ? (
         <div className="relative">
+          {/* x 13 = the 1px stroke + the Box's 12px padding (Figma 87:717 Leading icon); was 1px left of it. */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-space-3 flex -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-[13px] flex -translate-y-1/2 text-muted-foreground"
           >
             <Icon name={leadingIcon} size={16} />
           </span>

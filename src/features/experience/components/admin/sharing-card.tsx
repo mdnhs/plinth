@@ -111,6 +111,7 @@ export function SharingCard({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
+              aria-hidden="true"
               aria-label="Upload share image"
               tabIndex={-1}
               disabled={disabled}
@@ -122,6 +123,7 @@ export function SharingCard({
             />
             <Button
               variant="outline"
+              className="w-[147px]"
               leadingIcon="upload-04"
               disabled={disabled || uploading}
               onClick={() => inputRef.current?.click()}

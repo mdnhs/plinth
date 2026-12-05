@@ -234,7 +234,7 @@ export function GalleryCard({
         }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        className="flex items-center gap-space-3-5 rounded-xl border border-dashed border-border-strong bg-surface-subtle p-space-4 data-[over]:border-brand data-[over]:bg-brand-subtle aria-disabled:opacity-60"
+        className="flex items-center gap-space-3-5 rounded-[12px] border border-dashed border-border-strong bg-surface-subtle p-space-4 data-[over]:border-brand data-[over]:bg-brand-subtle aria-disabled:opacity-60"
       >
         <span
           aria-hidden="true"
@@ -256,6 +256,7 @@ export function GalleryCard({
           multiple
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
+          aria-hidden="true"
           aria-label="Upload photos"
           tabIndex={-1}
           disabled={disabled}
@@ -279,6 +280,7 @@ export function GalleryCard({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
+        aria-hidden="true"
         aria-label="Choose a replacement photo"
         tabIndex={-1}
         disabled={disabled}
@@ -291,7 +293,7 @@ export function GalleryCard({
 
       {/* Label row 153:1125: Label/Default "Photos", Caption hint and counter, gap 8. */}
       <div data-slot="experience-gallery-label" className="flex items-center gap-space-2">
-        <span className="text-label-default text-foreground">Photos</span>
+        <span className="text-label-default leading-5 text-foreground">Photos</span>
         <span className="min-w-px flex-1 text-caption leading-4 text-muted-foreground">
           · Drag ⠿ to reorder
         </span>

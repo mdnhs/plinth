@@ -129,13 +129,14 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
           </p>
         </div>
         <div data-slot="experience-list-actions" className="flex shrink-0 items-center gap-space-2">
-          <Button asChild variant="outline">
+          {/* Widths pinned to Figma (155 / 151): Chrome sets these Manrope labels about 1px narrower. */}
+          <Button asChild variant="outline" className="w-[155px]">
             <a href="/#experience" target="_blank" rel="noopener noreferrer">
               <Icon name="view" size={16} />
               Preview section
             </a>
           </Button>
-          <Button asChild>
+          <Button asChild className="w-[151px]">
             <Link href="/admin/experience/new">
               <Icon name="plus-sign" size={16} />
               Add experience
@@ -151,7 +152,8 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
           data-slot="experience-list-toolbar"
           className="flex items-end gap-space-6 border-b border-border"
         >
-          <div className="min-w-px flex-1 [&_[role=tablist]]:gap-space-6">
+          {/* Tab widths pinned to Figma (46 / 95 / 71): Chrome sets the labels about 1px narrower. */}
+          <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[46px] [&_[role=tab]:nth-child(2)]:min-w-[95px] [&_[role=tab]:nth-child(3)]:min-w-[71px] [&_[role=tablist]]:gap-space-6">
             <Tabs value={tab} onValueChange={(v) => void setTab(v as ListTab)} label="Filter roles">
               <Tab value="all" count={counts.all}>
                 All
@@ -253,8 +255,10 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
                     data-slot="experience-row-role"
                     className="flex min-w-px flex-1 flex-col gap-space-0-5"
                   >
-                    <span className="truncate text-label-strong text-foreground">{label}</span>
-                    <span className="truncate text-label-xsmall text-muted-foreground">
+                    <span className="truncate text-label-strong leading-[19px] text-foreground">
+                      {label}
+                    </span>
+                    <span className="truncate text-label-xsmall leading-4 text-muted-foreground">
                       {[item.company, item.location].filter(Boolean).join(" · ")}
                     </span>
                   </div>
@@ -324,7 +328,7 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
         {/* Footnote 92:1790: 16px alert-circle, gap 8, Caption `muted-foreground`. */}
         <p
           data-slot="experience-list-footnote"
-          className="flex items-center gap-space-2 text-caption text-muted-foreground"
+          className="flex items-center gap-space-2 text-caption leading-4 text-muted-foreground"
         >
           <Icon name="alert-circle" size={16} className="shrink-0" />
           Drafts never appear on the site. The role marked “I currently work here” shows “Present”
