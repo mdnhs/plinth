@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { normalizeRichText } from "./normalize";
 import {
   RICH_TEXT_MAX_CHARS,
   RICH_TEXT_MAX_IMAGES,
@@ -121,6 +122,15 @@ describe("richTextDocSchema size caps", () => {
       expect(richTextInputSchema.safeParse(value).success).toBe(false);
       expect(performance.now() - started).toBeLessThan(500);
     }
+  });
+
+  it("[RTE-002] counts raw nodes before normalizing, even ones that would be dropped", () => {
+    const value = doc(...Array.from({ length: RICH_TEXT_MAX_NODES }, () => ({ type: "unknown" })));
+    expect(richTextDocSchema.safeParse(normalizeRichText(value)).success).toBe(true);
+    const result = richTextInputSchema.safeParse(value);
+    expect(result.error?.issues.map((i) => i.message)).toEqual([
+      "Rich text has more than 5000 nodes",
+    ]);
   });
 
   it("[RTE-002] rejects 10,000 nested levels without throwing", () => {

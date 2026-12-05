@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { RichTextContent } from "./rich-text-content";
@@ -14,6 +15,22 @@ const doc = {
     { type: "paragraph" as const, content: [{ type: "text" as const, text: "Body" }] },
   ],
 };
+
+/** True when a source file imports the server renderer, statically or dynamically, by any path. */
+function importsServerRenderer(file: string, source: string): boolean {
+  const specifiers = source.matchAll(
+    /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]([^"'`\n]+)["'`]/g,
+  );
+  return [...specifiers].some(([, spec]) => {
+    if (/^@tiptap\/(html)(\/|$)/.test(spec!)) return true;
+    const target = spec!.startsWith(".")
+      ? posix.join(posix.dirname(file), spec!)
+      : spec!.replace(/^@\//, "src/");
+    return /^src\/shared\/(lib\/rich-text\/render-html|ui\/rich-text-content(\/index|\/rich-text-content)?)(\.tsx?|\.js)?$/.test(
+      target,
+    );
+  });
+}
 
 describe("RichTextContent", () => {
   it("[RTE-020] renders the document HTML in a container with the variant typography", () => {
@@ -62,11 +79,37 @@ describe("RichTextContent", () => {
       /^(\s*\/\/[^\n]*\n)*\s*["']use client["']/.test(readFileSync(f, "utf8")),
     );
     expect(client.length).toBeGreaterThan(10);
-    const offenders = client.filter((f) =>
-      /from\s+["'][^"']*(rich-text\/render-html|ui\/rich-text-content(\/index|\/rich-text-content)?|@tiptap\/html)["']/.test(
-        readFileSync(f, "utf8"),
-      ),
-    );
+    const offenders = client.filter((f) => importsServerRenderer(f, readFileSync(f, "utf8")));
     expect(offenders).toEqual([]);
+  });
+
+  it("[RTE-020] the client import guard sees alias, relative and dynamic imports", () => {
+    const inLib = "src/shared/lib/rich-text/x.tsx";
+    const inUi = "src/shared/ui/rich-text-editor/x.tsx";
+    const caught: [string, string][] = [
+      [inUi, 'import { a } from "@/shared/lib/rich-text/render-html";'],
+      [inUi, 'import { a } from "@/shared/ui/rich-text-content";'],
+      [inLib, 'import { richTextToHtml } from "./render-html";'],
+      [inLib, 'export * from "./render-html.ts";'],
+      [inUi, 'import { a } from "../../lib/rich-text/render-html";'],
+      [inUi, 'import { a } from "../rich-text-content/rich-text-content";'],
+      [inUi, 'const m = await import("@tiptap/html/server");'],
+      [inLib, 'const m = await import(\n  "./render-html"\n);'],
+      [inUi, "const m = await import(`../rich-text-content/index`);"],
+      [inLib, 'import "./render-html";'],
+      [inLib, 'const m = require("./render-html");'],
+    ];
+    for (const [file, source] of caught) {
+      expect(importsServerRenderer(file, source), source).toBe(true);
+    }
+    const allowed: [string, string][] = [
+      [inLib, 'import { a } from "./normalize";'],
+      [inUi, 'import { a } from "./render-html";'],
+      [inUi, 'const m = await import("./rich-text-editor");'],
+      [inUi, 'import { a } from "@/shared/ui/rich-text-content/rich-text-classes";'],
+    ];
+    for (const [file, source] of allowed) {
+      expect(importsServerRenderer(file, source), source).toBe(false);
+    }
   });
 });

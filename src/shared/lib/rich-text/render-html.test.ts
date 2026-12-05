@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { safeMediaBase } from "./media";
 import { richTextToHtml } from "./render-html";
 
 const KEY = "uploads/2026/0f8fad5b-d9cb-469f-a165-70867728950e.webp";
@@ -166,12 +167,29 @@ describe("richTextToHtml without a DOM", () => {
       "http://cdn.example",
       "javascript:alert(1)//",
       "//cdn.example",
+      "/\\evil",
+      "https:evil.com",
+      "https:/evil.com",
+      "https:///evil.com",
+      "https:\\\\evil.com",
+      "https://cdn.example/?v=1",
+      "https://cdn.example?",
+      "https://cdn.example/#x",
+      "https://cdn.example#",
       "https://",
       "data:x",
     ]) {
       expect(richTextToHtml(value, { mediaBaseUrl: base }), base).toBe("");
     }
     expect(richTextToHtml(value, { mediaBaseUrl: "/media" })).toContain(`src="/media/${KEY}"`);
+  });
+
+  it("[RTE-004] an https media base is used in its normalized form", () => {
+    expect(safeMediaBase(" HTTPS://CDN.Example:443/a/../media// ")).toBe(
+      "https://cdn.example/media",
+    );
+    expect(safeMediaBase("https://cdn.example/")).toBe("https://cdn.example");
+    expect(safeMediaBase('https://cdn.example/a"b')).toBe("https://cdn.example/a%22b");
   });
 
   it("[RTE-020] repeated rendering keeps the heap bounded (no DOM per call)", async () => {

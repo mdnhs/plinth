@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_RICH_TEXT, isEmptyRichText, normalizeRichText } from "./normalize";
+import { richTextInputSchema } from "./schema";
 import type { RichTextDoc } from "./types";
 
 const KEY = "uploads/2026/0f8fad5b-d9cb-469f-a165-70867728950e.webp";
@@ -219,6 +220,20 @@ describe("normalizeRichText", () => {
     expect(img({ src: `../${KEY}`, alt: "A", width: 10, height: 5 })).toEqual(EMPTY_RICH_TEXT);
     expect(img({ src: KEY, alt: "", width: 10, height: 5 })).toEqual(EMPTY_RICH_TEXT);
     expect(img({ src: KEY, alt: "A" })).toEqual(EMPTY_RICH_TEXT);
+  });
+
+  it("[RTE-002] cutting a long alt text is idempotent and never splits a surrogate pair", () => {
+    const altOf = (alt: string) => {
+      const value = doc({ type: "image", attrs: { src: KEY, alt, width: 1, height: 1 } });
+      const once = normalizeRichText(value);
+      expect(normalizeRichText(once)).toEqual(once);
+      expect(richTextInputSchema.safeParse(value).success).toBe(true);
+      return (once.content[0] as { attrs: { alt: string } }).attrs.alt;
+    };
+    expect(altOf(`${"a".repeat(499)} tail`)).toBe("a".repeat(499));
+    expect(altOf(`  ${"a".repeat(499)}\u{1F600}x`)).toBe("a".repeat(499));
+    expect(altOf(`${"a".repeat(498)}\u{1F600}x`)).toBe(`${"a".repeat(498)}\u{1F600}`);
+    expect(altOf(`${"a".repeat(498)} \u{1F600}`)).toBe("a".repeat(498));
   });
 
   it("[RTE-004] drops images inside inline content", () => {

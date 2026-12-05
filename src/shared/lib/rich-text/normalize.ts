@@ -106,11 +106,22 @@ function plainText(nodes: unknown[], level = 0): string {
   return s;
 }
 
+/**
+ * At most `max` UTF-16 units of a user string, trimmed, never ending in half a surrogate pair, so that
+ * cutting an already cut value changes nothing.
+ */
+function clipText(value: string, max: number): string {
+  const text = value.trim();
+  if (text.length <= max) return text;
+  const splitsPair = /[\uD800-\uDBFF]/.test(text[max - 1]!) && /[\uDC00-\uDFFF]/.test(text[max]!);
+  return text.slice(0, splitsPair ? max - 1 : max).trimEnd();
+}
+
 function normalizeImage(n: Raw): RichTextBlock | null {
   const a = attrsOf(n);
   if (!isImageKey(a.src)) return null;
   const decorative = a.decorative === true;
-  const alt = typeof a.alt === "string" ? a.alt.trim().slice(0, MAX_ALT) : "";
+  const alt = typeof a.alt === "string" ? clipText(a.alt, MAX_ALT) : "";
   if (!decorative && alt.length === 0) return null;
   const size = (v: unknown) => {
     const num = typeof v === "string" && /^\d+$/.test(v) ? Number(v) : v;

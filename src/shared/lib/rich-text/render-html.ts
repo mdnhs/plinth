@@ -1,3 +1,4 @@
+import { sameJson } from "./equal";
 import { isExternalHref, sanitizeHref } from "./links";
 import { safeMediaBase, mediaUrl } from "./media";
 import { isEmptyRichText, normalizeRichText } from "./normalize";
@@ -26,34 +27,51 @@ const attrs = (pairs: [string, string | number][]) =>
 const MARK_ORDER: RichTextMark["type"][] = ["link", "bold", "code", "italic", "underline"];
 const MARK_TAG = { bold: "strong", italic: "em", underline: "u", code: "code" } as const;
 
+/** The marks that give a tag, outermost first; a link with a refused href gives none. */
+function renderedMarks(node: RichTextInline): RichTextMark[] {
+  if (node.type !== "text") return [];
+  return (node.marks ?? [])
+    .filter((m) => m.type !== "link" || sanitizeHref(m.attrs.href) !== null)
+    .sort((a, b) => MARK_ORDER.indexOf(a.type) - MARK_ORDER.indexOf(b.type));
+}
+
+function openTag(mark: RichTextMark): string {
+  if (mark.type !== "link") return `<${MARK_TAG[mark.type]}>`;
+  const href = sanitizeHref(mark.attrs.href)!;
+  const extra: [string, string][] = isExternalHref(href)
+    ? [
+        ["target", "_blank"],
+        ["rel", "noopener noreferrer"],
+      ]
+    : [];
+  return `<a${attrs([["href", href], ...extra])}>`;
+}
+
+const closeTag = (mark: RichTextMark) => `</${mark.type === "link" ? "a" : MARK_TAG[mark.type]}>`;
+
+/*
+ * As ProseMirror's DOMSerializer does: adjacent nodes keep the outer marks they share open; from the first
+ * mark that differs, the open ones are closed (innermost first) and the node's remaining marks are opened.
+ */
 function inline(nodes: RichTextInline[] | undefined): string {
   let html = "";
+  const open: RichTextMark[] = [];
+  const closeFrom = (depth: number) => {
+    while (open.length > depth) html += closeTag(open.pop()!);
+  };
   for (const n of nodes ?? []) {
-    if (n.type === "hardBreak") {
-      html += "<br>";
-      continue;
+    const marks = renderedMarks(n);
+    let keep = 0;
+    while (keep < open.length && keep < marks.length && sameJson(open[keep], marks[keep]))
+      keep += 1;
+    closeFrom(keep);
+    for (const m of marks.slice(keep)) {
+      html += openTag(m);
+      open.push(m);
     }
-    let text = escape(n.text);
-    const marks = [...(n.marks ?? [])].sort(
-      (a, b) => MARK_ORDER.indexOf(b.type) - MARK_ORDER.indexOf(a.type),
-    );
-    for (const m of marks) {
-      if (m.type !== "link") {
-        text = `<${MARK_TAG[m.type]}>${text}</${MARK_TAG[m.type]}>`;
-        continue;
-      }
-      const href = sanitizeHref(m.attrs.href);
-      if (!href) continue;
-      const extra: [string, string][] = isExternalHref(href)
-        ? [
-            ["target", "_blank"],
-            ["rel", "noopener noreferrer"],
-          ]
-        : [];
-      text = `<a${attrs([["href", href], ...extra])}>${text}</a>`;
-    }
-    html += text;
+    html += n.type === "hardBreak" ? "<br>" : escape(n.text);
   }
+  closeFrom(0);
   return html;
 }
 

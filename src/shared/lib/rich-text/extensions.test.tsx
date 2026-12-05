@@ -155,4 +155,64 @@ describe("server renderer parity", () => {
       generateHTML(doc, richTextExtensions({ mediaBaseUrl: base })),
     );
   });
+
+  const link = (href: string) => ({ type: "link", attrs: { href } });
+  const bold = { type: "bold" };
+  const italic = { type: "italic" };
+  const underline = { type: "underline" };
+  const runs = (...list: [string, ...object[]][]) =>
+    normalizeRichText({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: list.map(([text, ...marks]) => ({ type: "text", text, marks })),
+        },
+      ],
+    });
+  const spanning: [string, ReturnType<typeof runs>, string][] = [
+    [
+      "a link containing bold text",
+      runs(["read ", link("/a")], ["this", link("/a"), bold]),
+      '<p><a href="/a">read <strong>this</strong></a></p>',
+    ],
+    [
+      "bold across italic",
+      runs(["a ", bold], ["b", bold, italic], [" c", bold]),
+      "<p><strong>a <em>b</em> c</strong></p>",
+    ],
+    [
+      "an inner mark that outlives its outer mark",
+      runs(["a", bold, italic], ["b", italic], ["c", italic, underline]),
+      "<p><strong><em>a</em></strong><em>b<u>c</u></em></p>",
+    ],
+    [
+      "adjacent links to different targets",
+      runs(["a", link("/a"), bold], ["b", link("/b"), bold]),
+      '<p><a href="/a"><strong>a</strong></a><a href="/b"><strong>b</strong></a></p>',
+    ],
+  ];
+  for (const [name, doc, expected] of spanning) {
+    it(`[RTE-020] nests marks across adjacent runs like Tiptap: ${name}`, () => {
+      expect(generateHTML(doc, richTextExtensions())).toBe(expected);
+      expect(richTextToHtml(doc)).toBe(expected);
+    });
+  }
+
+  it("[RTE-020] a hard break closes every open mark, like Tiptap", () => {
+    const doc = normalizeRichText({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "a", marks: [bold] },
+            { type: "hardBreak" },
+            { type: "text", text: "b", marks: [bold] },
+          ],
+        },
+      ],
+    });
+    expect(richTextToHtml(doc)).toBe(generateHTML(doc, richTextExtensions()));
+  });
 });
