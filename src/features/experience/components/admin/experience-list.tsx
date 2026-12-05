@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, showApiErrorToast } from "@/features/admin-shell/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Button } from "@/shared/ui/button";
@@ -71,8 +71,10 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
   if (seen !== initial) {
     setSeen(initial);
     setItems(initial.items);
-    orderVersion.current = initial.orderVersion;
   }
+  useEffect(() => {
+    orderVersion.current = initial.orderVersion;
+  }, [initial]);
   const clock = useMemo(() => (now ? new Date(now) : new Date()), [now]);
 
   const counts = listCounts(items);
