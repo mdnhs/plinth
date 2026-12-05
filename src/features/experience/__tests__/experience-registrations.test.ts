@@ -69,7 +69,7 @@ const ROLES: PublicExperience[] = [
 
 describe("experience slice hooks", () => {
   beforeAll(() => {
-    registerExperienceHooks({ readPublished: async () => ROLES, countRoles: async () => 4 });
+    registerExperienceHooks({ readPublished: async () => ROLES });
   });
 
   it("[EXP-076] the sitemap lists /experience and every public detail URL with lastModified = publishedAt", async () => {
@@ -110,9 +110,9 @@ describe("experience slice hooks", () => {
     expect(experienceSummaryText([ROLES[0]!])).toBe("1 role · 1 current");
   });
 
-  it("[EXP-078] the admin sidebar and Content sheet get the role count and summary", async () => {
+  it("[EXP-078] the admin sidebar and Content sheet get the published role count and summary", async () => {
     expect((await readAdminNavCounts())["/admin/experience"]).toEqual({
-      count: 4,
+      count: 3,
       summary: "3 roles · 1 current",
     });
   });

@@ -49,7 +49,6 @@ export {
 export {
   readPublishedExperience,
   readPublishedExperienceBySlug,
-  countExperienceRoles,
   isExperienceUploadKeyReferenced,
   experienceReferencesUploadKey,
 } from "./server/queries";

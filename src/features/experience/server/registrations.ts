@@ -2,17 +2,13 @@ import { registerAdminNavCount } from "@/features/admin-shell";
 import { registerCurrentRoleProvider } from "@/features/profile";
 import { registerSectionSummary } from "@/features/sections";
 import { registerSeoRule, registerSitemapSource, type SitemapEntry } from "@/features/seo";
-import { getDb } from "@/server/db/client";
 import type { PublicExperience } from "../schemas/experience";
-import { countExperienceRoles } from "./queries";
 import { experienceGalleryAltRule, EXPERIENCE_GALLERY_ALT_RULE_ID } from "./seo-rules";
 import { getPublishedExperience } from "./service";
 
 export type ExperienceHookDeps = {
   /** Published roles in public order (default: the cached, `experience`-tagged read). */
   readPublished?: () => Promise<PublicExperience[]>;
-  /** Every role, drafts included (default: a count on the database). */
-  countRoles?: () => Promise<number>;
 };
 
 /** "N roles · M current" (EXP-078) over the published roles. */
@@ -42,7 +38,6 @@ export function experienceSitemapEntries(roles: readonly PublicExperience[]): Si
  */
 export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
   const readPublished = deps.readPublished ?? getPublishedExperience;
-  const countRoles = deps.countRoles ?? (() => countExperienceRoles(getDb()));
 
   registerSitemapSource(async () => experienceSitemapEntries(await readPublished()));
   registerSeoRule(EXPERIENCE_GALLERY_ALT_RULE_ID, async () => {
@@ -58,8 +53,9 @@ export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
     text: experienceSummaryText(await readPublished()),
   }));
   registerAdminNavCount("/admin/experience", async () => {
-    const [count, roles] = await Promise.all([countRoles(), readPublished()]);
-    return count > 0 ? { count, summary: experienceSummaryText(roles) } : null;
+    // Published roles only, like the summary line (OD-117: drafts are not counted by default).
+    const roles = await readPublished();
+    return roles.length > 0 ? { count: roles.length, summary: experienceSummaryText(roles) } : null;
   });
   registerCurrentRoleProvider(async () => {
     const current = (await readPublished()).find((role) => role.isCurrent);

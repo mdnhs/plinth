@@ -131,6 +131,24 @@ describe("experience API (no database)", () => {
     }
   });
 
+  it("[EXP-006] a body with an explicit Content-Length over 1 MB answers 413", async () => {
+    const app = createApp({ auth: fakeAuth(true) });
+    const bytes = new TextEncoder().encode(
+      JSON.stringify({ version: 1, experience: { summary: "x".repeat(1024 * 1024 + 10) } }),
+    );
+    const res = await app.request(`${BASE}/api/admin/experience/${ID}/publish`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": String(bytes.byteLength),
+        Origin: BASE,
+      },
+      body: bytes,
+    });
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.code).toBe("payload_too_large");
+  });
+
   it("[EXP-006] a body without Content-Length over 1 MB still answers 413", async () => {
     const app = createApp({ auth: fakeAuth(true) });
     const chunk = new TextEncoder().encode("x".repeat(256 * 1024));
@@ -218,5 +236,7 @@ describe("experience API (no database)", () => {
     const res = await app.request(`${BASE}/api/experience/acme`);
     expect(res.status).toBe(308);
     expect(res.headers.get("location")).toBe("/api/experience/acme-labs");
+    // The slug may be reused by a later publish, so the redirect is never cached.
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 });

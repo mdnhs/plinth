@@ -7,7 +7,7 @@ Feature code `EXP`. Source: design spec sections 14, 17b (rich text), master pla
 **Delivered: EXP-001..EXP-006, EXP-008, EXP-010, EXP-011, EXP-020..EXP-022, EXP-076..EXP-079**
 
 - Task 2 delivered the data model, service, cached reads and the media pipeline (EXP-001..EXP-005, EXP-011). EXP-006, EXP-007, EXP-008 and EXP-010 have their rules tested at the schema, service and pipeline level; the 400/409/308 HTTP answers come with the routes (Task 3) and the detail page (Task 6), so they are delivered there. EXP-012 is the routes and the editor (Tasks 3 and 4).
-- Task 3 delivered the Hono API and the slice hooks (EXP-006, EXP-008, EXP-010, EXP-020..EXP-022, EXP-076..EXP-079). Every admin write that takes a body is capped at 1 MB (413 `payload_too_large`). `GET /api/experience/:slug` answers 308 to the current API URL for an old slug; the 308 of the `/experience/<old>` page (EXP-007) comes with Task 6. EXP-012's API part (409 `storage_not_configured`, the shared `upload` bucket) is tested; the editor part is Task 4. EXP-078's nav count is all roles (drafts included); its summary line counts published roles.
+- Task 3 delivered the Hono API and the slice hooks (EXP-006, EXP-008, EXP-010, EXP-020..EXP-022, EXP-076..EXP-079). Every admin write that takes a body is capped at 1 MB (413 `payload_too_large`). `GET /api/experience/:slug` answers 308 to the current API URL for an old slug, with `Cache-Control: no-store` (a later publish may take the slug back); the 308 of the `/experience/<old>` page (EXP-007) comes with Task 6. EXP-012's API part (409 `storage_not_configured`, the shared `upload` bucket) is tested; the editor part is Task 4. EXP-078's nav count and summary line both count published roles only (OD-117). EXP-010 is delivered with route tests for raster photos, SVG logo rasterising, a hostile SVG (400 `invalid_media`, SVG message) and an SVG sent as a photo (400). Publish, move to drafts, delete and reorder also revalidate `profile` (hero current role, EXP-079).
 
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, owner-confirmed):
 - Component: `Experience Card` (`20:32`), `Admin / Gallery Item` (`152:6663`: Default `152:6406`, Hover `152:6584`, Dragging `152:6612`, Uploading `152:6630`, Error `152:6644`).
@@ -17,7 +17,7 @@ Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, owner-confirmed):
 - Public Experience list: 1920 `69:587`, 1440 `2019:2664`, 768 `73:1627`, 390 `69:1324`. Experience detail: 1920 `62:776`, 1440 `2062:6243`, 768 `2062:6559`, 390 `2062:6941` (gallery 1920 `148:252`).
 - States: `Experience / Gallery lightbox — Desktop` (`2062:13849`; no mobile lightbox node exists, OD-106), `Experience / Loading` (`56:358`), edge case `No logo + long company` (`58:356`), rich text style guide (`58:401`).
 
-Owner questions (proposed defaults applied until answered): `OD-93`..`OD-116` in `docs/figma-issues.md`.
+Owner questions (proposed defaults applied until answered): `OD-93`..`OD-117` in `docs/figma-issues.md`.
 
 Out of scope: the About page's Experience section (`2022:1839`, About slice), the site footer and wordmark (home slice; OD-109), SEC-040/041 for other section types.
 

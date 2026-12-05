@@ -107,6 +107,8 @@ export function publicExperienceRoutes(deps: ExperienceDeps = {}) {
         return apiError(c, 404, "not_found", "Role not found");
       }
       if ("redirectTo" in found) {
+        // A later publish may take the old slug back, so the redirect is never cached.
+        c.header("Cache-Control", "no-store");
         return c.redirect(`/api/experience/${encodeURIComponent(found.redirectTo)}`, 308);
       }
       c.header("Cache-Control", PUBLIC_EXPERIENCE_CACHE_CONTROL);

@@ -32,6 +32,12 @@ import {
 
 export type ExperienceServiceDeps = { db?: Db };
 
+/**
+ * Tags a public-affecting write refreshes: `experience`, and `profile`, because the cached published profile
+ * (`cacheLife("max")`) holds the hero's current company from the first published current role (EXP-079).
+ */
+const PUBLIC_TAGS = [cacheTags.experience, cacheTags.profile];
+
 const db = (deps: ExperienceServiceDeps) => deps.db ?? getDb();
 
 /** Parses with `schema` or throws `ExperienceValidationError` with field paths (EXP-004, EXP-006). */
@@ -104,7 +110,7 @@ export async function publishExperience(
   deps: ExperienceServiceDeps = {},
 ): Promise<AdminExperience> {
   const payload = parse(experiencePublishableSchema, input);
-  return commitAndRevalidate([cacheTags.experience], () =>
+  return commitAndRevalidate(PUBLIC_TAGS, () =>
     writePublishedExperience(db(deps), id, payload, version),
   );
 }
@@ -124,7 +130,7 @@ export async function unpublishExperience(
   version: number,
   deps: ExperienceServiceDeps = {},
 ): Promise<AdminExperience> {
-  return commitAndRevalidate([cacheTags.experience], () => writeUnpublished(db(deps), id, version));
+  return commitAndRevalidate(PUBLIC_TAGS, () => writeUnpublished(db(deps), id, version));
 }
 
 /** Duplicate (EXP-005, OD-102): a draft copy below the original; nothing public changes. */
@@ -153,7 +159,7 @@ export async function deleteExperience(
   deps: DeleteExperienceDeps = {},
 ): Promise<void> {
   const database = db(deps);
-  const keys = await commitAndRevalidate([cacheTags.experience], () =>
+  const keys = await commitAndRevalidate(PUBLIC_TAGS, () =>
     removeExperience(database, id, version),
   );
   if (keys.size === 0) return;
@@ -184,7 +190,7 @@ export async function reorderExperience(
   version: number,
   deps: ExperienceServiceDeps = {},
 ): Promise<{ orderVersion: number }> {
-  const orderVersion = await commitAndRevalidate([cacheTags.experience], () =>
+  const orderVersion = await commitAndRevalidate(PUBLIC_TAGS, () =>
     writeOrder(db(deps), ids, version),
   );
   return { orderVersion };

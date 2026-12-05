@@ -244,7 +244,7 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     );
     expect(published).toMatchObject({ status: "published", hasDraft: false, version: drafted.version + 1 });
     expect(published.publishedAt).toBeInstanceOf(Date);
-    expect(revalidatedTags).toEqual(["experience"]);
+    expect(revalidatedTags).toEqual(["experience", "profile"]);
     const [read] = await service.getPublishedExperience();
     expect(read).toMatchObject({ role: "Principal Engineer", skills: ["React"], slug: "acme" });
     const [row] = await db.select().from(experience).where(eq(experience.id, created.id));
@@ -298,7 +298,7 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     const moved = await service.unpublishExperience(created.id, pub.version);
     expect(moved.status).toBe("draft");
     expect(moved.editing.role).toBe("Software Engineer");
-    expect(revalidatedTags).toEqual(["experience"]);
+    expect(revalidatedTags).toEqual(["experience", "profile"]);
     expect(await service.getPublishedExperience()).toEqual([]);
     await expect(service.unpublishExperience(created.id, pub.version)).rejects.toBeInstanceOf(
       VersionConflictError,
@@ -366,7 +366,7 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     revalidatedTags.length = 0;
     await service.deleteExperience(target.id, targetDraft.version, { storage });
     expect(await service.readAdminExperience(target.id)).toBeNull();
-    expect(revalidatedTags).toEqual(["experience"]);
+    expect(revalidatedTags).toEqual(["experience", "profile"]);
     expect(await storage.get(own)).toBeNull();
     expect(await storage.get(inDetails)).toBeNull();
     expect(await storage.get(sharedWithRole)).not.toBeNull();
@@ -451,7 +451,7 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     revalidatedTags.length = 0;
     const result = await service.reorderExperience([c.id, a.id, b.id], before.orderVersion);
     expect(result.orderVersion).toBe(before.orderVersion + 1);
-    expect(revalidatedTags).toEqual(["experience"]);
+    expect(revalidatedTags).toEqual(["experience", "profile"]);
     const after = await service.readAdminExperienceList();
     expect(after.items.map((i) => i.id)).toEqual([c.id, a.id, b.id]);
     const [order] = await db.select().from(experienceOrder);

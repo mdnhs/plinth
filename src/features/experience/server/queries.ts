@@ -605,14 +605,3 @@ export async function experienceReferencesUploadKey(db: Db, key: string): Promis
 export async function isExperienceUploadKeyReferenced(db: Db, key: string): Promise<boolean> {
   return isUploadKeyReferencedAnywhere(db, key);
 }
-
-/** How many roles exist, drafts included (the admin nav count, EXP-078); 0 when the table is missing. */
-export async function countExperienceRoles(db: Db): Promise<number> {
-  try {
-    const [row] = await db.select({ total: sql<number>`count(*)::int` }).from(experience);
-    return row?.total ?? 0;
-  } catch (error) {
-    if (isUndefinedTable(error)) return 0;
-    throw error;
-  }
-}

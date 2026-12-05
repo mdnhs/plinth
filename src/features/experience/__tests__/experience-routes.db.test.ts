@@ -64,6 +64,9 @@ if (notReady) {
 const { getDb } = await import("@/server/db/client");
 const { createApp } = await import("@/server/app");
 const { emptyExperienceEditable } = await import("../schemas/experience");
+const { EXPERIENCE_SVG_MESSAGES } = await import("../server/media");
+const { seed } = await import("@/server/db/seed");
+const { siteSettings } = await import("@/server/db/schema");
 const { readPublishedExperience, readPublishedExperienceBySlug } = await import("../server/queries");
 
 const BASE = "http://localhost:3000";
@@ -267,6 +270,46 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     expect(await detail.text()).not.toContain("Private draft summary.");
   });
 
+  it("[EXP-021] logo, share image and gallery appear only as public URLs, never as bare keys", async () => {
+    await seed(db);
+    await db.update(siteSettings).set({ storagePublicBaseUrl: "https://media.example" });
+    const u = (n: number, suffix: string) =>
+      `uploads/2026/00000000-0000-4000-8000-${String(n).padStart(12, "0")}${suffix}.webp`;
+    const keys = [u(1, "-w128"), u(1, "-w256"), u(2, "-og"), u(3, "-w480"), u(3, "-w960"), u(3, "-w1600")];
+    await publishRole({
+      logoKey: keys[1]!,
+      logoVariants: [
+        { key: keys[0]!, width: 128, height: 128 },
+        { key: keys[1]!, width: 256, height: 256 },
+      ],
+      ogImageKey: keys[2]!,
+      gallery: [
+        {
+          id: "p1",
+          key: keys[5]!,
+          variants: [
+            { key: keys[3]!, width: 480, height: 300 },
+            { key: keys[4]!, width: 960, height: 600 },
+            { key: keys[5]!, width: 1600, height: 1000 },
+          ],
+          width: 1600,
+          height: 1000,
+          caption: "Booth",
+        },
+      ],
+    });
+    for (const path of ["/experience", "/experience/acme"]) {
+      const raw = await (await call("GET", path)).text();
+      expect(raw).not.toMatch(/"(logoKey|logoVariants|ogImageKey|key|draft)"/);
+      for (const key of keys) {
+        const anywhere = raw.split(key).length - 1;
+        const asUrl = raw.split(`https://media.example/${key}`).length - 1;
+        expect(anywhere, `${path} ${key}`).toBeGreaterThan(0);
+        expect(asUrl, `${path} ${key}`).toBe(anywhere);
+      }
+    }
+  });
+
   it("[EXP-021] an unpublished role's slug answers 404 on the public API", async () => {
     await createRole();
     const res = await call("GET", "/experience/acme");
@@ -352,6 +395,71 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
       "-w1600.webp",
     ]);
     expect(storage.objects.has(key)).toBe(false);
+  });
+
+  const svg = (inner: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">${inner}</svg>`;
+
+  it("[EXP-010] POST /media/process rasterises an SVG logo to WebP variants and deletes the SVG", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000111.svg";
+    await storage.put(
+      key,
+      new TextEncoder().encode(svg('<rect width="64" height="32" fill="#0a7"/>')),
+      "application/octet-stream",
+    );
+    const res = await call("POST", "/admin/experience/media/process", { kind: "logo", key });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { key: string; variants: { key: string }[] };
+    expect(body.variants.map((v) => v.key.match(/-w\d+\.webp$/)?.[0])).toEqual(["-w128.webp", "-w256.webp"]);
+    expect(storage.objects.has(key)).toBe(false);
+    expect([...storage.objects.keys()].some((k) => k.endsWith(".svg"))).toBe(false);
+  });
+
+  it("[EXP-010] a hostile SVG logo answers 400 invalid_media with the SVG message and is deleted", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000112.svg";
+    await storage.put(
+      key,
+      new TextEncoder().encode(
+        svg('<script>alert(1)</script><rect width="10" height="10" onload="alert(1)"/>'),
+      ),
+      "application/octet-stream",
+    );
+    const res = await call("POST", "/admin/experience/media/process", { kind: "logo", key });
+    expect(res.status).toBe(400);
+    const { error } = await res.json();
+    expect(error.code).toBe("invalid_media");
+    expect(error.message).toBe(EXPERIENCE_SVG_MESSAGES.invalid);
+    expect(storage.objects.has(key)).toBe(false);
+  });
+
+  it("[EXP-010] an SVG key sent as a gallery photo is refused with 400 and nothing is processed", async () => {
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000113.svg";
+    await storage.put(key, new TextEncoder().encode(svg("<rect/>")), "application/octet-stream");
+    const res = await call("POST", "/admin/experience/media/process", { kind: "photo", key });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe("validation_failed");
+    expect(uploads).toEqual([]);
+    expect(storage.objects.size).toBe(1);
+  });
+
+  it("[EXP-004] publish, move to drafts, delete and reorder also revalidate profile (hero current role)", async () => {
+    const published = await publishRole({ isCurrent: true, endMonth: null });
+    expect(revalidatedTags).toEqual(expect.arrayContaining(["experience", "profile"]));
+
+    const list = (await (await call("GET", "/admin/experience")).json()) as { orderVersion: number };
+    revalidatedTags.length = 0;
+    expect((await call("PUT", "/admin/experience/order", { ids: [published.id], version: list.orderVersion })).status).toBe(200);
+    expect(revalidatedTags).toEqual(expect.arrayContaining(["experience", "profile"]));
+
+    revalidatedTags.length = 0;
+    const moved = await call("POST", `/admin/experience/${published.id}/unpublish`, { version: published.version });
+    expect(moved.status).toBe(200);
+    expect(revalidatedTags).toEqual(expect.arrayContaining(["experience", "profile"]));
+
+    revalidatedTags.length = 0;
+    const { version } = (await moved.json()) as { version: number };
+    expect((await call("DELETE", `/admin/experience/${published.id}`, { version })).status).toBe(200);
+    expect(revalidatedTags).toEqual(expect.arrayContaining(["experience", "profile"]));
   });
 
   it("[EXP-010] an object that is not an image answers 400 invalid_media", async () => {
