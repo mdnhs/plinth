@@ -1,7 +1,6 @@
 import { LOGO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { initialsOf } from "@/shared/ui/avatar";
 import { R2Image } from "@/shared/ui/r2-image";
-import type { PublicExperience } from "../../schemas/experience";
 
 const SIZES = {
   40: "size-10 text-display-initials-m",
@@ -9,28 +8,28 @@ const SIZES = {
 } as const;
 
 /**
- * The public company logo tile: 40px on the timeline rail (`2019:1890`), 56px on the detail page (`2019:2823`); 1px
- * `border`, radius lg. The logo is the contained WebP variant (EXP-011) through the logo variant loader; without a
- * logo the company initials on a `primary` tile (OD-95, edge case `58:356`). Decorative: the company name is printed
- * next to it.
+ * A public organisation logo tile (moved from Experience's `CompanyLogo`): 40px on the Experience timeline rail
+ * (`2019:1890`), 56px on the detail page (`2019:2823`); 1px `border`, radius lg. The logo is the contained WebP
+ * variant (EXP-011) through the logo variant loader; without a logo the name's initials on a `primary` tile (OD-95,
+ * edge case `58:356`). Decorative: the organisation name is printed next to it.
  */
-export function CompanyLogo({
-  company,
-  logo,
+export function OrgLogo({
+  name,
+  logoUrl,
   size,
   slot,
 }: {
-  company: string;
-  logo: PublicExperience["logo"];
+  name: string;
+  logoUrl: string | null;
   size: keyof typeof SIZES;
   slot: string;
 }) {
   const box = `relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border ${SIZES[size]}`;
-  if (logo) {
+  if (logoUrl) {
     return (
       <span data-slot={slot} className={`${box} bg-background`}>
         <R2Image
-          src={logo.url}
+          src={logoUrl}
           widths={LOGO_WIDTHS}
           width={size}
           height={size}
@@ -47,7 +46,7 @@ export function CompanyLogo({
       aria-hidden="true"
       className={`${box} bg-primary text-primary-foreground`}
     >
-      {initialsOf(company || "?")}
+      {initialsOf(name || "?")}
     </span>
   );
 }

@@ -14,7 +14,12 @@ import {
   validationSummary,
   type AdminFetchResult,
 } from "@/features/admin-shell/client";
-import { GalleryCard, mediaUrl, useGalleryEditor } from "@/features/content-editor/client";
+import {
+  GalleryCard,
+  mediaUrl,
+  useGalleryEditor,
+  logoVariantKey,
+} from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { AdminSaveBar, type AdminSaveBarState } from "@/shared/ui/admin/save-bar";
 import { Button } from "@/shared/ui/button";
@@ -33,7 +38,6 @@ import {
 } from "../../schemas/experience";
 import { BasicsCard } from "./basics-card";
 import { ContentCard } from "./content-card";
-import { logoVariantKey } from "./logo-tile";
 import { MobileExperienceEditor } from "./mobile-experience-editor";
 import { PreviewColumn } from "./preview-column";
 import { DeleteRoleDialog, RowMenu, runRoleAction } from "./row-menu";

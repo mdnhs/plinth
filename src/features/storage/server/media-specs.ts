@@ -1,0 +1,17 @@
+import { LOGO_WIDTHS } from "@/shared/lib/r2-image-loader";
+import type { ImageVariantSpec } from "./image-pipeline";
+
+/**
+ * The organisation logo variants shared by every slice that stores a logo (EXP-011; Education reuses them): `-w128`
+ * and `-w256` squares with the whole logo contained and transparent padding, so a wide or tall logo is never cut.
+ * `uploadKeySchema` accepts exactly these suffixes.
+ */
+export const LOGO_VARIANTS: readonly ImageVariantSpec[] = LOGO_WIDTHS.map((width) => ({
+  suffix: `-w${width}`,
+  width,
+  height: width,
+  fit: "contain" as const,
+}));
+
+/** The largest logo upload (EXP-010), a rasterised SVG logo included. */
+export const LOGO_MAX_BYTES = 5 * 1024 * 1024;

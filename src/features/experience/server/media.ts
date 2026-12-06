@@ -1,5 +1,7 @@
 import {
   getStorage,
+  LOGO_MAX_BYTES,
+  LOGO_VARIANTS,
   processImageUpload,
   type ImageVariantSpec,
   type StorageDriver,
@@ -13,7 +15,7 @@ export type ExperienceMediaKind = "photo" | "logo" | "og";
 /** Upload size limits (EXP-010). An SVG logo is rasterised to PNG in the browser and counts as a raster logo. */
 export const EXPERIENCE_MEDIA_MAX_BYTES = {
   photo: 5 * 1024 * 1024,
-  logo: 5 * 1024 * 1024,
+  logo: LOGO_MAX_BYTES,
   og: 10 * 1024 * 1024,
 } as const satisfies Record<ExperienceMediaKind, number>;
 
@@ -23,7 +25,7 @@ export const EXPERIENCE_MEDIA_MAX_BYTES = {
  */
 const VARIANTS: Record<ExperienceMediaKind, readonly ImageVariantSpec[]> = {
   photo: [480, 960, 1600].map((width) => ({ suffix: `-w${width}`, width, fit: "inside" as const })),
-  logo: [128, 256].map((width) => ({ suffix: `-w${width}`, width, height: width, fit: "contain" as const })),
+  logo: LOGO_VARIANTS,
   og: [{ suffix: "-og", width: 1200, height: 630, fit: "cover" }],
 };
 

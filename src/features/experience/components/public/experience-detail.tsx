@@ -4,10 +4,10 @@ import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
 import { Button } from "@/shared/ui/button";
 import { DetailGallery } from "@/shared/ui/gallery";
 import { Icon } from "@/shared/ui/icon/icon";
+import { OrgLogo } from "@/shared/ui/org-logo";
 import { RichTextContent } from "@/shared/ui/rich-text-content";
 import { formatMonth, formatPeriod } from "../../lib/period";
 import type { PublicExperience } from "../../schemas/experience";
-import { CompanyLogo } from "./company-logo";
 import { HatchRow, PageRow } from "./page-row";
 
 export type ExperienceDetailProps = {
@@ -65,7 +65,12 @@ export function ExperienceDetail({ role, next }: ExperienceDetailProps) {
           data-slot="detail-title-block"
           className="flex w-full flex-col items-start gap-space-3-5 md:flex-row md:items-center md:gap-space-4"
         >
-          <CompanyLogo company={role.company} logo={role.logo} size={56} slot="detail-logo" />
+          <OrgLogo
+            name={role.company}
+            logoUrl={role.logo?.url ?? null}
+            size={56}
+            slot="detail-logo"
+          />
           <div
             data-slot="detail-heading"
             className="flex w-full min-w-0 flex-col gap-space-1-5 md:flex-1"

@@ -27,6 +27,7 @@ export {
   type ProcessedImage,
   type ProcessedImageVariant,
 } from "./server/image-pipeline";
+export { LOGO_MAX_BYTES, LOGO_VARIANTS } from "./server/media-specs";
 export {
   REQUIRED_UPLOAD_KEY_SOURCES,
   isUploadKeyReferencedAnywhere,

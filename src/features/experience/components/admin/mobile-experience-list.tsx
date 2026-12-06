@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { mediaUrl } from "@/features/content-editor/client";
+import { mediaUrl, LogoTile, logoVariantKey } from "@/features/content-editor/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Icon } from "@/shared/ui/icon/icon";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
@@ -11,7 +11,6 @@ import { StatusBadge } from "@/shared/ui/status-badge";
 import { formatMonth } from "../../lib/period";
 import type { ListTab } from "../../lib/admin";
 import type { AdminExperienceListItem } from "../../schemas/experience";
-import { LogoTile, logoVariantKey } from "./logo-tile";
 import { MobileActionsSheet } from "./mobile-actions-sheet";
 import type { RoleAction } from "./row-menu";
 

@@ -2,12 +2,11 @@
 "use client";
 
 import { useState } from "react";
-import { ReadinessList } from "@/features/content-editor/client";
+import { ReadinessList, LogoTile } from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { Icon } from "@/shared/ui/icon/icon";
 import { readinessChecks } from "../../lib/admin";
 import { formatMonth } from "../../lib/period";
-import { LogoTile } from "./logo-tile";
 
 const OPTION =
   "flex cursor-pointer items-start rounded-sm px-space-2 py-space-1 text-muted-foreground outline-none aria-pressed:text-foreground focus-visible:ring-focus aria-pressed:bg-background aria-pressed:shadow-xs";

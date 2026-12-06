@@ -1,8 +1,8 @@
+import { OrgLogo } from "@/shared/ui/org-logo";
 import { RichTextContent } from "@/shared/ui/rich-text-content";
 import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
 import type { PublicExperience } from "../../schemas/experience";
 import { splitTags, type TimelineRole } from "../../lib/public-view";
-import { CompanyLogo } from "./company-logo";
 import { ExperienceItem } from "./experience-item";
 
 export type TimelineEntry = TimelineRole<PublicExperience>;
@@ -42,9 +42,9 @@ export function ExperienceTimeline({
               className="flex w-10 shrink-0 flex-col items-center self-stretch"
             >
               {role.rail === "logo" ? (
-                <CompanyLogo
-                  company={role.company}
-                  logo={role.logo}
+                <OrgLogo
+                  name={role.company}
+                  logoUrl={role.logo?.url ?? null}
                   size={40}
                   slot="experience-logo"
                 />
