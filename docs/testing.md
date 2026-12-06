@@ -235,6 +235,18 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Ready to publish (`163:6918`) | `iconBudget` 16 | within | |
 | Save Bar (`163:6938`) | `cornerCap` 28, `extraBudget` 40 | 44 outside the bar corners | Save draft / Publish radius-8 corners anti-alias differently; the bar has its own baselines (`admin-save-bar.spec.ts`) |
 
+## Projects public (Projects plan Task 6, 2026-12-07)
+
+`e2e/projects/{section,list,detail,lightbox}.spec.ts` (the four viewport projects; production server, test branch, `e2eDbLock`; fixtures in `e2e/support/projects-public.ts`, the four Figma projects with the frames' copy). Baselines are hosted-MCP 1x exports of the page frames cropped by hand to the manifest `crop` (home rows from the divider above the header, list and detail pages from the top to the hatch divider above the footer, OD-109); `projects-hover` is the grid of `32:226`; `projects-lightbox` is the same `2062:13849` export as `experience-lightbox` (the lightbox is shared). Strict layer at every width in Light, plus Dark and violet at 1440 and 390; visual layer in Light.
+
+| Subject (node) | Option | Why |
+|---|---|---|
+| Home section, list page, hover grid | images masked with `imagePad` 2, stack pills, impact pills and card summaries masked, `iconBudget` 40, `cornerCap` 28 | Shadow/md around the screenshots renders darker in Figma (as the card gallery spec); pill widths follow the text width (~1px apart); the clamped summary's ellipsis glyph lies outside the text rects |
+| Hover grid (`32:226`) | the home navbar hidden, the 24px band around the hovered card masked | the sticky navbar covers the grid's top in the page; the hovered card's Shadow/md bleed is darker in Figma |
+| List page | filter chips masked | chip widths follow the text width; the strict layer checks them |
+| Detail page | navbar actions, rich text lists and stripes masked, `iconBudget` 40, `cornerCap` 28 | as Experience detail |
+| Lightbox | the meta line masked at 160px | the frame is an Experience one ("Aug 2026  ·  Kestrel Labs" is longer than "2025  ·  Skyvoya") |
+
 ## Projects admin mobile (Projects plan Task 5, 2026-12-06)
 
 `e2e/admin/projects-mobile.spec.ts` (mobile-390 with `hasTouch`/`isMobile`, production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports (`get_screenshot` at the node's own size, rendered on the canvas so the card corners show `app-background`) in `e2e/figma-baseline/mobile-390/projects-mobile-*.png` and `content-row-projects.png`; no `crop` needed. Helpers as Experience mobile (`expectTarget44`, `expectNoHorizontalOverflow`, the CDP finger). The actions sheet and the editor are undrawn (OD-144): strict layer only, against the Experience values (`mobile-projects.figma.ts`). Strict Light and Dark; visual Light.

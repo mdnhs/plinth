@@ -15,6 +15,9 @@ import {
   experienceOrder,
   experienceSlugRedirect,
   profile,
+  project,
+  projectOrder,
+  projectSlugRedirect,
   siteSettings,
   user,
   type ExperienceSnapshotRow,
@@ -341,6 +344,10 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await seedSample(db);
   await db.delete(experience);
   await db.delete(experienceOrder);
+  // The sample projects would add a Projects section to the home page: these specs compare Experience only.
+  await db.delete(projectSlugRedirect);
+  await db.delete(project);
+  await db.delete(projectOrder);
   const now = new Date();
   for (const [position, role] of roles.entries()) {
     await db.insert(experience).values({
@@ -363,6 +370,16 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
     .where(eq(siteSettings.id, 1));
   await setExperienceIntro(api, intro);
   await revalidateExperience(api);
+  await revalidateProjectsOrder(api);
+}
+
+/** Saves the (empty) projects order: revalidates the `projects` tag after the rows were removed. */
+async function revalidateProjectsOrder(api: APIRequestContext) {
+  const list = await (await api.get(`${prodOrigin}/api/admin/projects`)).json();
+  const res = await api.put(`${prodOrigin}/api/admin/projects/order`, {
+    data: { ids: (list.items as { id: string }[]).map((i) => i.id), version: list.orderVersion },
+  });
+  expect(res.ok(), `PUT /api/admin/projects/order: ${res.status()}`).toBe(true);
 }
 
 /** Leaves no roles and no storage settings behind (through the API, so the caches follow). */

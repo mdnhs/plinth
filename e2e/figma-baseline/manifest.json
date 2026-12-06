@@ -1072,5 +1072,88 @@
     "name": "content-row-projects",
     "nodeId": "108:4943",
     "project": "mobile-390"
+  },
+  {
+    "name": "projects-home-section",
+    "nodeId": "2062:5743",
+    "project": "desktop-1920",
+    "crop": [0, 1932, 1920, 1173]
+  },
+  {
+    "name": "projects-home-section",
+    "nodeId": "2062:5744",
+    "project": "desktop-1440",
+    "crop": [0, 1932, 1440, 1173]
+  },
+  {
+    "name": "projects-home-section",
+    "nodeId": "65:2569",
+    "project": "tablet-768",
+    "crop": [0, 1974, 768, 1173]
+  },
+  {
+    "name": "projects-home-section",
+    "nodeId": "2062:6940",
+    "project": "mobile-390",
+    "crop": [0, 2584, 390, 2160]
+  },
+  {
+    "name": "projects-list-page",
+    "nodeId": "68:468",
+    "project": "desktop-1920",
+    "crop": [0, 0, 1920, 1370]
+  },
+  {
+    "name": "projects-list-page",
+    "nodeId": "2019:2908",
+    "project": "desktop-1440",
+    "crop": [0, 0, 1440, 1370]
+  },
+  {
+    "name": "projects-list-page",
+    "nodeId": "73:1448",
+    "project": "tablet-768",
+    "crop": [0, 0, 768, 1398]
+  },
+  {
+    "name": "projects-list-page",
+    "nodeId": "68:1068",
+    "project": "mobile-390",
+    "crop": [0, 0, 390, 2422]
+  },
+  {
+    "name": "projects-detail-page",
+    "nodeId": "62:873",
+    "project": "desktop-1920",
+    "crop": [0, 0, 1920, 1852]
+  },
+  {
+    "name": "projects-detail-page",
+    "nodeId": "2062:6242",
+    "project": "desktop-1440",
+    "crop": [0, 0, 1440, 1852]
+  },
+  {
+    "name": "projects-detail-page",
+    "nodeId": "73:1006",
+    "project": "tablet-768",
+    "crop": [0, 0, 768, 1727]
+  },
+  {
+    "name": "projects-detail-page",
+    "nodeId": "2062:6942",
+    "project": "mobile-390",
+    "crop": [0, 0, 390, 1632]
+  },
+  {
+    "name": "projects-hover",
+    "nodeId": "32:226",
+    "project": "desktop-1440",
+    "crop": [32, 66, 830, 958]
+  },
+  {
+    "name": "projects-lightbox",
+    "nodeId": "2062:13849",
+    "project": "desktop-1440"
   }
 ]
