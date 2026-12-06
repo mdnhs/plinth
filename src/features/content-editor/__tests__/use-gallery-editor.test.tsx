@@ -91,4 +91,30 @@ describe("useGalleryEditor", () => {
     act(() => result.current.dismiss(result.current.pending[0]!.id));
     expect(result.current.pending).toEqual([]);
   });
+
+  it("[CED-005] takes a feature's own photo limit (max) and size limit (maxBytes)", () => {
+    const upload = vi.fn(() => new Promise<UploadResult>(() => {}));
+    const { result } = renderHook(() =>
+      useGalleryEditor({
+        gallery: [],
+        onChange: () => {},
+        disabled: false,
+        upload,
+        onStorageMissing: () => {},
+        max: 2,
+        maxBytes: 1024 * 1024,
+      }),
+    );
+    const small = new File([new Uint8Array(512 * 1024)], "small.jpg", { type: "image/jpeg" });
+    const big = new File([new Uint8Array(2 * 1024 * 1024)], "big.jpg", { type: "image/jpeg" });
+    act(() => result.current.addFiles([small, big, jpg("third.jpg")]));
+    // Only two tiles (max 2); the 2 MB file fails the 1 MB rule before anything is sent.
+    expect(result.current.pending.map((t) => [t.file.name, t.status, t.message])).toEqual([
+      ["small.jpg", "uploading", undefined],
+      ["big.jpg", "error", "Max 1 MB — try a smaller file"],
+    ]);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(result.current.max).toBe(2);
+    expect(result.current.maxBytes).toBe(1024 * 1024);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchShareImage, SHARE_IMAGE_MAX_BYTES } from "../server/share-image";
+import { fetchShareImage, SHARE_IMAGE_MAX_BYTES } from "./share-image";
 
 const ok = (body: Uint8Array, type = "image/webp", headers: Record<string, string> = {}) =>
   new Response(body as BodyInit, { headers: { "content-type": type, ...headers } });

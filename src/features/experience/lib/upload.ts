@@ -1,21 +1,12 @@
 import {
   PHOTO_UPLOAD_RULE,
-  precheckImage,
   uploadImage,
   type UploadDeps,
-  type UploadFailure,
   type UploadResult,
   type UploadRule,
 } from "@/features/content-editor/client";
 
-export {
-  formatMegabytes,
-  isSvgFile,
-  type UploadDeps,
-  type UploadedImage,
-  type UploadFailure,
-  type UploadResult,
-} from "@/features/content-editor/client";
+export type { UploadDeps, UploadResult } from "@/features/content-editor/client";
 
 export type ExperienceUploadKind = "photo" | "logo" | "og";
 
@@ -35,11 +26,6 @@ const RULES: Record<ExperienceUploadKind, UploadRule> = {
   },
   og: { maxBytes: UPLOAD_MAX_BYTES.og, typeMessage: "Use a JPG, PNG or WebP image" },
 };
-
-/** Checks a file against the kind's type and size rules before anything is uploaded (EXP-038). */
-export function precheckUpload(file: File, kind: ExperienceUploadKind): UploadFailure | null {
-  return precheckImage(file, RULES[kind]);
-}
 
 /**
  * Uploads a gallery photo, logo or share image (EXP-010): an SVG logo is first rasterised to a PNG in the browser

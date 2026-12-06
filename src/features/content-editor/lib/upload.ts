@@ -12,7 +12,7 @@ export type UploadRule = {
 };
 
 /** A gallery photo: JPG, PNG or WebP up to 5 MB (EXP-010). */
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PHOTO_UPLOAD_RULE: UploadRule = {
   maxBytes: PHOTO_MAX_BYTES,
   typeMessage: "Use a JPG, PNG or WebP image",

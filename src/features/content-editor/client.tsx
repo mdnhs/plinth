@@ -18,7 +18,6 @@ export {
   formatMegabytes,
   formatSizeLimit,
   isSvgFile,
-  PHOTO_MAX_BYTES,
   PHOTO_UPLOAD_RULE,
   precheckImage,
   uploadImage,

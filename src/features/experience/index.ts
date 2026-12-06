@@ -81,7 +81,6 @@ export { experienceGalleryAltRule, EXPERIENCE_GALLERY_ALT_RULE_ID } from "./serv
 export { slugFromCompany } from "./server/slug";
 export { readExperienceEditorContext } from "./server/editor-context";
 export { formatDuration, formatMonth, formatPeriod, inclusiveMonths } from "./lib/period";
-export { fetchShareImage } from "./server/share-image";
 export {
   getExperienceDetail,
   getExperienceDetailSlugs,

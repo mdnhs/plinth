@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
 import { experienceRouteDecision } from "@/features/experience";
-import { projectRouteDecision } from "@/features/projects";
+import { projectRouteDecision } from "@/features/projects/proxy";
 import { isProduction } from "@/server/env";
 
 /**

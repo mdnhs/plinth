@@ -241,6 +241,12 @@ Every component case means: implemented from the Figma node, using tokens and sh
 - **DSN-112** Renders correctly in Light and Dark and in each accent; geometry and computed styles equal the Figma values.
 - **DSN-113** Keyboard, focus ring and accessible name/role are correct (axe clean); disabled and error states are announced where they exist.
 
+## Behaviour without a Figma node
+
+### Smooth scroll (`src/shared/ui/smooth-scroll`, master design section 13)
+
+- **DSN-114** The public site scrolls smoothly with Lenis (`SmoothScroll` in the `(site)` layout, anchor links smoothed too, destroyed on unmount). It is off while the visitor prefers reduced motion and follows a change of that setting; wheel and touch scrolling inside a dialog (`role="dialog"`), a scroll-locked area (`data-scroll-locked`) or anything marked `data-lenis-prevent` stays native, so the lightbox, the mobile menu and scrollable panels keep their own scroll. Unit tests only (`smooth-scroll.test.tsx`); there is nothing to compare with Figma.
+
 ## Out of scope here
 
 - Cover backgrounds (`COV`), rich-text editor (`RTE`), site and admin screens (their own feature specs), the `OG Image / Default` template (`SEO`).

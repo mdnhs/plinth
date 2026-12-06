@@ -12,7 +12,8 @@ export type ShareImageDeps = {
 };
 
 /**
- * The uploaded share image's bytes and type for a detail page (EXP-075), or null so the caller draws the generated
+ * The uploaded share image's bytes and type for a detail page (EXP-075, PRJ-075; shared by the Experience and
+ * Projects `opengraph-image` routes, so neither feature imports the other), or null so the caller draws the generated
  * card: bounded by a timeout and a size cap (declared and actual), and only an image type is passed through.
  */
 export async function fetchShareImage(

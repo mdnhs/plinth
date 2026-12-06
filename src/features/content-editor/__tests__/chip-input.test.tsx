@@ -28,7 +28,7 @@ function Harness(
 }
 
 describe("ChipInput", () => {
-  it("labels the input, counts against max and shows the hint and the placeholder only when empty", async () => {
+  it("[CED-001] labels the input, counts against max and shows the hint and the placeholder only when empty", async () => {
     const user = userEvent.setup();
     render(<Harness placeholder="Add a tool…" />);
     const input = screen.getByLabelText("Stack");
@@ -42,7 +42,7 @@ describe("ChipInput", () => {
     expect(input).not.toHaveAttribute("placeholder");
   });
 
-  it("cuts a chip to maxLength, ignores a duplicate in any case and disables the input at max", async () => {
+  it("[CED-002] cuts a chip to maxLength, ignores a duplicate in any case and disables the input at max", async () => {
     const user = userEvent.setup();
     const onValue = vi.fn();
     render(<Harness initial={["Hono"]} onValue={onValue} />);
@@ -57,7 +57,7 @@ describe("ChipInput", () => {
     expect(input).toBeDisabled();
   });
 
-  it("asks for suggestions with the typed text, adds one on click and hides them when full", async () => {
+  it("[CED-003] asks for suggestions with the typed text, adds one on click and hides them when full", async () => {
     const user = userEvent.setup();
     const suggestions = vi.fn((typed: string) => (typed ? ["Drizzle"] : ["Drizzle", "Zod"]));
     render(
@@ -81,7 +81,7 @@ describe("ChipInput", () => {
     expect(within(box).queryAllByRole("button")).toHaveLength(0);
   });
 
-  it("shows an error under the box and marks the input invalid", () => {
+  it("[CED-004] shows an error under the box and marks the input invalid", () => {
     render(<Harness error="Add at least one tool" />);
     expect(screen.getByText("Add at least one tool")).toBeInTheDocument();
     expect(screen.getByLabelText("Stack")).toHaveAttribute("aria-invalid", "true");

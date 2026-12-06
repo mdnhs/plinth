@@ -1,13 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
-import {
-  fetchShareImage,
-  formatPeriod,
-  getExperienceDetail,
-  getExperienceDetailSlugs,
-} from "@/features/experience";
+import { formatPeriod, getExperienceDetail, getExperienceDetailSlugs } from "@/features/experience";
 import { defaultOgImage, ogImageContentType, ogImageSize } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import { cacheTags } from "@/server/cache";
+import { fetchShareImage } from "@/server/share-image";
 import type { ThemeAccent } from "@/shared/lib/theme";
 
 export const size = ogImageSize;
