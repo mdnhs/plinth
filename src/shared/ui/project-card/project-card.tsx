@@ -4,11 +4,12 @@ import type { ImageSource } from "@/shared/lib/image-source";
 import { GALLERY_PHOTO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { Icon } from "@/shared/ui/icon/icon";
 import { R2Image } from "@/shared/ui/r2-image";
+import { StackPills } from "./stack-pills";
 
 type ProjectCardProps = {
   title: string;
   description: string;
-  /** The first three are shown, the rest collapse into a "+N" count. */
+  /** The first three that fit one row are shown, the rest collapse into a "+N" count (StackPills). */
   tags: string[];
   /** The screenshot inside the media panel; without it the neutral dashed panel stays (Figma 58:331). */
   image?: ImageSource;
@@ -29,8 +30,6 @@ type ProjectCardProps = {
   /** The title's heading level: 3 under a section heading, 2 directly under the page H1. */
   headingLevel?: 2 | 3;
 };
-
-const MAX_TAGS = 3;
 
 /*
  * Figma Project Card 32:115 (408 wide): bg card, 1px border, radius xl, padding 8/8/16, gap 14.
@@ -55,8 +54,6 @@ export function ProjectCard({
   arrow = true,
   headingLevel = 3,
 }: ProjectCardProps) {
-  const visible = tags.slice(0, MAX_TAGS);
-  const rest = tags.slice(MAX_TAGS);
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const titleClasses = "text-heading-h3 min-w-0 flex-1 truncate text-foreground";
   const linkClasses = "outline-none after:absolute after:inset-0 after:content-['']";
@@ -173,34 +170,7 @@ export function ProjectCard({
             </span>
           </div>
         ) : null}
-        <ul
-          data-slot="project-card-tags"
-          aria-label="Stack"
-          className="flex flex-wrap content-start items-start gap-space-1-5 overflow-hidden"
-        >
-          {visible.map((tag, i) => (
-            <li
-              key={`${tag}-${i}`}
-              data-slot="project-card-tag"
-              className="text-label-xsmall leading-4 rounded-full border border-border bg-background px-space-2-5 py-space-1 whitespace-nowrap text-foreground"
-            >
-              {tag}
-            </li>
-          ))}
-          {rest.length > 0 ? (
-            <li
-              data-slot="project-card-more"
-              className="text-label-xsmall leading-4 rounded-full border border-border bg-background px-space-2-5 py-space-1 whitespace-nowrap text-muted-foreground"
-            >
-              +{rest.length}
-              {rest.map((tag, i) => (
-                <span key={`${tag}-${i}`} className="sr-only">
-                  {`, ${tag}`}
-                </span>
-              ))}
-            </li>
-          ) : null}
-        </ul>
+        <StackPills tags={tags} />
       </div>
     </article>
   );

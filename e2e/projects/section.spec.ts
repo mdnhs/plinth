@@ -21,6 +21,7 @@ import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import {
   clearPublicProjects,
+  expectStackRow,
   figmaProjects,
   PROJECTS_HOME_INTRO,
   revalidateProjects,
@@ -146,6 +147,7 @@ test("[PRJ-061] the home Projects section matches the Figma rows at this width (
   const inner = (await slot(page, "projects-content-inner").boundingBox())!;
   expect(Math.round(inner.x)).toBe(w >= 1440 ? (w - 896) / 2 : 0);
   await expect(page.locator('#projects [data-slot="project-card"]')).toHaveCount(4);
+  await expectStackRow(page.locator('#projects [data-slot="project-card"]'), w);
   await expectPageStripes(page, w);
 });
 

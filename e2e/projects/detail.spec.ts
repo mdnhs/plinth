@@ -21,6 +21,7 @@ import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import {
   clearPublicProjects,
+  expectNoHorizontalOverflow,
   figmaProjects,
   PROJECTS_HOME_INTRO,
   revalidateProjects,
@@ -90,6 +91,9 @@ async function strictDetail(page: Page, w: Width, theme: E2eTheme) {
   await expectMatchesFigma(slot(page, "detail-actions"), f.actions, theme);
   await expectMatchesFigma(slot(page, "detail-visit"), f.visit, theme);
   await expectMatchesFigma(slot(page, "detail-next-project"), f.nextProject, theme);
+  // 134 in Figma, whose text box rounds "Next project" up a fraction of a pixel: within 1px.
+  const next = (await slot(page, "detail-next-project").boundingBox())!;
+  expect(Math.abs(next.width - 134), `Next project width ${next.width}`).toBeLessThanOrEqual(1);
   await expectMatchesFigma(slot(page, "detail-hero-inner"), f.heroInner, theme);
   await expectMatchesFigma(slot(page, "detail-hero-image"), f.hero, theme);
   await expectMatchesFigma(slot(page, "detail-body-inner"), f.bodyInner, theme);
@@ -256,13 +260,31 @@ test("[PRJ-070] a publish changes /, /projects and the detail page without a red
   const list = await (await api.get(`${prodOrigin}/api/admin/projects`)).json();
   const id = (list.items as { id: string; slug: string }[]).find((i) => i.slug === "skyvoya")!.id;
   const item = await (await api.get(`${prodOrigin}/api/admin/projects/${id}`)).json();
+  const paths = ["/", "/projects", "/projects/skyvoya"];
+  const old = item.editing.summary as string;
+  // Each page is rendered (and cached) with the old summary first, so only a revalidation can change it.
+  for (const path of paths) {
+    const html = await (await request.get(`${prodOrigin}${path}`)).text();
+    expect(html, `${path} before`).toContain(old);
+  }
   const summary = `Freshly published summary ${Date.now()}.`;
   const res = await api.post(`${prodOrigin}/api/admin/projects/${id}/publish`, {
     data: { version: item.version, project: { ...item.editing, summary } },
   });
   expect(res.status(), await res.text()).toBe(200);
-  for (const path of ["/", "/projects", "/projects/skyvoya"])
-    expect(await (await request.get(`${prodOrigin}${path}`)).text(), path).toContain(summary);
+  for (const path of paths) {
+    const html = await (await request.get(`${prodOrigin}${path}`)).text();
+    expect(html, path).toContain(summary);
+    expect(html, `${path} still shows the old summary`).not.toContain(old);
+  }
+});
+
+test("[PRJ-066] at 390 the detail page never scrolls sideways, even with a long name", async ({
+  page,
+}, info) => {
+  test.skip(widthOf(info) !== 390, "390");
+  await openDetail(page);
+  await expectNoHorizontalOverflow(page, slot(page, "detail-title"));
 });
 
 test("[PRJ-086] the detail page passes axe in Light and Dark", async ({ page }, info) => {

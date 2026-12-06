@@ -21,6 +21,8 @@ import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import {
   clearPublicProjects,
+  expectNoHorizontalOverflow,
+  expectStackRow,
   figmaProjects,
   PROJECTS_LIST_INTRO,
   revalidateProjects,
@@ -104,6 +106,7 @@ test("[PRJ-064] the list page matches Figma at this width (strict layer): header
     "Dashboards",
   ]);
   await expect(slot(page, "project-card")).toHaveCount(4);
+  await expectStackRow(slot(page, "project-card"), w);
   await expect(slot(page, "projects-count")).toHaveText("Showing 4 projects");
   // The cards' titles are H2 under the page H1 (PRJ-086).
   await expect(page.locator('[data-slot="project-card"] h2')).toHaveText([
@@ -265,6 +268,14 @@ test("[PRJ-069] a project off the homepage leaves the list; with no shown projec
   const res = await request.get(LIST);
   expect(res.status()).toBe(404);
   expect(res.headers()["cache-control"]).toMatch(/no-store/);
+});
+
+test("[PRJ-064] at 390 the list page never scrolls sideways, even with a long title", async ({
+  page,
+}, info) => {
+  test.skip(widthOf(info) !== 390, "390");
+  await openList(page);
+  await expectNoHorizontalOverflow(page, slot(page, "projects-page-title"));
 });
 
 test("[PRJ-086] the list page passes axe in Light and Dark", async ({ page }, info) => {

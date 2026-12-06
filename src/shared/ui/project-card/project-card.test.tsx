@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { axe } from "vitest-axe";
 import { describe, expect, it } from "vitest";
 import { ProjectCard } from "./project-card";
+import { fittingPills } from "./stack-pills";
 
 const image = {
   src: "/design-system/project-screenshot.png",
@@ -36,8 +37,8 @@ describe("ProjectCard", () => {
   });
 
   it("[DSN-036] four tags or fewer than four: no count when all fit", () => {
-    render(<ProjectCard {...base} tags={["A", "B", "C"]} />);
-    expect(screen.queryByText(/^\+/)).toBeNull();
+    const { container } = render(<ProjectCard {...base} tags={["A", "B", "C"]} />);
+    expect(container.querySelector("[data-slot=project-card-more]")).toBeNull();
   });
 
   it("[DSN-036] without an image the neutral dashed panel stays and no img is rendered", () => {
@@ -121,5 +122,18 @@ describe("ProjectCard", () => {
     expect(container.querySelector("[data-slot=open]")?.className).toContain(
       "group-data-active/card:bg-primary",
     );
+  });
+
+  it("[PRJ-062] the stack row never wraps; pills that do not fit fold into +N (one row, as the 768/390 frames)", () => {
+    const { container } = render(<ProjectCard {...base} />);
+    expect(container.querySelector("[data-slot=project-card-tags]")?.className).toContain(
+      "flex-nowrap",
+    );
+    // Dashboards 90, Components 96, State Mgmt 84, "+N" 36, 6px gaps: 312px (390) fits two; 388px (1440) three.
+    expect(fittingPills([90, 96, 84], 36, 4, 312)).toBe(2);
+    expect(fittingPills([90, 96, 84], 36, 4, 388)).toBe(3);
+    expect(fittingPills([90, 96, 84], 36, 3, 282)).toBe(3);
+    expect(fittingPills([90, 96, 84], 36, 3, 281)).toBe(2);
+    expect(fittingPills([300], 36, 4, 100)).toBe(1);
   });
 });

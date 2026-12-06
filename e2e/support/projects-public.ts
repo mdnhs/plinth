@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { expect, type APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import {
   experience,
   experienceOrder,
@@ -186,9 +186,8 @@ export function figmaProjects(copy: Copy = "card", photos = 10): ProjectSnapshot
       summary:
         "CMS and seller-dashboard modules for restaurant, food delivery, and e-commerce operations, covering menus, inventory, and media workflows.",
       impact: "3 product modules, one component kit",
-      // The 390 frames draw this card with two items and "+2" (the third does not fit 312px there); the code keeps
-      // three items and wraps the row (OD-154), so the fixture's third item is short enough for one line at 390.
-      stack: ["Dashboards", "Components", "Charts", "React"],
+      // The 768 and 390 frames draw this card with two items and "+2": the third does not fit the row there (OD-155).
+      stack: ["Dashboards", "Components", "State Mgmt", "React"],
     },
   ];
 }
@@ -302,4 +301,33 @@ export async function clearPublicProjects(fx: PublicFixture) {
     .where(eq(siteSettings.id, 1));
   await setProjectsIntro(fx.api, undefined);
   await revalidateProjects(fx.api);
+}
+
+/**
+ * The stack row as the frames draw it (PRJ-062): one row; Basketly (the fourth card) shows three items and "+1"
+ * from 1440 and two items and "+2" at 768 and 390, where the third does not fit (`65:3618`, `65:1722`, `68:1104`).
+ */
+export async function expectStackRow(cards: Locator, w: number) {
+  const basketly = cards.nth(3);
+  const narrow = w < 1024;
+  await expect(basketly.locator('[data-slot="project-card-tag"]')).toHaveText(
+    narrow ? ["Dashboards", "Components"] : ["Dashboards", "Components", "State Mgmt"],
+  );
+  await expect(basketly.locator('[data-slot="project-card-more"]')).toHaveText(
+    narrow ? "+2, State Mgmt, React" : "+1, React",
+  );
+  const box = (await basketly.boundingBox())!;
+  expect(Math.round(box.height), "Basketly card height").toBe(472);
+  const row = (await basketly.locator('[data-slot="project-card-tags"]').boundingBox())!;
+  expect(Math.round(row.height), "one stack row").toBe(26);
+}
+
+/** No horizontal scrolling at this width, also with an 80-character H1 (a long title override or name). */
+export async function expectNoHorizontalOverflow(page: Page, heading: Locator) {
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(await fits(), "no horizontal overflow").toBe(true);
+  await heading.evaluate((el) => {
+    el.textContent = "Selected-work ".repeat(5) + "W".repeat(10);
+  });
+  expect(await fits(), "no horizontal overflow with a long heading").toBe(true);
 }

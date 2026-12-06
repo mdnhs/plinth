@@ -24,7 +24,7 @@ export function ProjectsPageHeader({
     >
       <h1
         data-slot="projects-page-title"
-        className="text-heading-h2 whitespace-nowrap text-foreground md:text-heading-h1"
+        className="text-heading-h2 w-full break-words text-foreground md:text-heading-h1"
       >
         {title}
       </h1>

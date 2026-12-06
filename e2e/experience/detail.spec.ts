@@ -259,13 +259,28 @@ test("[EXP-068] a publish changes /, /experience and the detail page without a r
     (i) => i.slug === "kestrel-labs",
   )!.id;
   const role = await (await api.get(`${prodOrigin}/api/admin/experience/${id}`)).json();
+  const paths = ["/", "/experience", "/experience/kestrel-labs"];
+  const old = role.editing.summary as string;
+  // Each page is rendered (and cached) with the old summary first, so only a revalidation can change it.
+  const before = new Map<string, number>();
+  for (const path of paths) {
+    const html = await (await request.get(`${prodOrigin}${path}`)).text();
+    expect(html, `${path} before`).toContain(old);
+    before.set(path, html.split(old).length);
+  }
   const summary = `Freshly published summary ${Date.now()}.`;
   const res = await api.post(`${prodOrigin}/api/admin/experience/${id}/publish`, {
     data: { version: role.version, experience: { ...role.editing, summary } },
   });
   expect(res.status(), await res.text()).toBe(200);
-  for (const path of ["/", "/experience", "/experience/kestrel-labs"])
-    expect(await (await request.get(`${prodOrigin}${path}`)).text(), path).toContain(summary);
+  for (const path of paths) {
+    const html = await (await request.get(`${prodOrigin}${path}`)).text();
+    expect(html, path).toContain(summary);
+    // The old summary also opens the role's details (DETAIL_DETAILS), so it appears once less, not never.
+    expect(html.split(old).length, `${path} still shows the old summary`).toBeLessThan(
+      before.get(path)!,
+    );
+  }
 });
 
 test("[EXP-086] the detail page passes axe in Light and Dark", async ({ page }, info) => {
