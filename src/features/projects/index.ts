@@ -87,6 +87,7 @@ export {
 } from "./lib/visibility";
 export { categorySlug, projectHost, projectMeta } from "./lib/format";
 export { toProjectCardData, type ProjectCardData } from "./lib/card";
+export { projectJsonLd, type ProjectJsonLdInput } from "./lib/json-ld";
 export { ProjectsSection, type ProjectsSectionProps } from "./components/public/projects-section";
 export { ProjectsPageHeader } from "./components/public/projects-page-header";
 export {

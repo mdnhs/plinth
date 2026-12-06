@@ -43,8 +43,8 @@ function resolveDetailImages(doc: RichTextDoc, base: string | null): RichTextDoc
 }
 
 /**
- * The public payload of one project (PRJ-021). A project whose case study is off has no details, no gallery and no
- * detail URL (PRJ-022), so the API never shows what the pages hide.
+ * The public payload of one project (PRJ-021). A project whose case study is off has no details, no gallery, no
+ * detail URL and no detail-page SEO fields (PRJ-022), so the API never shows what the pages hide.
  */
 export function toProjectPayload(project: PublicProject): ProjectPayload {
   // An allow-list: a field added to `PublicProject` later never reaches the API by accident.
@@ -69,6 +69,10 @@ export function toProjectPayload(project: PublicProject): ProjectPayload {
   if (!hasCaseStudy(project)) {
     return {
       ...shared,
+      // No detail page, so no page meta and no share image URL that appears nowhere on the site.
+      metaTitle: "",
+      metaDescription: "",
+      ogImageUrl: null,
       details: structuredClone(EMPTY_RICH_TEXT),
       detailsText: "",
       gallery: [],

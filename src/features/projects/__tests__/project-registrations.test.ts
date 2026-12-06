@@ -112,7 +112,8 @@ describe("projects slice hooks", () => {
     const { issues } = await evaluateSeoRules(defaultSiteSettings());
     expect(issues).toContainEqual({
       id: "projects-meta-description",
-      severity: "warning",
+      // Figma `2088:16715` draws this issue on the `destructive` tile (`2088:16716`), so it is an error.
+      severity: "error",
       title: "2 project pages have no meta description",
       detail: "Search results show the summary instead. Skyvoya, Canvasly.",
       fixHref: "/admin/projects",

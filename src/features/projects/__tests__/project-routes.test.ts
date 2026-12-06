@@ -326,6 +326,9 @@ describe("projects API (no database)", () => {
       details,
       detailsText: "NDA",
       gallery: [photo],
+      metaTitle: "NDA meta title",
+      metaDescription: "NDA meta description",
+      ogImageUrl: `${MEDIA}/nda-og.webp`,
     });
     const app = createApp({ projects: { getPublished: async () => [shown, hidden, off] } });
     const { items } = (await (await app.request(`${BASE}/api/projects`)).json()) as {
@@ -337,6 +340,10 @@ describe("projects API (no database)", () => {
       detailsText: "",
       gallery: [],
       detailUrl: null,
+      // No detail page, so none of its SEO fields either (Task 3 review M5).
+      metaTitle: "",
+      metaDescription: "",
+      ogImageUrl: null,
     });
     expect(JSON.stringify(items)).not.toContain("NDA");
   });

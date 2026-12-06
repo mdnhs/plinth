@@ -6,8 +6,8 @@ export const PROJECTS_META_DESCRIPTION_RULE_ID = "projects-meta-description";
 
 /**
  * PRJ-078 (Figma issue row `2088:16715`): public project detail pages (published, case study on) without a meta
- * description. Their description falls back to the summary (PRJ-075), so it is a warning. The detail names each
- * project in public order.
+ * description. Severity `error`: Figma draws this issue on the `destructive` icon tile (`2088:16716`), unlike the
+ * gallery alt issue (`2088:16751`, `warning`). The detail names each project in public order.
  */
 export function projectsMetaDescriptionRule(projects: readonly PublicProject[]): SeoRuleOutcome {
   const missing = projects
@@ -17,7 +17,7 @@ export function projectsMetaDescriptionRule(projects: readonly PublicProject[]):
   return {
     id: PROJECTS_META_DESCRIPTION_RULE_ID,
     passed: missing.length === 0,
-    severity: "warning",
+    severity: "error",
     title:
       missing.length === 1
         ? "1 project page has no meta description"

@@ -1,9 +1,11 @@
 import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { getProjectDetail, ProjectDetail } from "@/features/projects";
+import { getProjectDetail, ProjectDetail, projectJsonLd } from "@/features/projects";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
-import { buildMetadata } from "@/features/seo";
+import { buildMetadata, canonicalUrl, JsonLd } from "@/features/seo";
+import { getSiteSettings } from "@/features/site-settings";
+import { getEnv } from "@/server/env";
 import { HatchRow } from "@/shared/ui/page-row";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,9 +40,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ slug: 
 async function DetailContent({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const { slug } = await params;
-  const [view, profile] = await Promise.all([getProjectDetail(slug), getPublishedProfile()]);
+  const [view, profile, settings] = await Promise.all([
+    getProjectDetail(slug),
+    getPublishedProfile(),
+    getSiteSettings(),
+  ]);
   if (view.kind === "redirect") permanentRedirect(`/projects/${view.to}`);
   if (view.kind === "missing") notFound();
+  const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
   return (
     <>
       {profile ? (
@@ -49,6 +56,15 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
           resumeHref={profile.resumeUrl}
           hideMissingResume
           tabletPadding={24}
+        />
+      ) : null}
+      {settings.seo.structuredDataEnabled ? (
+        // PRJ-076: one CreativeWork per detail page (off with the SEO "Structured data" switch, OD-81).
+        <JsonLd
+          data={projectJsonLd(view.project, {
+            url: canonicalUrl(`/projects/${view.project.slug}`, siteUrl),
+            author: profile ? { name: profile.fullName, url: canonicalUrl("/", siteUrl) } : null,
+          })}
         />
       ) : null}
       <main>
