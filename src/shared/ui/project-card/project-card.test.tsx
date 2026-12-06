@@ -90,4 +90,36 @@ describe("ProjectCard", () => {
     const { container } = render(<ProjectCard {...base} image={image} href="/p" />);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("[PRJ-062] an external card opens the live site in a new tab with an external-link label", () => {
+    render(<ProjectCard {...base} href="https://skyvoya.example.com" external />);
+    const link = screen.getByRole("link", { name: /Project.*new tab/ });
+    expect(link).toHaveAttribute("href", "https://skyvoya.example.com");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("[PRJ-062] a card without a link has no link and, with arrow off, no open arrow", () => {
+    const { container } = render(<ProjectCard {...base} arrow={false} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.querySelector("[data-slot=open]")).toBeNull();
+  });
+
+  it("[PRJ-062] the summary keeps two lines with an ellipsis and the hidden stack items stay readable", () => {
+    const { container } = render(<ProjectCard {...base} tags={["A", "B", "C", "D", "E"]} />);
+    expect(container.querySelector("[data-slot=project-card-summary]")?.className).toContain(
+      "line-clamp-2",
+    );
+    expect(screen.getByText("+2").textContent).toBe("+2, D, E");
+  });
+
+  it("[PRJ-063] active shows the Hover state without a pointer (focus inside the card)", () => {
+    const { container } = render(<ProjectCard {...base} active />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveAttribute("data-active", "true");
+    expect(root.className).toContain("data-active:border-ring");
+    expect(container.querySelector("[data-slot=open]")?.className).toContain(
+      "group-data-active/card:bg-primary",
+    );
+  });
 });

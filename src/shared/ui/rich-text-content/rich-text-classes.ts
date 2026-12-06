@@ -49,10 +49,11 @@ const variants = {
     "[&_ul>li>p:first-child]:before:content-['•_'] [&_ol>li>p:first-child]:before:content-[counter(list-item)'._']",
   ].join(" "),
   // The detail page body as its frames draw it (`2019:2850`, OD-134): the article look, but list text in
-  // `muted-foreground` and list items 4px apart.
+  // `muted-foreground` and list items 4px apart. A heading after other blocks starts a new section 32 apart
+  // (the project detail frame `2019:3014` draws "What I built" and "Impact" as blocks 32 apart, OD-154).
   detail: [
     "gap-space-3 text-body-default text-muted-foreground",
-    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
+    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground [&>*+h2]:mt-space-5",
     "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
     "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
     "[&_li+li]:mt-space-1",

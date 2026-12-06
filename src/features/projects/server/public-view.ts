@@ -5,6 +5,7 @@ import { mediaUrl } from "@/shared/lib/rich-text/media";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
 import {
   hasCaseStudy,
+  homeProjects,
   listedProjects,
   nextProject,
   projectCategories,
@@ -147,6 +148,14 @@ export async function getProjectsListView(): Promise<ProjectsListView> {
   cacheTag(cacheTags.projects, cacheTags.siteSettings);
   cacheLife("max");
   return projectsListView(await getPublishedProjects());
+}
+
+/** The home section's projects (PRJ-014, PRJ-060): one cached read tagged like the list. */
+export async function getHomeProjects(): Promise<PublicProject[]> {
+  "use cache";
+  cacheTag(cacheTags.projects, cacheTags.siteSettings);
+  cacheLife("max");
+  return homeProjects(await getPublishedProjects());
 }
 
 /** One detail page's data (PRJ-066), cached and tagged like the list. */

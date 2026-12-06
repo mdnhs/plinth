@@ -6,11 +6,19 @@ const getSiteSettings = vi.fn();
 const getHeroProofStats = vi.fn();
 const getExperienceTimeline = vi.fn();
 const getHomepageLayout = vi.fn();
+const getHomeProjects = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
   ExperienceSection: (props: { title: string; intro?: string; roles: unknown[] }) => (
     <section data-testid="experience" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/projects", () => ({
+  getHomeProjects: () => getHomeProjects(),
+  toProjectCardData: (p: { slug: string }) => ({ slug: p.slug }),
+  ProjectsSection: (props: { title: string; intro?: string; projects: unknown[] }) => (
+    <section data-testid="projects" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/sections", async (importOriginal) => ({
@@ -75,6 +83,8 @@ describe("public home page", () => {
     getExperienceTimeline.mockResolvedValue({ roles: [], stats: {} });
     getHomepageLayout.mockReset();
     getHomepageLayout.mockResolvedValue(layout());
+    getHomeProjects.mockReset();
+    getHomeProjects.mockResolvedValue([]);
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -171,5 +181,52 @@ describe("public home page", () => {
     getExperienceTimeline.mockResolvedValue({ roles: [], stats: {} });
     render(await HomePage());
     expect(screen.queryByTestId("experience")).toBeNull();
+  });
+
+  it("[PRJ-060] renders the Projects section at its layout position with the layout intro and a navbar link", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getHomeProjects.mockResolvedValue([{ slug: "skyvoya" }]);
+    getHomepageLayout.mockResolvedValue(layout({ projects: { intro: "Selected work." } }));
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("projects").dataset.props!)).toEqual({
+      projects: [{ slug: "skyvoya" }],
+      title: "Projects",
+      intro: "Selected work.",
+    });
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+      { id: "projects", label: "Projects" },
+    ]);
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(
+      screen.getByTestId("projects"),
+    );
+  });
+
+  it("[PRJ-060] follows the layout order and skips the section when hidden or no project is shown", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getHomeProjects.mockResolvedValue([{ slug: "skyvoya" }]);
+    const reordered = layout();
+    reordered.sections.reverse();
+    getHomepageLayout.mockResolvedValue(reordered);
+    const first = render(await HomePage());
+    expect(screen.getByTestId("hero").nextElementSibling).toBe(screen.getByTestId("projects"));
+    first.unmount();
+
+    getHomepageLayout.mockResolvedValue(layout({ projects: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("projects")).toBeNull();
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+    ]);
+    hidden.unmount();
+
+    getHomepageLayout.mockResolvedValue(layout());
+    getHomeProjects.mockResolvedValue([]);
+    render(await HomePage());
+    expect(screen.queryByTestId("projects")).toBeNull();
   });
 });

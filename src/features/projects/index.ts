@@ -86,6 +86,17 @@ export {
   type ProjectCategory,
 } from "./lib/visibility";
 export { categorySlug, projectHost, projectMeta } from "./lib/format";
+export { toProjectCardData, type ProjectCardData } from "./lib/card";
+export { ProjectsSection, type ProjectsSectionProps } from "./components/public/projects-section";
+export { ProjectsPageHeader } from "./components/public/projects-page-header";
+export {
+  ProjectFilter,
+  ProjectFilterView,
+  ProjectListGrid,
+} from "./components/public/project-filter";
+export { ProjectDetail, type ProjectDetailProps } from "./components/public/project-detail";
+export { stackSummary } from "./components/public/project-meta";
+export { ProjectsGridSkeleton } from "./components/public/projects-skeleton";
 export {
   adminProjectRoutes,
   PROJECTS_MAX_BODY_BYTES,
@@ -106,6 +117,7 @@ export { projectsOverviewSource, type ProjectsOverviewDeps } from "./server/over
 export {
   getProjectDetail,
   getProjectDetailSlugs,
+  getHomeProjects,
   getProjectsListView,
   projectListPayload,
   projectsListView,

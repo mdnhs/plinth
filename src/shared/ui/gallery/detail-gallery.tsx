@@ -106,7 +106,14 @@ export function DetailGallery({ photos, label, chip, meta }: DetailGalleryProps)
               onClick={(event) => openAt(i, event.currentTarget)}
               className={`${tileClass} aspect-[3/2] flex-1`}
             >
-              {image(i, "(min-width: 1024px) 415px, 50vw", i === 0)}
+              {/* The cover tile's name starts with its chip; a chip that repeats the caption (a project, OD-154)
+                  must not be read twice, so that image gets an empty alt. */}
+              {image(
+                i,
+                "(min-width: 1024px) 415px, 50vw",
+                i === 0,
+                i === 0 && chip ? "" : photos[i]!.caption,
+              )}
               {i === 0 && chip ? (
                 <span
                   data-slot="detail-gallery-chip"

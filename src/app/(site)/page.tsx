@@ -8,6 +8,7 @@ import {
   toNavbarProfile,
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
+import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
 import { getHomepageLayout, SECTION_META, type SectionConfig } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
@@ -29,7 +30,7 @@ type RenderedSection = { id: string; label: string; node: ReactNode };
  * layout shows it and its slice has content; slices without a public section yet render nothing.
  */
 async function layoutSections(sections: SectionConfig[]): Promise<RenderedSection[]> {
-  const timeline = await getExperienceTimeline();
+  const [timeline, projects] = await Promise.all([getExperienceTimeline(), getHomeProjects()]);
   const rendered: RenderedSection[] = [];
   for (const section of sections) {
     if (!section.visible) continue;
@@ -43,6 +44,22 @@ async function layoutSections(sections: SectionConfig[]): Promise<RenderedSectio
           <ExperienceSection
             key="experience"
             roles={timeline.roles}
+            title={title}
+            intro={section.intro}
+          />
+        ),
+      });
+    }
+    if (section.type === "projects" && projects.length > 0) {
+      // PRJ-060: at most four shown projects (PRJ-014); title and intro from the layout (OD-104).
+      const title = section.title ?? SECTION_META.projects.label;
+      rendered.push({
+        id: "projects",
+        label: SECTION_META.projects.shortLabel,
+        node: (
+          <ProjectsSection
+            key="projects"
+            projects={projects.map(toProjectCardData)}
             title={title}
             intro={section.intro}
           />
