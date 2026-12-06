@@ -835,6 +835,15 @@ test("[EXP-042] create, save a draft, publish, and read the role from the public
   await page.getByLabel("Summary").filter({ visible: true }).fill("Runs the platform.");
   const bar = page.getByTestId("experience-save-bar").filter({ visible: true });
   await bar.getByRole("button", { name: "Save draft" }).click();
+  // The "Draft saved" toast sits above the SaveBar (ADM-035), so Publish is clickable at once. Measured as soon as
+  // the toast shows: it dismisses itself after TOAST_DURATION (5 s), which the checks below can outlast under load.
+  const savedToast = page.getByText("Draft saved");
+  await expect(savedToast).toBeVisible();
+  const toastBox = (await savedToast.boundingBox())!;
+  const publish = bar.getByRole("button", { name: "Publish" });
+  const publishBox = (await publish.boundingBox())!;
+  expect(toastBox.y + toastBox.height).toBeLessThan(publishBox.y);
+  await publish.click({ trial: true, timeout: 2_000 });
   // The URL becomes the role's edit page; the same editor stays mounted (history.replaceState).
   await expect(page).toHaveURL(/\/admin\/experience\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Draft · never published").filter({ visible: true })).toBeVisible();
@@ -843,12 +852,6 @@ test("[EXP-042] create, save a draft, publish, and read the role from the public
   );
   // A draft is not public.
   expect((await page.request.get(`${prodOrigin}/api/experience/e2e-northwind`)).status()).toBe(404);
-  // The "Draft saved" toast sits above the SaveBar (ADM-035), so Publish is clickable at once.
-  const toastBox = (await page.getByText("Draft saved").boundingBox())!;
-  const publish = bar.getByRole("button", { name: "Publish" });
-  const publishBox = (await publish.boundingBox())!;
-  expect(toastBox.y + toastBox.height).toBeLessThan(publishBox.y);
-  await publish.click({ trial: true, timeout: 2_000 });
   await publish.click();
   await expect(
     page.getByText(/Live on the site · last published/).filter({ visible: true }),
