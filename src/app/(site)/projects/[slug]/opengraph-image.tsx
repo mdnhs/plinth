@@ -17,13 +17,16 @@ export async function generateStaticParams() {
 
 /**
  * The uploaded share image's bytes (timeout, size cap, image types only), cached with the projects and the storage
- * settings (its URL is built from the public media base); null when it cannot be read.
+ * settings (its URL is built from the public media base); null when it cannot be read, cached for minutes only.
  */
 async function uploadedImage(url: string): Promise<{ type: string; body: Uint8Array } | null> {
   "use cache";
   cacheTag(cacheTags.projects, cacheTags.siteSettings);
-  cacheLife("days");
-  return fetchShareImage(url);
+  const image = await fetchShareImage(url);
+  // A timeout or a storage error is often transient: keep that fallback for minutes, not days.
+  if (image) cacheLife("days");
+  else cacheLife("minutes");
+  return image;
 }
 
 /**

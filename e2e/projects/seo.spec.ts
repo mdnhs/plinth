@@ -142,6 +142,41 @@ test("[PRJ-069] the share image of an unknown, draft or case-study-off slug answ
   await expectPngAt(page, og);
 });
 
+test("[PRJ-075] after a published rename or a case study turned off, the share images follow without a redeploy", async ({
+  page,
+}) => {
+  const { api } = fx!;
+  const list = await (await api.get(`${prodOrigin}/api/admin/projects`)).json();
+  const idOf = (slug: string) =>
+    (list.items as { id: string; slug: string }[]).find((i) => i.slug === slug)!.id;
+  await open(page, DETAIL);
+  const og = (await ogImage(page))!;
+  const ogOf = (slug: string) => og.replace("/projects/skyvoya/", `/projects/${slug}/`);
+  // Each share image is rendered (and cached) first, so only a revalidation can change it.
+  const before = await page.request.get(og);
+  expect(before.status()).toBe(200);
+  const oldBytes = await before.body();
+  expect((await page.request.get(ogOf("tripwell"))).status()).toBe(200);
+
+  const publish = async (id: string, change: Record<string, unknown>) => {
+    const item = await (await api.get(`${prodOrigin}/api/admin/projects/${id}`)).json();
+    const res = await api.post(`${prodOrigin}/api/admin/projects/${id}/publish`, {
+      data: { version: item.version, project: { ...item.editing, ...change } },
+    });
+    expect(res.status(), await res.text()).toBe(200);
+  };
+  await publish(idOf("skyvoya"), { slug: "skyvoya-air", name: "Skyvoya Air" });
+  await publish(idOf("tripwell"), { showCaseStudy: false });
+
+  expect((await page.request.get(og)).status(), "old slug").toBe(404);
+  const renamed = await page.request.get(ogOf("skyvoya-air"));
+  expect(renamed.status(), "new slug").toBe(200);
+  expect(renamed.headers()["content-type"]).toBe("image/png");
+  // The generated card now carries the new name, not the cached old card.
+  expect(Buffer.compare(await renamed.body(), oldBytes)).not.toBe(0);
+  expect((await page.request.get(ogOf("tripwell"))).status(), "case study off").toBe(404);
+});
+
 test("[PRJ-076] a detail page renders one CreativeWork with the project fields and the profile Person", async ({
   page,
 }) => {

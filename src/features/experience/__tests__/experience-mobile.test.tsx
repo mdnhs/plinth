@@ -342,6 +342,19 @@ describe("Mobile actions sheet (108:5227)", () => {
     expect(within(sheet).getByRole("separator")).toBeInTheDocument();
   });
 
+  it("[EXP-051] closing the sheet returns focus to the ⋯ button that opened it", async () => {
+    const { mobile } = setupList();
+    const trigger = mobile.getAllByRole("button", {
+      name: "More actions for Software Engineer",
+    })[0]!;
+    trigger.focus();
+    fireEvent.click(trigger);
+    const sheet = screen.getByRole("dialog", { name: "Software Engineer" });
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
   it("[EXP-051] on a draft the sheet hides Move to drafts and disables View on site", () => {
     const { mobile } = setupList();
     fireEvent.click(mobile.getAllByRole("button", { name: /More actions/ })[2]!);

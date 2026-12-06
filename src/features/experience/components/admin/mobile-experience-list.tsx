@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { mediaUrl } from "@/features/content-editor/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -69,6 +69,8 @@ export function MobileExperienceList({
   onDone,
 }: MobileExperienceListProps) {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
+  // The ⋯ button that opened the sheet, so closing it returns focus there.
+  const sheetOpener = useRef<HTMLElement | null>(null);
   const reorder = useReorderList({
     items,
     getId: (item) => item.id,
@@ -156,7 +158,10 @@ export function MobileExperienceList({
                   aria-label={`More actions for ${item.role || "this role"}`}
                   data-slot="experience-mobile-card-more"
                   data-no-long-press
-                  onClick={() => setSheetFor(item.id)}
+                  onClick={(event) => {
+                    sheetOpener.current = event.currentTarget;
+                    setSheetFor(item.id);
+                  }}
                   className="relative z-10 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground outline-none after:absolute after:-inset-0.5 hover:bg-surface-subtle focus-visible:ring-focus"
                 >
                   <Icon name="more-horizontal" size={22} />
@@ -194,6 +199,7 @@ export function MobileExperienceList({
         role={sheetRole}
         open={sheetFor !== null}
         onOpenChange={(open) => !open && setSheetFor(null)}
+        returnFocus={() => sheetOpener.current}
         onDone={(action) => {
           setSheetFor(null);
           onDone(action);

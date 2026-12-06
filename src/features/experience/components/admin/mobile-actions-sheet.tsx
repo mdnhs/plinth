@@ -25,11 +25,14 @@ export function MobileActionsSheet({
   open,
   onOpenChange,
   onDone,
+  returnFocus,
 }: {
   role: RowMenuRole | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDone: (action: RoleAction) => void;
+  /** The ⋯ button that opened the sheet: focus returns there on close. */
+  returnFocus?: () => HTMLElement | null;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -44,6 +47,7 @@ export function MobileActionsSheet({
         {role ? (
           <ActionsSheet
             slotPrefix="experience"
+            returnFocus={returnFocus}
             title={role.role || "Untitled role"}
             subtitle={[role.company, role.status === "published" ? "Published" : "Draft"]
               .filter(Boolean)

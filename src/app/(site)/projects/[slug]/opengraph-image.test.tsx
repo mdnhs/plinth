@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getProjectDetail = vi.fn();
 const fetchShareImage = vi.fn();
 const defaultOgImage = vi.fn();
+const cacheLife = vi.fn();
 
-vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: () => {} }));
+vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: (p: unknown) => cacheLife(p) }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -39,6 +40,7 @@ describe("project detail share image route", () => {
   beforeEach(() => {
     getProjectDetail.mockReset();
     fetchShareImage.mockReset();
+    cacheLife.mockReset();
     defaultOgImage.mockReset();
     defaultOgImage.mockImplementation(async () => new Response("generated"));
   });
@@ -69,6 +71,17 @@ describe("project detail share image route", () => {
         accent: "violet",
       });
     }
+  });
+
+  it("[PRJ-075] a failed read of the uploaded image is cached for minutes only, a good one for days", async () => {
+    getProjectDetail.mockResolvedValue(project("https://media.example/og.webp"));
+    fetchShareImage.mockResolvedValue(null);
+    await Image(params("skyvoya"));
+    // A slow or failing R2 once must not pin the generated card for days.
+    expect(cacheLife).toHaveBeenLastCalledWith("minutes");
+    fetchShareImage.mockResolvedValue({ type: "image/webp", body: new Uint8Array([1]) });
+    await Image(params("skyvoya"));
+    expect(cacheLife).toHaveBeenLastCalledWith("days");
   });
 
   it("[PRJ-069] an unknown, draft or case-study-off slug gets no image (404), as the page", async () => {
