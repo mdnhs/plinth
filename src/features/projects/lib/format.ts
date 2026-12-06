@@ -1,11 +1,29 @@
-/** `Web apps` gives `web-apps`: the `?category=` value of a category chip (OD-139). */
+/** FNV-1a (32 bit) of the UTF-16 code units, base 36: a short, deterministic suffix. */
+function shortHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/**
+ * The `?category=` value of a category chip (OD-139): `Web apps` gives `web-apps`. Letter case and outer spaces do
+ * not count (`WEB APPS` is the same chip). A category that is not plain ASCII letters, digits and single spaces gets
+ * a stable hash suffix, so a non-Latin one (`ওয়েব অ্যাপ` gives `c-<hash>`) still has a URL-safe slug and two distinct
+ * categories that would slug alike (`Web apps`, `Web-apps`, `Café`, `Cafe`) keep distinct chips.
+ */
 export function categorySlug(category: string): string {
-  return category
+  const key = category.trim().toLowerCase();
+  if (!key) return "";
+  const base = key
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+  if (/^[a-z0-9]+(?: [a-z0-9]+)*$/.test(key)) return base;
+  return base ? `${base}-${shortHash(key)}` : `c-${shortHash(key)}`;
 }
 
 /**

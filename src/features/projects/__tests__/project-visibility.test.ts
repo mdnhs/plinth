@@ -87,6 +87,34 @@ describe("project visibility", () => {
     expect(projectCategories([p("a"), p("b")])).toEqual([]);
   });
 
+  it("[PRJ-064] a non-Latin category keeps its chip with a stable URL-safe slug (Bangla, Russian)", () => {
+    const bangla = categorySlug("ওয়েব অ্যাপ");
+    const russian = categorySlug("Сайты");
+    for (const slug of [bangla, russian]) expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    expect(bangla).not.toBe(russian);
+    // Stable: the same category always gives the same slug, so ?category= round-trips.
+    expect(categorySlug("ওয়েব অ্যাপ")).toBe(bangla);
+    expect(categorySlug(" Сайты ")).toBe(russian);
+    expect(encodeURIComponent(bangla)).toBe(bangla);
+    const list = [p("a", { category: "ওয়েব অ্যাপ" }), p("b", { category: "Plugins" })];
+    expect(projectCategories(list)).toEqual([
+      { label: "ওয়েব অ্যাপ", slug: bangla },
+      { label: "Plugins", slug: "plugins" },
+    ]);
+  });
+
+  it("[PRJ-064] two distinct categories that slug alike get distinct chips; letter case alone does not split one", () => {
+    expect(categorySlug("Web-apps")).not.toBe(categorySlug("Web apps"));
+    expect(categorySlug("Café")).not.toBe(categorySlug("Cafe"));
+    expect(categorySlug("WEB APPS")).toBe(categorySlug("web apps"));
+    const list = [
+      p("a", { category: "Web apps" }),
+      p("b", { category: "Web-apps" }),
+      p("c", { category: "Web Apps" }),
+    ];
+    expect(projectCategories(list).map((c) => c.label)).toEqual(["Web apps", "Web-apps"]);
+  });
+
   it("[PRJ-062] card helpers: host without www, Role · Year meta, category slug", () => {
     expect(projectHost("https://www.skyvoya.com/path")).toBe("skyvoya.com");
     expect(projectHost(null)).toBeNull();

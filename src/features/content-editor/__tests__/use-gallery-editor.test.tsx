@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/shared/ui/toast", () => ({ toast: vi.fn() }));
 import type { GalleryItemRow } from "@/server/db/schema";
+import { toast } from "@/shared/ui/toast";
 import { useGalleryEditor } from "../lib/use-gallery-editor";
 import type { UploadResult } from "../lib/upload";
 
@@ -114,6 +117,11 @@ describe("useGalleryEditor", () => {
       ["big.jpg", "error", "Max 1 MB — try a smaller file"],
     ]);
     expect(upload).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({
+      type: "error",
+      title: "You can add up to 2 photos",
+      description: "Only the first 2 were added.",
+    });
     expect(result.current.max).toBe(2);
     expect(result.current.maxBytes).toBe(1024 * 1024);
   });
