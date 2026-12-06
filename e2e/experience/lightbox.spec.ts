@@ -162,7 +162,7 @@ test("[EXP-067] arrow keys browse without wrapping, Esc closes and focus returns
   test.skip(!isDesktop(info), "1440");
   const tile = await openTile(page, info, 0);
   await expect(slot(page, "lightbox-counter")).toHaveText("1 / 14");
-  await expect(slot(page, "lightbox-prev")).toBeDisabled();
+  await expect(slot(page, "lightbox-prev")).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("ArrowLeft");
   await expect(slot(page, "lightbox-counter")).toHaveText("1 / 14");
   await page.keyboard.press("ArrowRight");
@@ -179,6 +179,35 @@ test("[EXP-067] arrow keys browse without wrapping, Esc closes and focus returns
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(tile).toBeFocused();
   await expect(page).toHaveURL(DETAIL);
+});
+
+test("[EXP-067] Next pressed up to the last photo keeps focus in the dialog; the page behind is inert", async ({
+  page,
+}, info) => {
+  test.skip(!isDesktop(info), "1440");
+  await page.goto(`${DETAIL}?photo=13`);
+  await expect(slot(page, "lightbox-counter")).toHaveText("13 / 14");
+  const next = slot(page, "lightbox-next");
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(slot(page, "lightbox-counter")).toHaveText("14 / 14");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  // Enter on the disabled end does nothing, and focus has not fallen out of the dialog.
+  await page.keyboard.press("Enter");
+  await expect(slot(page, "lightbox-counter")).toHaveText("14 / 14");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(slot(page, "lightbox-counter")).toHaveText("13 / 14");
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(() => Boolean(document.activeElement?.closest('[data-slot="lightbox"]'))),
+    ).toBe(true);
+  }
+  expect(await page.locator("main").evaluate((el) => el.closest("[inert]") !== null)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.locator("main").evaluate((el) => el.closest("[inert]") !== null)).toBe(false);
 });
 
 test("[EXP-067] at 390 the lightbox is full screen, swipes to browse and has no keyboard hint", async ({

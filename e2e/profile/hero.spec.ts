@@ -267,9 +267,17 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
   // The bar slides in (reveal transition): wait for it to settle before reading its box.
   await expect.poll(async () => (await visibleBar.boundingBox())!.y).toBe(0);
   expect((await visibleBar.boundingBox())!.height).toBe(56);
-  // One link per section the page renders after the hero (EXP-060: Experience when roles are shown), no others.
-  const rendered = await page.locator("main > section:not(#hero)").count();
-  await expect(bar.locator('[data-slot="sticky-navbar-links"] a')).toHaveCount(rendered);
+  // The sample seed publishes three shown roles: Experience is the only section after the hero (EXP-060), and the
+  // navbar links exactly it.
+  expect(await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id))).toEqual(
+    ["hero", "experience"],
+  );
+  if (!mobile)
+    expect(
+      await bar
+        .locator('[data-slot="sticky-navbar-links"] a')
+        .evaluateAll((els) => els.map((el) => el.getAttribute("href"))),
+    ).toEqual(["#experience"]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(bar).toHaveAttribute("data-revealed", "false");
 });
