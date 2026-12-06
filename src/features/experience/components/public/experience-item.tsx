@@ -19,8 +19,15 @@ export type ExperienceItemProps = {
 /** The accordion island of one timeline card: the first card starts open, the others closed (OD-112). */
 export function ExperienceItem({ defaultOpen, children, ...card }: ExperienceItemProps) {
   const [open, setOpen] = useState(defaultOpen);
+  // OD-135: a detail page renders per request, so "View Details" is not prefetched from every card.
   return (
-    <ExperienceCard {...card} open={open} onOpenChange={setOpen} strongPresent>
+    <ExperienceCard
+      {...card}
+      open={open}
+      onOpenChange={setOpen}
+      strongPresent
+      detailsPrefetch={false}
+    >
       {children}
     </ExperienceCard>
   );

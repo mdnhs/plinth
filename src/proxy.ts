@@ -1,9 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
+import { experienceRouteDecision } from "@/features/experience";
 import { isProduction } from "@/server/env";
-
-// One segment under /experience, except the list page's own Open Graph image route.
-const EXPERIENCE_DETAIL = /^\/experience\/(?!opengraph-image-[a-z0-9]+$)([^/]+)$/;
 
 /**
  * 1. Dev-only routes (/dev/..., the component gallery) answer a real 404 in production. The gallery page
@@ -13,12 +11,12 @@ const EXPERIENCE_DETAIL = /^\/experience\/(?!opengraph-image-[a-z0-9]+$)([^/]+)$
  *    a redirect() inside a layout/page would stream after HTTP 200. Resolving the session here enforces a
  *    real HTTP 307 before any HTML is sent (ADM-004..006), while layouts and page loaders still guard with
  *    requireAdminPage / requireSignInPage as defense in depth (ADM-008). Also forwards `x-plinth-admin-path`.
- * 3. Experience detail pages (/experience/<slug>, EXP-007, EXP-069): a slug published after the build renders on
- *    demand behind the prerendered fallback shell, so a notFound() or redirect() in the page would also stream after
- *    HTTP 200. The proxy answers from the cached read (tag `experience`) first: an old slug gets a real 308 with
- *    `Cache-Control: no-store` (a later publish may take the slug back), an unknown, unpublished or details-off slug
- *    a real 404; a live role continues to the page.
- *    `/experience` itself answers 404 the same way when no published role is shown (OD-110).
+ * 3. Experience URLs (/experience, /experience/<slug>; EXP-007, EXP-069, OD-110, OD-135): a detail page renders its
+ *    role per request inside the prerendered shell, so a notFound() or redirect() there would stream after HTTP 200.
+ *    The proxy decides first from a direct database read (`experienceRouteDecision`: no HTTP hop, no CDN-cacheable
+ *    response, so a publish is visible on the next request): an old slug gets a real 308 with `Cache-Control:
+ *    no-store`, an unknown, draft or details-off slug and a list with no shown role a real 404. If the read fails,
+ *    the request goes on to the page (fail open; the page keeps its own backstop).
  * The matcher covers only /dev, /admin and the experience URLs; the pages keep their cached HTML (SET-010).
  */
 export async function proxy(request: NextRequest) {
@@ -37,42 +35,19 @@ export async function proxy(request: NextRequest) {
     headers.set(ADMIN_PATH_HEADER, `${pathname}${search}`);
     return NextResponse.next({ request: { headers } });
   }
-  if (pathname === "/experience") {
-    // OD-110: no published role on the homepage list means 404, decided before the cached page is served (a
-    // notFound() rendered into the page cache would not follow the next publish).
-    const api = await fetch(new URL("/api/experience", request.url));
-    const list = api.ok ? ((await api.json()) as { items?: { showOnHomepage?: boolean }[] }) : null;
-    if (!list?.items?.some((role) => role.showOnHomepage)) {
-      return NextResponse.rewrite(new URL("/_experience-not-found", request.url));
-    }
-    return NextResponse.next();
+  const decision = await experienceRouteDecision(pathname);
+  if (decision?.kind === "redirect") {
+    const res = NextResponse.redirect(
+      new URL(`/experience/${encodeURIComponent(decision.to)}${search}`, request.url),
+      308,
+    );
+    // A later publish may take the old slug back, so the redirect is never cached.
+    res.headers.set("Cache-Control", "no-store");
+    return res;
   }
-  const detail = EXPERIENCE_DETAIL.exec(pathname);
-  if (detail) {
-    let slug: string;
-    try {
-      slug = decodeURIComponent(detail[1]!);
-    } catch {
-      return NextResponse.rewrite(new URL("/_experience-not-found", request.url));
-    }
-    const api = await fetch(new URL(`/api/experience/${encodeURIComponent(slug)}`, request.url), {
-      redirect: "manual",
-    });
-    if (api.status === 308) {
-      // The API points at its own URL of the current slug: map it to the page.
-      const current = (api.headers.get("location") ?? "").split("/").pop() ?? "";
-      const res = NextResponse.redirect(
-        new URL(`/experience/${current}${search}`, request.url),
-        308,
-      );
-      res.headers.set("Cache-Control", "no-store");
-      return res;
-    }
-    const role = api.ok ? ((await api.json()) as { showDetailsLink?: boolean }) : null;
-    if (!role?.showDetailsLink) {
-      // No such route: Next answers its not-found page with a real 404.
-      return NextResponse.rewrite(new URL("/_experience-not-found", request.url));
-    }
+  if (decision?.kind === "missing") {
+    // No such route: Next answers its not-found page with a real 404.
+    return NextResponse.rewrite(new URL("/_experience-not-found", request.url));
   }
   return NextResponse.next();
 }

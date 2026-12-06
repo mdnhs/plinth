@@ -20,6 +20,8 @@ type ExperienceCardProps = {
   detailsHref?: string;
   /** "Present" in SemiBold, as the public page frames draw it (`I2019:1893;20:8`); the component `20:32` is Regular. */
   strongPresent?: boolean;
+  /** Prefetch of the "View Details" link (off when the detail page renders per request). */
+  detailsPrefetch?: boolean;
   /** Heading level of the role: 3 under a section heading (default), 2 on a page whose only heading is the h1. */
   headingLevel?: 2 | 3;
 };
@@ -41,6 +43,7 @@ export function ExperienceCard({
   detailsHref,
   strongPresent = false,
   headingLevel = 3,
+  detailsPrefetch,
 }: ExperienceCardProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const parts = period.split(/(\bPresent\b)/);
@@ -88,7 +91,11 @@ export function ExperienceCard({
         <div className="h-px w-full bg-border" />
         <div className="flex flex-col gap-space-3-5 pt-space-1">
           <div className="text-body-small text-foreground">{children}</div>
-          {detailsHref ? <TextLink href={detailsHref}>View Details</TextLink> : null}
+          {detailsHref ? (
+            <TextLink href={detailsHref} prefetch={detailsPrefetch}>
+              View Details
+            </TextLink>
+          ) : null}
         </div>
       </Collapsible.Content>
     </Collapsible.Root>

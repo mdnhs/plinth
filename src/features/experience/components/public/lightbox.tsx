@@ -2,7 +2,7 @@
 "use client";
 
 import { Dialog } from "radix-ui";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { GALLERY_PHOTO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { Icon } from "@/shared/ui/icon/icon";
 import { R2Image } from "@/shared/ui/r2-image";
@@ -26,7 +26,7 @@ const THUMB_WINDOW = 6;
 const SWIPE_PX = 40;
 
 const roundButton =
-  "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-background bg-background text-foreground outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50";
+  "flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-background bg-background text-foreground outline-none focus-visible:ring-focus aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
 /**
  * Gallery lightbox (EXP-066, EXP-067): Figma `Experience / Gallery lightbox — Desktop` `2062:13849` (1440x900, fill
@@ -46,6 +46,12 @@ export function Lightbox({
   returnFocusTo,
 }: LightboxProps) {
   const start = useRef<number | null>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const inerted = useRef<HTMLElement[]>([]);
+  const releaseInert = () => {
+    for (const el of inerted.current) el.inert = false;
+    inerted.current = [];
+  };
   const open = index !== null;
   const current = index ?? 0;
   const photo = photos[current];
@@ -53,6 +59,19 @@ export function Lightbox({
   const windowStart = Math.floor(current / THUMB_WINDOW) * THUMB_WINDOW;
   const windowEnd = Math.min(count, windowStart + THUMB_WINDOW);
   const after = count - windowEnd;
+  // The page behind the modal is inert (Radix only hides it from assistive tech), so Tab can never reach it.
+  useEffect(() => {
+    if (!open) return;
+    const portal = content.current?.closest("[data-radix-portal]") ?? content.current;
+    const others = [...document.body.children].filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && !el.contains(portal ?? null) && !el.inert,
+    );
+    for (const el of others) el.inert = true;
+    inerted.current = others;
+    return releaseInert;
+  }, [open]);
+
   const go = (next: number) => {
     if (next >= 0 && next < count && next !== current) onBrowse(next);
   };
@@ -61,10 +80,12 @@ export function Lightbox({
     <Dialog.Root open={open} onOpenChange={(next) => (next ? null : onClose())}>
       <Dialog.Portal>
         <Dialog.Content
+          ref={content}
           data-slot="lightbox"
           aria-describedby={undefined}
           onCloseAutoFocus={(event) => {
             // Closing goes back in history (the URL state), so focus is put back on the opener explicitly.
+            releaseInert();
             const opener = returnFocusTo?.();
             if (opener?.isConnected) {
               event.preventDefault();
@@ -104,6 +125,9 @@ export function Lightbox({
                 onPointerDown={(event) => {
                   start.current = event.clientX;
                 }}
+                onPointerCancel={() => {
+                  start.current = null;
+                }}
                 onPointerUp={(event) => {
                   if (start.current === null) return;
                   const dx = event.clientX - start.current;
@@ -128,7 +152,8 @@ export function Lightbox({
                 type="button"
                 data-slot="lightbox-prev"
                 aria-label="Previous photo"
-                disabled={current === 0}
+                // aria-disabled, not disabled: a focused button that became disabled would drop focus out of the dialog.
+                aria-disabled={current === 0}
                 onClick={() => go(current - 1)}
                 className={`${roundButton} absolute top-1/2 right-[calc(100%+72px)] hidden size-12 -translate-y-1/2 lg:flex`}
               >
@@ -138,7 +163,7 @@ export function Lightbox({
                 type="button"
                 data-slot="lightbox-next"
                 aria-label="Next photo"
-                disabled={current === count - 1}
+                aria-disabled={current === count - 1}
                 onClick={() => go(current + 1)}
                 className={`${roundButton} absolute top-1/2 left-[calc(100%+72px)] hidden size-12 -translate-y-1/2 lg:flex`}
               >

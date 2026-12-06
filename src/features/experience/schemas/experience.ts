@@ -39,7 +39,9 @@ export const experienceSlugSchema = z
   .string()
   .min(1, "Slug is required")
   .max(EXPERIENCE_LIMITS.slug, `Keep the slug under ${EXPERIENCE_LIMITS.slug} characters`)
-  .regex(EXPERIENCE_SLUG_PATTERN, "Use lowercase letters, numbers and single hyphens");
+  .regex(EXPERIENCE_SLUG_PATTERN, "Use lowercase letters, numbers and single hyphens")
+  // `/experience/opengraph-image-<hash>` is the list page's share image route (Next file convention).
+  .refine((slug) => !/^opengraph-image(?:-|$)/.test(slug), "This slug is reserved");
 
 const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, "Use a month like 2024-03");
 
@@ -50,7 +52,11 @@ const variantSchema = z.strictObject({
 });
 
 const galleryItemSchema = z.strictObject({
-  id: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/, "Invalid photo id"),
+  id: z
+    .string()
+    .min(1)
+    .max(64)
+    .regex(/^[A-Za-z0-9_-]+$/, "Invalid photo id"),
   key: processedImageKeySchema,
   variants: z.array(variantSchema).max(6),
   width: z.number().int().positive().max(20_000),
@@ -67,7 +73,8 @@ function detailsImageKeys(doc: RichTextDoc): string[] {
   const walk = (node: unknown) => {
     if (!node || typeof node !== "object") return;
     const record = node as { type?: unknown; attrs?: { src?: unknown }; content?: unknown };
-    if (record.type === "image" && typeof record.attrs?.src === "string") keys.push(record.attrs.src);
+    if (record.type === "image" && typeof record.attrs?.src === "string")
+      keys.push(record.attrs.src);
     if (Array.isArray(record.content)) for (const child of record.content) walk(child);
   };
   walk(doc);
@@ -123,20 +130,32 @@ type EditableShape = {
 /** Cross-field rules shared by drafts and publishing (EXP-006). */
 function crossFieldChecks(value: EditableShape, ctx: z.RefinementCtx): void {
   if (!value.isCurrent && value.startMonth && value.endMonth && value.endMonth < value.startMonth) {
-    ctx.addIssue({ code: "custom", path: ["endMonth"], message: "End date must be after the start date" });
+    ctx.addIssue({
+      code: "custom",
+      path: ["endMonth"],
+      message: "End date must be after the start date",
+    });
   }
   const seen = new Set<string>();
   value.skills.forEach((skill, index) => {
     const folded = skill.toLowerCase();
     if (seen.has(folded)) {
-      ctx.addIssue({ code: "custom", path: ["skills", index], message: "This skill is already added" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["skills", index],
+        message: "This skill is already added",
+      });
     }
     seen.add(folded);
   });
   const ids = new Set<string>();
   value.gallery.forEach((item, index) => {
     if (ids.has(item.id)) {
-      ctx.addIssue({ code: "custom", path: ["gallery", index, "id"], message: "Duplicate photo id" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["gallery", index, "id"],
+        message: "Duplicate photo id",
+      });
     }
     ids.add(item.id);
   });
@@ -166,7 +185,8 @@ export type ExperienceCreateInput = z.output<typeof experienceCreateSchema>;
 /** Publishing adds the blocking checks of OD-101 (EXP-004). */
 export const experiencePublishableSchema = experienceEditableSchema.superRefine((value, ctx) => {
   if (!value.role) ctx.addIssue({ code: "custom", path: ["role"], message: "Role is required" });
-  if (!value.company) ctx.addIssue({ code: "custom", path: ["company"], message: "Company is required" });
+  if (!value.company)
+    ctx.addIssue({ code: "custom", path: ["company"], message: "Company is required" });
   if (!value.startMonth) {
     ctx.addIssue({ code: "custom", path: ["startMonth"], message: "Start date is required" });
   }
@@ -177,7 +197,8 @@ export const experiencePublishableSchema = experienceEditableSchema.superRefine(
       message: "Add an end date or turn on “I currently work here”",
     });
   }
-  if (!value.summary) ctx.addIssue({ code: "custom", path: ["summary"], message: "Summary is required" });
+  if (!value.summary)
+    ctx.addIssue({ code: "custom", path: ["summary"], message: "Summary is required" });
 });
 
 export const experienceDraftInputSchema = z.strictObject({

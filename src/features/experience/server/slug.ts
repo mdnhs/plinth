@@ -10,7 +10,9 @@ function baseSlug(company: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return slug || FALLBACK;
+  if (!slug) return FALLBACK;
+  // Reserved for the list page's share image route (see experienceSlugSchema).
+  return /^opengraph-image(?:-|$)/.test(slug) ? `${FALLBACK}-${slug}` : slug;
 }
 
 function truncate(slug: string, max: number): string {

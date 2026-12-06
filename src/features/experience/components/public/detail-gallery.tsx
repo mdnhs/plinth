@@ -86,7 +86,9 @@ export function DetailGallery({ photos, role, company, month }: DetailGalleryPro
           <span className="max-md:hidden">
             {count} {count === 1 ? "photo" : "photos"}
           </span>
-          <span className="md:hidden" aria-hidden="true">
+          {/* The carousel position, announced as it changes (the "N photos" line is hidden below 768). */}
+          <span className="md:hidden" aria-live="polite">
+            <span className="sr-only">Photo </span>
             {slide + 1} / {count}
           </span>
         </p>

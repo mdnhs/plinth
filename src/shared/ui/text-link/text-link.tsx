@@ -2,7 +2,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 
-type TextLinkProps = { href: string; external?: boolean; children: ReactNode };
+type TextLinkProps = {
+  href: string;
+  external?: boolean;
+  /** Next.js link prefetch; off for targets that render per request (each prefetch would be a server render). */
+  prefetch?: boolean;
+  children: ReactNode;
+};
 
 /*
  * Figma Text Link 64:1542: SemiBold 14 label plus a 16px arrow. Hover and Focus turn brand-foreground;
@@ -14,7 +20,7 @@ const classes = [
   "hover:text-brand-foreground focus-visible:-m-px focus-visible:rounded-xs focus-visible:text-brand-foreground focus-visible:ring-focus",
 ].join(" ");
 
-export function TextLink({ href, external = false, children }: TextLinkProps) {
+export function TextLink({ href, external = false, prefetch, children }: TextLinkProps) {
   const content = (
     <>
       <span>{children}</span>
@@ -29,7 +35,7 @@ export function TextLink({ href, external = false, children }: TextLinkProps) {
     );
   }
   return (
-    <Link href={href} className={classes}>
+    <Link href={href} prefetch={prefetch} className={classes}>
       {content}
     </Link>
   );

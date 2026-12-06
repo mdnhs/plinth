@@ -94,3 +94,8 @@ export { ExperienceTimeline } from "./components/public/experience-timeline";
 export { ExperienceTimelineSkeleton } from "./components/public/experience-skeleton";
 export { ExperienceDetail } from "./components/public/experience-detail";
 export { HatchRow, PageRow } from "./components/public/page-row";
+export {
+  experienceRouteDecision,
+  readExperienceRouteStatus,
+  type ExperienceRouteDecision,
+} from "./server/route-status";

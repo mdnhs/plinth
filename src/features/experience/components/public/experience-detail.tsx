@@ -153,6 +153,7 @@ export function ExperienceDetail({ role, next }: ExperienceDetailProps) {
             <Button asChild variant="ghost" className="shrink-0">
               <Link
                 href={`/experience/${next.role.slug}`}
+                prefetch={false}
                 data-slot="detail-next-link"
                 aria-label={`Next role: ${next.role.role} at ${next.role.company}`}
               >
