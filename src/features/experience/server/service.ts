@@ -48,9 +48,9 @@ export type ExperienceMediaDeps = ExperienceServiceDeps & {
 const PUBLIC_TAGS = [cacheTags.experience, cacheTags.profile];
 
 /**
- * A public-affecting write: the tags above, then the `/experience/[slug]` route. Next caches an entry first rendered
- * for a slug unknown at build (the detail share images) without its data tags, so the route path is revalidated as
- * well (EXP-068); the detail page itself renders per request from the tagged read.
+ * A public-affecting write: the tags above, then the `/experience/[slug]` route as a backstop (EXP-068): Next can cache
+ * an entry first rendered for a slug unknown at build without its data tags. The detail page and its share image
+ * render per request from the tagged reads (a share image cached per slug did not follow this revalidation).
  */
 async function commitPublic<T>(work: () => Promise<T>): Promise<T> {
   const result = await commitAndRevalidate(PUBLIC_TAGS, work);

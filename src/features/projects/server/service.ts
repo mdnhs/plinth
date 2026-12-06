@@ -45,8 +45,9 @@ export type ProjectWriteDeps = ProjectServiceDeps & ProjectMediaDeps;
 const PUBLIC_TAGS = [cacheTags.projects, cacheTags.profile];
 
 /**
- * Revalidates the public tags and then the `/projects/[slug]` route: Next caches an entry first rendered for a slug
- * unknown at build (the detail share images) without its data tags, so the route path is revalidated as well.
+ * Revalidates the public tags and then the `/projects/[slug]` route as a backstop: Next can cache an entry first
+ * rendered for a slug unknown at build without its data tags. The detail page and its share image render per request
+ * from the tagged reads (a share image cached per slug did not follow this revalidation, PRJ-075).
  */
 async function commitPublic<T>(work: () => Promise<T>): Promise<T> {
   const result = await commitAndRevalidate(PUBLIC_TAGS, work);
