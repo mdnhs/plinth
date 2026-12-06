@@ -48,6 +48,9 @@ test.afterAll(async () => {
   if (db && owner) await db.delete(user).where(eq(user.id, owner.id));
   await closeDb?.();
 });
+// Last afterAll: free the shared database for the other workers (a held session lock otherwise lasts until this
+// worker process exits, and every other database spec times out waiting for it).
+test.afterAll(() => dbLock.release());
 
 test.beforeEach(async ({}, testInfo: TestInfo) => {
   test.skip(testInfo.project.name !== "desktop-1440", "passkey flow runs once on desktop-1440");
