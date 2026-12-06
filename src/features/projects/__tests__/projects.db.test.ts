@@ -13,12 +13,14 @@ import type { ProjectEditable } from "../schemas/project";
 const revalidatedTags: string[] = [];
 const revalidatedPaths: string[] = [];
 const cacheTags: string[][] = [];
+const revalidate = { fail: false };
 vi.mock("next/cache", () => ({
   cacheTag: (...tags: string[]) => {
     cacheTags.push(tags);
   },
   cacheLife: () => {},
   revalidateTag: (tag: string) => {
+    if (revalidate.fail) throw new Error("revalidate unavailable");
     revalidatedTags.push(tag);
   },
   revalidatePath: (path: string) => {
@@ -729,21 +731,15 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
     expect(row!.draft?.slug).toBe("skyvoya-travel");
   });
 
-  it("[PRJ-023] an unexpected error on one bulk item fails that item only; earlier items keep their results and cleanup", async () => {
-    const storage = createFakeStorage();
-    const own = key("-w1600");
-    await storage.put(own, new Uint8Array([1]), "image/webp");
-    const a = await create({ name: "First", coverKey: own });
-    const b = await create({ name: "Second" });
-    const c = await create({ name: "Third" });
-    // The second item's write fails as if the connection dropped.
-    let transactions = 0;
+  /** A db whose `n`th transaction rejects with `error` and counts every transaction it is asked for. */
+  function failingNth(n: number, error: unknown) {
+    const calls = { transactions: 0 };
     const flaky = new Proxy(db, {
       get(target, prop, receiver) {
         if (prop === "transaction") {
           return (...args: Parameters<typeof db.transaction>) => {
-            transactions += 1;
-            if (transactions === 2) return Promise.reject(new Error("connection reset"));
+            calls.transactions += 1;
+            if (calls.transactions === n) return Promise.reject(error);
             return target.transaction(...args);
           };
         }
@@ -751,6 +747,18 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
+    return { flaky, calls };
+  }
+
+  it("[PRJ-023] an unexpected database error on one bulk item fails that item only; earlier items keep their results and cleanup", async () => {
+    const storage = createFakeStorage();
+    const own = key("-w1600");
+    await storage.put(own, new Uint8Array([1]), "image/webp");
+    const a = await create({ name: "First", coverKey: own });
+    const b = await create({ name: "Second" });
+    const c = await create({ name: "Third" });
+    // The second item's write fails with a server error (a SQLSTATE that is not a connection problem).
+    const { flaky } = failingNth(2, Object.assign(new Error("check violation"), { code: "23514" }));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { results } = await service.bulkProjects(
       "delete",
@@ -771,6 +779,71 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
     // The first item's cover was cleaned up although a later item failed.
     expect(await storage.get(own)).toBeNull();
     expect((await service.readAdminProjectList()).items.map((i) => i.id)).toEqual([b.id]);
+  });
+
+  it("[PRJ-023] after a connection error bulk stops contacting the database, fails the rest as internal and still revalidates", async () => {
+    const storage = createFakeStorage();
+    const own = key("-w1600");
+    await storage.put(own, new Uint8Array([1]), "image/webp");
+    const a = await create({ name: "First", coverKey: own });
+    const b = await create({ name: "Second" });
+    const c = await create({ name: "Third" });
+    const d = await create({ name: "Fourth" });
+    const { flaky, calls } = failingNth(2, new Error("Connection terminated unexpectedly"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { results } = await service.bulkProjects(
+      "delete",
+      [a, b, c, d].map((p) => ({ id: p.id, version: p.version })),
+      { db: flaky, storage },
+    );
+    log.mockRestore();
+    expect(results).toEqual([
+      { id: a.id, ok: true, version: null },
+      { id: b.id, ok: false, code: "internal" },
+      { id: c.id, ok: false, code: "internal" },
+      { id: d.id, ok: false, code: "internal" },
+    ]);
+    // Items 3 and 4 never asked the database for a transaction.
+    expect(calls.transactions).toBe(2);
+    // The first item's delete is public: the caches are still refreshed.
+    expect(revalidatedTags).toEqual(["projects", "profile"]);
+    expect((await service.readAdminProjectList()).items.map((i) => i.id)).toEqual([
+      b.id,
+      c.id,
+      d.id,
+    ]);
+  });
+
+  it("[PRJ-023] a failed revalidation after bulk still answers the per-item results and skips media cleanup", async () => {
+    const storage = createFakeStorage();
+    const own = key("-w1600");
+    await storage.put(own, new Uint8Array([1]), "image/webp");
+    const a = await create({ name: "First", coverKey: own });
+    const stale = await create({ name: "Stale" });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    revalidate.fail = true;
+    try {
+      const answer = await service.bulkProjects(
+        "delete",
+        [
+          { id: a.id, version: a.version },
+          { id: stale.id, version: stale.version + 1 },
+        ],
+        { storage },
+      );
+      expect(answer).toEqual({
+        results: [
+          { id: a.id, ok: true, version: null },
+          { id: stale.id, ok: false, code: "version_conflict" },
+        ],
+        revalidated: false,
+      });
+    } finally {
+      revalidate.fail = false;
+      log.mockRestore();
+    }
+    // No delete while the public caches may still show the project.
+    expect(await storage.get(own)).not.toBeNull();
   });
 
   it("[PRJ-013] media cleanup checks references on the injected database", async () => {

@@ -9,6 +9,7 @@ import {
 } from "@/server/db/route-status";
 import { project, projectSlugRedirect } from "@/server/db/schema";
 import { hasCaseStudy, listedProjects } from "../lib/visibility";
+import { projectSlugSchema } from "../schemas/project";
 
 export type ProjectRouteTarget = { list: true } | { slug: string };
 export type ProjectRouteDecision =
@@ -92,6 +93,9 @@ export async function projectRouteDecision(
   const target = projectRouteTarget(pathname);
   if (target === null) return null;
   if (target === "malformed") return { kind: "missing" };
+  // A segment that can never be a slug (live or old) is a 404 without a database read, so junk URLs cost no query.
+  if ("slug" in target && !projectSlugSchema.safeParse(target.slug).success)
+    return { kind: "missing" };
   try {
     return await withDeadline(lookup(target), deadlineMs, "projects route status read");
   } catch (error) {

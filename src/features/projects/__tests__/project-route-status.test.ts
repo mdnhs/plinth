@@ -46,6 +46,25 @@ describe("projects route status (proxy)", () => {
     error.mockRestore();
   });
 
+  it("[PRJ-070] a slug that cannot be a project slug is missing without a database read", async () => {
+    const lookup = vi.fn().mockResolvedValue({ kind: "pass" });
+    for (const junk of [
+      "/projects/Skyvoya",
+      "/projects/wp-login.php",
+      `/projects/${"a".repeat(81)}`,
+      "/projects/a--b",
+    ]) {
+      expect(await projectRouteDecision(junk, lookup)).toEqual({ kind: "missing" });
+    }
+    expect(lookup).not.toHaveBeenCalled();
+    // A valid slug still reads, and a failing read still fails open.
+    lookup.mockRejectedValueOnce(new Error("connection refused"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await projectRouteDecision("/projects/skyvoya-2", lookup)).toEqual({ kind: "pass" });
+    expect(lookup).toHaveBeenCalledWith({ slug: "skyvoya-2" });
+    error.mockRestore();
+  });
+
   it("[PRJ-070] a status read slower than its deadline fails open instead of holding the request", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     // A fake slow query: it would answer "missing" after 5 s.

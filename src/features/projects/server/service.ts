@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 import type { z } from "zod";
-import { cacheTags, commitAndRevalidate } from "@/server/cache";
+import { cacheTags, commitAndRevalidate, RevalidateFailedError } from "@/server/cache";
 import { getDb, type Db } from "@/server/db/client";
 import { VersionConflictError } from "@/server/errors";
 import {
@@ -256,22 +256,51 @@ function bulkFailure(id: string, error: unknown): BulkItemResult {
 }
 
 /**
+ * True for an error that says the database cannot be reached (no SQLSTATE at all: a dropped socket, a connect
+ * timeout), or a SQLSTATE of class 08 (connection exception), 53 (insufficient resources) or 57P (operator
+ * intervention: shutdown, crash). Any other SQLSTATE is a server answer about that one statement.
+ */
+function isConnectionError(error: unknown): boolean {
+  const codeOf = (e: unknown) =>
+    e && typeof e === "object" && typeof (e as { code?: unknown }).code === "string"
+      ? (e as { code: string }).code
+      : undefined;
+  const code = codeOf(error) ?? codeOf((error as { cause?: unknown } | null)?.cause);
+  if (!code || !/^[0-9A-Z]{5}$/.test(code)) return true;
+  return code.startsWith("08") || code.startsWith("53") || code.startsWith("57P");
+}
+
+const DOMAIN_ERRORS = [
+  VersionConflictError,
+  ProjectNotFoundError,
+  ProjectValidationError,
+  ProjectSlugTakenError,
+];
+
+/**
  * Bulk publish, move to drafts or delete (PRJ-023). Each item runs the single-item write in its own transaction with
  * its own version check; a failing item never aborts the batch, and an unexpected error is that item's `internal`
- * result. One `projects` revalidation follows the batch when any item changed, then the media of the changed items
- * are cleaned up (PRJ-013). When the revalidation fails, the writes stand but no object is deleted (a stale cached
- * page may still show it) and the error is rethrown. A deleted item answers `version: null`. Publish uses the item's
- * editing values (the draft when there is one).
+ * result. After a connection error (see `isConnectionError`) the remaining items are not tried: each answers
+ * `internal` at once, so a database outage cannot hold the request for a connect timeout per item. One `projects`
+ * revalidation follows the batch when any item changed, then the media of the changed items are cleaned up
+ * (PRJ-013). When the revalidation fails, the writes stand, the answer still carries every per-item result with
+ * `revalidated: false`, and no object is deleted (a stale cached page may still show it). A deleted item answers
+ * `version: null`. Publish uses the item's editing values (the draft when there is one).
  */
 export async function bulkProjects(
   action: ProjectBulkAction,
   items: { id: string; version: number }[],
   deps: ProjectWriteDeps = {},
-): Promise<{ results: BulkItemResult[] }> {
+): Promise<{ results: BulkItemResult[]; revalidated?: false }> {
   const database = db(deps);
   const results: BulkItemResult[] = [];
   const cleanups: { before: Set<string>; id: string | null }[] = [];
+  let unreachable = false;
   for (const item of items) {
+    if (unreachable) {
+      results.push({ id: item.id, ok: false, code: "internal" });
+      continue;
+    }
     try {
       if (action === "delete") {
         const keys = await removeProject(database, item.id, item.version);
@@ -293,9 +322,19 @@ export async function bulkProjects(
       }
     } catch (error) {
       results.push(bulkFailure(item.id, error));
+      if (!DOMAIN_ERRORS.some((type) => error instanceof type) && isConnectionError(error))
+        unreachable = true;
     }
   }
-  if (results.some((r) => r.ok)) await commitPublic(async () => undefined);
+  if (results.some((r) => r.ok)) {
+    try {
+      await commitPublic(async () => undefined);
+    } catch (error) {
+      if (!(error instanceof RevalidateFailedError)) throw error;
+      console.error("projects bulk: revalidation failed; media cleanup skipped", error);
+      return { results, revalidated: false };
+    }
+  }
   for (const { before, id } of cleanups) {
     try {
       const after = id ? await readProjectKeys(database, id) : new Set<string>();

@@ -94,6 +94,12 @@ describe("project validation", () => {
     expect(paths(projectEditableSchema, valid({ summary: "x".repeat(181) }))).toEqual(["summary"]);
   });
 
+  it("[PRJ-006] the category is optional: empty or blank passes, also for publishing (OD-139)", () => {
+    expect(paths(projectEditableSchema, valid({ category: "" }))).toEqual([]);
+    expect(projectEditableSchema.parse(valid({ category: "   " })).category).toBe("");
+    expect(paths(projectPublishableSchema, valid({ category: "" }))).toEqual([]);
+  });
+
   it("[PRJ-006] at most 10 stack items of 1..40 characters, unique regardless of case", () => {
     const ten = Array.from({ length: 10 }, (_, i) => `Tool ${i}`);
     expect(paths(projectEditableSchema, valid({ stack: ten }))).toEqual([]);
