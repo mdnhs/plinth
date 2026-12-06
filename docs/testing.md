@@ -235,6 +235,17 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Ready to publish (`163:6918`) | `iconBudget` 16 | within | |
 | Save Bar (`163:6938`) | `cornerCap` 28, `extraBudget` 40 | 44 outside the bar corners | Save draft / Publish radius-8 corners anti-alias differently; the bar has its own baselines (`admin-save-bar.spec.ts`) |
 
+## Projects admin mobile (Projects plan Task 5, 2026-12-06)
+
+`e2e/admin/projects-mobile.spec.ts` (mobile-390 with `hasTouch`/`isMobile`, production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports (`get_screenshot` at the node's own size, rendered on the canvas so the card corners show `app-background`) in `e2e/figma-baseline/mobile-390/projects-mobile-*.png` and `content-row-projects.png`; no `crop` needed. Helpers as Experience mobile (`expectTarget44`, `expectNoHorizontalOverflow`, the CDP finger). The actions sheet and the editor are undrawn (OD-144): strict layer only, against the Experience values (`mobile-projects.figma.ts`). Strict Light and Dark; visual Light.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| Filter (`116:5460`) | none | within | |
+| Failing draft card (`109:5113`) | Status badge masked, `iconBudget` 32, `cornerCap` 28 | 70 / 72 outside the corners | Figma draws image-01 half a pixel lower (same glyph, 64 px); the badge follows its label width (Chrome sets "Draft" 1px narrower; badge strict elsewhere) |
+| Published card (`109:5128`) | cover masked (`maskImages`), Status badge masked, `iconBudget` 20, `cornerCap` 28 | within | Figma's thumbnail is a gradient placeholder |
+| Content row (`108:4943`) | summary line masked, `iconBudget` 44 | within | Figma draws "1 draft needs a cover" in `destructive`; PRJ-079/OD-117/OD-153 show "N projects · M featured" in `muted-foreground` |
+
 ## Experience admin mobile (Experience plan Task 5, 2026-12-05)
 
 `e2e/admin/experience-mobile.spec.ts` (mobile-390, production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/mobile-390/experience-*.png` and `content-row-experience.png`; the action bar (`109:4927`) and the lifted tile (`154:451`) are cut out of their shadow bleed with the manifest `crop`. Helpers: `expectTarget44` (the edge midpoints of the 44px square around a control's centre hit it, after scrolling it to the middle of the screen, so 40px drawn buttons with an invisible 2px hit ring pass) and `expectNoHorizontalOverflow` (document and the shell's scroll container). Pixel captures that the fixed action bar could cover hide it first. The Summary card (`109:5039`) has no pixel layer: the Figma frame clips it at the action bar (exported 183 of 190 px).

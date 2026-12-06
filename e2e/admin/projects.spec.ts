@@ -649,7 +649,10 @@ test("[PRJ-036] the first run matches Figma 101:4484 (strict Light/Dark/violet, 
   only1440(testInfo);
   await resetProjects(db!, { rows: [] });
   const { context, page } = await openPage(browser, "/admin/projects");
-  const empty = page.locator('[data-slot="project-first-run"] [data-slot="empty-state"]');
+  const empty = page.locator(
+    // The desktop layout (the mobile list below lg renders the same empty state, hidden here).
+    '[data-slot="project-list-page"] [data-slot="project-first-run"] [data-slot="empty-state"]',
+  );
   for (const theme of themes) {
     await applyTheme(page, theme);
     await ready(page);
@@ -952,7 +955,7 @@ test("[PRJ-043] the preview column matches Figma 163:6888 / 163:6918 and updates
   });
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
-  await page.getByLabel("Project name").fill("Skyvoya Next");
+  await page.getByLabel("Project name").filter({ visible: true }).fill("Skyvoya Next");
   await expect(page.getByTestId("project-preview-card")).toContainText("Skyvoya Next");
   expect(requests.filter((u) => u.includes("/api/"))).toEqual([]);
   await context.close();
@@ -970,9 +973,9 @@ test("[PRJ-044] the Save Bar matches Figma 163:6938 (strict, visual) and leaving
   }
   await applyTheme(page, light);
   await ready(page);
-  await page.getByLabel("Project name").fill("Skyvoya 2");
-  await page.getByLabel("Impact").fill("+30% engagement");
-  await page.getByLabel("Your role").fill("Lead");
+  await page.getByLabel("Project name").filter({ visible: true }).fill("Skyvoya 2");
+  await page.getByLabel("Impact").filter({ visible: true }).fill("+30% engagement");
+  await page.getByLabel("Your role").filter({ visible: true }).fill("Lead");
   const bar = page.locator('[data-slot="admin-save-bar"]');
   await expect(bar).toContainText("3 fields edited");
   await expectScreenshotMatchesFigma(bar, "projects-save-bar", {
@@ -991,7 +994,7 @@ test("[PRJ-044] the Save Bar matches Figma 163:6938 (strict, visual) and leaving
     "You changed 3 fields on this project. If you leave now, those changes are lost.",
   );
   await dialog.getByRole("button", { name: "Keep editing" }).click();
-  await expect(page.getByLabel("Project name")).toHaveValue("Skyvoya 2");
+  await expect(page.getByLabel("Project name").filter({ visible: true })).toHaveValue("Skyvoya 2");
   await page
     .getByRole("navigation", { name: "Admin" })
     .getByRole("link", { name: "Overview" })
@@ -1010,10 +1013,10 @@ test("[PRJ-044] create, save a draft, publish, and read the project from the pub
   await page.getByRole("link", { name: "Add project" }).click();
   await expect(page).toHaveURL(/\/admin\/projects\/new$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New project");
-  await page.getByLabel("Project name").fill("E2E Northwind");
-  await page.getByLabel("Your role").fill("Platform Engineer");
-  await page.getByLabel("Year").fill("2025");
-  await page.getByLabel("Summary").fill("Runs the platform.");
+  await page.getByLabel("Project name").filter({ visible: true }).fill("E2E Northwind");
+  await page.getByLabel("Your role").filter({ visible: true }).fill("Platform Engineer");
+  await page.getByLabel("Year").filter({ visible: true }).fill("2025");
+  await page.getByLabel("Summary").filter({ visible: true }).fill("Runs the platform.");
   const bar = page.getByTestId("project-save-bar");
   await bar.getByRole("button", { name: "Save draft" }).click();
   // The toast sits above the SaveBar, so Publish stays clickable at once.
@@ -1025,8 +1028,10 @@ test("[PRJ-044] create, save a draft, publish, and read the project from the pub
   expect(toastBox.y + toastBox.height).toBeLessThan(publishBox.y);
   await publish.click({ trial: true, timeout: 2_000 });
   await expect(page).toHaveURL(/\/admin\/projects\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("Draft · never published")).toBeVisible();
-  await expect(page.getByLabel("Detail page URL")).toHaveValue("e2e-northwind");
+  await expect(page.getByText("Draft · never published").filter({ visible: true })).toBeVisible();
+  await expect(page.getByLabel("Detail page URL").filter({ visible: true })).toHaveValue(
+    "e2e-northwind",
+  );
   expect((await page.request.get(`${prodOrigin}/api/projects/e2e-northwind`)).status()).toBe(404);
   // Without a cover the publish is blocked with the failing check.
   await publish.click();
@@ -1074,13 +1079,17 @@ test("[PRJ-044] a save from a second tab answers 409 and keeps the edits", async
   await second.getByLabel("Impact").fill("+40% engagement");
   await second.getByTestId("project-save-bar").getByRole("button", { name: "Save draft" }).click();
   await expect(second.getByText("Draft saved")).toBeVisible();
-  await page.getByLabel("Project name").fill("Skyvoya Two");
+  await page.getByLabel("Project name").filter({ visible: true }).fill("Skyvoya Two");
   await page.getByTestId("project-save-bar").getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText(/This project changed in another tab/)).toBeVisible();
-  await expect(page.getByLabel("Project name")).toHaveValue("Skyvoya Two");
+  await expect(page.getByLabel("Project name").filter({ visible: true })).toHaveValue(
+    "Skyvoya Two",
+  );
   await page.getByRole("button", { name: "Reload" }).click();
-  await expect(page.getByLabel("Impact")).toHaveValue("+40% engagement");
-  await expect(page.getByLabel("Project name")).toHaveValue("Skyvoya Two");
+  await expect(page.getByLabel("Impact").filter({ visible: true })).toHaveValue("+40% engagement");
+  await expect(page.getByLabel("Project name").filter({ visible: true })).toHaveValue(
+    "Skyvoya Two",
+  );
   await page.getByTestId("project-save-bar").getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved")).toBeVisible();
   await context.close();
@@ -1117,12 +1126,15 @@ test("[PRJ-010] a cover under 1600 px wide is refused with the clear message", a
     });
   });
   await ready(page);
-  await page.getByLabel("Upload cover image").setInputFiles({
-    name: "narrow.png",
-    mimeType: "image/png",
-    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  });
-  const row = page.getByTestId("project-cover-row");
+  await page
+    .getByLabel("Upload cover image")
+    .filter({ visible: true })
+    .setInputFiles({
+      name: "narrow.png",
+      mimeType: "image/png",
+      buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    });
+  const row = page.getByTestId("project-cover-row").filter({ visible: true });
   await expect(row.getByRole("alert")).toHaveText("Use an image at least 1600 px wide");
   expect(processBodies).toEqual([
     { key: "uploads/2026/e2e00000-0000-4000-8000-0000000000cc.png", kind: "cover" },
@@ -1143,7 +1155,10 @@ test("[PRJ-012] without storage the uploads are off with the Settings alert, and
   );
   await expect(page.getByRole("button", { name: "Upload photos" })).toBeDisabled();
   await expect(
-    page.getByTestId("project-cover-row").getByRole("button", { name: "Replace" }),
+    page
+      .getByTestId("project-cover-row")
+      .filter({ visible: true })
+      .getByRole("button", { name: "Replace" }),
   ).toBeDisabled();
   const presign = await context.request.post(`${prodOrigin}/api/admin/storage/presign`, {
     headers: { origin: prodOrigin },

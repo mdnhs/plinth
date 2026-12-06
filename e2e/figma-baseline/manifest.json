@@ -1052,5 +1052,25 @@
     "nodeId": "163:6938",
     "project": "desktop-1440",
     "crop": [20, 12, 760, 62]
+  },
+  {
+    "name": "projects-mobile-filter",
+    "nodeId": "116:5460",
+    "project": "mobile-390"
+  },
+  {
+    "name": "projects-mobile-card-draft",
+    "nodeId": "109:5113",
+    "project": "mobile-390"
+  },
+  {
+    "name": "projects-mobile-card",
+    "nodeId": "109:5128",
+    "project": "mobile-390"
+  },
+  {
+    "name": "content-row-projects",
+    "nodeId": "108:4943",
+    "project": "mobile-390"
   }
 ]
