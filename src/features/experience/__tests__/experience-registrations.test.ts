@@ -10,7 +10,8 @@ const { resolveCurrentCompany } = await import("@/features/profile");
 const { readSectionSummaries } = await import("@/features/sections");
 const { buildSitemap, evaluateSeoRules } = await import("@/features/seo");
 const { defaultSiteSettings } = await import("@/features/site-settings");
-const { registerExperienceHooks, experienceSummaryText } = await import("../server/registrations");
+const { registerExperienceHooks, experienceSummaryText, experienceSitemapEntries, currentRoleOf } =
+  await import("../server/registrations");
 const { experienceOverviewSource, registerExperienceOverview } = await import("../server/overview");
 const { experienceGalleryAltRule } = await import("../server/seo-rules");
 
@@ -121,6 +122,25 @@ describe("experience slice hooks", () => {
 
   it("[EXP-079] the current role provider gives the company of the first published current role", async () => {
     expect(await resolveCurrentCompany()).toBe("Tripwell");
+  });
+
+  it("[EXP-076] the sitemap lists /experience only while a published role is shown on the homepage (EXP-069)", () => {
+    const hidden = published({ slug: "hidden", showOnHomepage: false });
+    expect(experienceSitemapEntries([hidden]).map((e) => e.path)).toEqual(["/experience/hidden"]);
+    expect(experienceSitemapEntries([])).toEqual([]);
+    const shown = published({ slug: "shown" });
+    expect(experienceSitemapEntries([hidden, shown]).map((e) => e.path)).toEqual([
+      "/experience",
+      "/experience/hidden",
+      "/experience/shown",
+    ]);
+  });
+
+  it("[EXP-089] the hero's current role never comes from a role hidden from the homepage", () => {
+    const secret = published({ company: "Secret Co", isCurrent: true, showOnHomepage: false });
+    const open = published({ company: "Open Co", isCurrent: true });
+    expect(currentRoleOf([secret, open])).toEqual({ company: "Open Co" });
+    expect(currentRoleOf([secret])).toBeNull();
   });
 });
 

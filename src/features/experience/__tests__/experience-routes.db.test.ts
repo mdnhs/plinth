@@ -66,6 +66,9 @@ const { emptyExperienceEditable } = await import("../schemas/experience");
 const { seed } = await import("@/server/db/seed");
 const { siteSettings } = await import("@/server/db/schema");
 const { readPublishedExperience, readPublishedExperienceBySlug } = await import("../server/queries");
+const { budgets } = await import("@/server/rate-limit/budgets");
+const { limitMediaProcess, limitUploadPresign } = await import("@/server/rate-limit/upload");
+const { rateLimit: rateLimitTable } = await import("@/server/db/schema");
 
 const BASE = "http://localhost:3000";
 const UNKNOWN_ID = "00000000-0000-4000-8000-00000000ffff";
@@ -116,6 +119,7 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
   });
 
   let headers: Record<string, string>;
+  let ownerId: string;
   const call = (method: string, path: string, body?: unknown) =>
     app.request(`${BASE}/api${path}`, {
       method,
@@ -149,6 +153,7 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     storage.objects.clear();
     storageConfigured = true;
     const owner = await createTestOwner(auth);
+    ownerId = owner.id;
     headers = {
       Cookie: await signInTestOwner(auth, owner),
       Origin: BASE,
@@ -460,7 +465,7 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     expect((await res.json()).error.code).toBe("invalid_media");
   });
 
-  it("[EXP-012] media processing answers 409 storage_not_configured without spending the upload budget", async () => {
+  it("[EXP-012] media processing answers 409 storage_not_configured without spending its budget", async () => {
     storageConfigured = false;
     const res = await call("POST", "/admin/experience/media/process", {
       kind: "photo",
@@ -471,7 +476,7 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     expect(uploads).toEqual([]);
   });
 
-  it("[EXP-012] media processing uses the upload rate-limit bucket and answers 429 when it is spent", async () => {
+  it("[EXP-012] media processing is rate limited and answers 429 when its budget is spent", async () => {
     const limited = createApp({
       auth: () => auth,
       settings: { db: () => db },
@@ -488,5 +493,38 @@ describe.skipIf(Boolean(notReady))("experience API routes", { timeout: 60_000 },
     });
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("42");
+  });
+
+  it("[EXP-090] presign and media processing have separate hourly budgets: a full gallery plus logo, share image, avatar and resume fits", async () => {
+    // Real limiter on the test branch with the real budgets: one presign per file, one process per image.
+    const files = 20 + 1 + 1 + 1 + 1; // gallery, logo, share image, avatar, resume
+    const images = files - 1; // the resume PDF is not processed
+    for (let i = 0; i < files; i++) expect((await limitUploadPresign(ownerId, { db })).ok).toBe(true);
+    for (let i = 0; i < images; i++) expect((await limitMediaProcess(ownerId, { db })).ok).toBe(true);
+    // Abuse protection stays: each bucket still runs out within the hour.
+    for (let i = files; i < budgets.upload.limit; i++) await limitUploadPresign(ownerId, { db });
+    expect((await limitUploadPresign(ownerId, { db })).ok).toBe(false);
+    for (let i = images; i < budgets.mediaProcess.limit; i++) await limitMediaProcess(ownerId, { db });
+    expect((await limitMediaProcess(ownerId, { db })).ok).toBe(false);
+  });
+
+  it("[EXP-090] media processing counts against its own bucket, so a spent presign budget does not block processing", async () => {
+    const realLimits = createApp({
+      auth: () => auth,
+      settings: { db: () => db },
+      experience: { db: () => db, getStorage: async () => storage },
+    });
+    for (let i = 0; i < budgets.upload.limit; i++) await limitUploadPresign(ownerId, { db });
+    const key = "uploads/2026/00000000-0000-4000-8000-000000000105.png";
+    await storage.put(key, new TextEncoder().encode("not an image"), "image/png");
+    const res = await realLimits.request(`${BASE}/api/admin/experience/media/process`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ kind: "photo", key }),
+    });
+    expect(res.status).toBe(400);
+    const rows = await db.select().from(rateLimitTable);
+    expect(rows.find((r) => r.name === "media-process" && r.key === ownerId)?.count).toBe(1);
+    expect(rows.find((r) => r.name === "upload" && r.key === ownerId)?.count).toBe(budgets.upload.limit);
   });
 });

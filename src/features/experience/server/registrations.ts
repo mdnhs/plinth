@@ -21,10 +21,13 @@ export function experienceSummaryText(roles: readonly PublicExperience[]): strin
   return `${roles.length} ${roles.length === 1 ? "role" : "roles"} · ${current} current`;
 }
 
-/** `/experience` plus each role whose detail page is on, dated by its publish time (EXP-076). */
+/**
+ * `/experience` while a published role is shown on the homepage (otherwise that page is a 404, EXP-069), plus each
+ * role whose detail page is on, dated by its publish time (EXP-076).
+ */
 export function experienceSitemapEntries(roles: readonly PublicExperience[]): SitemapEntry[] {
   return [
-    { path: "/experience" },
+    ...(roles.some((role) => role.showOnHomepage) ? [{ path: "/experience" }] : []),
     ...roles
       .filter((role) => role.showDetailsLink)
       .map((role) => ({
@@ -32,6 +35,15 @@ export function experienceSitemapEntries(roles: readonly PublicExperience[]): Si
         lastModified: new Date(role.publishedAt),
       })),
   ];
+}
+
+/**
+ * The hero's "Currently at" role (EXP-079, EXP-089): the first published current role that is shown on the
+ * homepage, so a role the owner hid never names its employer in the hero.
+ */
+export function currentRoleOf(roles: readonly PublicExperience[]): { company: string } | null {
+  const current = roles.find((role) => role.isCurrent && role.showOnHomepage);
+  return current ? { company: current.company } : null;
 }
 
 /**
@@ -63,10 +75,7 @@ export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
     const roles = await readPublished();
     return roles.length > 0 ? { count: roles.length, summary: experienceSummaryText(roles) } : null;
   });
-  registerCurrentRoleProvider(async () => {
-    const current = (await readPublished()).find((role) => role.isCurrent);
-    return current ? { company: current.company } : null;
-  });
+  registerCurrentRoleProvider(async () => currentRoleOf(await readPublished()));
   // Published items, drafts, attention, activity and the "3 experience roles" rule on /admin (EXP-080).
   registerExperienceOverview(deps.overview);
 }

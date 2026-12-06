@@ -41,7 +41,11 @@ const ADMIN_ROUTES: { method: string; path: string; body?: unknown }[] = [
   { method: "GET", path: "/api/admin/experience" },
   { method: "POST", path: "/api/admin/experience", body: {} },
   { method: "PUT", path: "/api/admin/experience/order", body: { ids: [], version: 0 } },
-  { method: "POST", path: "/api/admin/experience/media/process", body: { kind: "photo", key: "x" } },
+  {
+    method: "POST",
+    path: "/api/admin/experience/media/process",
+    body: { kind: "photo", key: "x" },
+  },
   { method: "GET", path: `/api/admin/experience/${ID}` },
   { method: "DELETE", path: `/api/admin/experience/${ID}`, body: { version: 1 } },
   { method: "PUT", path: `/api/admin/experience/${ID}/draft`, body: { version: 1 } },
@@ -220,6 +224,54 @@ describe("experience API (no database)", () => {
     expect(res.status).toBe(404);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect((await res.json()).error.code).toBe("not_found");
+  });
+
+  it("[EXP-088] GET /api/experience leaves out roles hidden from the homepage and the details of details-off roles", async () => {
+    const details = {
+      type: "doc" as const,
+      content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text: "NDA" }] }],
+    };
+    const photo = {
+      id: "p1",
+      url: "https://media.example/p1.webp",
+      variants: [],
+      width: 10,
+      height: 10,
+      caption: "",
+    };
+    const shown = publicRole({ slug: "shown" });
+    const hidden = publicRole({ slug: "hidden", showOnHomepage: false, details, gallery: [photo] });
+    const detailsOff = publicRole({
+      slug: "no-details",
+      showDetailsLink: false,
+      details,
+      detailsText: "NDA",
+      gallery: [photo],
+    });
+    const app = createApp({
+      experience: { getPublished: async () => [shown, hidden, detailsOff] },
+    });
+    const res = await app.request(`${BASE}/api/experience`);
+    expect(res.status).toBe(200);
+    const { items } = (await res.json()) as { items: PublicExperience[] };
+    expect(items.map((r) => r.slug)).toEqual(["shown", "no-details"]);
+    expect(items[1]).toMatchObject({ details: EMPTY_RICH_TEXT, detailsText: "", gallery: [] });
+    expect(JSON.stringify(items)).not.toContain("NDA");
+  });
+
+  it("[EXP-088] GET /api/experience/:slug answers 404 (not cached) for a role whose details page is off", async () => {
+    const roles: Record<string, PublicExperience> = {
+      "no-details": publicRole({ slug: "no-details", showDetailsLink: false }),
+      "off-home": publicRole({ slug: "off-home", showOnHomepage: false }),
+    };
+    const app = createApp({
+      experience: { getPublishedBySlug: async (slug) => roles[slug] ?? null },
+    });
+    const off = await app.request(`${BASE}/api/experience/no-details`);
+    expect(off.status).toBe(404);
+    expect(off.headers.get("cache-control")).toBe("no-store");
+    // Hidden from the homepage only: its detail page is public (EXP-069), so is its API entry.
+    expect((await app.request(`${BASE}/api/experience/off-home`)).status).toBe(200);
   });
 
   it("[EXP-021] a malformed slug answers 404 without reading", async () => {

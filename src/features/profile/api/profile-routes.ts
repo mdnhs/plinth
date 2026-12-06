@@ -3,8 +3,8 @@ import { requireOwner, type Auth } from "@/features/auth";
 import { getStorage, type StorageDriver } from "@/features/storage";
 import { getDb, type Db } from "@/server/db/client";
 import { apiError, validate, type AppEnv } from "@/server/middleware";
-import { budgets } from "@/server/rate-limit/budgets";
-import { rateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
+import type { RateLimitResult } from "@/server/rate-limit/postgres";
+import { limitMediaProcess } from "@/server/rate-limit/upload";
 import {
   mediaProcessInputSchema,
   profileDiscardInputSchema,
@@ -53,9 +53,8 @@ export function publicProfileRoutes(deps: ProfileDeps = {}) {
 export function adminProfileRoutes(resolveAuth: () => Auth, deps: ProfileDeps = {}) {
   const resolveDb = () => deps.db?.() ?? getDb();
   const resolveStorage = () => (deps.getStorage ? deps.getStorage() : getStorage());
-  const limitUpload =
-    deps.rateLimit ??
-    ((id: string) => rateLimit("upload", id, budgets.upload, { db: resolveDb() }));
+  const limitProcess =
+    deps.rateLimit ?? ((id: string) => limitMediaProcess(id, { db: resolveDb() }));
   const isReferenced =
     deps.isReferenced ?? ((key: string) => isUploadKeyReferenced(resolveDb(), key));
 
@@ -89,7 +88,7 @@ export function adminProfileRoutes(resolveAuth: () => Auth, deps: ProfileDeps = 
         if (!owner) throw new Error("requireOwner did not set the owner");
         // Resolve driver before consuming upload rate limit so unconfigured storage (409) is free.
         const driver = await resolveStorage();
-        const limited = await limitUpload(owner.id);
+        const limited = await limitProcess(owner.id);
         if (!limited.ok) {
           c.header("Retry-After", String(limited.retryAfterSeconds));
           return apiError(c, 429, "rate_limited", "Too many uploads. Try again later.");

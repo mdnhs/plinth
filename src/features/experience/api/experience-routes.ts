@@ -5,8 +5,9 @@ import { requireOwner, type Auth } from "@/features/auth";
 import { getStorage, InvalidMediaError, type StorageDriver } from "@/features/storage";
 import { getDb, type Db } from "@/server/db/client";
 import { apiError, errorHandler, validate, type AppEnv } from "@/server/middleware";
-import { budgets } from "@/server/rate-limit/budgets";
-import { rateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
+import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
+import type { RateLimitResult } from "@/server/rate-limit/postgres";
+import { limitMediaProcess } from "@/server/rate-limit/upload";
 import {
   experienceCreateSchema,
   experienceDraftInputSchema,
@@ -94,22 +95,32 @@ function experienceErrors(error: Error, c: Parameters<typeof errorHandler>[1]) {
 }
 
 /**
- * `GET /api/experience` and `GET /api/experience/:slug` (EXP-021): published public fields only, CDN-cacheable;
- * an unknown or unpublished slug is a 404 that is not cached; an old slug answers 308 to the current one (EXP-007).
+ * The public API follows the page visibility rules (EXP-069, EXP-088): the list leaves out roles hidden from the
+ * homepage, and a role whose details page is off is listed without its details text and gallery.
+ */
+function publicListItem(role: PublicExperience): PublicExperience {
+  if (role.showDetailsLink) return role;
+  return { ...role, details: structuredClone(EMPTY_RICH_TEXT), detailsText: "", gallery: [] };
+}
+
+/**
+ * `GET /api/experience` and `GET /api/experience/:slug` (EXP-021, EXP-088): published public fields only,
+ * CDN-cacheable; an unknown, unpublished or details-off slug is a 404 that is not cached; an old slug answers 308 to
+ * the current one (EXP-007).
  */
 export function publicExperienceRoutes(deps: ExperienceDeps = {}) {
   const readList = deps.getPublished ?? getPublishedExperience;
   const readOne = deps.getPublishedBySlug ?? getPublishedExperienceBySlug;
   return new Hono<AppEnv>()
     .get("/", async (c) => {
-      const items = await readList();
+      const items = (await readList()).filter((role) => role.showOnHomepage).map(publicListItem);
       c.header("Cache-Control", PUBLIC_EXPERIENCE_CACHE_CONTROL);
       return c.json({ items });
     })
     .get("/:slug", async (c) => {
       const slug = c.req.param("slug");
       const found = experienceSlugSchema.safeParse(slug).success ? await readOne(slug) : null;
-      if (!found) {
+      if (!found || ("showDetailsLink" in found && !found.showDetailsLink)) {
         c.header("Cache-Control", "no-store");
         return apiError(c, 404, "not_found", "Role not found");
       }
@@ -130,8 +141,10 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
   const resolveStorage = () => (deps.getStorage ? deps.getStorage() : getStorage());
   const isReferenced =
     deps.isReferenced ?? ((key: string) => isExperienceUploadKeyReferenced(resolveDb(), key));
-  const limitUpload = deps.rateLimit ??
-    ((id: string) => rateLimit("upload", id, budgets.upload, { db: resolveDb() }));
+  const limitProcess =
+    deps.rateLimit ?? ((id: string) => limitMediaProcess(id, { db: resolveDb() }));
+  // Writes that can drop media remove the objects nothing references any more (EXP-005, EXP-091).
+  const withMedia = () => ({ ...service(), getStorage: resolveStorage, isReferenced });
   const owner = requireOwner(resolveAuth);
 
   return new Hono<AppEnv>()
@@ -151,9 +164,10 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
       async (c) => {
         const ownerId = c.get("owner")?.id;
         if (!ownerId) throw new Error("requireOwner did not set the owner");
-        // Resolve the driver first: unconfigured storage (409) does not use up the upload budget (EXP-012).
+        // Resolve the driver first: unconfigured storage (409) does not use up the budget (EXP-012). Processing has
+        // its own bucket, apart from presign (EXP-090).
         const storage = await resolveStorage();
-        const limited = await limitUpload(ownerId);
+        const limited = await limitProcess(ownerId);
         if (!limited.ok) {
           c.header("Retry-After", String(limited.retryAfterSeconds));
           return apiError(c, 429, "rate_limited", "Too many uploads. Try again later.");
@@ -173,11 +187,7 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
       limitBody,
       validate("json", experienceVersionInputSchema),
       async (c) => {
-        await deleteExperience(c.req.param("id"), c.req.valid("json").version, {
-          ...service(),
-          getStorage: resolveStorage,
-          isReferenced,
-        });
+        await deleteExperience(c.req.param("id"), c.req.valid("json").version, withMedia());
         return c.json({ ok: true });
       },
     )
@@ -189,7 +199,9 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
       validate("json", experienceDraftInputSchema),
       async (c) => {
         const { experience, version } = c.req.valid("json");
-        return c.json(await saveExperienceDraft(c.req.param("id"), experience, version, service()));
+        return c.json(
+          await saveExperienceDraft(c.req.param("id"), experience, version, withMedia()),
+        );
       },
     )
     .post(
@@ -200,7 +212,7 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
       validate("json", experiencePublishInputSchema),
       async (c) => {
         const { experience, version } = c.req.valid("json");
-        return c.json(await publishExperience(c.req.param("id"), experience, version, service()));
+        return c.json(await publishExperience(c.req.param("id"), experience, version, withMedia()));
       },
     )
     .post(
@@ -211,7 +223,7 @@ export function adminExperienceRoutes(resolveAuth: () => Auth, deps: ExperienceD
       validate("json", experienceVersionInputSchema),
       async (c) =>
         c.json(
-          await discardExperienceDraft(c.req.param("id"), c.req.valid("json").version, service()),
+          await discardExperienceDraft(c.req.param("id"), c.req.valid("json").version, withMedia()),
         ),
     )
     .post(

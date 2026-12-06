@@ -33,7 +33,9 @@ function isUndefinedTable(error: unknown): boolean {
   const record = error as { code?: unknown; cause?: unknown };
   if (record.code === "42P01") return true;
   return Boolean(
-    record.cause && typeof record.cause === "object" && (record.cause as { code?: unknown }).code === "42P01",
+    record.cause &&
+    typeof record.cause === "object" &&
+    (record.cause as { code?: unknown }).code === "42P01",
   );
 }
 
@@ -42,7 +44,9 @@ function isUniqueViolation(error: unknown): boolean {
   const record = error as { code?: unknown; cause?: unknown };
   if (record.code === "23505") return true;
   return Boolean(
-    record.cause && typeof record.cause === "object" && (record.cause as { code?: unknown }).code === "23505",
+    record.cause &&
+    typeof record.cause === "object" &&
+    (record.cause as { code?: unknown }).code === "23505",
   );
 }
 
@@ -101,7 +105,9 @@ function editingOf(row: Row): ExperienceSnapshotRow {
   return row.draft ?? rowToSnapshot(row);
 }
 
-async function readStorageMeta(db: Executor): Promise<{ publicBaseUrl: string | null; configured: boolean }> {
+async function readStorageMeta(
+  db: Executor,
+): Promise<{ publicBaseUrl: string | null; configured: boolean }> {
   const [settings] = await db
     .select({
       accountId: siteSettings.storageAccountId,
@@ -119,7 +125,10 @@ async function readStorageMeta(db: Executor): Promise<{ publicBaseUrl: string | 
   };
 }
 
-function publicVariants(base: string | null, variants: ExperienceMediaVariant[]): PublicMediaVariant[] {
+function publicVariants(
+  base: string | null,
+  variants: ExperienceMediaVariant[],
+): PublicMediaVariant[] {
   return variants.flatMap((variant) => {
     const url = mediaUrl(base, variant.key);
     return url ? [{ url, width: variant.width, height: variant.height }] : [];
@@ -186,7 +195,9 @@ export async function readPublishedExperience(db: Db): Promise<PublicExperience[
         .orderBy(...publicOrder),
       readStorageMeta(db),
     ]);
-    return rows.filter((row) => row.startMonth).map((row) => toPublicExperience(row, meta.publicBaseUrl));
+    return rows
+      .filter((row) => row.startMonth)
+      .map((row) => toPublicExperience(row, meta.publicBaseUrl));
   } catch (error) {
     if (isUndefinedTable(error)) return [];
     throw error;
@@ -230,7 +241,10 @@ async function readOrderVersion(db: Executor): Promise<number> {
 /** Uncached admin list (EXP-030): every role in order, display values from the draft when there is one. */
 export async function readAdminExperienceList(db: Db): Promise<AdminExperienceList> {
   const [rows, orderVersion, meta] = await Promise.all([
-    db.select().from(experience).orderBy(...publicOrder),
+    db
+      .select()
+      .from(experience)
+      .orderBy(...publicOrder),
     readOrderVersion(db),
     readStorageMeta(db),
   ]);
@@ -266,7 +280,10 @@ export async function readAdminExperienceList(db: Db): Promise<AdminExperienceLi
 }
 
 /** Uncached admin state of one role (EXP-034), or null when the id is unknown. */
-export async function readAdminExperience(db: Executor, id: string): Promise<AdminExperience | null> {
+export async function readAdminExperience(
+  db: Executor,
+  id: string,
+): Promise<AdminExperience | null> {
   const [[row], meta] = await Promise.all([
     db.select().from(experience).where(eq(experience.id, id)),
     readStorageMeta(db),
@@ -302,7 +319,10 @@ async function bumpOrderVersion(tx: Tx): Promise<number> {
   const [row] = await tx
     .insert(experienceOrder)
     .values({ id: 1, version: 1 })
-    .onConflictDoUpdate({ target: experienceOrder.id, set: { version: sql`${experienceOrder.version} + 1` } })
+    .onConflictDoUpdate({
+      target: experienceOrder.id,
+      set: { version: sql`${experienceOrder.version} + 1` },
+    })
     .returning({ version: experienceOrder.version });
   return row!.version;
 }
@@ -322,7 +342,11 @@ async function takenSlugs(tx: Executor): Promise<Set<string>> {
   return taken;
 }
 
-async function liveSlugUsedByOther(tx: Executor, slug: string, id: string | null): Promise<boolean> {
+async function liveSlugUsedByOther(
+  tx: Executor,
+  slug: string,
+  id: string | null,
+): Promise<boolean> {
   const rows = await tx
     .select({ id: experience.id })
     .from(experience)
@@ -344,7 +368,10 @@ async function insertRow(tx: Tx, values: typeof experience.$inferInsert): Promis
  * Creates a role as a draft (EXP-003): a unique slug (the given one, or generated from the company), placed before
  * the first role that started earlier (OD-99). Nothing public changes.
  */
-export async function insertExperience(db: Db, input: ExperienceCreateInput): Promise<AdminExperience> {
+export async function insertExperience(
+  db: Db,
+  input: ExperienceCreateInput,
+): Promise<AdminExperience> {
   const id = await db.transaction(async (tx) => {
     await bumpOrderVersion(tx);
     const taken = await takenSlugs(tx);
@@ -391,7 +418,10 @@ export async function insertExperience(db: Db, input: ExperienceCreateInput): Pr
 
 /** Throws not-found for an unknown id, else a version conflict (nothing was written). */
 async function missOrConflict(db: Executor, id: string): Promise<never> {
-  const [row] = await db.select({ id: experience.id }).from(experience).where(eq(experience.id, id));
+  const [row] = await db
+    .select({ id: experience.id })
+    .from(experience)
+    .where(eq(experience.id, id));
   if (!row) throw new ExperienceNotFoundError();
   throw new VersionConflictError();
 }
@@ -433,7 +463,10 @@ export async function writePublishedExperience(
         await tx
           .insert(experienceSlugRedirect)
           .values({ oldSlug: row.slug, experienceId: id })
-          .onConflictDoUpdate({ target: experienceSlugRedirect.oldSlug, set: { experienceId: id } });
+          .onConflictDoUpdate({
+            target: experienceSlugRedirect.oldSlug,
+            set: { experienceId: id },
+          });
       }
       // The new slug is live now; an old redirect with that name would never be reached.
       await tx.delete(experienceSlugRedirect).where(eq(experienceSlugRedirect.oldSlug, input.slug));
@@ -468,7 +501,11 @@ export async function writePublishedExperience(
 }
 
 /** Discards the draft (EXP-005); the committed columns stay. */
-export async function clearExperienceDraft(db: Db, id: string, version: number): Promise<AdminExperience> {
+export async function clearExperienceDraft(
+  db: Db,
+  id: string,
+  version: number,
+): Promise<AdminExperience> {
   const [row] = await db
     .update(experience)
     .set({ draft: null, draftUpdatedAt: null, version: sql`${experience.version} + 1` })
@@ -479,7 +516,11 @@ export async function clearExperienceDraft(db: Db, id: string, version: number):
 }
 
 /** Move to drafts (EXP-005, OD-103): off the site, content kept. */
-export async function writeUnpublished(db: Db, id: string, version: number): Promise<AdminExperience> {
+export async function writeUnpublished(
+  db: Db,
+  id: string,
+  version: number,
+): Promise<AdminExperience> {
   const [row] = await db
     .update(experience)
     .set({ status: "draft", version: sql`${experience.version} + 1` })
@@ -515,7 +556,10 @@ export async function insertDuplicate(db: Db, id: string): Promise<AdminExperien
 
 /** Every upload key a snapshot stores: logo, gallery, share image and rich text images, with their variants. */
 export function snapshotKeys(
-  snapshot: Pick<ExperienceSnapshotRow, "logoKey" | "logoVariants" | "gallery" | "ogImageKey" | "details">,
+  snapshot: Pick<
+    ExperienceSnapshotRow,
+    "logoKey" | "logoVariants" | "gallery" | "ogImageKey" | "details"
+  >,
 ): Set<string> {
   const keys = new Set<string>();
   if (snapshot.logoKey) keys.add(snapshot.logoKey);
@@ -528,10 +572,30 @@ export function snapshotKeys(
   const walk = (node: unknown) => {
     if (!node || typeof node !== "object") return;
     const record = node as { type?: unknown; attrs?: { src?: unknown }; content?: unknown };
-    if (record.type === "image" && typeof record.attrs?.src === "string") keys.add(record.attrs.src);
+    if (record.type === "image" && typeof record.attrs?.src === "string")
+      keys.add(record.attrs.src);
     if (Array.isArray(record.content)) for (const child of record.content) walk(child);
   };
   walk(snapshot.details);
+  return keys;
+}
+
+/** Every upload key one role stores now (published columns and draft); empty when the role does not exist. */
+export async function readExperienceKeys(db: Db, id: string): Promise<Set<string>> {
+  const [row] = await db
+    .select({
+      logoKey: experience.logoKey,
+      logoVariants: experience.logoVariants,
+      gallery: experience.gallery,
+      ogImageKey: experience.ogImageKey,
+      details: experience.details,
+      draft: experience.draft,
+    })
+    .from(experience)
+    .where(eq(experience.id, id));
+  if (!row) return new Set();
+  const keys = snapshotKeys(row);
+  if (row.draft) for (const k of snapshotKeys(row.draft)) keys.add(k);
   return keys;
 }
 
@@ -571,7 +635,11 @@ export async function writeOrder(db: Db, ids: string[], version: number): Promis
     if (!bumped) throw new VersionConflictError("The order changed; reload and try again");
     const rows = await tx.select({ id: experience.id }).from(experience);
     const current = new Set(rows.map((r) => r.id));
-    if (ids.length !== current.size || new Set(ids).size !== ids.length || !ids.every((x) => current.has(x))) {
+    if (
+      ids.length !== current.size ||
+      new Set(ids).size !== ids.length ||
+      !ids.every((x) => current.has(x))
+    ) {
       throw new VersionConflictError("The roles changed; reload and try again");
     }
     for (const [position, id] of ids.entries()) {

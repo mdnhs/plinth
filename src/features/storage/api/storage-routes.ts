@@ -4,8 +4,8 @@ import { z } from "zod";
 import { requireOwner, type Auth } from "@/features/auth";
 import { getEnv } from "@/server/env";
 import { apiError, validate, type AppEnv } from "@/server/middleware";
-import { budgets } from "@/server/rate-limit/budgets";
-import { rateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
+import type { RateLimitResult } from "@/server/rate-limit/postgres";
+import { limitUploadPresign } from "@/server/rate-limit/upload";
 import { buildCorsRule } from "../server/cors-rule";
 import type { StorageDriver, StorageTestResult } from "../server/driver";
 import { getStorage } from "../server/get-storage";
@@ -46,7 +46,7 @@ export function generateKey(contentType: PresignContentType, now: Date): string 
 /** `/api/admin/storage` (MED-004, MED-005): every route is guarded by requireOwner. */
 export function adminStorageRoutes(resolveAuth: () => Auth, deps: StorageDeps = {}) {
   const storage = deps.getStorage ?? (() => getStorage());
-  const limit = deps.rateLimit ?? ((id: string) => rateLimit("upload", id, budgets.upload));
+  const limit = deps.rateLimit ?? ((id: string) => limitUploadPresign(id));
   return new Hono<AppEnv>()
     .post("/test", requireOwner(resolveAuth), async (c) => {
       const res = await (await storage()).test();

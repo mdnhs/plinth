@@ -19,6 +19,7 @@ import {
   insertDuplicate,
   insertExperience,
   isExperienceUploadKeyReferenced,
+  readExperienceKeys,
   readAdminExperience as readAdminExperienceRow,
   readAdminExperienceList as readAdminExperienceListRows,
   readPublishedExperience,
@@ -31,6 +32,14 @@ import {
 } from "./queries";
 
 export type ExperienceServiceDeps = { db?: Db };
+
+/** Storage for removing objects a write leaves unreferenced (EXP-005, EXP-091). */
+export type ExperienceMediaDeps = ExperienceServiceDeps & {
+  storage?: StorageDriver;
+  /** Resolves the driver when `storage` is not given (default: the configured R2 driver). */
+  getStorage?: () => Promise<StorageDriver>;
+  isReferenced?: (key: string) => Promise<boolean>;
+};
 
 /**
  * Tags a public-affecting write refreshes: `experience`, and `profile`, because the cached published profile
@@ -110,14 +119,20 @@ export async function createExperienceDraft(
   return insertExperience(db(deps), parse(experienceCreateSchema, input));
 }
 
-/** Saves the draft only (EXP-003); never revalidates public reads. */
+/**
+ * Saves the draft only (EXP-003); never revalidates public reads. Objects the draft no longer stores are removed when
+ * nothing else references them (EXP-091), so a key the published copy still uses stays.
+ */
 export async function saveExperienceDraft(
   id: string,
   input: ExperienceEditable,
   version: number,
-  deps: ExperienceServiceDeps = {},
+  deps: ExperienceMediaDeps = {},
 ): Promise<AdminExperience> {
-  return writeExperienceDraft(db(deps), id, parse(experienceEditableSchema, input), version);
+  const payload = parse(experienceEditableSchema, input);
+  return withMediaCleanup(id, deps, "draft save", () =>
+    writeExperienceDraft(db(deps), id, payload, version),
+  );
 }
 
 /** Publishes after the blocking checks (EXP-004) and revalidates `experience` before returning. */
@@ -125,21 +140,25 @@ export async function publishExperience(
   id: string,
   input: ExperienceEditable,
   version: number,
-  deps: ExperienceServiceDeps = {},
+  deps: ExperienceMediaDeps = {},
 ): Promise<AdminExperience> {
   const payload = parse(experiencePublishableSchema, input);
-  return commitPublic(() =>
-    writePublishedExperience(db(deps), id, payload, version),
+  // Cleanup runs after the commit and the revalidation, so the public pages no longer use the removed objects.
+  return withMediaCleanup(id, deps, "publish", () =>
+    commitPublic(() => writePublishedExperience(db(deps), id, payload, version)),
   );
 }
 
-/** Discards the draft (EXP-005); the public content is unchanged. */
+/**
+ * Discards the draft (EXP-005); the public content is unchanged. Draft-only objects are removed when nothing else
+ * references them (EXP-091).
+ */
 export async function discardExperienceDraft(
   id: string,
   version: number,
-  deps: ExperienceServiceDeps = {},
+  deps: ExperienceMediaDeps = {},
 ): Promise<AdminExperience> {
-  return clearExperienceDraft(db(deps), id, version);
+  return withMediaCleanup(id, deps, "discard", () => clearExperienceDraft(db(deps), id, version));
 }
 
 /** Move to drafts (EXP-005, OD-103): removed from the site, content kept; revalidates `experience`. */
@@ -159,12 +178,64 @@ export async function duplicateExperience(
   return insertDuplicate(db(deps), id);
 }
 
-export type DeleteExperienceDeps = ExperienceServiceDeps & {
-  storage?: StorageDriver;
-  /** Resolves the driver when `storage` is not given (default: the configured R2 driver). */
-  getStorage?: () => Promise<StorageDriver>;
-  isReferenced?: (key: string) => Promise<boolean>;
-};
+export type DeleteExperienceDeps = ExperienceMediaDeps;
+
+/**
+ * Deletes each of `keys` that no role, the profile or settings references any more (asked after the write committed,
+ * so a key the saved draft or the published copy holds is never removed). Best effort: unconfigured storage, a
+ * failing lookup (counts as referenced) or a failing delete keeps the object and never fails the request.
+ */
+async function deleteUnreferencedKeys(
+  keys: Iterable<string>,
+  deps: ExperienceMediaDeps,
+  label: string,
+): Promise<void> {
+  const database = db(deps);
+  let storage: StorageDriver;
+  try {
+    storage = deps.storage ?? (await (deps.getStorage ?? getStorage)());
+  } catch (error) {
+    console.error(`experience ${label}: storage unavailable, objects kept`, error);
+    return;
+  }
+  const isReferenced =
+    deps.isReferenced ?? ((key: string) => isExperienceUploadKeyReferenced(database, key));
+  for (const key of keys) {
+    const referenced = await isReferenced(key).catch((error: unknown) => {
+      console.error(`experience ${label}: reference lookup failed, object kept`, key, error);
+      return true;
+    });
+    if (referenced) continue;
+    await storage.delete(key).catch((error: unknown) => {
+      console.error(`experience ${label}: could not delete object`, key, error);
+    });
+  }
+}
+
+/**
+ * Runs a write on one role, then removes the objects the role stored before and no longer stores (EXP-091): replaced
+ * or removed gallery photos, logo, share image and details images, and a discarded draft's media. Runs after the
+ * write (and its revalidation) succeeded; cleanup problems are logged and never fail the write.
+ */
+async function withMediaCleanup<T>(
+  id: string,
+  deps: ExperienceMediaDeps,
+  label: string,
+  write: () => Promise<T>,
+): Promise<T> {
+  const database = db(deps);
+  const before = await readExperienceKeys(database, id).catch(() => new Set<string>());
+  const result = await write();
+  if (before.size === 0) return result;
+  try {
+    const after = await readExperienceKeys(database, id);
+    const dropped = [...before].filter((key) => !after.has(key));
+    if (dropped.length > 0) await deleteUnreferencedKeys(dropped, deps, label);
+  } catch (error) {
+    console.error(`experience ${label}: media cleanup skipped`, error);
+  }
+  return result;
+}
 
 /**
  * Deletes a role (EXP-005) and revalidates `experience`, then removes its stored objects except keys still
@@ -176,30 +247,9 @@ export async function deleteExperience(
   version: number,
   deps: DeleteExperienceDeps = {},
 ): Promise<void> {
-  const database = db(deps);
-  const keys = await commitPublic(() =>
-    removeExperience(database, id, version),
-  );
+  const keys = await commitPublic(() => removeExperience(db(deps), id, version));
   if (keys.size === 0) return;
-  let storage: StorageDriver;
-  try {
-    storage = deps.storage ?? (await (deps.getStorage ?? getStorage)());
-  } catch (error) {
-    console.error("experience delete: storage unavailable, objects kept", error);
-    return;
-  }
-  const isReferenced =
-    deps.isReferenced ?? ((key: string) => isExperienceUploadKeyReferenced(database, key));
-  for (const key of keys) {
-    const referenced = await isReferenced(key).catch((error: unknown) => {
-      console.error("experience delete: reference lookup failed, object kept", key, error);
-      return true;
-    });
-    if (referenced) continue;
-    await storage.delete(key).catch((error: unknown) => {
-      console.error("experience delete: could not delete object", key, error);
-    });
-  }
+  await deleteUnreferencedKeys(keys, deps, "delete");
 }
 
 /** Reorders every role (EXP-008); a stale version or a different id set is a conflict. Revalidates `experience`. */
@@ -208,8 +258,6 @@ export async function reorderExperience(
   version: number,
   deps: ExperienceServiceDeps = {},
 ): Promise<{ orderVersion: number }> {
-  const orderVersion = await commitPublic(() =>
-    writeOrder(db(deps), ids, version),
-  );
+  const orderVersion = await commitPublic(() => writeOrder(db(deps), ids, version));
   return { orderVersion };
 }

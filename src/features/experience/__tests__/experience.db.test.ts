@@ -395,6 +395,142 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     expect(await storage.get(own)).not.toBeNull();
   });
 
+  it("[EXP-091] publishing without a photo, logo or details image deletes its objects unless something still uses them", async () => {
+    const storage = createFakeStorage();
+    const photo = key("-w1600");
+    const photoVariant = key("-w480");
+    const inDetails = key("-w960");
+    const sharedLogo = key("-w256");
+    const usedByProfile = key("-w512");
+    for (const k of [photo, photoVariant, inDetails, sharedLogo, usedByProfile]) {
+      await storage.put(k, new Uint8Array([1]), "image/webp");
+    }
+    const details = {
+      type: "doc" as const,
+      content: [
+        { type: "image" as const, attrs: { src: inDetails, alt: "x", width: 10, height: 10, decorative: false } },
+      ],
+    };
+    const gallery = [
+      { id: "p1", key: photo, variants: [{ key: photoVariant, width: 480, height: 300 }], width: 10, height: 10, caption: "" },
+    ];
+    const target = await create({ gallery, logoKey: sharedLogo, ogImageKey: usedByProfile, details });
+    const first = await service.publishExperience(
+      target.id,
+      role({ slug: target.editing.slug, gallery, logoKey: sharedLogo, ogImageKey: usedByProfile, details }),
+      target.version,
+      { storage },
+    );
+    await create({ company: "Other", logoKey: sharedLogo });
+    await seed(db);
+    await db.insert(profile).values({
+      id: 1,
+      fullName: SAMPLE_PROFILE.fullName,
+      coverBgConfig: SAMPLE_PROFILE.coverBgConfig,
+      avatarKey: usedByProfile,
+    });
+    await service.publishExperience(
+      target.id,
+      role({ slug: target.editing.slug, gallery: [], logoKey: null, ogImageKey: null }),
+      first.version,
+      { storage },
+    );
+    expect(await storage.get(photo)).toBeNull();
+    expect(await storage.get(photoVariant)).toBeNull();
+    expect(await storage.get(inDetails)).toBeNull();
+    expect(await storage.get(sharedLogo)).not.toBeNull();
+    expect(await storage.get(usedByProfile)).not.toBeNull();
+  });
+
+  it("[EXP-091] a draft save never deletes a key the published copy still uses; a dropped draft-only key is deleted", async () => {
+    const storage = createFakeStorage();
+    const live = key("-w1600");
+    const draftOnly = key("-w1600");
+    for (const k of [live, draftOnly]) await storage.put(k, new Uint8Array([1]), "image/webp");
+    const photo = (k: string, id: string) => ({ id, key: k, variants: [], width: 10, height: 10, caption: "" });
+    const target = await create({ gallery: [photo(live, "p1")] });
+    const published = await service.publishExperience(
+      target.id,
+      role({ slug: target.editing.slug, gallery: [photo(live, "p1")] }),
+      target.version,
+      { storage },
+    );
+    const withDraftPhoto = await service.saveExperienceDraft(
+      target.id,
+      role({ slug: target.editing.slug, gallery: [photo(live, "p1"), photo(draftOnly, "p2")] }),
+      published.version,
+      { storage },
+    );
+    // The draft drops both photos: the live one stays (still published), the draft-only one goes.
+    await service.saveExperienceDraft(
+      target.id,
+      role({ slug: target.editing.slug, gallery: [] }),
+      withDraftPhoto.version,
+      { storage },
+    );
+    expect(await storage.get(live)).not.toBeNull();
+    expect(await storage.get(draftOnly)).toBeNull();
+  });
+
+  it("[EXP-091] discarding a draft deletes its draft-only objects and keeps the published ones", async () => {
+    const storage = createFakeStorage();
+    const live = key("-w1600");
+    const draftOnly = key("-w1600");
+    for (const k of [live, draftOnly]) await storage.put(k, new Uint8Array([1]), "image/webp");
+    const target = await create({ logoKey: live });
+    const published = await service.publishExperience(
+      target.id,
+      role({ slug: target.editing.slug, logoKey: live }),
+      target.version,
+      { storage },
+    );
+    const drafted = await service.saveExperienceDraft(
+      target.id,
+      role({ slug: target.editing.slug, logoKey: draftOnly }),
+      published.version,
+      { storage },
+    );
+    expect(await storage.get(live)).not.toBeNull();
+    await service.discardExperienceDraft(target.id, drafted.version, { storage });
+    expect(await storage.get(draftOnly)).toBeNull();
+    expect(await storage.get(live)).not.toBeNull();
+  });
+
+  it("[EXP-091] cleanup is best effort: a failing lookup or unavailable storage keeps the objects and the write succeeds", async () => {
+    const storage = createFakeStorage();
+    const own = key("-w1600");
+    await storage.put(own, new Uint8Array([1]), "image/webp");
+    const target = await create({ logoKey: own });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const saved = await service.saveExperienceDraft(
+      target.id,
+      role({ slug: target.editing.slug, logoKey: null }),
+      target.version,
+      {
+        storage,
+        isReferenced: async () => {
+          throw new Error("db down");
+        },
+      },
+    );
+    expect(saved.editing.logoKey).toBeNull();
+    // The draft no longer stores it, but the role's own columns (never published) still do.
+    expect(await storage.get(own)).not.toBeNull();
+    const published = await service.publishExperience(
+      target.id,
+      role({ slug: target.editing.slug, logoKey: null }),
+      saved.version,
+      {
+        getStorage: async () => {
+          throw new Error("storage not configured");
+        },
+      },
+    );
+    log.mockRestore();
+    expect(published.status).toBe("published");
+    expect(await storage.get(own)).not.toBeNull();
+  });
+
   it("[EXP-005] profile media processing never deletes a key that only a role stores", async () => {
     const storage = createFakeStorage();
     const logo = key("-w256");

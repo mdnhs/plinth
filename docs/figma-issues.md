@@ -131,6 +131,9 @@
 | OD-133 | Page side-stripe hatch angle differs per frame (stretched vector) | one 45° / 8px hatch everywhere (the Divider / Hatch tile); pixel layer masks the strip interiors |
 | OD-134 | Detail page rich text differs from the style guide | the page frame: list text `muted-foreground`, items 4px apart (`detail` variant) |
 | OD-135 | Detail page rendering (not a Figma gap): full prerender vs per-request | per-request role inside a prerendered shell; proxy statuses from a direct DB read; no prefetch of detail links |
+| OD-136 | Not a Figma gap: hidden roles on the public API and the hero badge | Controller call: the API follows EXP-069 (list without homepage-hidden roles, no details for details-off roles, slug 404 when details are off); the hero's "Currently at" skips homepage-hidden roles (EXP-088, EXP-089) |
+| OD-137 | Not a Figma gap: one `upload` budget (30/h) counted presign and processing, so 20 photos could not be uploaded in an hour | Controller call: separate per-owner buckets, `upload` (presign) and `mediaProcess` (processing), 30/h each (EXP-090, PLT-009) |
+| OD-138 | Not a Figma gap: removed or replaced media stayed in the bucket at public URLs | Controller call: draft save, publish and discard delete the objects the role no longer holds once nothing references them, after commit, best effort (EXP-091); unsaved uploads and CDN staleness remain known gaps |
 | OD-132 | Lightbox photo fit, thumb window and caption chip date | photo contained (not cropped) in the 3:2 frame; 6 thumbs + "+N" window on desktop; chip date = role start month |
 
 

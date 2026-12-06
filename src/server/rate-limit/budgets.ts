@@ -7,6 +7,12 @@ export const budgets = {
   /** Second-factor changes and password re-entry in Account & security, per owner (AUTH-050..055). */
   security: { limit: 10, windowSeconds: 15 * 60 },
   contact: { limit: 5, windowSeconds: 60 * 60 },
+  /** One presign per uploaded file, per owner (MED-004, EXP-012). */
   upload: { limit: 30, windowSeconds: 60 * 60 },
+  /**
+   * One media processing call per uploaded image, per owner (EXP-012, PRO-016). Separate from `upload` so a full
+   * gallery (20 photos) plus logo, share image, avatar and resume fits within one hour (EXP-090).
+   */
+  mediaProcess: { limit: 30, windowSeconds: 60 * 60 },
   seoCheck: { limit: 20, windowSeconds: 60 },
 } as const satisfies Record<string, Budget>;
