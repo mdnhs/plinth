@@ -1,5 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
-import type { Auth } from "../server/auth";
+import { eq } from "drizzle-orm";
+import { twoFactor as twoFactorTable, user as userTable } from "@/server/db/schema";
+import { authDeps, type Auth } from "../server/auth";
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
@@ -88,7 +90,8 @@ export type TestOwner = {
 
 /**
  * Creates an owner directly (public sign-up is disabled) and enrols TOTP through the plugin's server API,
- * which is not rate limited. Credentials are generated per run.
+ * which is not rate limited, then activates it in the database like `owner:create` does: Better Auth's session
+ * mode of `verify-totp` is refused (AUTH-064). Credentials are generated per run.
  */
 export async function createTestOwner(auth: Auth): Promise<TestOwner> {
   const email = randomEmail();
@@ -114,12 +117,9 @@ export async function createTestOwner(auth: Auth): Promise<TestOwner> {
   cookie = cookiesFrom(enabled.headers, cookie);
   const { totpURI, backupCodes } = enabled.response as { totpURI: string; backupCodes: string[] };
   const secret = secretFromUri(totpURI);
-  const verified = await auth.api.verifyTOTP({
-    body: { code: totp(secret) },
-    headers: new Headers({ cookie }),
-    returnHeaders: true,
-  });
-  cookie = cookiesFrom(verified.headers, cookie);
+  const { db } = authDeps(auth);
+  await db.update(twoFactorTable).set({ verified: true }).where(eq(twoFactorTable.userId, user.id));
+  await db.update(userTable).set({ twoFactorEnabled: true }).where(eq(userTable.id, user.id));
   await auth.api.signOut({ headers: new Headers({ cookie }) });
   return { id: user.id, email, password, secret, backupCodes };
 }

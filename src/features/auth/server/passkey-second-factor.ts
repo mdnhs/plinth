@@ -6,7 +6,7 @@ import {
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { expireCookie, setSessionCookie } from "better-auth/cookies";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/server/db/client";
 import { passkey as passkeyTable, twoFactor as twoFactorTable } from "@/server/db/schema";
@@ -81,12 +81,24 @@ export function passkeySecondFactor({ db, rp }: { db: Db; rp: RelyingParty }) {
     return { id, userId: record.value, expiresAt: new Date(record.expiresAt) };
   }
 
+  /**
+   * The account lock (AUTH-047) as Better Auth's two-factor plugin keeps it: an expired lock is cleared together
+   * with its failure count (AUTH-063), guarded by `locked_until <= now` so a lock set meanwhile by a concurrent
+   * failure is not wiped.
+   */
   async function lockState(userId: string) {
     const [row] = await db
       .select({ id: twoFactorTable.id, lockedUntil: twoFactorTable.lockedUntil })
       .from(twoFactorTable)
       .where(eq(twoFactorTable.userId, userId))
       .limit(1);
+    if (row?.lockedUntil && row.lockedUntil.getTime() <= Date.now()) {
+      await db
+        .update(twoFactorTable)
+        .set({ failedVerificationCount: 0, lockedUntil: null })
+        .where(and(eq(twoFactorTable.id, row.id), lte(twoFactorTable.lockedUntil, new Date())));
+      return { id: row.id, lockedUntil: null };
+    }
     return row;
   }
 
@@ -290,6 +302,17 @@ export function passkeySecondFactor({ db, rp }: { db: Db; rp: RelyingParty }) {
     },
     hooks: {
       before: [
+        {
+          // Only the second step of a sign-in (AUTH-064): without a pending challenge Better Auth falls back to
+          // the current session (its enrolment mode), which could activate a started authenticator or mint a new
+          // session without the owner routes' password re-entry.
+          matcher: (context) =>
+            context.path === "/two-factor/verify-totp" ||
+            context.path === "/two-factor/verify-backup-code",
+          handler: createAuthMiddleware(async (ctx) => {
+            await readPending(ctx);
+          }),
+        },
         {
           // A trusted device would skip the second factor on later sign-ins (AUTH-048).
           matcher: (context) =>

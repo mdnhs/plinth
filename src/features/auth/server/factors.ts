@@ -23,7 +23,32 @@ export type FactorState = {
   backupCodes: boolean;
 };
 
-export async function readFactorState(db: Db, userId: string): Promise<FactorState> {
+/** A transaction of `Db` (factor changes run in one, under the per-user lock). */
+export type DbTx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** The pool or a transaction: the factor helpers work in either. */
+export type DbExecutor = Db | DbTx;
+
+/**
+ * Runs `fn` in a transaction that first locks the user's row (`SELECT ... FOR UPDATE`), so factor changes of one
+ * user are serialized (AUTH-066): two concurrent removals cannot both see the other factor and leave backup codes
+ * (or no codes) behind, and the passkey limit is checked where the row is inserted (AUTH-067).
+ */
+export async function withFactorLock<T>(
+  db: Db,
+  userId: string,
+  fn: (tx: DbTx) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx
+      .select({ id: userTable.id })
+      .from(userTable)
+      .where(eq(userTable.id, userId))
+      .for("update");
+    return fn(tx);
+  });
+}
+
+export async function readFactorState(db: DbExecutor, userId: string): Promise<FactorState> {
   const [[row], [keys]] = await Promise.all([
     db
       .select({ verified: twoFactorTable.verified })
@@ -45,7 +70,7 @@ export const hasSecondFactor = (state: FactorState) => state.totp || state.passk
  * Keeps Better Auth's `twoFactorEnabled` equal to "has a verified TOTP or a passkey" (AUTH-043): the twoFactor
  * plugin fires the sign-in challenge on that flag alone, so a passkey-only account must have it set too.
  */
-export async function syncTwoFactorEnabled(db: Db, userId: string): Promise<FactorState> {
+export async function syncTwoFactorEnabled(db: DbExecutor, userId: string): Promise<FactorState> {
   const state = await readFactorState(db, userId);
   await db
     .update(userTable)
@@ -55,7 +80,7 @@ export async function syncTwoFactorEnabled(db: Db, userId: string): Promise<Fact
 }
 
 export async function markSessionSecondFactor(
-  db: Db,
+  db: DbExecutor,
   sessionId: string,
   method: SecondFactorMethod,
 ): Promise<void> {
@@ -73,7 +98,7 @@ export async function readSessionSecondFactor(db: Db, sessionId: string): Promis
 
 /** Deletes every session of the user except `keepSessionId` (a factor change signs other devices out). */
 export async function revokeOtherSessions(
-  db: Db,
+  db: DbExecutor,
   userId: string,
   keepSessionId: string,
 ): Promise<number> {

@@ -7,7 +7,7 @@ import { apiError, validate, type AppEnv } from "@/server/middleware";
 import { budgets } from "@/server/rate-limit/budgets";
 import { rateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
 import { authDeps, type Auth } from "../server/auth";
-import { readSessionSecondFactor } from "../server/factors";
+import { hasSecondFactor, readFactorState, readSessionSecondFactor } from "../server/factors";
 import { requireOwner } from "../server/require-owner";
 
 export type AccountDeps = {
@@ -82,15 +82,20 @@ export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
   return new Hono<AppEnv>()
     .get("/", requireOwner(resolveAuth), async (c) => {
       const owner = c.get("owner")!;
-      const [acct] = await resolveDb()
-        .select({ updatedAt: account.updatedAt })
-        .from(account)
-        .where(and(eq(account.userId, owner.id), eq(account.providerId, "credential")));
+      const db = resolveDb();
+      const [[acct], factors] = await Promise.all([
+        db
+          .select({ updatedAt: account.updatedAt })
+          .from(account)
+          .where(and(eq(account.userId, owner.id), eq(account.providerId, "credential"))),
+        readFactorState(db, owner.id),
+      ]);
 
       return c.json({
         id: owner.id,
         email: owner.email,
-        twoFactorEnabled: true,
+        // From the factor rows (AUTH-069), like requireOwner, not from Better Auth's flag.
+        twoFactorEnabled: hasSecondFactor(factors),
         passwordUpdatedAt: acct?.updatedAt ?? null,
       });
     })
@@ -151,10 +156,24 @@ export function adminAccountRoutes(resolveAuth: () => Auth, deps: AccountDeps = 
             return apiError(c, 400, "bad_request", message);
           }
           if (passed) {
-            await resolveDb()
-              .update(sessionTable)
-              .set({ secondFactor: passed })
-              .where(and(eq(sessionTable.userId, owner.id), isNull(sessionTable.secondFactor)));
+            // Only the rotated session this request created (its token is in the body), never another
+            // password-only session that appeared meanwhile (AUTH-065).
+            const rotated = (await authRes
+              .clone()
+              .json()
+              .catch(() => null)) as { token?: unknown } | null;
+            if (typeof rotated?.token === "string" && rotated.token) {
+              await resolveDb()
+                .update(sessionTable)
+                .set({ secondFactor: passed })
+                .where(
+                  and(
+                    eq(sessionTable.userId, owner.id),
+                    eq(sessionTable.token, rotated.token),
+                    isNull(sessionTable.secondFactor),
+                  ),
+                );
+            }
           }
           for (const setCookie of authRes.headers.getSetCookie?.() ?? []) {
             c.header("set-cookie", setCookie, { append: true });

@@ -64,6 +64,13 @@
       "when": 1796478109121,
       "tag": "0008_thankful_lucky_pierre",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796552589219,
+      "tag": "0009_white_masked_marvel",
+      "breakpoints": true
     }
   ]
 }

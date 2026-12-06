@@ -4,7 +4,7 @@ Feature code `AUTH`. Source: design spec sections 8, 8b, 18. UI (sign-in and TOT
 
 **Status: done**
 
-**Delivered: AUTH-001..AUTH-013, AUTH-020..AUTH-031, AUTH-035..AUTH-062**
+**Delivered: AUTH-001..AUTH-013, AUTH-020..AUTH-031, AUTH-035..AUTH-069**
 
 - Phase 2 & 3 complete: Better Auth server (email, password, TOTP, backup codes), sign-up off, rate limits, `requireOwner`, sessions, origin check, owner scripts, sign-in & 2-step UI, and Account & security card (`AUTH-001..042`).
 
@@ -97,9 +97,19 @@ All are owner-only (AUTH-007, AUTH-044) and origin-checked when mutating (AUTH-0
 - **AUTH-061** Accessibility: every dialog has a title and description, the QR code has a text alternative and the manual key, errors are announced; axe clean in Light and Dark on the settings page with dialogs open and on the code screen.
 - **AUTH-062** End to end with Chromium's virtual authenticator: add a passkey in Settings, sign out, sign in with password, choose "Use a passkey", reach the admin; then remove the passkey (password + confirm).
 
+### Hardening (security review of the second factors, 2026-12-06)
+
+- **AUTH-063** An expired account lock (AUTH-047) is cleared together with its failure count before the next passkey verification, as Better Auth's two-factor plugin does for TOTP: the first failure after the 15 minutes counts 1 and does not re-lock the account; the clear is guarded (`locked_until <= now`) so a lock set meanwhile by a concurrent failure stays.
+- **AUTH-064** `verify-totp` and `verify-backup-code` need a valid pending two-factor challenge (Better Auth's signed `two_factor` cookie and its unexpired verification row); a session cookie alone answers 401 `INVALID_TWO_FACTOR_COOKIE`. Better Auth's session (enrolment) mode is therefore unreachable: it can neither mint a session, spend a backup code, nor activate an authenticator started through `/totp/start` without the owner routes' password re-entry.
+- **AUTH-065** `change-password` copies the asking session's second-factor marker (AUTH-044) only to the rotated session it created (matched by the session token Better Auth returns), never to another password-only session that exists at that moment.
+- **AUTH-066** Factor changes of one user (`/totp/start`, `/totp/activate`, `DELETE /totp`, `POST /passkeys`, `DELETE /passkeys/:id`, `POST /backup-codes`) run in one transaction that first locks the user's row (`SELECT ... FOR UPDATE`), so they are serialized: concurrent removal of the last two factors ends password-only with no backup codes and `twoFactorEnabled` off; adding a passkey while the authenticator is removed ends with a second factor and usable backup codes. The password check and rate limit stay outside the lock.
+- **AUTH-067** The passkey limit (`MAX_PASSKEYS`, 10) is checked under that lock where the row is inserted, not only when the options are issued (409 `passkey_limit`). A credential id that already exists for any user is 409 `passkey_exists`, also when two registrations race (the unique constraint decides, not a check before the insert).
+- **AUTH-068** `passkey.counter` is `bigint` (migration `0009`, additive; `0008` stays frozen): WebAuthn signature counters are unsigned 32-bit, so values above 2^31 are stored at registration and after a verification.
+- **AUTH-069** `GET /api/admin/account` returns `twoFactorEnabled` from the account's factor rows (a verified authenticator or at least one passkey), the same rule as `requireOwner` (AUTH-044), not a constant and not Better Auth's flag alone.
+
 ### Data model and API additions (for the plan writer)
 
-- `GET /api/admin/account` (owner): `{ email, passwordChangedAt, twoFactorEnabled }`.
+- `GET /api/admin/account` (owner): `{ email, passwordChangedAt, twoFactorEnabled }` (`twoFactorEnabled` from the factor rows, AUTH-069).
 - `GET /api/admin/sessions`, `DELETE /api/admin/sessions/:id` (owner): wrappers over Better Auth `listSessions` / `revokeSession` that keep tokens server side; user-agent parsing to device/browser.
 - Better Auth endpoints used directly by the client: `POST /api/auth/sign-in/email`, `POST /api/auth/two-factor/verify-totp`, `POST /api/auth/two-factor/verify-backup-code`, `POST /api/auth/sign-out`, `POST /api/auth/change-password`; `getSession` on the server for ADM-004..006.
 - Rate-limit rule for `/change-password` (AUTH-040). No schema change (Better Auth tables already hold `session.userAgent`, `session.ipAddress`, `account.updatedAt`).

@@ -153,8 +153,11 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
       password: randomPassword(),
       name: "Intruder",
     });
-    expect(res.status).toBeGreaterThanOrEqual(400);
-    expect(res.status).toBeLessThan(500);
+    // Not reachable over HTTP (AUTH-049), and refused by Better Auth itself (disableSignUp) on a direct call.
+    expect(res.status).toBe(404);
+    await expect(
+      auth.api.signUpEmail({ body: { email, password: randomPassword(), name: "Intruder" } }),
+    ).rejects.toMatchObject({ statusCode: 400 });
     expect(await db.select().from(userTable).where(eq(userTable.email, email))).toHaveLength(0);
   });
 
@@ -208,7 +211,9 @@ describe.skipIf(Boolean(notReady))("better auth on the test database", { timeout
 
     // TOTP only: no OTP by email or SMS.
     const otp = await post("/two-factor/send-otp", {}, { ip, cookie });
-    expect(otp.status).toBeGreaterThanOrEqual(400);
+    expect(otp.status).toBe(404);
+    const verifyOtp = await post("/two-factor/verify-otp", { code: "123456" }, { ip, cookie });
+    expect(verifyOtp.status).toBe(404);
 
     const ok = await post("/two-factor/verify-totp", { code: totp(owner.secret) }, { ip, cookie });
     expect(ok.status).toBe(200);

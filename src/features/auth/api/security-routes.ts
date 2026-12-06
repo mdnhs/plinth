@@ -30,6 +30,8 @@ import {
   syncTwoFactorEnabled,
   totpUri,
   verifyTotpCode,
+  withFactorLock,
+  type DbExecutor,
   type FactorState,
 } from "../server/factors";
 import { requireOwner } from "../server/require-owner";
@@ -110,6 +112,21 @@ const addPasskeyBody = z.strictObject({
 const renameBody = z.strictObject({ name: passkeyName });
 const idParam = z.strictObject({ id: z.string().min(1).max(128) });
 
+/** The unique violation of `passkey.credential_id` (a registration of the same credential won the race). */
+function isDuplicateCredential(err: unknown): boolean {
+  let current: unknown = err;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
+    const { code, constraint, cause } = current as {
+      code?: unknown;
+      constraint?: unknown;
+      cause?: unknown;
+    };
+    if (code === "23505" && constraint === "passkey_credential_id_unique") return true;
+    current = cause;
+  }
+  return false;
+}
+
 function fieldError(c: Context<AppEnv>, path: string, message: string) {
   return c.json(
     {
@@ -156,7 +173,11 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
   }
 
   /** After a factor change: flag in step, this session marked, every other session signed out. */
-  async function afterChange(db: Db, ownerId: string, sessionId: string): Promise<FactorState> {
+  async function afterChange(
+    db: DbExecutor,
+    ownerId: string,
+    sessionId: string,
+  ): Promise<FactorState> {
     const state = await syncTwoFactorEnabled(db, ownerId);
     if (hasSecondFactor(state)) await markSessionSecondFactor(db, sessionId, "enrolment");
     await revokeOtherSessions(db, ownerId, sessionId);
@@ -179,27 +200,33 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
       const failed = await gate(c, auth, owner.id, c.req.valid("json").password);
       if (failed) return failed;
       const { db } = authDeps(auth);
-      const state = await readFactorState(db, owner.id);
-      if (state.totp)
-        return apiError(c, 409, "totp_active", "An authenticator app is already set up");
       const key = (await auth.$context).secretConfig;
       const { secret, stored } = await newTotpSecret(key);
-      // Unverified until a correct code (it does not count, and Better Auth refuses it at sign-in). Existing backup
-      // codes of a passkey-only account stay.
-      const updated = await db
-        .update(twoFactorTable)
-        .set({ secret: stored, verified: false })
-        .where(eq(twoFactorTable.userId, owner.id))
-        .returning({ id: twoFactorTable.id });
-      if (updated.length === 0) {
-        await db.insert(twoFactorTable).values({
-          id: randomUUID(),
-          userId: owner.id,
-          secret: stored,
-          // No usable codes until activation issues them.
-          backupCodes: await noBackupCodes(key),
-          verified: false,
-        });
+      const emptyCodes = await noBackupCodes(key);
+      const started = await withFactorLock(db, owner.id, async (tx) => {
+        const state = await readFactorState(tx, owner.id);
+        if (state.totp) return false;
+        // Unverified until a correct code (it does not count, and Better Auth refuses it at sign-in). Existing
+        // backup codes of a passkey-only account stay.
+        const updated = await tx
+          .update(twoFactorTable)
+          .set({ secret: stored, verified: false })
+          .where(eq(twoFactorTable.userId, owner.id))
+          .returning({ id: twoFactorTable.id });
+        if (updated.length === 0) {
+          await tx.insert(twoFactorTable).values({
+            id: randomUUID(),
+            userId: owner.id,
+            secret: stored,
+            // No usable codes until activation issues them.
+            backupCodes: emptyCodes,
+            verified: false,
+          });
+        }
+        return true;
+      });
+      if (!started) {
+        return apiError(c, 409, "totp_active", "An authenticator app is already set up");
       }
       const { uri, manualKey } = totpUri(secret, await issuerFor(db), owner.email);
       return c.json({ totpURI: uri, manualKey });
@@ -216,37 +243,40 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
         const failed = await gate(c, auth, owner.id, body.password);
         if (failed) return failed;
         const { db } = authDeps(auth);
-        const [row] = await db
-          .select()
-          .from(twoFactorTable)
-          .where(eq(twoFactorTable.userId, owner.id))
-          .limit(1);
-        if (!row) return apiError(c, 409, "totp_not_started", "Start the setup again");
-        if (row.verified !== false) {
-          return apiError(c, 409, "totp_active", "An authenticator app is already set up");
-        }
         const key = (await auth.$context).secretConfig;
-        const secret = await decryptSecret(key, row.secret);
-        if (!verifyTotpCode(secret, body.code)) {
+        const fresh = await newBackupCodes(key);
+        const outcome = await withFactorLock(db, owner.id, async (tx) => {
+          const [row] = await tx
+            .select()
+            .from(twoFactorTable)
+            .where(eq(twoFactorTable.userId, owner.id))
+            .limit(1);
+          if (!row) return { error: "totp_not_started" as const };
+          if (row.verified !== false) return { error: "totp_active" as const };
+          const secret = await decryptSecret(key, row.secret);
+          if (!verifyTotpCode(secret, body.code)) return { error: "code" as const };
+          const first = !hasSecondFactor(await readFactorState(tx, owner.id));
+          await tx
+            .update(twoFactorTable)
+            .set(
+              first
+                ? { verified: true, backupCodes: fresh.stored, failedVerificationCount: 0 }
+                : { verified: true },
+            )
+            .where(eq(twoFactorTable.id, row.id));
+          await afterChange(tx, owner.id, sessionId);
+          return { backupCodes: first ? fresh.codes : undefined };
+        });
+        if ("error" in outcome) {
+          if (outcome.error === "totp_not_started") {
+            return apiError(c, 409, "totp_not_started", "Start the setup again");
+          }
+          if (outcome.error === "totp_active") {
+            return apiError(c, 409, "totp_active", "An authenticator app is already set up");
+          }
           return fieldError(c, "code", "That code isn't valid. Check the app and try again.");
         }
-        const before = await readFactorState(db, owner.id);
-        const first = !hasSecondFactor(before);
-        let backupCodes: string[] | undefined;
-        if (first) {
-          const fresh = await newBackupCodes(key);
-          backupCodes = fresh.codes;
-          await db
-            .update(twoFactorTable)
-            .set({ verified: true, backupCodes: fresh.stored, failedVerificationCount: 0 })
-            .where(eq(twoFactorTable.id, row.id));
-        } else {
-          await db
-            .update(twoFactorTable)
-            .set({ verified: true })
-            .where(eq(twoFactorTable.id, row.id));
-        }
-        await afterChange(db, owner.id, sessionId);
+        const { backupCodes } = outcome;
         return c.json({ enabled: true, ...(backupCodes ? { backupCodes } : {}) });
       },
     )
@@ -257,20 +287,22 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
       const failed = await gate(c, auth, owner.id, c.req.valid("json").password);
       if (failed) return failed;
       const { db } = authDeps(auth);
-      const state = await readFactorState(db, owner.id);
-      if (!state.totp) return apiError(c, 404, "not_found", "No authenticator app is set up");
-      if (state.passkeys > 0) {
-        // Passkeys stay the second factor and keep the backup codes; the old secret never works again.
-        const key = (await auth.$context).secretConfig;
-        const { stored } = await newTotpSecret(key);
-        await db
-          .update(twoFactorTable)
-          .set({ verified: false, secret: stored })
-          .where(eq(twoFactorTable.userId, owner.id));
-      } else {
-        await db.delete(twoFactorTable).where(eq(twoFactorTable.userId, owner.id));
-      }
-      const after = await afterChange(db, owner.id, sessionId);
+      const { stored: replacement } = await newTotpSecret((await auth.$context).secretConfig);
+      const after = await withFactorLock(db, owner.id, async (tx) => {
+        const state = await readFactorState(tx, owner.id);
+        if (!state.totp) return null;
+        if (state.passkeys > 0) {
+          // Passkeys stay the second factor and keep the backup codes; the old secret never works again.
+          await tx
+            .update(twoFactorTable)
+            .set({ verified: false, secret: replacement })
+            .where(eq(twoFactorTable.userId, owner.id));
+        } else {
+          await tx.delete(twoFactorTable).where(eq(twoFactorTable.userId, owner.id));
+        }
+        return afterChange(tx, owner.id, sessionId);
+      });
+      if (!after) return apiError(c, 404, "not_found", "No authenticator app is set up");
       return c.json({ removed: true, passwordOnly: !hasSecondFactor(after) });
     })
     .post(
@@ -353,50 +385,60 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
       if (!info) {
         return apiError(c, 400, "passkey_failed", "The passkey could not be verified. Try again.");
       }
-      const [duplicate] = await db
-        .select({ id: passkeyTable.id })
-        .from(passkeyTable)
-        .where(eq(passkeyTable.credentialID, info.credential.id))
-        .limit(1);
-      if (duplicate) return apiError(c, 409, "passkey_exists", "This passkey is already added");
-
-      const before = await readFactorState(db, owner.id);
       const id = randomUUID();
       const name = body.name ?? "Passkey";
-      await db.insert(passkeyTable).values({
-        id,
-        name,
-        userId: owner.id,
-        credentialID: info.credential.id,
-        publicKey: Buffer.from(info.credential.publicKey).toString("base64"),
-        counter: info.credential.counter,
-        deviceType: info.credentialDeviceType,
-        backedUp: info.credentialBackedUp,
-        transports: info.credential.transports?.join(",") ?? null,
-        aaguid: info.aaguid ?? null,
-      });
-      let backupCodes: string[] | undefined;
-      if (!hasSecondFactor(before)) {
-        const fresh = await newBackupCodes(context.secretConfig);
-        backupCodes = fresh.codes;
-        const updated = await db
-          .update(twoFactorTable)
-          .set({ backupCodes: fresh.stored })
-          .where(eq(twoFactorTable.userId, owner.id))
-          .returning({ id: twoFactorTable.id });
-        if (updated.length === 0) {
-          // Holder of the backup codes only: an unverified random secret is never shown and never accepted.
-          const { stored: secret } = await newTotpSecret(context.secretConfig);
-          await db.insert(twoFactorTable).values({
-            id: randomUUID(),
+      const fresh = await newBackupCodes(context.secretConfig);
+      // Holder of the backup codes only: an unverified random secret is never shown and never accepted.
+      const { stored: holderSecret } = await newTotpSecret(context.secretConfig);
+      let outcome: { limit: true } | { backupCodes: string[] | undefined };
+      try {
+        // The limit is checked and the row inserted under the per-user lock (AUTH-067); a credential id that
+        // already exists (any user) is the unique constraint's 23505, not a check-then-insert race.
+        outcome = await withFactorLock(db, owner.id, async (tx) => {
+          const before = await readFactorState(tx, owner.id);
+          if (before.passkeys >= MAX_PASSKEYS) return { limit: true as const };
+          await tx.insert(passkeyTable).values({
+            id,
+            name,
             userId: owner.id,
-            secret,
-            backupCodes: fresh.stored,
-            verified: false,
+            credentialID: info.credential.id,
+            publicKey: Buffer.from(info.credential.publicKey).toString("base64"),
+            counter: info.credential.counter,
+            deviceType: info.credentialDeviceType,
+            backedUp: info.credentialBackedUp,
+            transports: info.credential.transports?.join(",") ?? null,
+            aaguid: info.aaguid ?? null,
           });
+          const first = !hasSecondFactor(before);
+          if (first) {
+            const updated = await tx
+              .update(twoFactorTable)
+              .set({ backupCodes: fresh.stored })
+              .where(eq(twoFactorTable.userId, owner.id))
+              .returning({ id: twoFactorTable.id });
+            if (updated.length === 0) {
+              await tx.insert(twoFactorTable).values({
+                id: randomUUID(),
+                userId: owner.id,
+                secret: holderSecret,
+                backupCodes: fresh.stored,
+                verified: false,
+              });
+            }
+          }
+          await afterChange(tx, owner.id, sessionId);
+          return { backupCodes: first ? fresh.codes : undefined };
+        });
+      } catch (err) {
+        if (isDuplicateCredential(err)) {
+          return apiError(c, 409, "passkey_exists", "This passkey is already added");
         }
+        throw err;
       }
-      await afterChange(db, owner.id, sessionId);
+      if ("limit" in outcome) {
+        return apiError(c, 409, "passkey_limit", `At most ${MAX_PASSKEYS} passkeys`);
+      }
+      const { backupCodes } = outcome;
       return c.json({ passkey: { id, name }, ...(backupCodes ? { backupCodes } : {}) }, 201);
     })
     .patch(
@@ -430,17 +472,19 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
         if (failed) return failed;
         const { db } = authDeps(auth);
         const { id } = c.req.valid("param");
-        const [deleted] = await db
-          .delete(passkeyTable)
-          .where(and(eq(passkeyTable.id, id), eq(passkeyTable.userId, owner.id)))
-          .returning({ id: passkeyTable.id });
-        if (!deleted) return apiError(c, 404, "not_found", "Passkey not found");
-        const state = await readFactorState(db, owner.id);
-        if (!hasSecondFactor(state)) {
-          // No factor left: the backup codes (and any unverified secret) go too.
-          await db.delete(twoFactorTable).where(eq(twoFactorTable.userId, owner.id));
-        }
-        const after = await afterChange(db, owner.id, sessionId);
+        const after = await withFactorLock(db, owner.id, async (tx) => {
+          const [deleted] = await tx
+            .delete(passkeyTable)
+            .where(and(eq(passkeyTable.id, id), eq(passkeyTable.userId, owner.id)))
+            .returning({ id: passkeyTable.id });
+          if (!deleted) return null;
+          if (!hasSecondFactor(await readFactorState(tx, owner.id))) {
+            // No factor left: the backup codes (and any unverified secret) go too.
+            await tx.delete(twoFactorTable).where(eq(twoFactorTable.userId, owner.id));
+          }
+          return afterChange(tx, owner.id, sessionId);
+        });
+        if (!after) return apiError(c, 404, "not_found", "Passkey not found");
         return c.json({ removed: true, passwordOnly: !hasSecondFactor(after) });
       },
     )
@@ -450,15 +494,19 @@ export function adminSecurityRoutes(resolveAuth: () => Auth, deps: SecurityDeps 
       const failed = await gate(c, auth, owner.id, c.req.valid("json").password);
       if (failed) return failed;
       const { db } = authDeps(auth);
-      const state = await readFactorState(db, owner.id);
-      if (!hasSecondFactor(state) || !state.backupCodes) {
+      const fresh = await newBackupCodes((await auth.$context).secretConfig);
+      const issued = await withFactorLock(db, owner.id, async (tx) => {
+        const state = await readFactorState(tx, owner.id);
+        if (!hasSecondFactor(state) || !state.backupCodes) return false;
+        await tx
+          .update(twoFactorTable)
+          .set({ backupCodes: fresh.stored })
+          .where(eq(twoFactorTable.userId, owner.id));
+        return true;
+      });
+      if (!issued) {
         return apiError(c, 409, "no_second_factor", "Backup codes need a second factor first");
       }
-      const fresh = await newBackupCodes((await auth.$context).secretConfig);
-      await db
-        .update(twoFactorTable)
-        .set({ backupCodes: fresh.stored })
-        .where(eq(twoFactorTable.userId, owner.id));
       return c.json({ backupCodes: fresh.codes });
     });
 }

@@ -346,8 +346,31 @@ describe.skipIf(Boolean(notReady))("second factors (TOTP, passkeys)", { timeout:
     expect(await sessions()).toHaveLength(0);
 
     const p3 = await passwordSignIn(owner);
-    const ok = await passkeyStep(p3.cookie, cred);
+    const opt3 = await authPost("/two-factor/passkey/options", {}, { cookie: p3.cookie });
+    const verified = assertion(cred, (await opt3.json()) as { challenge: string; rpId: string }, {
+      origin: BASE,
+    });
+    const ok = await authPost(
+      "/two-factor/verify-passkey",
+      { response: verified },
+      { cookie: p3.cookie },
+    );
     expect(ok.status).toBe(200);
+    expect(await sessions()).toHaveLength(1);
+    // Replay of the assertion that just verified, against a new pending challenge (with and without new options):
+    // its WebAuthn challenge was consumed, so it never verifies again.
+    const p4 = await passwordSignIn(owner);
+    expect(
+      (await authPost("/two-factor/verify-passkey", { response: verified }, { cookie: p4.cookie }))
+        .status,
+    ).toBe(401);
+    expect((await authPost("/two-factor/passkey/options", {}, { cookie: p4.cookie })).status).toBe(
+      200,
+    );
+    expect(
+      (await authPost("/two-factor/verify-passkey", { response: verified }, { cookie: p4.cookie }))
+        .status,
+    ).toBe(401);
     expect(await sessions()).toHaveLength(1);
     // The pending challenge is single use: the same cookie cannot mint a second session.
     expect((await authPost("/two-factor/passkey/options", {}, { cookie: p3.cookie })).status).toBe(
@@ -744,5 +767,328 @@ describe.skipIf(Boolean(notReady))("second factors (TOTP, passkeys)", { timeout:
     await resetOwner({ password: randomPassword() }, { auth, db });
     expect(await db.select().from(passkeyTable)).toHaveLength(0);
     expect(await db.select().from(sessionTable)).toHaveLength(0);
+  });
+
+  /** A TOTP owner signed in with a code: the cookie holds the session only (the two_factor cookie is expired). */
+  async function totpOwnerSession() {
+    const owner = await createTestOwner(auth);
+    const p = await passwordSignIn(owner);
+    const v = await authPost(
+      "/two-factor/verify-totp",
+      { code: totp(owner.secret) },
+      { cookie: p.cookie },
+    );
+    expect(v.status).toBe(200);
+    return { owner, cookie: withoutTwoFactorCookie(cookiesFrom(v, p.cookie)) };
+  }
+  const withoutTwoFactorCookie = (cookie: string) =>
+    cookie
+      .split(";")
+      .map((part) => part.trim())
+      .filter((part) => part && !/^[^=]*two_factor=/.test(part))
+      .join("; ");
+  const twoFactorRowOf = async (userId: string) =>
+    (await db.select().from(twoFactorTable).where(eq(twoFactorTable.userId, userId)))[0];
+  const flagOf = async (userId: string) =>
+    (await db.select().from(userTable).where(eq(userTable.id, userId)))[0]!.twoFactorEnabled;
+
+  it("[AUTH-047] account lockout: 10 failures lock every second factor for 15 minutes, even a correct one", async () => {
+    const { owner, cookie } = await totpOwnerSession();
+    const { cred } = await addPasskey(owner, cookie);
+    const sessionsBefore = (await db.select().from(sessionTable)).length;
+
+    // Two pending challenges x 5 failures (each from a fresh address, so neither IP budget nor the per-challenge
+    // cap is what stops it).
+    for (let round = 0; round < 2; round++) {
+      const pending = await passwordSignIn(owner);
+      for (let i = 0; i < 5; i++) {
+        const res = await passkeyStep(pending.cookie, cred, { uv: false });
+        expect(res.status).toBe(401);
+      }
+    }
+    const row = await twoFactorRowOf(owner.id);
+    expect(row!.failedVerificationCount).toBe(10);
+    const lockedFor = row!.lockedUntil!.getTime() - Date.now();
+    expect(lockedFor).toBeGreaterThan(14 * 60_000);
+    expect(lockedFor).toBeLessThanOrEqual(15 * 60_000);
+
+    // Locked: a correct passkey and a correct TOTP code are both refused with 429.
+    const pending = await passwordSignIn(owner);
+    const options = await authPost("/two-factor/passkey/options", {}, { cookie: pending.cookie });
+    const json = (await options.json()) as { challenge: string; rpId: string };
+    const locked = await authPost(
+      "/two-factor/verify-passkey",
+      { response: assertion(cred, json, { origin: BASE }) },
+      { cookie: pending.cookie },
+    );
+    expect(locked.status).toBe(429);
+    expect(((await locked.json()) as { error: { code: string } }).error.code).toBe("rate_limited");
+    const viaTotp = await authPost(
+      "/two-factor/verify-totp",
+      { code: totp(owner.secret) },
+      { cookie: pending.cookie },
+    );
+    expect(viaTotp.status).toBe(429);
+    expect(await db.select().from(sessionTable)).toHaveLength(sessionsBefore);
+  });
+
+  it("[AUTH-047] the totp IP budget also covers verify-passkey: the 6th verification from one address is 429", async () => {
+    const owner = await passwordOnlyOwner();
+    const { cookie } = await passwordSignIn(owner);
+    const { cred } = await addPasskey(owner, cookie);
+    const ip = randomIp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      // A fresh pending challenge each time (from another address), so the per-challenge cap never applies.
+      const pending = await passwordSignIn(owner);
+      const options = await authPost("/two-factor/passkey/options", {}, { cookie: pending.cookie });
+      const json = (await options.json()) as { challenge: string; rpId: string };
+      const res = await authPost(
+        "/two-factor/verify-passkey",
+        { response: assertion(cred, json, { origin: BASE }) },
+        { cookie: pending.cookie, ip },
+      );
+      statuses.push(res.status);
+    }
+    expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
+    expect(statuses[5]).toBe(429);
+  });
+
+  it("[AUTH-063] an expired account lock starts a new count (Better Auth's behaviour), it does not re-lock at once", async () => {
+    const { owner, cookie } = await totpOwnerSession();
+    const { cred } = await addPasskey(owner, cookie);
+    // The state 10 failures left behind, after the 15 minutes ran out.
+    await db
+      .update(twoFactorTable)
+      .set({ failedVerificationCount: 10, lockedUntil: new Date(Date.now() - 1000) })
+      .where(eq(twoFactorTable.userId, owner.id));
+
+    const pending = await passwordSignIn(owner);
+    expect((await passkeyStep(pending.cookie, cred, { uv: false })).status).toBe(401);
+    const row = await twoFactorRowOf(owner.id);
+    expect(row!.failedVerificationCount).toBe(1);
+    expect(row!.lockedUntil).toBeNull();
+
+    const ok = await passkeyStep(pending.cookie, cred);
+    expect(ok.status).toBe(200);
+    expect((await twoFactorRowOf(owner.id))!.failedVerificationCount).toBe(0);
+  });
+
+  it("[AUTH-064] verify-totp and verify-backup-code need a pending challenge; a session cookie alone is refused", async () => {
+    const { owner, cookie } = await totpOwnerSession();
+    expect(cookie).not.toMatch(/two_factor=/);
+    const sessionsBefore = (await db.select().from(sessionTable)).length;
+
+    const viaTotp = await authPost(
+      "/two-factor/verify-totp",
+      { code: totp(owner.secret) },
+      { cookie },
+    );
+    expect(viaTotp.status).toBe(401);
+    const viaBackup = await authPost(
+      "/two-factor/verify-backup-code",
+      { code: owner.backupCodes[0] },
+      { cookie },
+    );
+    expect(viaBackup.status).toBe(401);
+    expect(await db.select().from(sessionTable)).toHaveLength(sessionsBefore);
+    // The backup code was not spent by the refused call.
+    const p = await passwordSignIn(owner);
+    const spend = await authPost(
+      "/two-factor/verify-backup-code",
+      { code: owner.backupCodes[0] },
+      { cookie: p.cookie },
+    );
+    expect(spend.status).toBe(200);
+
+    // A started (unverified) authenticator cannot be activated through Better Auth's session mode, which would
+    // skip the owner route's password re-entry.
+    const plain = await passwordOnlyOwner();
+    const s = await passwordSignIn(plain);
+    const started = await sec("POST", "/totp/start", { password: plain.password }, s.cookie);
+    const { totpURI } = (await started.json()) as { totpURI: string };
+    const activate = await authPost(
+      "/two-factor/verify-totp",
+      { code: totp(secretFromUri(totpURI)) },
+      { cookie: s.cookie },
+    );
+    expect(activate.status).toBe(401);
+    expect((await twoFactorRowOf(plain.id))!.verified).toBe(false);
+    expect(await flagOf(plain.id)).toBe(false);
+  });
+
+  it("[AUTH-065] change-password copies the second-factor marker only to its own rotated session", async () => {
+    const { owner, cookie } = await totpOwnerSession();
+    const api = auth.api as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+    const original = api.changePassword!;
+    const strayId = `stray-${randomBytes(6).toString("hex")}`;
+    // A password-only session that appears while the password changes (for example a racing sign-in).
+    api.changePassword = async (...args: unknown[]) => {
+      const res = await original(...args);
+      await db.insert(sessionTable).values({
+        id: strayId,
+        token: `${strayId}-token`,
+        userId: owner.id,
+        expiresAt: new Date(Date.now() + 86_400_000),
+        updatedAt: new Date(),
+      });
+      return res;
+    };
+    let changed: Response;
+    try {
+      changed = await call(
+        "POST",
+        "/api/admin/account/password",
+        { currentPassword: owner.password, newPassword: randomPassword() },
+        { cookie },
+      );
+    } finally {
+      api.changePassword = original;
+    }
+    expect(changed.status).toBe(200);
+    const rows = await db.select().from(sessionTable).where(eq(sessionTable.userId, owner.id));
+    expect(rows.find((r) => r.id === strayId)!.secondFactor).toBeNull();
+    expect(rows.filter((r) => r.id !== strayId).map((r) => r.secondFactor)).toEqual(["totp"]);
+    expect((await me(cookiesFrom(changed, cookie))).status).toBe(200);
+  });
+
+  it("[AUTH-066] concurrent removal of the last two factors leaves a consistent password-only account", async () => {
+    for (let round = 0; round < 3; round++) {
+      const { owner, cookie } = await totpOwnerSession();
+      const { body } = await addPasskey(owner, cookie);
+      const [a, b] = await Promise.all([
+        sec("DELETE", "/totp", { password: owner.password }, cookie),
+        sec("DELETE", `/passkeys/${body.passkey.id}`, { password: owner.password }, cookie),
+      ]);
+      expect([a.status, b.status]).toEqual([200, 200]);
+      expect(await db.select().from(passkeyTable).where(eq(passkeyTable.userId, owner.id))).toEqual(
+        [],
+      );
+      // No factor left: no backup codes may survive, and the flag is off.
+      expect(await twoFactorRowOf(owner.id)).toBeUndefined();
+      expect(await flagOf(owner.id)).toBe(false);
+    }
+  });
+
+  it("[AUTH-066] adding a passkey while the authenticator is removed keeps a second factor with backup codes", async () => {
+    for (let round = 0; round < 3; round++) {
+      const { owner, cookie } = await totpOwnerSession();
+      const cred = newSoftCredential();
+      const options = await sec("POST", "/passkeys/options", { password: owner.password }, cookie);
+      const json = (await options.json()) as { challenge: string; rp: { id: string } };
+      const [added, removed] = await Promise.all([
+        sec(
+          "POST",
+          "/passkeys",
+          { password: owner.password, response: attest(cred, json, { origin: BASE }) },
+          cookie,
+        ),
+        sec("DELETE", "/totp", { password: owner.password }, cookie),
+      ]);
+      expect([added.status, removed.status]).toEqual([201, 200]);
+      const row = await twoFactorRowOf(owner.id);
+      expect(row).toBeDefined();
+      expect(row!.verified).toBe(false);
+      expect(await flagOf(owner.id)).toBe(true);
+      // The surviving backup codes work: the old ones when the passkey came first, else the new ones.
+      const fresh = ((await added.json()) as { backupCodes?: string[] }).backupCodes;
+      const p = await passwordSignIn(owner);
+      const code = fresh ? fresh[0] : owner.backupCodes[0];
+      const bc = await authPost("/two-factor/verify-backup-code", { code }, { cookie: p.cookie });
+      expect(bc.status).toBe(200);
+    }
+  });
+
+  it("[AUTH-067] the passkey limit is enforced at insert time, not only when the options are issued", async () => {
+    const owner = await passwordOnlyOwner();
+    const { cookie } = await passwordSignIn(owner);
+    const options = await sec("POST", "/passkeys/options", { password: owner.password }, cookie);
+    expect(options.status).toBe(200);
+    const json = (await options.json()) as { challenge: string; rp: { id: string } };
+    // Ten passkeys arrive between the options and the registration (other tabs or requests).
+    await db.insert(passkeyTable).values(
+      Array.from({ length: 10 }, (_, i) => ({
+        id: `pk-${i}`,
+        userId: owner.id,
+        credentialID: `cred-${owner.id}-${i}`,
+        publicKey: "AA==",
+        counter: 0,
+        deviceType: "singleDevice",
+        backedUp: false,
+      })),
+    );
+    await db
+      .update(sessionTable)
+      .set({ secondFactor: "enrolment" })
+      .where(eq(sessionTable.userId, owner.id));
+    const res = await sec(
+      "POST",
+      "/passkeys",
+      { password: owner.password, response: attest(newSoftCredential(), json, { origin: BASE }) },
+      cookie,
+    );
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("passkey_limit");
+    expect(
+      await db.select().from(passkeyTable).where(eq(passkeyTable.userId, owner.id)),
+    ).toHaveLength(10);
+  });
+
+  it("[AUTH-067] a duplicate credential id is 409 also when two registrations race", async () => {
+    const cred = newSoftCredential();
+    const owners = await Promise.all([passwordOnlyOwner(), passwordOnlyOwner()]);
+    const prepared = await Promise.all(
+      owners.map(async (owner) => {
+        const { cookie } = await passwordSignIn(owner);
+        const o = await sec("POST", "/passkeys/options", { password: owner.password }, cookie);
+        const json = (await o.json()) as { challenge: string; rp: { id: string } };
+        return { owner, cookie, response: attest(cred, json, { origin: BASE }) };
+      }),
+    );
+    const results = await Promise.all(
+      prepared.map(({ owner, cookie, response }) =>
+        sec("POST", "/passkeys", { password: owner.password, response }, cookie),
+      ),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    const loser = results.find((r) => r.status === 409)!;
+    expect(((await loser.json()) as { error: { code: string } }).error.code).toBe("passkey_exists");
+    expect(await db.select().from(passkeyTable)).toHaveLength(1);
+  });
+
+  it("[AUTH-068] passkey signature counters above 2^31 are stored and verified (bigint column)", async () => {
+    const owner = await passwordOnlyOwner();
+    const { cookie } = await passwordSignIn(owner);
+    const cred = newSoftCredential();
+    cred.counter = 3_000_000_000;
+    await addPasskey(owner, cookie, cred);
+    const [stored] = await db.select().from(passkeyTable).where(eq(passkeyTable.userId, owner.id));
+    expect(stored!.counter).toBe(3_000_000_000);
+
+    const pending = await passwordSignIn(owner);
+    const ok = await passkeyStep(pending.cookie, cred);
+    expect(ok.status).toBe(200);
+    const [row] = await db.select().from(passkeyTable).where(eq(passkeyTable.userId, owner.id));
+    expect(row!.counter).toBe(3_000_000_001);
+    expect(typeof row!.counter).toBe("number");
+  });
+
+  it("[AUTH-069] GET /api/admin/account reports twoFactorEnabled from the real factors", async () => {
+    const owner = await passwordOnlyOwner();
+    const { cookie } = await passwordSignIn(owner);
+    const read = async () =>
+      (
+        (await (await call("GET", "/api/admin/account", undefined, { cookie })).json()) as {
+          twoFactorEnabled: boolean;
+        }
+      ).twoFactorEnabled;
+    expect(await read()).toBe(false);
+    const { body } = await addPasskey(owner, cookie);
+    expect(await read()).toBe(true);
+    // The flag and the rows disagree: the rows win (fail closed towards "a factor exists").
+    await db.update(userTable).set({ twoFactorEnabled: false }).where(eq(userTable.id, owner.id));
+    expect(await read()).toBe(true);
+    await sec("DELETE", `/passkeys/${body.passkey.id}`, { password: owner.password }, cookie);
+    expect(await read()).toBe(false);
   });
 });
