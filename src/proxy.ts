@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
 import { experienceRouteDecision } from "@/features/experience";
+import { projectRouteDecision } from "@/features/projects";
 import { isProduction } from "@/server/env";
 
 /**
@@ -17,7 +18,10 @@ import { isProduction } from "@/server/env";
  *    response, so a publish is visible on the next request): an old slug gets a real 308 with `Cache-Control:
  *    no-store`, an unknown, draft or details-off slug and a list with no shown role a real 404. If the read fails,
  *    the request goes on to the page (fail open; the page keeps its own backstop).
- * The matcher covers only /dev, /admin and the experience URLs; the pages keep their cached HTML (SET-010).
+ * 4. Projects URLs (/projects, /projects/<slug>; PRJ-008, PRJ-069, PRJ-070): the same, from `projectRouteDecision`
+ *    (an unknown, draft or case-study-off slug and a list with no shown project are a real 404).
+ * The matcher covers only /dev, /admin, the experience and the projects URLs; the pages keep their cached HTML
+ * (SET-010).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -35,23 +39,42 @@ export async function proxy(request: NextRequest) {
     headers.set(ADMIN_PATH_HEADER, `${pathname}${search}`);
     return NextResponse.next({ request: { headers } });
   }
-  const decision = await experienceRouteDecision(pathname);
-  if (decision?.kind === "redirect") {
+  const experience = await experienceRouteDecision(pathname);
+  if (experience) return answer(request, experience, "/experience", "/_experience-not-found");
+  const projects = await projectRouteDecision(pathname);
+  if (projects) return answer(request, projects, "/projects", "/_projects-not-found");
+  return NextResponse.next();
+}
+
+type RouteDecision = { kind: "pass" } | { kind: "redirect"; to: string } | { kind: "missing" };
+
+/** A 308 to the current slug (never cached), a real 404, or the page. */
+function answer(request: NextRequest, decision: RouteDecision, base: string, notFound: string) {
+  if (decision.kind === "redirect") {
     const res = NextResponse.redirect(
-      new URL(`/experience/${encodeURIComponent(decision.to)}${search}`, request.url),
+      new URL(`${base}/${encodeURIComponent(decision.to)}${request.nextUrl.search}`, request.url),
       308,
     );
     // A later publish may take the old slug back, so the redirect is never cached.
     res.headers.set("Cache-Control", "no-store");
     return res;
   }
-  if (decision?.kind === "missing") {
+  if (decision.kind === "missing") {
     // No such route: Next answers its not-found page with a real 404.
-    return NextResponse.rewrite(new URL("/_experience-not-found", request.url));
+    return NextResponse.rewrite(new URL(notFound, request.url));
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/dev", "/dev/:path*", "/admin", "/admin/:path*", "/experience", "/experience/:slug"],
+  matcher: [
+    "/dev",
+    "/dev/:path*",
+    "/admin",
+    "/admin/:path*",
+    "/experience",
+    "/experience/:slug",
+    "/projects",
+    "/projects/:slug",
+  ],
 };

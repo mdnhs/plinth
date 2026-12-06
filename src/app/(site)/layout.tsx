@@ -1,6 +1,8 @@
 import "../globals.css";
-// Registers the Experience hooks (hero current role, EXP-079) for every public page.
+// Registers the Experience and Projects hooks (hero current role and proof stat, EXP-079, PRJ-080) for every
+// public page.
 import "@/features/experience";
+import "@/features/projects";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
 import { SystemThemeScript } from "@/shared/ui/theme-script";

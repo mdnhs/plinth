@@ -17,8 +17,9 @@ import {
   publicExperienceRoutes,
   type ExperienceDeps,
 } from "@/features/experience";
-// Registers the `projects` upload key reference source, which every media cleanup requires (PRJ-013).
-import "@/features/projects";
+// Importing the feature also registers the `projects` upload key reference source, which every media cleanup
+// requires (PRJ-013), and its slice hooks (PRJ-077..PRJ-081).
+import { adminProjectRoutes, publicProjectRoutes, type ProjectDeps } from "@/features/projects";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -58,6 +59,8 @@ type AppDeps = {
   storage?: StorageDeps;
   /** Experience collaborators; tests bind them to the test database / fake storage. */
   experience?: ExperienceDeps;
+  /** Projects collaborators; tests bind them to the test database / fake storage. */
+  projects?: ProjectDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -71,6 +74,7 @@ export function createApp({
   seo = {},
   storage = {},
   experience = {},
+  projects = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -102,6 +106,7 @@ export function createApp({
       .route("/settings/public", publicSettingsRoutes(settings))
       .route("/profile/public", publicProfileRoutes(profile))
       .route("/experience", publicExperienceRoutes(experience))
+      .route("/projects", publicProjectRoutes(projects))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -113,6 +118,7 @@ export function createApp({
       .route("/admin/seo", adminSeoRoutes(auth, seo))
       .route("/admin/storage", adminStorageRoutes(auth, wiredStorage))
       .route("/admin/experience", adminExperienceRoutes(auth, experience))
+      .route("/admin/projects", adminProjectRoutes(auth, projects))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

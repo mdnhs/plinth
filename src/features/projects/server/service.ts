@@ -84,13 +84,16 @@ export async function getPublishedProjects(): Promise<PublicProject[]> {
   return readPublishedProjects(getDb());
 }
 
-/** One published project, `{ redirectTo }` for an old slug (PRJ-008), or null; cached like the list (PRJ-002). */
+/**
+ * One published project, `{ redirectTo }` for an old slug (PRJ-008), or null; cached and tagged like the list
+ * (PRJ-002). Entries expire daily, so a well-formed unknown slug does not keep a cache entry forever.
+ */
 export async function getPublishedProjectBySlug(
   slug: string,
 ): Promise<PublicProject | { redirectTo: string } | null> {
   "use cache";
   cacheTag(cacheTags.projects, cacheTags.siteSettings);
-  cacheLife("max");
+  cacheLife("days");
   return readPublishedProjectBySlug(getDb(), slug);
 }
 
@@ -229,15 +232,36 @@ export type BulkItemResult =
   | {
       id: string;
       ok: false;
-      code: "version_conflict" | "not_found" | "validation_failed";
+      code: "version_conflict" | "not_found" | "validation_failed" | "internal";
       issues?: { path: (string | number)[]; message: string }[];
     };
 
+/** The per-item answer for an error a single-item write threw (PRJ-023). */
+function bulkFailure(id: string, error: unknown): BulkItemResult {
+  if (error instanceof VersionConflictError) return { id, ok: false, code: "version_conflict" };
+  if (error instanceof ProjectNotFoundError) return { id, ok: false, code: "not_found" };
+  if (error instanceof ProjectValidationError)
+    return { id, ok: false, code: "validation_failed", issues: error.issues };
+  if (error instanceof ProjectSlugTakenError)
+    return {
+      id,
+      ok: false,
+      code: "validation_failed",
+      issues: [{ path: ["slug"], message: error.message }],
+    };
+  // An unexpected error (database hiccup) fails this item only; its transaction rolled back, so nothing of it was
+  // written, and the items before it keep their results and their cleanup.
+  console.error("projects bulk: item failed", id, error);
+  return { id, ok: false, code: "internal" };
+}
+
 /**
  * Bulk publish, move to drafts or delete (PRJ-023). Each item runs the single-item write in its own transaction with
- * its own version check; a failing item never aborts the batch. One `projects` revalidation follows the batch when
- * any item changed, then the media of the changed items are cleaned up (PRJ-013). A deleted item answers
- * `version: null`. Publish uses the item's editing values (the draft when there is one).
+ * its own version check; a failing item never aborts the batch, and an unexpected error is that item's `internal`
+ * result. One `projects` revalidation follows the batch when any item changed, then the media of the changed items
+ * are cleaned up (PRJ-013). When the revalidation fails, the writes stand but no object is deleted (a stale cached
+ * page may still show it) and the error is rethrown. A deleted item answers `version: null`. Publish uses the item's
+ * editing values (the draft when there is one).
  */
 export async function bulkProjects(
   action: ProjectBulkAction,
@@ -247,9 +271,7 @@ export async function bulkProjects(
   const database = db(deps);
   const results: BulkItemResult[] = [];
   const cleanups: { before: Set<string>; id: string | null }[] = [];
-  let unexpected: unknown = null;
   for (const item of items) {
-    if (unexpected) break;
     try {
       if (action === "delete") {
         const keys = await removeProject(database, item.id, item.version);
@@ -270,27 +292,10 @@ export async function bulkProjects(
         results.push({ id: item.id, ok: true, version: state.version });
       }
     } catch (error) {
-      if (error instanceof VersionConflictError) {
-        results.push({ id: item.id, ok: false, code: "version_conflict" });
-      } else if (error instanceof ProjectNotFoundError) {
-        results.push({ id: item.id, ok: false, code: "not_found" });
-      } else if (error instanceof ProjectValidationError) {
-        results.push({ id: item.id, ok: false, code: "validation_failed", issues: error.issues });
-      } else if (error instanceof ProjectSlugTakenError) {
-        results.push({
-          id: item.id,
-          ok: false,
-          code: "validation_failed",
-          issues: [{ path: ["slug"], message: error.message }],
-        });
-      } else {
-        // Stop the batch, but still refresh the public reads for the items already written.
-        unexpected = error;
-      }
+      results.push(bulkFailure(item.id, error));
     }
   }
   if (results.some((r) => r.ok)) await commitPublic(async () => undefined);
-  if (unexpected) throw unexpected;
   for (const { before, id } of cleanups) {
     try {
       const after = id ? await readProjectKeys(database, id) : new Set<string>();

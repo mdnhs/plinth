@@ -249,9 +249,25 @@ export const SAMPLE_PROJECTS: ProjectSnapshotRow[] = [
   }),
 ];
 
-/** Inserts the sample projects as published rows into an empty `project` table. Idempotent. */
+/** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
+function isMissingTable(error: unknown): boolean {
+  const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
+  return code(error) === "42P01" || code((error as { cause?: unknown } | null)?.cause) === "42P01";
+}
+
+/**
+ * Inserts the sample projects as published rows into an empty `project` table. Idempotent. A database without
+ * migration `0010` is skipped with a warning, so the rest of the sample seed still runs.
+ */
 async function seedSampleProjects(db: Db): Promise<void> {
-  const existing = await db.select({ id: project.id }).from(project).limit(1);
+  let existing: { id: string }[];
+  try {
+    existing = await db.select({ id: project.id }).from(project).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn("sample projects skipped: the project table is missing (run the migrations)");
+    return;
+  }
   if (existing.length > 0) return;
   const now = new Date();
   await db.insert(project).values(
@@ -281,11 +297,15 @@ export async function seedSample(db: Db): Promise<void> {
     })
     .onConflictDoNothing();
 
-  await seedSampleProjects(db);
-
   // The sample roles only go into an empty table, so re-running the seed never duplicates them.
   const existing = await db.select({ id: experience.id }).from(experience).limit(1);
-  if (existing.length > 0) return;
+  if (existing.length === 0) await seedSampleExperience(db);
+
+  // Last, so a database without the `project` table still gets the profile and roles.
+  await seedSampleProjects(db);
+}
+
+async function seedSampleExperience(db: Db): Promise<void> {
   const now = new Date();
   await db.insert(experience).values(
     SAMPLE_EXPERIENCE.map((role, position) => ({

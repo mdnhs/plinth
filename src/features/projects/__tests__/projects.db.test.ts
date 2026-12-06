@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeStorage } from "@/features/storage/testing";
-import { project, projectOrder, projectSlugRedirect } from "@/server/db/schema";
+import { experience, project, projectOrder, projectSlugRedirect } from "@/server/db/schema";
 import { seed } from "@/server/db/seed";
 import { SAMPLE_PROJECTS, seedSample } from "@/server/db/seed-sample";
 import { resetTestDb } from "@/server/db/test-helpers";
@@ -79,6 +79,7 @@ const { ProjectNotFoundError, ProjectSlugTakenError, ProjectValidationError } =
   await import("../server/errors");
 const { readPublishedProjects, readPublishedProjectBySlug } = await import("../server/queries");
 const { isUploadKeyReferencedAnywhere } = await import("@/features/storage");
+const { cleanupProjectMedia } = await import("../server/media");
 
 let seq = 0;
 const key = (suffix = "-w1600") => {
@@ -695,5 +696,131 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
     ]);
     expect(revalidatedTags).toEqual(["projects", "profile"]);
     expect((await service.getPublishedProjects()).map((p) => p.name)).toEqual(["Ready"]);
+  });
+
+  it("[PRJ-008] a never-published draft's slug column follows its draft slug, so its first slug is freed", async () => {
+    const a = await create({ name: "Skyvoya" });
+    expect(a.editing.slug).toBe("skyvoya");
+    await service.saveProjectDraft(a.id, item({ slug: "skyvoya-test" }), a.version);
+    const [row] = await db.select().from(project).where(eq(project.id, a.id));
+    expect(row!.slug).toBe("skyvoya-test");
+    // "skyvoya" is free again: another project publishes it.
+    const b = await create({ name: "Tripwell" });
+    const published = await service.publishProject(
+      b.id,
+      item({ slug: "skyvoya", name: "Tripwell" }),
+      b.version,
+    );
+    expect(published.editing.slug).toBe("skyvoya");
+    // A draft slug another project holds live leaves the column as it is; the draft keeps the wish.
+    const a2 = (await service.readAdminProject(a.id))!;
+    const saved = await service.saveProjectDraft(a.id, item({ slug: "skyvoya" }), a2.version);
+    expect(saved.editing.slug).toBe("skyvoya");
+    const [kept] = await db.select().from(project).where(eq(project.id, a.id));
+    expect(kept!.slug).toBe("skyvoya-test");
+  });
+
+  it("[PRJ-008] a published project's live slug stays until the next publish", async () => {
+    const a = await create({ name: "Skyvoya" });
+    const live = await service.publishProject(a.id, item(), a.version);
+    await service.saveProjectDraft(a.id, item({ slug: "skyvoya-travel" }), live.version);
+    const [row] = await db.select().from(project).where(eq(project.id, a.id));
+    expect(row!.slug).toBe("skyvoya");
+    expect(row!.draft?.slug).toBe("skyvoya-travel");
+  });
+
+  it("[PRJ-023] an unexpected error on one bulk item fails that item only; earlier items keep their results and cleanup", async () => {
+    const storage = createFakeStorage();
+    const own = key("-w1600");
+    await storage.put(own, new Uint8Array([1]), "image/webp");
+    const a = await create({ name: "First", coverKey: own });
+    const b = await create({ name: "Second" });
+    const c = await create({ name: "Third" });
+    // The second item's write fails as if the connection dropped.
+    let transactions = 0;
+    const flaky = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === "transaction") {
+          return (...args: Parameters<typeof db.transaction>) => {
+            transactions += 1;
+            if (transactions === 2) return Promise.reject(new Error("connection reset"));
+            return target.transaction(...args);
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { results } = await service.bulkProjects(
+      "delete",
+      [
+        { id: a.id, version: a.version },
+        { id: b.id, version: b.version },
+        { id: c.id, version: c.version },
+      ],
+      { db: flaky, storage },
+    );
+    log.mockRestore();
+    expect(results).toEqual([
+      { id: a.id, ok: true, version: null },
+      { id: b.id, ok: false, code: "internal" },
+      { id: c.id, ok: true, version: null },
+    ]);
+    expect(revalidatedTags).toEqual(["projects", "profile"]);
+    // The first item's cover was cleaned up although a later item failed.
+    expect(await storage.get(own)).toBeNull();
+    expect((await service.readAdminProjectList()).items.map((i) => i.id)).toEqual([b.id]);
+  });
+
+  it("[PRJ-013] media cleanup checks references on the injected database", async () => {
+    const storage = createFakeStorage();
+    const own = key("-w1600");
+    await storage.put(own, new Uint8Array([1]), "image/webp");
+    // A database whose reads fail: the lookup counts as referenced, so the object is kept. With `getDb()` (the test
+    // database, where nothing references the key) it would have been deleted.
+    const broken = {
+      select: () => {
+        throw new Error("db down");
+      },
+    } as unknown as typeof db;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await cleanupProjectMedia([own], new Set(), { db: broken, storage });
+    log.mockRestore();
+    expect(await storage.get(own)).not.toBeNull();
+    await cleanupProjectMedia([own], new Set(), { db, storage });
+    expect(await storage.get(own)).toBeNull();
+  });
+
+  it("[PRJ-002] the sample seed skips projects on a database without the project table and seeds the rest", async () => {
+    const missingProjects = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === "select") {
+          return (...args: Parameters<typeof db.select>) => {
+            const builder = target.select(...args);
+            const from = builder.from.bind(builder);
+            return Object.assign(builder, {
+              from: (table: unknown) => {
+                if (table === project) {
+                  throw new Error("Failed query", {
+                    cause: Object.assign(new Error('relation "project" does not exist'), {
+                      code: "42P01",
+                    }),
+                  });
+                }
+                return from(table as Parameters<typeof from>[0]);
+              },
+            });
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await seedSample(missingProjects);
+    warn.mockRestore();
+    expect(await db.select().from(project)).toEqual([]);
+    expect((await db.select().from(experience)).length).toBeGreaterThan(0);
   });
 });

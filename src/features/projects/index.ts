@@ -1,8 +1,11 @@
 import { registerUploadKeyReferenceSource } from "@/features/storage";
 import { projectReferencesUploadKey } from "./server/key-references";
+import { registerProjectHooks } from "./server/registrations";
 
 // PRJ-013: Experience, profile and settings cleanups never delete a key a project holds.
 registerUploadKeyReferenceSource("projects", projectReferencesUploadKey);
+// Sitemap, SEO rule, Sections summary, admin nav count, hero proof stat, Overview (PRJ-077..PRJ-081).
+registerProjectHooks();
 
 export {
   PROJECT_LIMITS,
@@ -65,7 +68,6 @@ export {
   projectSnapshotKeys,
   readProjectKeys,
 } from "./server/key-references";
-export { readPublishedProjectBySlug, readPublishedProjects } from "./server/queries";
 export {
   ProjectNotFoundError,
   ProjectSlugTakenError,
@@ -82,3 +84,39 @@ export {
   type ProjectCategory,
 } from "./lib/visibility";
 export { categorySlug, projectHost, projectMeta } from "./lib/format";
+export {
+  adminProjectRoutes,
+  PROJECTS_MAX_BODY_BYTES,
+  PUBLIC_PROJECTS_CACHE_CONTROL,
+  publicProjectRoutes,
+  type ProjectDeps,
+} from "./api/project-routes";
+export {
+  featuredCaseStudiesStat,
+  PROJECTS_HERO_STAT_ORDER,
+  projectsSitemapEntries,
+  projectsSummaryText,
+  registerProjectHooks,
+  type ProjectHookDeps,
+} from "./server/registrations";
+export { PROJECTS_META_DESCRIPTION_RULE_ID, projectsMetaDescriptionRule } from "./server/seo-rules";
+export { projectsOverviewSource, type ProjectsOverviewDeps } from "./server/overview";
+export {
+  getProjectDetail,
+  getProjectDetailSlugs,
+  getProjectsListView,
+  projectListPayload,
+  projectsListView,
+  resolveProjectDetail,
+  resolveProjectSlug,
+  toProjectPayload,
+  type ProjectDetailView,
+  type ProjectPayload,
+  type ProjectSlugView,
+  type ProjectsListView,
+} from "./server/public-view";
+export {
+  projectRouteDecision,
+  readProjectRouteStatus,
+  type ProjectRouteDecision,
+} from "./server/route-status";

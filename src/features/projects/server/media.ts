@@ -5,7 +5,7 @@ import {
   type ImageVariantSpec,
   type StorageDriver,
 } from "@/features/storage";
-import { getDb } from "@/server/db/client";
+import { getDb, type Db } from "@/server/db/client";
 import type { MediaVariant } from "@/server/db/schema";
 
 export type ProjectMediaKind = "cover" | "photo" | "og";
@@ -41,6 +41,8 @@ export type ProjectMediaResult = {
 };
 
 export type ProjectMediaDeps = {
+  /** The database the default reference lookup reads (default: `getDb()`); the service passes its own. */
+  db?: Db;
   storage?: StorageDriver;
   /** Resolves the driver when `storage` is not given (default: the configured R2 driver). */
   getStorage?: () => Promise<StorageDriver>;
@@ -48,7 +50,9 @@ export type ProjectMediaDeps = {
   isReferenced?: (key: string) => Promise<boolean>;
 };
 
-const referencedAnywhere = (key: string) => isUploadKeyReferencedAnywhere(getDb(), key);
+/** The default reference lookup: every registered source, on the injected database (else `getDb()`). */
+const referencedAnywhere = (deps: ProjectMediaDeps) => (key: string) =>
+  isUploadKeyReferencedAnywhere(deps.db ?? getDb(), key);
 
 /**
  * Verifies and converts an uploaded cover, gallery photo or share image (PRJ-010, PRJ-011) into WebP variants through
@@ -66,7 +70,7 @@ export async function processProjectMedia(
     key: input.key,
     maxBytes,
     variants: VARIANTS[input.kind],
-    isReferenced: deps.isReferenced ?? referencedAnywhere,
+    isReferenced: deps.isReferenced ?? referencedAnywhere(deps),
     minWidth: input.kind === "cover" ? PROJECT_COVER_MIN_WIDTH : undefined,
     messages: {
       tooLarge: `File must be smaller than ${maxBytes / 1024 / 1024} MB.`,
@@ -107,7 +111,7 @@ export async function cleanupProjectMedia(
     console.error(`projects ${label}: storage unavailable, objects kept`, error);
     return;
   }
-  const isReferenced = deps.isReferenced ?? referencedAnywhere;
+  const isReferenced = deps.isReferenced ?? referencedAnywhere(deps);
   for (const key of dropped) {
     const referenced = await isReferenced(key).catch((error: unknown) => {
       console.error(`projects ${label}: reference lookup failed, object kept`, key, error);

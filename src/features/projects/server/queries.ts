@@ -372,19 +372,41 @@ async function missOrConflict(db: Executor, id: string): Promise<never> {
   throw new VersionConflictError();
 }
 
-/** Saves the draft only (PRJ-003): published columns stay as they are. */
+/**
+ * The slug column a draft save leaves: a never-published project's column follows its draft slug when no other
+ * project uses that slug live, so a renamed draft never keeps reserving its first slug (PRJ-008); a project that was
+ * ever published keeps its live slug until the next publish.
+ */
+const followDraftSlug = (id: string, slug: string) =>
+  sql`case when ${project.publishedAt} is null and not exists (select 1 from project as other where other.slug = ${slug} and other.id <> ${id}) then ${slug} else ${project.slug} end`;
+
+/** Saves the draft only (PRJ-003): published columns stay as they are (a never-published slug follows the draft). */
 export async function writeProjectDraft(
   db: Db,
   id: string,
   input: ProjectEditable,
   version: number,
 ): Promise<AdminProject> {
-  const [row] = await db
-    .update(project)
-    .set({ draft: input, draftUpdatedAt: new Date(), version: sql`${project.version} + 1` })
-    .where(and(eq(project.id, id), eq(project.version, version)))
-    .returning({ id: project.id });
-  if (!row) return missOrConflict(db, id);
+  const write = (followSlug: boolean) =>
+    db
+      .update(project)
+      .set({
+        draft: input,
+        draftUpdatedAt: new Date(),
+        version: sql`${project.version} + 1`,
+        ...(followSlug ? { slug: followDraftSlug(id, input.slug) } : {}),
+      })
+      .where(and(eq(project.id, id), eq(project.version, version)))
+      .returning({ id: project.id });
+  let rows: { id: string }[];
+  try {
+    rows = await write(true);
+  } catch (error) {
+    // Another project took the slug at the same moment: save the draft and keep the column.
+    if (!isUniqueViolation(error)) throw error;
+    rows = await write(false);
+  }
+  if (!rows[0]) return missOrConflict(db, id);
   return mustRead(db, id);
 }
 
