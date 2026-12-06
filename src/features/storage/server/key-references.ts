@@ -6,11 +6,17 @@ import { siteSettings } from "@/server/db/schema";
 export type UploadKeyReferenceSource = (db: Db, key: string) => Promise<boolean>;
 
 /**
- * Every feature that stores upload keys (EXP-005, PRO-011). A delete only goes ahead when each of them has
- * registered and answered "no"; a missing source counts as "referenced", so a bundle that did not load a feature
- * can never delete that feature's objects.
+ * Every feature that stores upload keys (EXP-005, PRO-011, PRJ-013, EDU-013). A delete only goes ahead when each
+ * of them has registered and answered "no"; a missing source counts as "referenced", so a bundle that did not load a
+ * feature can never delete that feature's objects.
  */
-export const REQUIRED_UPLOAD_KEY_SOURCES = ["profile", "experience", "projects", "site-settings"] as const;
+export const REQUIRED_UPLOAD_KEY_SOURCES = [
+  "profile",
+  "experience",
+  "projects",
+  "education",
+  "site-settings",
+] as const;
 
 const sources = new Map<string, UploadKeyReferenceSource>();
 

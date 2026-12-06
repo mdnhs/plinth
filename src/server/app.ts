@@ -20,6 +20,9 @@ import {
 // Importing the feature also registers the `projects` upload key reference source, which every media cleanup
 // requires (PRJ-013), and its slice hooks (PRJ-077..PRJ-081).
 import { adminProjectRoutes, publicProjectRoutes, type ProjectDeps } from "@/features/projects";
+// Importing the feature registers the `education` upload key reference source, which every media cleanup requires
+// (EDU-013). Its routes are mounted with Task 3.
+import "@/features/education";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";

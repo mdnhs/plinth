@@ -19,7 +19,7 @@ function registerAll(overrides: Partial<Record<string, (db: Db, key: string) => 
 
 describe("upload key reference registry", () => {
   it("[EXP-005] a key is free only when every required source answers no", async () => {
-    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual(["experience", "profile", "projects", "site-settings"]);
+    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual(["education", "experience", "profile", "projects", "site-settings"]);
     registerAll();
     expect(await isUploadKeyReferencedAnywhere(db, "k")).toBe(false);
     registerAll({ experience: async (_db, key) => key === "k" });

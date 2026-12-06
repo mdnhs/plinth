@@ -78,6 +78,7 @@ const { getDb } = await import("@/server/db/client");
 // built in). Every required source must be registered before any object is deleted (PRJ-013).
 const { isUploadKeyReferenced, processUploadedProfileMedia } = await import("@/features/profile");
 await import("@/features/projects");
+await import("@/features/education");
 await import("../index");
 const service = await import("../server/service");
 const { isExperienceUploadKeyReferenced } = await import("../server/queries");

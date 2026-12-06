@@ -74,6 +74,7 @@ const { getDb } = await import("@/server/db/client");
 // The feature entry points register their upload key reference sources (profile, experience, projects).
 await import("@/features/profile");
 const experienceFeature = await import("@/features/experience");
+await import("@/features/education");
 await import("../index");
 const service = await import("../server/service");
 const { emptyProjectEditable } = await import("../schemas/project");

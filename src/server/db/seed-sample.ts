@@ -2,6 +2,7 @@ import { toPlainText } from "../../shared/lib/rich-text/plain-text";
 import { RICH_TEXT_MAX_CHARS } from "../../shared/lib/rich-text/schema";
 import type { Db } from "./client";
 import {
+  education,
   experience,
   type ExperienceGalleryItemRow,
   type ExperienceSnapshotRow,
@@ -249,6 +250,28 @@ export const SAMPLE_PROJECTS: ProjectSnapshotRow[] = [
   }),
 ];
 
+/**
+ * The sample education entry (EDU-002): shown, no logo (the public tile shows the institution initials, OD-95). The
+ * logo variants follow from the logo key in the app; the sample has none.
+ */
+export const SAMPLE_EDUCATION: Omit<
+  typeof education.$inferInsert,
+  "id" | "position" | "version"
+>[] = [
+  {
+    type: "degree",
+    degree: "BSc in Computer Science and Engineering",
+    institution: "Westbrook Institute of Technology",
+    location: "Lisbon, Portugal",
+    startYear: 2019,
+    endYear: 2023,
+    result: "CGPA 3.50 / 4.00",
+    logoKey: null,
+    logoVariants: [],
+    visible: true,
+  },
+];
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -281,6 +304,25 @@ async function seedSampleProjects(db: Db): Promise<void> {
   );
 }
 
+/**
+ * Inserts the sample education entries into an empty `education` table, in order. Idempotent. A database without
+ * migration `0011` is skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSampleEducation(db: Db): Promise<void> {
+  let existing: { id: string }[];
+  try {
+    existing = await db.select({ id: education.id }).from(education).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn("sample education skipped: the education table is missing (run the migrations)");
+    return;
+  }
+  if (existing.length > 0) return;
+  await db
+    .insert(education)
+    .values(SAMPLE_EDUCATION.map((entry, position) => ({ ...structuredClone(entry), position })));
+}
+
 /** Inserts the sample profile as a published row (`id = 1`) when no profile exists yet. Idempotent. */
 export async function seedSample(db: Db): Promise<void> {
   const { resumeUploadedAt, coverBgConfig, socialLinks, avatarVariants, ...rest } = SAMPLE_PROFILE;
@@ -303,6 +345,8 @@ export async function seedSample(db: Db): Promise<void> {
 
   // Last, so a database without the `project` table still gets the profile and roles.
   await seedSampleProjects(db);
+  // After the projects, so a database without the `education` table still gets everything else.
+  await seedSampleEducation(db);
 }
 
 async function seedSampleExperience(db: Db): Promise<void> {
