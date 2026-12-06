@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { formatPeriod, getExperienceDetail, getExperienceDetailSlugs } from "@/features/experience";
 import { defaultOgImage, ogImageContentType, ogImageSize } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
@@ -35,6 +36,9 @@ async function uploadedImage(url: string): Promise<{ type: string; body: Uint8Ar
  * old slug) answers 404 like the page (EXP-069): this route is outside the proxy matcher.
  */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
+  // Per request, like the detail page: a route answer cached for a slug (a 404 for a hidden one, or the old card)
+  // did not follow the tag or path revalidation of a later publish (e2e). The reads below stay tag-cached.
+  await connection();
   const { slug } = await params;
   const [view, settings] = await Promise.all([getExperienceDetail(slug), getSiteSettings()]);
   if (view.kind !== "role") notFound();

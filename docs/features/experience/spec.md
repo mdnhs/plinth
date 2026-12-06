@@ -94,7 +94,7 @@ Out of scope: the About page's Experience section (`2022:1839`, About slice), th
 
 ## SEO and integrations
 
-- **EXP-075** Metadata: `/experience` title "Experience" and the section intro as description; detail uses `metaTitle` or `<Role> at <Company>` and `metaDescription` or the summary; canonical URLs; `opengraph-image` per detail (the uploaded OG image's bytes, cached for days and a failed read for minutes only, else generated with the role, company, period and accent; 404 for a slug without a public detail page, as the page) and for the list.
+- **EXP-075** Metadata: `/experience` title "Experience" and the section intro as description; detail uses `metaTitle` or `<Role> at <Company>` and `metaDescription` or the summary; canonical URLs; `opengraph-image` per detail (the uploaded OG image's bytes, cached for days and a failed read for minutes only, else generated with the role, company, period and accent; 404 for a slug without a public detail page, as the page; rendered per request so a publish shows at once) and for the list.
 - **EXP-076** `registerSitemapSource` adds `/experience` (only while a published role is shown on the homepage; otherwise that page is a 404, EXP-069) and every public detail URL with `lastModified = publishedAt`.
 - **EXP-077** `registerSeoRule("experience-gallery-alt")` reports "N gallery images have no alt text" (`2088:16750`) for published roles with empty captions.
 - **EXP-078** `registerSectionSummary("experience")` returns "N roles · M current"; the admin sidebar and mobile Content sheet show the role count.

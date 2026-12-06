@@ -4,8 +4,10 @@ const getExperienceDetail = vi.fn();
 const fetchShareImage = vi.fn();
 const defaultOgImage = vi.fn();
 const cacheLife = vi.fn();
+const connection = vi.fn(async () => {});
 
 vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: (p: unknown) => cacheLife(p) }));
+vi.mock("next/server", () => ({ connection: () => connection() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -59,6 +61,13 @@ describe("experience detail share image route", () => {
     fetchShareImage.mockResolvedValue(null);
     expect(await ((await Image(params("kestrel-labs"))) as Response).text()).toBe("generated");
     expect(cacheLife).toHaveBeenLastCalledWith("minutes");
+  });
+
+  it("[EXP-075] renders per request, so no cached route answer (an old card or a 404) outlives a publish", async () => {
+    getExperienceDetail.mockResolvedValue(role(null));
+    connection.mockClear();
+    await Image(params("kestrel-labs"));
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 
   it("[EXP-069] an unknown, draft or details-off slug gets no image (404), as the page", async () => {

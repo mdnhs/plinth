@@ -156,7 +156,9 @@ test("[PRJ-075] after a published rename or a case study turned off, the share i
   const before = await page.request.get(og);
   expect(before.status()).toBe(200);
   const oldBytes = await before.body();
-  expect((await page.request.get(ogOf("tripwell"))).status()).toBe(200);
+  // Tripwell's image was a 404 in the previous test (case study off) and must follow the reseed at once.
+  const status = async (url: string) => (await page.request.get(url)).status();
+  expect(await status(ogOf("tripwell"))).toBe(200);
 
   const publish = async (id: string, change: Record<string, unknown>) => {
     const item = await (await api.get(`${prodOrigin}/api/admin/projects/${id}`)).json();
@@ -168,13 +170,13 @@ test("[PRJ-075] after a published rename or a case study turned off, the share i
   await publish(idOf("skyvoya"), { slug: "skyvoya-air", name: "Skyvoya Air" });
   await publish(idOf("tripwell"), { showCaseStudy: false });
 
-  expect((await page.request.get(og)).status(), "old slug").toBe(404);
+  expect(await status(og), "old slug").toBe(404);
   const renamed = await page.request.get(ogOf("skyvoya-air"));
   expect(renamed.status(), "new slug").toBe(200);
   expect(renamed.headers()["content-type"]).toBe("image/png");
   // The generated card now carries the new name, not the cached old card.
   expect(Buffer.compare(await renamed.body(), oldBytes)).not.toBe(0);
-  expect((await page.request.get(ogOf("tripwell"))).status(), "case study off").toBe(404);
+  expect(await status(ogOf("tripwell")), "case study off").toBe(404);
 });
 
 test("[PRJ-076] a detail page renders one CreativeWork with the project fields and the profile Person", async ({

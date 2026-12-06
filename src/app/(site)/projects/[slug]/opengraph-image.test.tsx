@@ -4,8 +4,10 @@ const getProjectDetail = vi.fn();
 const fetchShareImage = vi.fn();
 const defaultOgImage = vi.fn();
 const cacheLife = vi.fn();
+const connection = vi.fn(async () => {});
 
 vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: (p: unknown) => cacheLife(p) }));
+vi.mock("next/server", () => ({ connection: () => connection() }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
@@ -82,6 +84,13 @@ describe("project detail share image route", () => {
     fetchShareImage.mockResolvedValue({ type: "image/webp", body: new Uint8Array([1]) });
     await Image(params("skyvoya"));
     expect(cacheLife).toHaveBeenLastCalledWith("days");
+  });
+
+  it("[PRJ-075] renders per request, so no cached route answer (an old card or a 404) outlives a publish", async () => {
+    getProjectDetail.mockResolvedValue(project(null));
+    connection.mockClear();
+    await Image(params("skyvoya"));
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 
   it("[PRJ-069] an unknown, draft or case-study-off slug gets no image (404), as the page", async () => {
