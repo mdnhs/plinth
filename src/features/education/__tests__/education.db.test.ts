@@ -74,7 +74,9 @@ const experienceFeature = await import("@/features/experience");
 const projectsFeature = await import("@/features/projects");
 await import("../index");
 const service = await import("../server/service");
-const { readVisibleEducation } = await import("../server/queries");
+const { readVisibleEducation, writeEducation, EducationMissingError } =
+  await import("../server/queries");
+const { VersionConflictError } = await import("@/server/errors");
 const { educationReferencesUploadKey } = await import("../server/key-references");
 const {
   isUploadKeyReferencedAnywhere,
@@ -217,6 +219,18 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
   it("[EDU-002] the public read returns an empty list when the table is missing", async () => {
     const missing = { select: MISSING_TABLE } as unknown as typeof db;
     expect(await readVisibleEducation(missing)).toEqual([]);
+  });
+
+  it("[EDU-002] the public read and the reference source rethrow any error other than a missing table", async () => {
+    const down = () => {
+      throw Object.assign(new Error("connection refused"), { code: "08006" });
+    };
+    const broken = { select: down } as unknown as typeof db;
+    await expect(readVisibleEducation(broken)).rejects.toThrow("connection refused");
+    const brokenFrom = { select: () => ({ from: down }) } as unknown as typeof db;
+    await expect(educationReferencesUploadKey(brokenFrom, "k")).rejects.toThrow(
+      "connection refused",
+    );
   });
 
   it("[EDU-002] the default seed creates no entries; the sample entry comes only from the sample seed", async () => {
@@ -381,6 +395,29 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
       code: "validation_failed",
       issues: [{ path: ["endYear"] }],
     });
+  });
+
+  it("[EDU-004] the conditional update writes nothing for a stale version, so of two racing saves only one lands", async () => {
+    const created = await create();
+    // The write itself, without the service's pre-check: the SQL `version` condition must refuse a stale version.
+    await expect(
+      writeEducation(db, created.id, entry({ degree: "Stale write" }), created.version + 1),
+    ).rejects.toBeInstanceOf(VersionConflictError);
+    await expect(
+      writeEducation(db, "00000000-0000-4000-8000-000000000000", entry(), 1),
+    ).rejects.toBeInstanceOf(EducationMissingError);
+    // Two saves based on the same version, run together: exactly one wins and the version moves by one.
+    const results = await Promise.allSettled([
+      writeEducation(db, created.id, entry({ degree: "First racer" }), created.version),
+      writeEducation(db, created.id, entry({ degree: "Second racer" }), created.version),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.filter((r) => r.status === "rejected");
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(VersionConflictError);
+    const [row] = await db.select().from(education).where(eq(education.id, created.id));
+    expect(row!.version).toBe(created.version + 1);
+    expect(["First racer", "Second racer"]).toContain(row!.degree);
   });
 
   it("[EDU-005] delete removes the row, compacts positions, bumps the order version and revalidates a visible entry", async () => {
