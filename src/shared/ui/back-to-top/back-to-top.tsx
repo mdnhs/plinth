@@ -20,8 +20,8 @@ import { Icon } from "@/shared/ui/icon/icon";
  *   makes that instant.
  * - The tooltip shows while the button is hovered or keyboard-focused; it is decorative (aria-hidden), the
  *   button is named "Back to top".
- * - Click: window.scrollTo top, smooth, or instant when the user prefers reduced motion (native scroll; Lenis
- *   arrives in Phase 3). Focus stays on the button until it hides; then the browser moves it to the body.
+ * - Click: window.scrollTo top, smooth, or instant when the user prefers reduced motion (native scroll, which Lenis
+ *   leaves alone; see shared/ui/smooth-scroll). Focus stays on the button until it hides; then the browser moves it to the body.
  */
 export function BackToTop() {
   const [visible, setVisible] = useState(false);
