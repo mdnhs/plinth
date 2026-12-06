@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { experienceRouteDecision, experienceRouteTarget } from "../server/route-status";
+import {
+  ROUTE_STATUS_DEADLINE_MS,
+  experienceRouteDecision,
+  experienceRouteTarget,
+} from "../server/route-status";
 
 describe("experience route status (proxy)", () => {
   it("[EXP-069] only /experience and one-segment detail URLs are checked; the list OG image route is not", () => {
@@ -35,6 +39,18 @@ describe("experience route status (proxy)", () => {
     expect(await experienceRouteDecision("/experience/%E0%A4%A", failing)).toEqual({
       kind: "missing",
     });
+    error.mockRestore();
+  });
+
+  it("[EXP-069] a status read that hangs past its deadline fails open instead of holding the request", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hanging = vi.fn(() => new Promise<never>(() => {}));
+    const started = Date.now();
+    expect(await experienceRouteDecision("/experience/kestrel-labs", hanging, 50)).toEqual({
+      kind: "pass",
+    });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(ROUTE_STATUS_DEADLINE_MS).toBeLessThanOrEqual(2000);
     error.mockRestore();
   });
 });

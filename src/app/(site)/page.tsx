@@ -8,7 +8,7 @@ import {
   toNavbarProfile,
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
-import { getHomepageLayout, type SectionConfig } from "@/features/sections";
+import { getHomepageLayout, SECTION_META, type SectionConfig } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
@@ -35,10 +35,10 @@ async function layoutSections(sections: SectionConfig[]): Promise<RenderedSectio
     if (!section.visible) continue;
     if (section.type === "experience" && timeline.roles.length > 0) {
       // EXP-060: title = the layout's title override or the section label; intro from the layout (OD-104).
-      const title = section.title ?? "Experience";
+      const title = section.title ?? SECTION_META.experience.label;
       rendered.push({
         id: "experience",
-        label: "Experience",
+        label: SECTION_META.experience.shortLabel,
         node: (
           <ExperienceSection
             key="experience"

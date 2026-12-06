@@ -7,14 +7,14 @@ import {
   PageRow,
 } from "@/features/experience";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
-import { getHomepageLayout } from "@/features/sections";
+import { getHomepageLayout, SECTION_META } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
 
 async function experienceCopy() {
   const layout = await getHomepageLayout();
   const config = layout.sections.find((s) => s.type === "experience");
   // OD-104: the section label as title, the layout's experience intro on both the section and this page.
-  return { title: config?.title ?? "Experience", intro: config?.intro };
+  return { title: config?.title ?? SECTION_META.experience.label, intro: config?.intro };
 }
 
 export async function generateMetadata() {

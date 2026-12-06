@@ -13,7 +13,11 @@ vi.mock("@/features/experience", () => ({
     <section data-testid="experience" data-props={JSON.stringify(props)} />
   ),
 }));
-vi.mock("@/features/sections", () => ({ getHomepageLayout: () => getHomepageLayout() }));
+vi.mock("@/features/sections", async (importOriginal) => ({
+  getHomepageLayout: () => getHomepageLayout(),
+  // The real labels (a plain constant), so the section title and navbar label fallbacks are the shipped ones.
+  SECTION_META: (await importOriginal<typeof import("@/features/sections")>()).SECTION_META,
+}));
 
 vi.mock("@/features/profile", () => ({
   getPublishedProfile: () => getPublishedProfile(),

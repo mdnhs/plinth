@@ -1,5 +1,5 @@
 import { getExperienceTimeline } from "@/features/experience";
-import { getHomepageLayout } from "@/features/sections";
+import { getHomepageLayout, SECTION_META } from "@/features/sections";
 import { defaultOgImage, ogImageContentType, ogImageSize } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
@@ -18,7 +18,7 @@ export default async function Image() {
   const { roles, companies } = timeline.stats;
   return defaultOgImage({
     getSettings: async () => ({
-      title: config?.title ?? "Experience",
+      title: config?.title ?? SECTION_META.experience.label,
       description:
         config?.intro ??
         `${roles} ${roles === 1 ? "role" : "roles"} · ${companies} ${companies === 1 ? "company" : "companies"}`,
