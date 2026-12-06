@@ -11,7 +11,7 @@ import type { ListRow } from "./project-table";
 
 /**
  * Grid view (PRJ-035, OD-143, undrawn): the same rows as cards in 3 columns, in the card look of `109:5128` (`card`,
- * 1px `border` (`destructive` for a failing draft, `109:5113`), radius xl, padding 10/8/10/10, gap 12; 64px cover;
+ * 1px `border` (`destructive-border` for a failing draft, `109:5113`), radius xl, padding 10/8/10/10, gap 12; 64px cover;
  * name, mono host or the warning line, Status badge) with the row's checkbox in front and its menu (or Continue).
  */
 export function ProjectGrid({
@@ -46,7 +46,7 @@ export function ProjectGrid({
             data-slot="project-card"
             data-selected={row.selected || undefined}
             data-warning={row.warning ? true : undefined}
-            className="flex min-w-0 items-center gap-space-3 rounded-xl border border-border bg-card py-space-2-5 pr-space-2 pl-space-2-5 data-[selected]:bg-brand-subtle data-[warning]:border-destructive"
+            className="flex min-w-0 items-center gap-space-3 rounded-xl border border-border bg-card py-space-2-5 pr-space-2 pl-space-2-5 data-[selected]:bg-brand-subtle data-[warning]:border-destructive-border"
           >
             <SelectBox
               name={name}

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, showApiErrorToast } from "@/features/admin-shell/client";
 import { mediaUrl } from "@/features/content-editor/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
+import { useSerialSaves } from "@/shared/lib/use-serial-saves";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -66,7 +67,6 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
   // The order version the next save sends: a ref, because saves are queued and each must send the version the
   // previous one returned (two quick moves must not answer 409 against each other).
   const orderVersion = useRef(initial.orderVersion);
-  const queue = useRef<Promise<void>>(Promise.resolve());
   // New server data (router.refresh, or Next showing this kept-alive page again) replaces the local list.
   const [seen, setSeen] = useState(initial);
   if (seen !== initial) {
@@ -101,26 +101,29 @@ export function ExperienceList({ initial, now }: ExperienceListProps) {
       });
       if (res.ok) {
         orderVersion.current = res.data.orderVersion;
-        return;
+        return true;
       }
       if (res.kind === "version_conflict") {
         await reload();
         showApiErrorToast(res, { subject: "The list order" });
-        return;
+        return false;
       }
       setItems(previous);
       showApiErrorToast(res, { subject: "The list order" });
+      return false;
     },
     [reload],
   );
 
-  /** Order saves run one after the other (EXP-032). */
+  /**
+   * Order saves run one after the other (EXP-032); a failed one drops the saves queued behind it, which carry the
+   * move the list just reverted.
+   */
+  const enqueueSave = useSerialSaves();
   const commit = useCallback(
-    (next: AdminExperienceListItem[], previous: AdminExperienceListItem[]) => {
-      queue.current = queue.current.then(() => save(next, previous));
-      return queue.current;
-    },
-    [save],
+    (next: AdminExperienceListItem[], previous: AdminExperienceListItem[]) =>
+      enqueueSave(() => save(next, previous)),
+    [enqueueSave, save],
   );
 
   const reorder = useReorderList({

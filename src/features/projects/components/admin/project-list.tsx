@@ -7,6 +7,7 @@ import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, showApiErrorToast } from "@/features/admin-shell/client";
 import { moveItem, useReorderList } from "@/shared/lib/use-reorder-list";
+import { useSerialSaves } from "@/shared/lib/use-serial-saves";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -35,6 +36,7 @@ import type {
 } from "../../schemas/project";
 import { BulkBar } from "./bulk-bar";
 import { coverThumbUrl, menuProject } from "./list-parts";
+import { MobileProjectList } from "./mobile-project-list";
 import { ProjectGrid } from "./project-grid";
 import { ProjectTable, type ListRow } from "./project-table";
 import { DeleteProjectDialog, RowMenu } from "./row-menu";
@@ -69,7 +71,6 @@ export function ProjectList({ initial, now }: ProjectListProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   // The order version the next save sends: a ref, because saves are queued (two quick moves must not 409).
   const orderVersion = useRef(initial.orderVersion);
-  const queue = useRef<Promise<void>>(Promise.resolve());
   // New server data (router.refresh, or Next showing this kept-alive page again) replaces the local list.
   const [seen, setSeen] = useState(initial);
   if (seen !== initial) {
@@ -95,6 +96,8 @@ export function ProjectList({ initial, now }: ProjectListProps) {
   const layout: ListView = inReorder ? "list" : view;
   const onHomepage = homepageIds(items);
   const shownIds = new Set(shown.map((i) => i.id));
+  // The mobile list has no search field: a `?q=` from the desktop layout is ignored there (PRJ-050).
+  const mobileShown = filterAdminList(items, tab, "");
   const selectedShown = shown.filter((i) => selected.has(i.id));
 
   const reload = useCallback(async () => {
@@ -118,27 +121,30 @@ export function ProjectList({ initial, now }: ProjectListProps) {
       });
       if (res.ok) {
         orderVersion.current = res.data.orderVersion;
-        return;
+        return true;
       }
       if (res.kind === "version_conflict") {
         // 409: the list changed elsewhere; show the server's order (PRJ-034).
         await reload();
         showApiErrorToast(res, { subject: "The project order", onReload: () => void reload() });
-        return;
+        return false;
       }
       setItems(previous);
       showApiErrorToast(res, { subject: "The project order" });
+      return false;
     },
     [reload],
   );
 
-  /** Order saves run one after the other (PRJ-034). */
+  /**
+   * Order saves run one after the other (PRJ-034); a failed one drops the saves queued behind it, which carry the
+   * move the list just reverted (Task 4 review M1).
+   */
+  const enqueueSave = useSerialSaves();
   const commit = useCallback(
-    (next: AdminProjectListItem[], previous: AdminProjectListItem[]) => {
-      queue.current = queue.current.then(() => save(next, previous));
-      return queue.current;
-    },
-    [save],
+    (next: AdminProjectListItem[], previous: AdminProjectListItem[]) =>
+      enqueueSave(() => save(next, previous)),
+    [enqueueSave, save],
   );
 
   const reorder = useReorderList({
@@ -207,7 +213,7 @@ export function ProjectList({ initial, now }: ProjectListProps) {
     refreshAll();
   };
 
-  const emptyFor = (visible: AdminProjectListItem[]) => {
+  const emptyFor = (visible: AdminProjectListItem[], search: string) => {
     if (items.length === 0) {
       // First run `101:4484`: the 520-wide Empty State, centred in the card.
       return (
@@ -229,8 +235,8 @@ export function ProjectList({ initial, now }: ProjectListProps) {
       );
     }
     if (visible.length > 0) return null;
-    if (query.trim()) {
-      return <EmptyState icon="search-01" title={`No projects match “${query.trim()}”`} />;
+    if (search.trim()) {
+      return <EmptyState icon="search-01" title={`No projects match “${search.trim()}”`} />;
     }
     return (
       <EmptyState
@@ -239,7 +245,7 @@ export function ProjectList({ initial, now }: ProjectListProps) {
       />
     );
   };
-  const empty = emptyFor(shown);
+  const empty = emptyFor(shown, query);
 
   const rows: ListRow[] = shown.map((item) => ({
     item,
@@ -268,177 +274,196 @@ export function ProjectList({ initial, now }: ProjectListProps) {
       project={menuProject(row.item)}
       onEdit={() => router.push(`/admin/projects/${row.item.id}`)}
       onDone={refreshAll}
-      triggerClassName={
-        layout === "grid" ? "size-10 rounded-full border-0 bg-transparent" : undefined
-      }
+      trigger={layout === "grid" ? "round" : "outline"}
     />
   );
 
   return (
-    <div className="flex flex-col gap-space-6" data-slot="project-list-page">
-      {/* Page header 94:2122: items-end, gap 16; title block gap 4; actions gap 8. */}
-      <div data-slot="project-list-header" className="flex items-end gap-space-4">
-        <div className="flex min-w-px flex-1 flex-col gap-space-1">
-          <h1 className="text-heading-admin-page text-foreground">Projects</h1>
-          <p className="text-body-small text-foreground-secondary">
-            Case studies shown in Proof of Work. The first 4 published projects appear on the
-            homepage.
-          </p>
-        </div>
-        <div data-slot="project-list-actions" className="flex shrink-0 items-center gap-space-2">
-          <Button
-            variant="outline"
-            leadingIcon={inReorder ? "checkmark-circle-02" : "drag-drop-vertical"}
-            aria-pressed={inReorder}
-            disabled={!canReorder || items.length < 2}
-            onClick={() => {
-              setReordering((on) => !on);
-              setSelected(new Set());
-            }}
-          >
-            {inReorder ? "Done" : "Reorder"}
-          </Button>
-          <Button asChild>
-            <Link href="/admin/projects/new">
-              <Icon name="plus-sign" size={16} />
-              Add project
-            </Link>
-          </Button>
-        </div>
+    <>
+      {/* Below lg the mobile list of `109:5057` (OD-54); one list state, two layouts switched by CSS. */}
+      <div className="lg:hidden">
+        <MobileProjectList
+          items={items}
+          shown={mobileShown}
+          counts={counts}
+          tab={tab}
+          onTabChange={(next) => {
+            setReordering(false);
+            void setTab(next);
+          }}
+          reorderable={tab === "all"}
+          storagePublicBaseUrl={initial.storagePublicBaseUrl}
+          empty={emptyFor(mobileShown, "")}
+          onPreview={setItems}
+          onCommit={(next, previous) => void commit(next, previous)}
+          onDone={refreshAll}
+        />
       </div>
-
-      {/* List area 94:2127: gap 16. */}
-      <div className="flex flex-col gap-space-4">
-        {/* Toolbar 94:2128: bottom stroke, gap 12, tabs (gap 24) and the tools (search 240 + view toggle, gap 8). */}
-        <div
-          data-slot="project-list-toolbar"
-          className="flex items-end gap-space-3 border-b border-border"
-        >
-          {/* Tab widths pinned to Figma (46 / 96 / 68): Chrome sets the labels about 1px narrower. */}
-          <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[46px] [&_[role=tab]:nth-child(2)]:min-w-[96px] [&_[role=tab]:nth-child(3)]:min-w-[68px] [&_[role=tablist]]:gap-space-6">
-            <Tabs
-              value={tab}
-              onValueChange={(v) => {
-                setReordering(false);
-                void setTab(v as ListTab);
+      <div className="hidden flex-col gap-space-6 lg:flex" data-slot="project-list-page">
+        {/* Page header 94:2122: items-end, gap 16; title block gap 4; actions gap 8. */}
+        <div data-slot="project-list-header" className="flex items-end gap-space-4">
+          <div className="flex min-w-px flex-1 flex-col gap-space-1">
+            <h1 className="text-heading-admin-page text-foreground">Projects</h1>
+            <p className="text-body-small text-foreground-secondary">
+              Case studies shown in Proof of Work. The first 4 published projects appear on the
+              homepage.
+            </p>
+          </div>
+          <div data-slot="project-list-actions" className="flex shrink-0 items-center gap-space-2">
+            <Button
+              variant="outline"
+              leadingIcon={inReorder ? "checkmark-circle-02" : "drag-drop-vertical"}
+              aria-pressed={inReorder}
+              disabled={!canReorder || items.length < 2}
+              onClick={() => {
+                setReordering((on) => !on);
+                setSelected(new Set());
               }}
-              label="Filter projects"
             >
-              <Tab value="all" count={counts.all}>
-                All
-              </Tab>
-              <Tab value="published" count={counts.published}>
-                Published
-              </Tab>
-              <Tab value="drafts" count={counts.drafts}>
-                Drafts
-              </Tab>
-            </Tabs>
-          </div>
-          <div
-            data-slot="project-list-tools"
-            className="flex shrink-0 items-center gap-space-2 pb-space-2"
-          >
-            <div className="w-[240px]">
-              <SearchField
-                value={query}
-                onChange={(value) => {
-                  setReordering(false);
-                  void setQuery(value || null);
-                }}
-                placeholder="Search projects or tags…"
-              />
-            </div>
-            {/* View toggle 94:2148: `muted`, padding 2, gap 2, radius md; options padding 8, radius sm. */}
-            <div
-              role="group"
-              aria-label="View"
-              data-slot="project-view-toggle"
-              className="flex gap-space-0-5 rounded-md bg-muted p-space-0-5"
-            >
-              <button
-                type="button"
-                aria-label="List view"
-                aria-pressed={layout === "list"}
-                onClick={() => void setView(null)}
-                className={VIEW_OPTION}
-              >
-                <Icon name="menu-01" size={16} />
-              </button>
-              <button
-                type="button"
-                aria-label="Grid view"
-                aria-pressed={layout === "grid"}
-                disabled={inReorder}
-                onClick={() => void setView("grid")}
-                className={VIEW_OPTION}
-              >
-                <Icon name="dashboard-square-01" size={16} />
-              </button>
-            </div>
+              {inReorder ? "Done" : "Reorder"}
+            </Button>
+            <Button asChild>
+              <Link href="/admin/projects/new">
+                <Icon name="plus-sign" size={16} />
+                Add project
+              </Link>
+            </Button>
           </div>
         </div>
 
-        {selectedShown.length > 0 && !inReorder ? (
-          <BulkBar
-            count={selectedShown.length}
-            busy={busy}
-            onPublish={() => void runBulk("publish")}
-            onUnpublish={() => void runBulk("unpublish")}
-            onDelete={() => setConfirmDelete(true)}
-            onClear={() => setSelected(new Set())}
-          />
-        ) : null}
-
-        <p className="sr-only" aria-live="polite">
-          {reorder.announcement}
-        </p>
-
-        {layout === "grid" ? (
-          <ProjectGrid rows={rows} onSelect={select} menu={menu} empty={empty} />
-        ) : (
-          <ProjectTable
-            rows={rows}
-            allSelected={shown.length > 0 && shown.every((i) => selected.has(i.id))}
-            onSelectAll={(checked) => setSelected(checked ? new Set(shownIds) : new Set())}
-            onSelect={select}
-            reorder={
-              inReorder
-                ? {
-                    register: reorder.register,
-                    movingId: reorder.movingId,
-                    keyboardId: reorder.keyboardId,
-                    onHandlePointerDown: reorder.onHandlePointerDown,
-                    onHandleKeyDown: reorder.onHandleKeyDown,
-                    move,
-                  }
-                : null
-            }
-            menu={menu}
-            empty={empty}
-          />
-        )}
-
-        {/* Table footer 94:2370: Caption `muted-foreground`. */}
-        {items.length > 0 ? (
-          <p
-            data-slot="project-list-footnote"
-            className="text-caption leading-4 text-muted-foreground"
+        {/* List area 94:2127: gap 16. */}
+        <div className="flex flex-col gap-space-4">
+          {/* Toolbar 94:2128: bottom stroke, gap 12, tabs (gap 24) and the tools (search 240 + view toggle, gap 8). */}
+          <div
+            data-slot="project-list-toolbar"
+            className="flex items-end gap-space-3 border-b border-border"
           >
-            {listFootnote(shown.length, counts)}
-          </p>
-        ) : null}
-      </div>
+            {/* Tab widths pinned to Figma (46 / 96 / 68): Chrome sets the labels about 1px narrower. */}
+            <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[46px] [&_[role=tab]:nth-child(2)]:min-w-[96px] [&_[role=tab]:nth-child(3)]:min-w-[68px] [&_[role=tablist]]:gap-space-6">
+              <Tabs
+                value={tab}
+                onValueChange={(v) => {
+                  setReordering(false);
+                  void setTab(v as ListTab);
+                }}
+                label="Filter projects"
+              >
+                <Tab value="all" count={counts.all}>
+                  All
+                </Tab>
+                <Tab value="published" count={counts.published}>
+                  Published
+                </Tab>
+                <Tab value="drafts" count={counts.drafts}>
+                  Drafts
+                </Tab>
+              </Tabs>
+            </div>
+            <div
+              data-slot="project-list-tools"
+              className="flex shrink-0 items-center gap-space-2 pb-space-2"
+            >
+              <div className="w-[240px]">
+                <SearchField
+                  value={query}
+                  onChange={(value) => {
+                    setReordering(false);
+                    void setQuery(value || null);
+                  }}
+                  placeholder="Search projects or tags…"
+                />
+              </div>
+              {/* View toggle 94:2148: `muted`, padding 2, gap 2, radius md; options padding 8, radius sm. */}
+              <div
+                role="group"
+                aria-label="View"
+                data-slot="project-view-toggle"
+                className="flex gap-space-0-5 rounded-md bg-muted p-space-0-5"
+              >
+                <button
+                  type="button"
+                  aria-label="List view"
+                  aria-pressed={layout === "list"}
+                  onClick={() => void setView(null)}
+                  className={VIEW_OPTION}
+                >
+                  <Icon name="menu-01" size={16} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Grid view"
+                  aria-pressed={layout === "grid"}
+                  disabled={inReorder}
+                  onClick={() => void setView("grid")}
+                  className={VIEW_OPTION}
+                >
+                  <Icon name="dashboard-square-01" size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
 
-      <DeleteProjectDialog
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        count={selectedShown.length}
-        onConfirm={() => {
-          setConfirmDelete(false);
-          void runBulk("delete");
-        }}
-      />
-    </div>
+          {selectedShown.length > 0 && !inReorder ? (
+            <BulkBar
+              count={selectedShown.length}
+              busy={busy}
+              onPublish={() => void runBulk("publish")}
+              onUnpublish={() => void runBulk("unpublish")}
+              onDelete={() => setConfirmDelete(true)}
+              onClear={() => setSelected(new Set())}
+            />
+          ) : null}
+
+          <p className="sr-only" aria-live="polite">
+            {reorder.announcement}
+          </p>
+
+          {layout === "grid" ? (
+            <ProjectGrid rows={rows} onSelect={select} menu={menu} empty={empty} />
+          ) : (
+            <ProjectTable
+              rows={rows}
+              allSelected={shown.length > 0 && shown.every((i) => selected.has(i.id))}
+              onSelectAll={(checked) => setSelected(checked ? new Set(shownIds) : new Set())}
+              onSelect={select}
+              reorder={
+                inReorder
+                  ? {
+                      register: reorder.register,
+                      movingId: reorder.movingId,
+                      keyboardId: reorder.keyboardId,
+                      onHandlePointerDown: reorder.onHandlePointerDown,
+                      onHandleKeyDown: reorder.onHandleKeyDown,
+                      move,
+                    }
+                  : null
+              }
+              menu={menu}
+              empty={empty}
+            />
+          )}
+
+          {/* Table footer 94:2370: Caption `muted-foreground`. */}
+          {items.length > 0 ? (
+            <p
+              data-slot="project-list-footnote"
+              className="text-caption leading-4 text-muted-foreground"
+            >
+              {listFootnote(shown.length, counts)}
+            </p>
+          ) : null}
+        </div>
+
+        <DeleteProjectDialog
+          open={confirmDelete}
+          onOpenChange={setConfirmDelete}
+          count={selectedShown.length}
+          onConfirm={() => {
+            setConfirmDelete(false);
+            void runBulk("delete");
+          }}
+        />
+      </div>
+    </>
   );
 }

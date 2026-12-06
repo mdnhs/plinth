@@ -42,7 +42,12 @@ export function BasicsCard({
       title="Basics"
       description="Name, your role and where it lives."
     >
-      <div data-slot="project-row" className="grid grid-cols-2 items-start gap-space-4">
+      {/* Below lg, the name, role, year, live site and cover are in the mobile Basics card (PRJ-052). */}
+      <div
+        data-slot="project-row"
+        data-testid="project-desktop-name-role"
+        className="hidden grid-cols-2 items-start gap-space-4 lg:grid"
+      >
         <Input
           label="Project name"
           value={value.name}
@@ -60,17 +65,22 @@ export function BasicsCard({
           onBlur={() => validate("role")}
         />
       </div>
-      <div data-slot="project-row" className="grid grid-cols-2 items-start gap-space-4">
-        <Input
-          label="Live site"
-          type="url"
-          leadingIcon="globe-02"
-          placeholder="https://"
-          value={value.liveUrl ?? ""}
-          error={errors.liveUrl}
-          onChange={(e) => update({ liveUrl: e.target.value || null })}
-          onBlur={() => validate("liveUrl")}
-        />
+      <div
+        data-slot="project-row"
+        className="grid grid-cols-1 items-start gap-space-4 lg:grid-cols-2"
+      >
+        <div className="hidden lg:contents">
+          <Input
+            label="Live site"
+            type="url"
+            leadingIcon="globe-02"
+            placeholder="https://"
+            value={value.liveUrl ?? ""}
+            error={errors.liveUrl}
+            onChange={(e) => update({ liveUrl: e.target.value || null })}
+            onBlur={() => validate("liveUrl")}
+          />
+        </div>
         <CategoryField
           value={value.category}
           options={categories}
@@ -79,21 +89,26 @@ export function BasicsCard({
           onBlur={() => validate("category")}
         />
       </div>
-      <div data-slot="project-row" className="grid grid-cols-2 items-start gap-space-4">
-        <Input
-          label="Year"
-          inputMode="numeric"
-          leadingIcon="calendar-03"
-          placeholder="2025"
-          maxLength={4}
-          value={value.year === null ? "" : String(value.year)}
-          error={errors.year}
-          onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
-            update({ year: digits ? Number(digits) : null });
-          }}
-          onBlur={() => validate("year")}
-        />
+      <div
+        data-slot="project-row"
+        className="grid grid-cols-1 items-start gap-space-4 lg:grid-cols-2"
+      >
+        <div className="hidden lg:contents">
+          <Input
+            label="Year"
+            inputMode="numeric"
+            leadingIcon="calendar-03"
+            placeholder="2025"
+            maxLength={4}
+            value={value.year === null ? "" : String(value.year)}
+            error={errors.year}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+              update({ year: digits ? Number(digits) : null });
+            }}
+            onBlur={() => validate("year")}
+          />
+        </div>
         <Input
           label="Source code"
           type="url"
@@ -129,7 +144,9 @@ export function BasicsCard({
           </p>
         ) : null}
       </div>
-      <CoverField {...cover} />
+      <div data-testid="project-desktop-cover" className="hidden lg:contents">
+        <CoverField {...cover} />
+      </div>
     </EditorCard>
   );
 }

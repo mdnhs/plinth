@@ -4,6 +4,7 @@
 import { useId, useState } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
+import { FieldMessage } from "@/shared/ui/input/field-message";
 import { PROJECT_LIMITS } from "../../schemas/project";
 
 const NEW = "\u0000new";
@@ -58,6 +59,7 @@ export function CategoryField({
           id={id}
           value={value}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-message` : undefined}
           onChange={(e) => {
             if (e.target.value === NEW) {
               onChange("");
@@ -68,7 +70,7 @@ export function CategoryField({
           }}
           onBlur={onBlur}
           data-slot="select"
-          className="h-11 w-full cursor-pointer appearance-none rounded-md border border-input bg-background py-space-2-5 pr-9 pl-space-3 text-body-small text-foreground outline-none focus-visible:ring-focus"
+          className="h-11 w-full cursor-pointer appearance-none rounded-md border border-input bg-background py-space-2-5 pr-9 pl-space-3 text-body-small text-foreground outline-none focus-visible:ring-focus aria-invalid:border-destructive aria-invalid:focus-visible:ring-focus-error"
         >
           <option value="">No type</option>
           {all.map((category) => (
@@ -85,6 +87,8 @@ export function CategoryField({
           <Icon name="arrow-down-01" size={16} />
         </span>
       </div>
+      {/* The Input's message row: the error under the select, read with it (Task 4 review M5). */}
+      <FieldMessage id={`${id}-message`} slot="select" error={error} />
     </div>
   );
 }

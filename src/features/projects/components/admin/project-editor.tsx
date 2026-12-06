@@ -2,12 +2,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   AdminFloatingBar,
   adminFetch,
   showApiErrorToast,
+  useMobileAppBar,
   useOnline,
   useUnsavedChanges,
   validationSummary,
@@ -32,7 +33,9 @@ import {
 } from "../../schemas/project";
 import { BasicsCard } from "./basics-card";
 import { ContentCard } from "./content-card";
+import type { CoverFieldProps } from "./cover-field";
 import { coverVariantKey } from "./list-parts";
+import { MobileProjectEditor } from "./mobile-project-editor";
 import { PreviewColumn } from "./preview-column";
 import { DeleteProjectDialog, RowMenu, runProjectAction, type RowMenuProject } from "./row-menu";
 import { SharingCard } from "./sharing-card";
@@ -190,7 +193,10 @@ export function ProjectEditor({
 
   const focusFirstError = useCallback(() => {
     requestAnimationFrame(() => {
-      const invalid = formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+      // The mobile and desktop layouts both render some fields (CSS shows one): focus the visible one.
+      const invalid = [
+        ...(formRef.current?.querySelectorAll<HTMLElement>("[aria-invalid='true']") ?? []),
+      ].find((el) => (typeof el.checkVisibility === "function" ? el.checkVisibility() : true));
       invalid?.focus();
       invalid?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     });
@@ -409,15 +415,46 @@ export function ProjectEditor({
       ? `Published · ${relativeTime(current.publishedAt, clock)}`
       : undefined;
   const errorCount = Object.keys(errors).length;
+  const discardAction = isDirty ? discard : undefined;
+  const coverProps: CoverFieldProps = {
+    url: coverUrl,
+    fileName: cover.fileName,
+    hasCover: Boolean(value.coverKey),
+    uploading: cover.uploading,
+    error: cover.error ?? errors.coverKey ?? null,
+    invalid: Boolean(errors.coverKey),
+    disabled: uploadsDisabled,
+    onPick: (file) => void pickCover(file),
+    onRemove: () => {
+      setCover({ uploading: false, error: null, fileName: null });
+      update({ coverKey: null, coverVariants: [] });
+    },
+  };
+
+  // The mobile app bar's eye (PRJ-052): the public case study of a live project, disabled otherwise. Keyed by this
+  // route's pathname, so the next route never shows it.
+  const liveSlug = live && current ? current.published.slug : null;
+  const pathname = usePathname();
+  const setTrailing = useMobileAppBar((s) => s.setTrailing);
+  const clearTrailing = useMobileAppBar((s) => s.clearTrailing);
+  useEffect(() => {
+    setTrailing(
+      pathname,
+      liveSlug
+        ? { href: `/projects/${liveSlug}`, external: true, disabled: false }
+        : { disabled: true },
+    );
+  }, [liveSlug, pathname, setTrailing]);
+  useEffect(() => () => clearTrailing(pathname), [clearTrailing, pathname]);
 
   return (
     <div
       ref={formRef}
-      className="relative flex flex-col gap-space-6 pb-24"
+      className="relative flex flex-col gap-space-4 pb-[150px] lg:gap-space-6 lg:pb-24"
       data-slot="project-editor"
     >
-      {/* Header group 163:6724: back link, then the page header (gap 12). */}
-      <div data-slot="project-edit-header" className="flex flex-col gap-space-3">
+      {/* Header group 163:6724: back link, then the page header (gap 12). Below lg the app bar has the title. */}
+      <div data-slot="project-edit-header" className="hidden flex-col gap-space-3 lg:flex">
         <Link
           href="/admin/projects"
           onClick={onBack}
@@ -528,7 +565,40 @@ export function ProjectEditor({
 
       {/* Columns 163:6737: form 720 (cards 20 apart) and the 360 preview column, gap 24. */}
       <div className="grid items-start gap-space-6 xl:grid-cols-[minmax(0,720px)_360px]">
-        <div data-slot="project-form" className="flex min-w-0 flex-col gap-space-5">
+        <div data-slot="project-form" className="flex min-w-0 flex-col gap-space-4 lg:gap-space-5">
+          {/* Below lg (OD-54) the mobile parts (PRJ-052, OD-144), then the remaining desktop cards (OD-93). */}
+          <div className="lg:hidden">
+            <MobileProjectEditor
+              title={isNew ? "New project" : "Edit project"}
+              value={value}
+              update={update}
+              errors={errors}
+              validate={validate}
+              status={current?.status ?? "draft"}
+              statusMeta={statusMeta(
+                current?.status ?? "draft",
+                current?.publishedAt ?? null,
+                clock,
+              )}
+              cover={coverProps}
+              gallery={{
+                items: value.gallery,
+                onChange: (gallery) => update({ gallery }),
+                publicBaseUrl,
+                disabled: uploadsDisabled,
+                editor: galleryEditor,
+              }}
+              bar={{
+                state: barState,
+                dirtyCount,
+                savedDetail,
+                disabled: !online,
+                onDiscard: discardAction,
+                onSaveDraft: () => void persist("draft"),
+                onPublish: () => void persist("publish"),
+              }}
+            />
+          </div>
           <BasicsCard
             value={value}
             update={update}
@@ -536,19 +606,7 @@ export function ProjectEditor({
             validate={validate}
             categories={categories}
             featuredOthers={featuredOthers}
-            cover={{
-              url: coverUrl,
-              fileName: cover.fileName,
-              hasCover: Boolean(value.coverKey),
-              uploading: cover.uploading,
-              error: cover.error ?? errors.coverKey ?? null,
-              disabled: uploadsDisabled,
-              onPick: (file) => void pickCover(file),
-              onRemove: () => {
-                setCover({ uploading: false, error: null, fileName: null });
-                update({ coverKey: null, coverVariants: [] });
-              },
-            }}
+            cover={coverProps}
           />
           <ContentCard
             value={value}
@@ -560,17 +618,19 @@ export function ProjectEditor({
             mediaBaseUrl={publicBaseUrl}
             onUploadImage={uploadsDisabled ? undefined : uploadDetailsImage}
           />
-          <GalleryCard
-            slotPrefix="project"
-            title="Gallery"
-            description="Screenshots shown under the case study. Drag to reorder."
-            footnote="Captions appear under each photo in the lightbox and are read by screen readers. Hover a photo to replace or delete it."
-            gallery={value.gallery}
-            onChange={(gallery) => update({ gallery })}
-            publicBaseUrl={publicBaseUrl}
-            disabled={uploadsDisabled}
-            editor={galleryEditor}
-          />
+          <div className="hidden lg:contents">
+            <GalleryCard
+              slotPrefix="project"
+              title="Gallery"
+              description="Screenshots shown under the case study. Drag to reorder."
+              footnote="Captions appear under each photo in the lightbox and are read by screen readers. Hover a photo to replace or delete it."
+              gallery={value.gallery}
+              onChange={(gallery) => update({ gallery })}
+              publicBaseUrl={publicBaseUrl}
+              disabled={uploadsDisabled}
+              editor={galleryEditor}
+            />
+          </div>
           <SharingCard
             value={value}
             update={update}
@@ -588,7 +648,7 @@ export function ProjectEditor({
             <DangerZoneCard onDelete={() => setConfirmDelete(true)} disabled={!online} />
           ) : null}
         </div>
-        <div className="xl:sticky xl:top-20">
+        <div className="hidden lg:block xl:sticky xl:top-20">
           <PreviewColumn value={value} coverUrl={previewCoverUrl} />
         </div>
       </div>
@@ -600,7 +660,7 @@ export function ProjectEditor({
           dirtyCount={dirtyCount}
           savedDetail={savedDetail}
           disabled={!online}
-          onDiscard={isDirty ? discard : undefined}
+          onDiscard={discardAction}
           onSaveDraft={() => void persist("draft")}
           onPublish={() => void persist("publish")}
         />

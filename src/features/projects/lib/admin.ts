@@ -109,7 +109,8 @@ const DONE: Record<ProjectBulkAction, string> = {
 
 /**
  * The one toast of a bulk answer (PRJ-033, OD-145): "3 published · 1 needs fixes". Every item that is not `ok`
- * (a stale version, a missing row, failing checks or an unexpected `internal` error) counts as a failure.
+ * (a stale version, a missing row, failing checks or an unexpected `internal` error) counts as a failure; only failing
+ * checks read "needs fixes", the rest "failed" ("1 published · 1 needs fixes · 1 failed").
  */
 export function bulkToast(
   action: ProjectBulkAction,
@@ -119,11 +120,16 @@ export function bulkToast(
   const failed = results.length - done;
   const head = `${done} ${DONE[action]}`;
   if (failed === 0) return { type: "success", title: head };
-  const tail =
+  // Only a publish refused for its content "needs fixes"; a server error or a stale version just failed (OD-152).
+  const needFixes =
     action === "publish"
-      ? `${failed} ${failed === 1 ? "needs" : "need"} fixes`
-      : `${failed} failed`;
-  return { type: "error", title: `${head} · ${tail}` };
+      ? results.filter((r) => !r.ok && r.code === "validation_failed").length
+      : 0;
+  const other = failed - needFixes;
+  const parts = [head];
+  if (needFixes > 0) parts.push(`${needFixes} ${needFixes === 1 ? "needs" : "need"} fixes`);
+  if (other > 0) parts.push(`${other} failed`);
+  return { type: "error", title: parts.join(" · ") };
 }
 
 /** The edit header meta (PRJ-037). */

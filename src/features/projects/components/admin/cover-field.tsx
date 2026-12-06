@@ -12,7 +12,11 @@ export type CoverFieldProps = {
   hasCover: boolean;
   uploading: boolean;
   error: string | null;
+  /** A blocking check failed (no cover on publish): Replace is marked invalid so the error focus reaches it. */
+  invalid?: boolean;
   disabled: boolean;
+  /** The mobile Basics row (PRJ-052): Remove and Replace wrap below, 44px high. */
+  compact?: boolean;
   onPick: (file: File) => void;
   onRemove: () => void;
 };
@@ -27,6 +31,8 @@ export function CoverField({
   hasCover,
   uploading,
   error,
+  invalid = false,
+  compact = false,
   disabled,
   onPick,
   onRemove,
@@ -40,6 +46,47 @@ export function CoverField({
     const file = event.dataTransfer.files?.[0];
     if (file && !disabled) onPick(file);
   };
+  const actions = (
+    <>
+      {hasCover ? (
+        <Button
+          variant="ghost"
+          onClick={onRemove}
+          disabled={uploading}
+          className={compact ? "min-h-11" : undefined}
+        >
+          Remove
+        </Button>
+      ) : null}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="sr-only"
+        aria-hidden="true"
+        aria-label="Upload cover image"
+        aria-describedby={messageId}
+        tabIndex={-1}
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) onPick(file);
+        }}
+      />
+      <Button
+        variant="outline"
+        leadingIcon="upload-04"
+        disabled={disabled || uploading}
+        aria-describedby={messageId}
+        aria-invalid={invalid || undefined}
+        className={compact ? "min-h-11" : undefined}
+        onClick={() => inputRef.current?.click()}
+      >
+        Replace
+      </Button>
+    </>
+  );
   return (
     <div
       data-testid="project-cover-row"
@@ -52,7 +99,7 @@ export function CoverField({
       }}
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
-      className="flex items-center gap-space-4 rounded-lg border border-dashed border-border px-space-4 py-space-3-5 data-[over]:border-brand data-[over]:bg-brand-subtle"
+      className={`flex items-center gap-space-4 rounded-lg border border-dashed border-border px-space-4 py-space-3-5 data-[over]:border-brand data-[over]:bg-brand-subtle ${compact ? "flex-wrap" : ""}`}
     >
       <span
         data-slot="project-cover-thumb"
@@ -91,36 +138,14 @@ export function CoverField({
           </span>
         )}
       </div>
-      {hasCover ? (
-        <Button variant="ghost" onClick={onRemove} disabled={uploading}>
-          Remove
-        </Button>
-      ) : null}
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        className="sr-only"
-        aria-hidden="true"
-        aria-label="Upload cover image"
-        aria-describedby={messageId}
-        tabIndex={-1}
-        disabled={disabled}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) onPick(file);
-        }}
-      />
-      <Button
-        variant="outline"
-        leadingIcon="upload-04"
-        disabled={disabled || uploading}
-        aria-describedby={messageId}
-        onClick={() => inputRef.current?.click()}
-      >
-        Replace
-      </Button>
+      {compact ? (
+        // Mobile (PRJ-052): the buttons wrap under the thumbnail and text, 44px high (touch targets).
+        <div data-slot="project-cover-actions" className="flex w-full justify-end gap-space-2">
+          {actions}
+        </div>
+      ) : (
+        actions
+      )}
     </div>
   );
 }

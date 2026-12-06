@@ -164,7 +164,22 @@ describe("projects admin helpers", () => {
       bulkToast("publish", [ok("a"), fail("b", "validation_failed"), fail("c", "internal")]),
     ).toEqual({
       type: "error",
-      title: "1 published · 2 need fixes",
+      title: "1 published · 1 needs fixes · 1 failed",
+    });
+    // A server error or a stale version is not a content problem: it is never "needs fixes" (Task 4 review M2).
+    expect(bulkToast("publish", [ok("a"), fail("b", "internal")])).toEqual({
+      type: "error",
+      title: "1 published · 1 failed",
+    });
+    expect(
+      bulkToast("publish", [
+        fail("a", "validation_failed"),
+        fail("b", "validation_failed"),
+        fail("c", "version_conflict"),
+      ]),
+    ).toEqual({
+      type: "error",
+      title: "0 published · 2 need fixes · 1 failed",
     });
     expect(bulkToast("unpublish", [ok("a"), ok("b")])).toEqual({
       type: "success",

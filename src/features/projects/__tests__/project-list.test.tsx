@@ -19,6 +19,8 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push, replace: vi.fn() }),
 }));
+// The mobile list (lg:hidden in the browser) is covered by project-mobile.test.tsx; jsdom applies no CSS.
+vi.mock("../components/admin/mobile-project-list", () => ({ MobileProjectList: () => null }));
 
 const now = new Date("2026-12-06T12:00:00Z");
 const cover = (n: number) => `uploads/2026/00000000-0000-4000-8000-00000000000${n}-w1600.webp`;
@@ -494,6 +496,36 @@ describe("ProjectList (/admin/projects)", () => {
     expect(rows()[0]).toHaveTextContent("Skyvoya");
   });
 
+  it("[PRJ-034] after a failed order save the queued saves are dropped, so the server keeps the order the list shows", async () => {
+    const user = userEvent.setup();
+    let fail!: (res: Response) => void;
+    fetchSpy.mockImplementationOnce(() => new Promise<Response>((resolve) => (fail = resolve)));
+    fetchSpy.mockResolvedValue(jsonResponse(200, { orderVersion: 5 }));
+    setup();
+    await user.click(screen.getByRole("button", { name: /Reorder/ }));
+    await user.click(screen.getByRole("button", { name: "Move Tripwell up" }));
+    await user.click(screen.getByRole("button", { name: "Move Canvasly up" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    await act(async () => fail(jsonResponse(500, { error: { code: "internal", message: "x" } })));
+    expect(await screen.findByText("Couldn't save changes")).toBeInTheDocument();
+    expect(rows()[0]).toHaveTextContent("Skyvoya");
+    expect(rows()[1]).toHaveTextContent("Tripwell");
+    expect(rows()[2]).toHaveTextContent("Canvasly");
+    // The second move's save never reaches the server (it would persist the reverted first move).
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    // A move after the failure saves again, from the order the list shows.
+    await user.click(screen.getByRole("button", { name: "Move Basketly up" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String((fetchSpy.mock.calls[1]![1] as RequestInit).body)).ids).toEqual([
+      id(0),
+      id(1),
+      id(3),
+      id(2),
+      id(4),
+    ]);
+  });
+
   it("[PRJ-034] a 409 on the order reloads the list from the server", async () => {
     const user = userEvent.setup();
     const server = figmaItems();
@@ -532,6 +564,17 @@ describe("ProjectList (/admin/projects)", () => {
     expect(screen.getByRole("region", { name: "Bulk actions" })).toHaveTextContent(
       "1 project selected",
     );
+  });
+
+  it("[PRJ-035] the grid card's ⋯ is one size: the 40px round button of 109:5125 with a 44px hit area", () => {
+    setup(list(), "?view=grid");
+    const more = screen.getByRole("button", { name: "More actions for Skyvoya" });
+    const classes = more.className.split(/\s+/);
+    expect(classes).toContain("size-10");
+    expect(classes).not.toContain("size-11");
+    expect(classes).toContain("rounded-full");
+    expect(classes).not.toContain("rounded-md");
+    expect(classes).toContain("after:-inset-0.5");
   });
 
   it("[PRJ-036] first run shows No projects yet with Add project", () => {

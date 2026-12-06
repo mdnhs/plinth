@@ -94,15 +94,18 @@ export function ContentCard({
       title="Content"
       description="What visitors read on the card and on the detail page."
     >
-      <Textarea
-        label="Summary"
-        value={value.summary}
-        error={errors.summary}
-        counter={`${value.summary.length} / ${PROJECT_LIMITS.summary}`}
-        helper="Shown collapsed on the card — keep it to 2 lines (≈180 characters)."
-        onChange={(e) => update({ summary: e.target.value })}
-        onBlur={() => validate("summary")}
-      />
+      {/* Below lg the Summary is the mobile SUMMARY card (PRJ-052). */}
+      <div className="hidden lg:contents">
+        <Textarea
+          label="Summary"
+          value={value.summary}
+          error={errors.summary}
+          counter={`${value.summary.length} / ${PROJECT_LIMITS.summary}`}
+          helper="Shown collapsed on the card — keep it to 2 lines (≈180 characters)."
+          onChange={(e) => update({ summary: e.target.value })}
+          onBlur={() => validate("summary")}
+        />
+      </div>
       <Input
         label="Impact"
         value={value.impact}

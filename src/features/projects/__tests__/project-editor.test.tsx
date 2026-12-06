@@ -19,6 +19,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 // The Tiptap editor is covered by RTE tests; here a textarea stands in for it.
+// The mobile editor (lg:hidden in the browser) is covered by project-mobile.test.tsx; jsdom applies no CSS.
+vi.mock("../components/admin/mobile-project-editor", () => ({ MobileProjectEditor: () => null }));
 vi.mock("@/shared/ui/rich-text-editor", () => ({
   RichTextEditor: ({ label }: { label: string }) => <textarea aria-label={label} />,
 }));
@@ -183,6 +185,24 @@ describe("ProjectEditor (/admin/projects/[id])", () => {
     expect(input).toHaveFocus();
     await user.type(input, "Open source");
     expect(saveBar()).toHaveTextContent("1 field edited");
+  });
+
+  it("[PRJ-038] a Type error is shown under the select and described by it", async () => {
+    fetchSpy.mockResolvedValueOnce(
+      json(400, {
+        error: {
+          code: "validation_failed",
+          message: "Invalid",
+          issues: [{ path: ["category"], message: "Use 30 characters or fewer" }],
+        },
+      }),
+    );
+    setup();
+    fireEvent.change(screen.getByLabelText("Your role"), { target: { value: "Lead" } });
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Save draft" }));
+    const select = screen.getByLabelText("Type");
+    await waitFor(() => expect(select).toHaveAttribute("aria-invalid", "true"));
+    expect(select).toHaveAccessibleDescription("Use 30 characters or fewer");
   });
 
   it("[PRJ-038] the year field keeps 4 digits only", () => {
@@ -503,6 +523,18 @@ describe("ProjectEditor (/admin/projects/[id])", () => {
     const body = JSON.parse(String((fetchSpy.mock.calls[1]![1] as RequestInit).body));
     expect(body.version).toBe(4);
     expect(body.project.impact).toBe("+30%");
+  });
+
+  it("[PRJ-044] when only the cover is missing, a blocked publish marks Replace invalid and focuses it", async () => {
+    setup({ project: project({ editing: skyvoya({ coverKey: null, coverVariants: [] }) }) });
+    fireEvent.click(within(saveBar()).getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Fix 1 field before publishing")).toBeInTheDocument();
+    const replace = within(screen.getByTestId("project-cover-row")).getByRole("button", {
+      name: /Replace/,
+    });
+    expect(replace).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(replace).toHaveFocus());
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("[PRJ-044] publish is blocked with the failing checks listed and focus on the first invalid field", async () => {

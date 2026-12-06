@@ -97,6 +97,8 @@ export function mobileTabIdForPath(pathname: string): string {
 
 /** `/admin/experience/new` and `/admin/experience/<id>`: the editor screens of `109:4940`. */
 const EXPERIENCE_EDITOR = /^\/admin\/experience\/[^/]+$/;
+/** `/admin/projects/new` and `/admin/projects/<id>`: the project editor (PRJ-052, the `109:4940` look, OD-144). */
+const PROJECT_EDITOR = /^\/admin\/projects\/[^/]+$/;
 
 export type { MobileTrailingAction };
 
@@ -104,19 +106,25 @@ export type { MobileTrailingAction };
 export function mobileTitleForPath(pathname: string): string {
   if (pathname === "/admin/experience/new") return "New experience";
   if (EXPERIENCE_EDITOR.test(pathname)) return "Edit experience";
+  if (pathname === "/admin/projects/new") return "New project";
+  if (PROJECT_EDITOR.test(pathname)) return "Edit project";
   return breadcrumbForPath(pathname).page;
 }
 
 /**
  * The Detail app bar's one action (Figma `107:4776` "back, centered title, one action"): "+" on the Experience
- * list (`108:5117`, EXP-050), the eye (View on site) on its editor (`109:4940`, EXP-052; disabled until the editor
- * reports a live role). Other pages keep the account menu.
+ * list (`108:5117`, EXP-050) and the Projects list (`109:5057`, PRJ-050), the eye (View on site) on their editors
+ * (`109:4940`, EXP-052, PRJ-052; disabled until the editor reports a live role or project). Other pages keep the
+ * account menu.
  */
 export function mobileTrailingForPath(pathname: string): MobileTrailingAction | null {
   if (pathname === "/admin/experience") {
     return { label: "Add experience", icon: "plus-sign", href: "/admin/experience/new" };
   }
-  if (EXPERIENCE_EDITOR.test(pathname)) {
+  if (pathname === "/admin/projects") {
+    return { label: "Add project", icon: "plus-sign", href: "/admin/projects/new" };
+  }
+  if (EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname)) {
     return { label: "View on site", icon: "view", disabled: true };
   }
   return null;
@@ -124,11 +132,12 @@ export function mobileTrailingForPath(pathname: string): MobileTrailingAction | 
 
 /** Editor screens dock the Mobile Action Bar where the tab bar was (`109:4940` draws no tab bar, EXP-052). */
 export function hidesMobileTabBar(pathname: string): boolean {
-  return EXPERIENCE_EDITOR.test(pathname);
+  return EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname);
 }
 
 export function mobileBackHrefForPath(pathname: string): string {
   if (EXPERIENCE_EDITOR.test(pathname)) return "/admin/experience";
+  if (PROJECT_EDITOR.test(pathname)) return "/admin/projects";
   const tab = mobileTabIdForPath(pathname);
   if (tab === "content") return "/admin/content";
   if (tab === "site") return "/admin/site";

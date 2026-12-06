@@ -141,6 +141,14 @@ export function DeleteProjectDialog({
   );
 }
 
+const TRIGGER = {
+  outline:
+    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-background text-foreground outline-none hover:bg-accent active:bg-border focus-visible:ring-focus",
+  // 40px as drawn; the 2px `after` ring makes the hit area 44px.
+  round:
+    "relative inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground outline-none after:absolute after:-inset-0.5 hover:bg-accent active:bg-border focus-visible:ring-focus",
+} as const;
+
 /**
  * The ⋯ menu (PRJ-032, `116:5653` look): Edit, View on site (disabled for drafts and when the case study is off),
  * Duplicate, Move to drafts (hidden on drafts), Discard draft (published with a saved draft), separator, Delete.
@@ -153,7 +161,7 @@ export function RowMenu({
   onReload,
   unsavedEdits = false,
   withEdit = true,
-  triggerClassName,
+  trigger = "outline",
 }: {
   project: RowMenuProject;
   onEdit?: () => void;
@@ -163,7 +171,8 @@ export function RowMenu({
   onReload?: () => void;
   unsavedEdits?: boolean;
   withEdit?: boolean;
-  triggerClassName?: string;
+  /** `outline`: the 44px outline button of the table (`94:2216`); `round`: the grid card's 40px ⋯ (`109:5125`). */
+  trigger?: "outline" | "round";
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -184,12 +193,7 @@ export function RowMenu({
             type="button"
             aria-label={`More actions for ${project.name || "this project"}`}
             data-slot="row-menu-trigger"
-            className={[
-              "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input bg-background text-foreground outline-none hover:bg-accent active:bg-border focus-visible:ring-focus",
-              triggerClassName,
-            ]
-              .filter(Boolean)
-              .join(" ")}
+            className={TRIGGER[trigger]}
           >
             <Icon name="more-horizontal" size={22} />
           </button>

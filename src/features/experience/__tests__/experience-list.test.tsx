@@ -451,6 +451,30 @@ describe("ExperienceList (/admin/experience)", () => {
     expect(screen.queryByText(/changed in another tab/)).toBeNull();
   });
 
+  it("[EXP-032] after a failed save the queued saves are dropped, so the server keeps the order the list shows", async () => {
+    let first!: (r: Response) => void;
+    fetchSpy
+      .mockImplementationOnce(() => new Promise<Response>((r) => (first = r)))
+      .mockResolvedValue(jsonResponse(200, { orderVersion: 6 }));
+    setup();
+    const handle = () => screen.getByRole("button", { name: "Reorder Jr. Software Engineer" });
+    fireEvent.keyDown(handle(), { key: " " });
+    fireEvent.keyDown(handle(), { key: "ArrowUp" });
+    fireEvent.keyDown(handle(), { key: " " });
+    fireEvent.keyDown(handle(), { key: " " });
+    fireEvent.keyDown(handle(), { key: "ArrowUp" });
+    fireEvent.keyDown(handle(), { key: " " });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    await act(async () =>
+      first(jsonResponse(500, { error: { code: "internal", message: "boom" } })),
+    );
+    expect(await screen.findByText("Couldn't save changes")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")[3]).toHaveTextContent("Jr. Software Engineer");
+    await new Promise((r) => setTimeout(r, 20));
+    // The second move (which carries the reverted first one) never reaches the server.
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("[EXP-030] new server data (a refresh or a revisit) replaces the list state", () => {
     const view = setup(list([row(0), row(1)]));
     expect(screen.getAllByRole("row")).toHaveLength(3);
