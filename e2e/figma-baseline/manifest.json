@@ -967,5 +967,90 @@
     "name": "experience-lightbox",
     "nodeId": "2062:13849",
     "project": "desktop-1440"
+  },
+  {
+    "name": "projects-list-header",
+    "nodeId": "94:2122",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "projects-list-toolbar",
+    "nodeId": "94:2128",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "projects-bulk-bar",
+    "nodeId": "94:2160",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "projects-list-card",
+    "nodeId": "94:2184",
+    "project": "desktop-1440",
+    "crop": [0, 8, 1104, 385]
+  },
+  {
+    "name": "projects-first-run",
+    "nodeId": "101:4489",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "projects-edit-header",
+    "nodeId": "163:6724",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "projects-basics",
+    "nodeId": "163:6739",
+    "project": "desktop-1440",
+    "crop": [0, 0, 720, 552]
+  },
+  {
+    "name": "projects-content",
+    "nodeId": "163:6766",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 814]
+  },
+  {
+    "name": "projects-gallery",
+    "nodeId": "163:6841",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 876]
+  },
+  {
+    "name": "projects-sharing",
+    "nodeId": "2093:16938",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 382]
+  },
+  {
+    "name": "projects-visibility",
+    "nodeId": "163:6868",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 190]
+  },
+  {
+    "name": "projects-danger",
+    "nodeId": "163:6882",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 74]
+  },
+  {
+    "name": "projects-live-preview",
+    "nodeId": "163:6888",
+    "project": "desktop-1440",
+    "crop": [0, 0, 360, 294]
+  },
+  {
+    "name": "projects-ready",
+    "nodeId": "163:6918",
+    "project": "desktop-1440",
+    "crop": [0, 8, 360, 208]
+  },
+  {
+    "name": "projects-save-bar",
+    "nodeId": "163:6938",
+    "project": "desktop-1440",
+    "crop": [20, 12, 760, 62]
   }
 ]

@@ -246,6 +246,54 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
     expect(revalidatedTags).toEqual([]);
   });
 
+  it("[PRJ-030] admin list rows carry the published slug and visibility next to the draft values", async () => {
+    const created = await create();
+    const live = await service.publishProject(
+      created.id,
+      item({ featured: true }),
+      created.version,
+    );
+    await service.saveProjectDraft(
+      created.id,
+      item({ slug: "skyvoya-2", featured: false, showOnHomepage: false }),
+      live.version,
+    );
+    const [row] = (await service.readAdminProjectList()).items;
+    expect(row!.editing).toMatchObject({ slug: "skyvoya-2", showOnHomepage: false });
+    expect(row!.published).toEqual({
+      slug: "skyvoya",
+      featured: true,
+      showOnHomepage: true,
+      showCaseStudy: true,
+    });
+  });
+
+  it("[PRJ-038] the editor context lists used categories, stack suggestions and the other featured projects", async () => {
+    const a = await create({ name: "Alpha", category: "Web apps", stack: ["Next.js", "Konva"] });
+    await service.publishProject(
+      a.id,
+      item({
+        name: "Alpha",
+        slug: "alpha",
+        featured: true,
+        category: "Web apps",
+        stack: ["Next.js", "Konva"],
+      }),
+      a.version,
+    );
+    await create({ name: "Beta", category: "Plugins", stack: ["Next.js"] });
+    const c = await create({ name: "Gamma", category: "" });
+    const context = await service.readProjectEditorContext(c.id);
+    expect(context.categories).toEqual(["Web apps", "Plugins"]);
+    expect(context.stackPool).toEqual(["Next.js", "Konva"]);
+    expect(context.featuredOthers).toBe(1);
+    expect((await service.readProjectEditorContext(a.id)).featuredOthers).toBe(0);
+    expect((await service.readProjectEditorContext(null)).storage).toEqual({
+      configured: expect.any(Boolean),
+      publicBaseUrl: null,
+    });
+  });
+
   it("[PRJ-003] a stale draft save is a version conflict and writes nothing", async () => {
     const created = await create();
     await service.saveProjectDraft(created.id, item({ name: "First" }), created.version);

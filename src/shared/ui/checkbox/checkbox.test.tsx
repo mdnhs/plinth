@@ -16,6 +16,14 @@ describe("Checkbox", () => {
     expect(screen.getByRole("checkbox", { name: "Keep me signed in" })).toBeTruthy();
   });
 
+  it("[DSN-056] a hidden label still names the checkbox (table rows, where the column explains it)", () => {
+    render(
+      <Checkbox checked={false} onCheckedChange={() => {}} label="Select Skyvoya" labelHidden />,
+    );
+    expect(screen.getByRole("checkbox", { name: "Select Skyvoya" })).toBeTruthy();
+    expect(screen.getByText("Select Skyvoya")).toHaveClass("sr-only");
+  });
+
   it("[DSN-054] unchecked, checked and indeterminate map to aria-checked false, true, mixed", () => {
     const { rerender } = render(<Checkbox checked={false} onCheckedChange={() => {}} label="L" />);
     expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe("false");

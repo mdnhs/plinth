@@ -8,8 +8,10 @@ import { Icon } from "@/shared/ui/icon/icon";
 type CheckboxProps = {
   checked: boolean | "indeterminate";
   onCheckedChange: (checked: boolean) => void;
-  /** Visible label, wired to the box with htmlFor. */
+  /** Visible label (screen-reader-only when `labelHidden`), wired to the box with htmlFor. */
   label: string;
+  /** Hides the label visually (Figma: "hide it only inside table rows where the column explains it"). */
+  labelHidden?: boolean;
   disabled?: boolean;
 };
 
@@ -24,7 +26,13 @@ type CheckboxProps = {
  * (ring-focus alone would be overridden by the stroke shadow). Forced colors (Windows High Contrast): real 1px
  * CanvasText border, Highlight fill when checked or indeterminate, HighlightText tick and dash.
  */
-export function Checkbox({ checked, onCheckedChange, label, disabled }: CheckboxProps) {
+export function Checkbox({
+  checked,
+  onCheckedChange,
+  label,
+  labelHidden,
+  disabled,
+}: CheckboxProps) {
   const id = useId();
   return (
     <div className="inline-flex items-center gap-space-2" data-slot="checkbox-field">
@@ -50,9 +58,15 @@ export function Checkbox({ checked, onCheckedChange, label, disabled }: Checkbox
       <label
         htmlFor={id}
         data-slot="checkbox-label"
-        className={`text-body-small leading-[22px] whitespace-nowrap ${
-          disabled ? "cursor-not-allowed text-muted-foreground" : "cursor-pointer text-foreground"
-        }`}
+        className={
+          labelHidden
+            ? "sr-only"
+            : `text-body-small leading-[22px] whitespace-nowrap ${
+                disabled
+                  ? "cursor-not-allowed text-muted-foreground"
+                  : "cursor-pointer text-foreground"
+              }`
+        }
       >
         {label}
       </label>

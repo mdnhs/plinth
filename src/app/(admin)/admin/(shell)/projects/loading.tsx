@@ -1,2 +1,6 @@
-// The page reads uncached, per-request data: its own boundary keeps sibling navigations instant (ADM-009).
-export { default } from "../loading";
+import { AdminSkeletonList } from "@/features/admin-shell";
+
+/** Loading for the Projects list and editor (PRJ-036): steady skeleton rows, no spinner. */
+export default function AdminProjectsLoading() {
+  return <AdminSkeletonList rows={3} />;
+}

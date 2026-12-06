@@ -173,6 +173,7 @@ describe("projects Overview source (PRJ-081)", () => {
     status: "published",
     position: 0,
     editing: editing("Skyvoya"),
+    published: { slug: "skyvoya", featured: false, showOnHomepage: true, showCaseStudy: true },
     hasDraft: false,
     version: 1,
     publishedAt: new Date("2026-12-01T12:00:00Z"),

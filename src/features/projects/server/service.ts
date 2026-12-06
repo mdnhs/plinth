@@ -121,6 +121,49 @@ export async function getStackSuggestions(
   return readStackSuggestions(db(deps), options.excludeId);
 }
 
+/** What the editor needs besides the project (PRJ-038, PRJ-039, PRJ-012). */
+export type ProjectEditorContext = {
+  /** Stack suggestions from the other projects (PRJ-007). */
+  stackPool: string[];
+  /** The Type select's options: the categories of the other projects, in list order, one per spelling (OD-139). */
+  categories: string[];
+  /** Published, shown, featured projects other than this one (the "more than 4 featured" helper, OD-140). */
+  featuredOthers: number;
+  storage: { configured: boolean; publicBaseUrl: string | null };
+};
+
+/** The editor context of `/admin/projects/new` (`excludeId` null) or of one project's edit page. */
+export async function readProjectEditorContext(
+  excludeId: string | null,
+  deps: ProjectServiceDeps = {},
+): Promise<ProjectEditorContext> {
+  const database = db(deps);
+  const [list, stackPool] = await Promise.all([
+    readAdminProjectListRows(database),
+    readStackSuggestions(database, excludeId ?? undefined),
+  ]);
+  const others = list.items.filter((item) => item.id !== excludeId);
+  const seen = new Set<string>();
+  const categories: string[] = [];
+  for (const item of others) {
+    const label = item.editing.category.trim();
+    if (label && !seen.has(label.toLowerCase())) {
+      seen.add(label.toLowerCase());
+      categories.push(label);
+    }
+  }
+  const featuredOthers = others.filter(
+    (item) =>
+      item.status === "published" && item.published.featured && item.published.showOnHomepage,
+  ).length;
+  return {
+    stackPool,
+    categories,
+    featuredOthers,
+    storage: { configured: list.storageConfigured, publicBaseUrl: list.storagePublicBaseUrl },
+  };
+}
+
 /** First save of a new project (PRJ-003): a draft row at the end; nothing public changes, nothing is revalidated. */
 export async function createProjectDraft(
   input: ProjectCreateInput,

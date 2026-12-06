@@ -47,10 +47,12 @@ export {
   publishProject,
   readAdminProject,
   readAdminProjectList,
+  readProjectEditorContext,
   reorderProjects,
   saveProjectDraft,
   unpublishProject,
   type BulkItemResult,
+  type ProjectEditorContext,
   type ProjectServiceDeps,
   type ProjectWriteDeps,
 } from "./server/service";

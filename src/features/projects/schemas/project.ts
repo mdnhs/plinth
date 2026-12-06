@@ -331,6 +331,11 @@ export type AdminProjectListItem = {
   position: number;
   /** The editor's values (the draft when there is one, else the committed columns). */
   editing: ProjectSnapshotRow;
+  /**
+   * The committed columns the public site reads (live when `status` is published): the "On homepage" badge and
+   * View on site follow these, never the draft (PRJ-030, PRJ-032).
+   */
+  published: Pick<ProjectSnapshotRow, "slug" | "featured" | "showOnHomepage" | "showCaseStudy">;
   hasDraft: boolean;
   version: number;
   publishedAt: Date | null;

@@ -238,6 +238,12 @@ export async function readAdminProjectList(db: Db): Promise<AdminProjectList> {
       status: row.status,
       position: row.position,
       editing: editingOf(row),
+      published: {
+        slug: row.slug,
+        featured: row.featured,
+        showOnHomepage: row.showOnHomepage,
+        showCaseStudy: row.showCaseStudy,
+      },
       hasDraft: row.draft !== null,
       version: row.version,
       publishedAt: row.publishedAt,
