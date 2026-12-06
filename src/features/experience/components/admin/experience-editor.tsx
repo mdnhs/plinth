@@ -14,6 +14,7 @@ import {
   validationSummary,
   type AdminFetchResult,
 } from "@/features/admin-shell/client";
+import { GalleryCard, mediaUrl, useGalleryEditor } from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { AdminSaveBar, type AdminSaveBarState } from "@/shared/ui/admin/save-bar";
 import { Button } from "@/shared/ui/button";
@@ -21,8 +22,9 @@ import { Icon } from "@/shared/ui/icon/icon";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { toast } from "@/shared/ui/toast";
 import { countDirtyFields, keepLocalEdits, relativeTime, statusMeta } from "../../lib/admin";
-import { uploadExperienceImage, type UploadResult } from "../../lib/upload";
+import { UPLOAD_MAX_BYTES, uploadExperienceImage, type UploadResult } from "../../lib/upload";
 import {
+  EXPERIENCE_LIMITS,
   emptyExperienceEditable,
   experienceCreateSchema,
   experienceEditableSchema,
@@ -31,13 +33,11 @@ import {
 } from "../../schemas/experience";
 import { BasicsCard } from "./basics-card";
 import { ContentCard } from "./content-card";
-import { GalleryCard } from "./gallery-card";
-import { logoVariantKey, mediaUrl } from "./logo-tile";
+import { logoVariantKey } from "./logo-tile";
 import { MobileExperienceEditor } from "./mobile-experience-editor";
 import { PreviewColumn } from "./preview-column";
 import { DeleteRoleDialog, RowMenu, runRoleAction } from "./row-menu";
 import { SharingCard } from "./sharing-card";
-import { useGalleryEditor } from "./use-gallery-editor";
 import { DangerZoneCard, VisibilityCard } from "./visibility-card";
 
 export type ExperienceEditorProps = {
@@ -339,6 +339,8 @@ export function ExperienceEditor({
     gallery: value.gallery,
     onChange: (change) => setValue((prev) => ({ ...prev, gallery: change(prev.gallery) })),
     disabled: uploadsDisabled,
+    max: EXPERIENCE_LIMITS.gallery,
+    maxBytes: UPLOAD_MAX_BYTES.photo,
     upload: (file, onProgress) => upload(file, "photo", onProgress),
     onStorageMissing: () => setStorageMissing(true),
   });
@@ -610,6 +612,10 @@ export function ExperienceEditor({
           />
           <div className="hidden lg:contents">
             <GalleryCard
+              slotPrefix="experience"
+              title="Gallery"
+              description="Photos on the detail page. Drag to reorder — the first photo is the cover."
+              footnote="Captions appear under each photo in the lightbox and are read by screen readers. Hover a photo to replace or delete it."
               gallery={value.gallery}
               onChange={(gallery) => update({ gallery })}
               publicBaseUrl={publicBaseUrl}

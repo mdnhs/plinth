@@ -9,24 +9,28 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import type { ExperienceGalleryItemRow } from "@/server/db/schema";
+import type { GalleryItemRow } from "@/server/db/schema";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
-import { formatMegabytes } from "../../lib/upload";
-import { EXPERIENCE_LIMITS } from "../../schemas/experience";
-import { EditorCard } from "./editor-card";
+import { mediaUrl, thumbKey } from "../lib/media";
+import { formatMegabytes, formatSizeLimit } from "../lib/upload";
+import type { GalleryEditor } from "../lib/use-gallery-editor";
+import { EditorCard, type SlotPrefix } from "./editor-card";
 import { GalleryItem } from "./gallery-item";
-import { mediaUrl } from "./logo-tile";
-import { thumbKey, type GalleryEditor } from "./use-gallery-editor";
 
-export type GalleryCardProps = {
-  gallery: ExperienceGalleryItemRow[];
-  onChange: (gallery: ExperienceGalleryItemRow[]) => void;
+export type GalleryCardProps = SlotPrefix & {
+  gallery: GalleryItemRow[];
+  onChange: (gallery: GalleryItemRow[]) => void;
   publicBaseUrl: string | null;
   disabled: boolean;
   /** The shared upload queue and photo edits (one per editor, also used by the mobile gallery). */
   editor: GalleryEditor;
+  title: string;
+  /** The card header caption. */
+  description: string;
+  /** The caption under the grid. */
+  footnote: string;
 };
 
 /**
@@ -63,13 +67,20 @@ export function useLiftedTile(gridRef: RefObject<HTMLElement | null>) {
   return { drag, lift };
 }
 
-/** Gallery card `153:1113` (EXP-037, EXP-038). */
+/**
+ * Gallery card `153:1113` (EXP-037, EXP-038): the dropzone, the `Photos · N / max` label row, the 3-column grid of
+ * `Admin / Gallery Item` with pointer and keyboard reorder, and the footnote. Limits come from the `editor`.
+ */
 export function GalleryCard({
+  slotPrefix,
   gallery,
   onChange,
   publicBaseUrl,
   disabled,
   editor,
+  title,
+  description,
+  footnote,
 }: GalleryCardProps) {
   const { pending, addFiles } = editor;
   const [over, setOver] = useState(false);
@@ -108,14 +119,15 @@ export function GalleryCard({
 
   return (
     <EditorCard
-      slot="experience-gallery-card"
-      title="Gallery"
-      description="Photos on the detail page. Drag to reorder — the first photo is the cover."
+      slotPrefix={slotPrefix}
+      slot={`${slotPrefix}-gallery-card`}
+      title={title}
+      description={description}
       bodyGap="gap-space-4"
     >
       {/* Dropzone 153:1118: `surface-subtle`, 1px dashed `border-strong`, radius 12, padding 16, gap 14. */}
       <div
-        data-slot="experience-dropzone"
+        data-slot={`${slotPrefix}-dropzone`}
         data-over={over || undefined}
         aria-disabled={disabled || undefined}
         onDragOver={(e) => {
@@ -138,7 +150,7 @@ export function GalleryCard({
             Drop photos here, or click to browse
           </span>
           <span className="text-caption leading-4 text-muted-foreground">
-            JPG, PNG or WebP · up to 5 MB each · max 20 photos. You can select several at once.
+            {`JPG, PNG or WebP · up to ${formatSizeLimit(editor.maxBytes)} each · max ${editor.max} photos. You can select several at once.`}
           </span>
         </div>
         <input
@@ -167,13 +179,13 @@ export function GalleryCard({
         </Button>
       </div>
       {/* Label row 153:1125: Label/Default "Photos", Caption hint and counter, gap 8. */}
-      <div data-slot="experience-gallery-label" className="flex items-center gap-space-2">
+      <div data-slot={`${slotPrefix}-gallery-label`} className="flex items-center gap-space-2">
         <span className="text-label-default leading-5 text-foreground">Photos</span>
         <span className="min-w-px flex-1 text-caption leading-4 text-muted-foreground">
           · Drag ⠿ to reorder
         </span>
         <span className="text-caption leading-4 whitespace-nowrap text-muted-foreground">
-          {count} / {EXPERIENCE_LIMITS.gallery}
+          {count} / {editor.max}
         </span>
       </div>
 
@@ -185,7 +197,7 @@ export function GalleryCard({
       {gallery.length + pending.length > 0 ? (
         <div
           ref={gridRef}
-          data-slot="experience-gallery-grid"
+          data-slot={`${slotPrefix}-gallery-grid`}
           className="relative flex flex-wrap content-start gap-x-[17px] gap-y-5"
         >
           {gallery.map((photo, index) => {
@@ -194,7 +206,7 @@ export function GalleryCard({
               <div key={photo.id} ref={reorder.register(photo.id)} data-slot="gallery-slot">
                 {isPointerDragged ? (
                   <div
-                    data-slot="experience-gallery-drop"
+                    data-slot={`${slotPrefix}-gallery-drop`}
                     className="flex h-[183px] w-[212px] items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-accent-500 bg-brand-subtle text-label-small text-brand-foreground"
                   >
                     Drop here · position {index + 1}
@@ -255,10 +267,7 @@ export function GalleryCard({
         </div>
       ) : null}
 
-      <p className="text-caption leading-4 text-muted-foreground">
-        Captions appear under each photo in the lightbox and are read by screen readers. Hover a
-        photo to replace or delete it.
-      </p>
+      <p className="text-caption leading-4 text-muted-foreground">{footnote}</p>
     </EditorCard>
   );
 }

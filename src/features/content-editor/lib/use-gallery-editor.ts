@@ -2,10 +2,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type InputHTMLAttributes } from "react";
-import type { ExperienceGalleryItemRow } from "@/server/db/schema";
+import type { GalleryItemRow } from "@/server/db/schema";
 import { toast } from "@/shared/ui/toast";
-import { precheckUpload, type UploadResult } from "../../lib/upload";
-import { EXPERIENCE_LIMITS } from "../../schemas/experience";
+import { PHOTO_UPLOAD_RULE, precheckImage, type UploadResult, type UploadRule } from "./upload";
+
+/** The gallery limit of the Figma copy ("max 20 photos", EXP-037) unless a feature sets its own. */
+export const GALLERY_MAX = 20;
 
 export type PendingTile = {
   id: string;
@@ -18,13 +20,18 @@ export type PendingTile = {
 };
 
 export type GalleryEditorOptions = {
-  gallery: ExperienceGalleryItemRow[];
+  gallery: GalleryItemRow[];
   /**
    * Applies a change to the latest gallery (a functional update: uploads finish at any time, several in one tick,
    * and must not overwrite each other or edits made meanwhile).
    */
-  onChange: (update: (gallery: ExperienceGalleryItemRow[]) => ExperienceGalleryItemRow[]) => void;
+  onChange: (update: (gallery: GalleryItemRow[]) => GalleryItemRow[]) => void;
   disabled: boolean;
+  /** Most photos (default `GALLERY_MAX`). */
+  max?: number;
+  /** Largest photo file, checked before upload (default 5 MB, `PHOTO_UPLOAD_RULE`). */
+  maxBytes?: number;
+  /** Presign, PUT and process one photo (the feature's media route). */
   upload: (file: File, onProgress: (ratio: number) => void) => Promise<UploadResult>;
   /** Storage turned out not to be configured (409 from presign or process). */
   onStorageMissing: () => void;
@@ -35,15 +42,9 @@ const newId = () =>
     ? crypto.randomUUID()
     : `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 
-/** The variant shown in a tile (at least 424px wide for the 212px tile at 2x). */
-export function thumbKey(photo: ExperienceGalleryItemRow): string {
-  const sorted = [...photo.variants].sort((a, b) => a.width - b.width);
-  return sorted.find((v) => v.width >= 424)?.key ?? sorted.at(-1)?.key ?? photo.key;
-}
-
 /**
  * The gallery's data logic (EXP-037, EXP-038, EXP-053), one instance per editor: the upload queue (Uploading and
- * Error tiles), the 20-photo limit, Retry (re-upload, or the picker for a size/type error, OD-107), Replace,
+ * Error tiles), the photo limit (`max`), Retry (re-upload, or the picker for a size/type error, OD-107), Replace,
  * caption edits, delete and make-cover. The desktop card and the mobile gallery render it; the editor renders the
  * one hidden replacement input (`replaceInputProps`).
  */
@@ -51,9 +52,12 @@ export function useGalleryEditor({
   gallery,
   onChange,
   disabled,
+  max = GALLERY_MAX,
+  maxBytes = PHOTO_UPLOAD_RULE.maxBytes,
   upload,
   onStorageMissing,
 }: GalleryEditorOptions) {
+  const rule: UploadRule = { ...PHOTO_UPLOAD_RULE, maxBytes };
   const [pending, setPending] = useState<PendingTile[]>([]);
   const replaceRef = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<{ photoId?: string; tileId?: string } | null>(null);
@@ -69,7 +73,7 @@ export function useGalleryEditor({
       );
       if (result.ok) {
         setPending((list) => list.filter((t) => t.id !== tile.id));
-        const photo = (caption: string): ExperienceGalleryItemRow => ({
+        const photo = (caption: string): GalleryItemRow => ({
           id: replacePhotoId ?? tile.id,
           key: result.image.key,
           variants: result.image.variants,
@@ -104,13 +108,11 @@ export function useGalleryEditor({
   const addFiles = (files: File[]) => {
     if (disabled || files.length === 0) return;
     const room =
-      EXPERIENCE_LIMITS.gallery -
-      galleryRef.current.length -
-      pending.filter((t) => t.status === "uploading").length;
+      max - galleryRef.current.length - pending.filter((t) => t.status === "uploading").length;
     if (room <= 0) {
       toast({
         type: "error",
-        title: "You can add up to 20 photos",
+        title: `You can add up to ${max} photos`,
         description: "Delete a photo to add another.",
       });
       return;
@@ -118,12 +120,12 @@ export function useGalleryEditor({
     if (files.length > room) {
       toast({
         type: "error",
-        title: "You can add up to 20 photos",
+        title: `You can add up to ${max} photos`,
         description: `Only the first ${room} were added.`,
       });
     }
     for (const file of files.slice(0, room)) {
-      const pre = precheckUpload(file, "photo");
+      const pre = precheckImage(file, rule);
       const tile: PendingTile = pre
         ? {
             id: newId(),
@@ -160,7 +162,7 @@ export function useGalleryEditor({
     const target = replaceTarget.current;
     replaceTarget.current = null;
     if (!target) return;
-    const pre = precheckUpload(file, "photo");
+    const pre = precheckImage(file, rule);
     const id = target.tileId ?? newId();
     const tile: PendingTile = pre
       ? { id, file, status: "error", progress: 0, message: pre.message, retryPicks: true }
@@ -204,7 +206,9 @@ export function useGalleryEditor({
   const uploading = pending.filter((t) => t.status === "uploading").length;
   return {
     pending,
-    /** Photos plus uploads in flight, for the `N / 20` counters. */
+    max,
+    maxBytes,
+    /** Photos plus uploads in flight, for the `N / max` counters. */
     count: gallery.length + uploading,
     addFiles,
     retry,

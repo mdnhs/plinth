@@ -13,10 +13,12 @@ export type LightboxProps = {
   photos: GalleryPhoto[];
   /** Open photo, 0-based; null when closed. */
   index: number | null;
-  /** `Mon YYYY · Company` line under the caption. */
+  /** The line under the caption (Experience: `Mon YYYY  ·  Company`). */
   meta: string;
-  role: string;
-  onBrowse: (index: number) => void;
+  /** What the gallery belongs to: the dialog title is `<label> gallery`. */
+  label: string;
+  /** Browse to another photo, 0-based. */
+  onIndex: (index: number) => void;
   onClose: () => void;
   /** The element that opened the dialog: focus returns to it on close (EXP-067). */
   returnFocusTo?: () => HTMLElement | null;
@@ -40,8 +42,8 @@ export function Lightbox({
   photos,
   index,
   meta,
-  role,
-  onBrowse,
+  label,
+  onIndex,
   onClose,
   returnFocusTo,
 }: LightboxProps) {
@@ -73,7 +75,7 @@ export function Lightbox({
   }, [open]);
 
   const go = (next: number) => {
-    if (next >= 0 && next < count && next !== current) onBrowse(next);
+    if (next >= 0 && next < count && next !== current) onIndex(next);
   };
 
   return (
@@ -98,7 +100,7 @@ export function Lightbox({
           }}
           className="fixed inset-0 z-50 flex flex-col items-center overflow-y-auto bg-foreground text-background outline-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0"
         >
-          <Dialog.Title className="sr-only">{`${role} gallery`}</Dialog.Title>
+          <Dialog.Title className="sr-only">{`${label} gallery`}</Dialog.Title>
           <p
             data-slot="lightbox-counter"
             aria-live="polite"

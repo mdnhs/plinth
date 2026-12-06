@@ -1,3 +1,4 @@
+import type { ReadinessCheck } from "@/features/content-editor";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
 import {
@@ -109,8 +110,6 @@ export function keepLocalEdits(
   }
   return out;
 }
-
-export type ReadinessCheck = { id: string; label: string; met: boolean; optional?: boolean };
 
 /** Ready to publish (EXP-041, OD-101): the first two block publishing, the rest are advisory. */
 export function readinessChecks(value: ExperienceSnapshotRow): ReadinessCheck[] {

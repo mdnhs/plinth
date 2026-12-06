@@ -1,7 +1,8 @@
 // client: device toggle of the live preview, rendered from the editor state with no requests (EXP-041)
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import { ReadinessList } from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { Icon } from "@/shared/ui/icon/icon";
 import { readinessChecks } from "../../lib/admin";
@@ -20,7 +21,6 @@ export function PreviewColumn({
   logoUrl: string | null;
 }) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const readyTitleId = useId();
   const chips = value.skills.slice(0, 3);
   const more = value.skills.length - chips.length;
   const checks = readinessChecks(value);
@@ -115,33 +115,7 @@ export function PreviewColumn({
         </div>
       </section>
 
-      <section
-        aria-labelledby={readyTitleId}
-        data-testid="experience-ready"
-        data-slot="experience-ready"
-        className="flex flex-col gap-space-2-5 rounded-xl border border-border bg-card p-space-4 shadow-sm"
-      >
-        <h2 id={readyTitleId} className="text-label-small leading-[18px] text-foreground">
-          Ready to publish
-        </h2>
-        <ul className="flex flex-col gap-space-2-5">
-          {checks.map((check) => (
-            <li
-              key={check.id}
-              data-met={check.met}
-              className={`flex items-center gap-space-2 text-caption leading-4 ${check.met ? "text-foreground" : "text-muted-foreground"}`}
-            >
-              {check.met ? (
-                <Icon name="checkmark-circle-02" size={16} className="shrink-0 text-success" />
-              ) : (
-                <Icon name="alert-circle" size={16} className="shrink-0 text-warning" />
-              )}
-              <span data-slot="check-label">{check.label}</span>
-              <span className="sr-only">{check.met ? "(done)" : "(not yet)"}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <ReadinessList slotPrefix="experience" checks={checks} />
     </div>
   );
 }

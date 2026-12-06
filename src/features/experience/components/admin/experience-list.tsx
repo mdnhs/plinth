@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, showApiErrorToast } from "@/features/admin-shell/client";
+import { mediaUrl } from "@/features/content-editor/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -22,7 +23,7 @@ import {
   type ListTab,
 } from "../../lib/admin";
 import type { AdminExperienceList, AdminExperienceListItem } from "../../schemas/experience";
-import { LogoTile, logoVariantKey, mediaUrl } from "./logo-tile";
+import { LogoTile, logoVariantKey } from "./logo-tile";
 import { MobileExperienceList } from "./mobile-experience-list";
 import { RowMenu } from "./row-menu";
 

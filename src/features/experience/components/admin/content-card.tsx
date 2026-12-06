@@ -2,13 +2,13 @@
 "use client";
 
 import { useId } from "react";
+import { ChipInput, EditorCard } from "@/features/content-editor/client";
 import { Icon } from "@/shared/ui/icon/icon";
 import { RichTextEditor } from "@/shared/ui/rich-text-editor";
 import { Textarea } from "@/shared/ui/textarea";
+import { skillSuggestions } from "../../lib/admin";
 import { EXPERIENCE_LIMITS, EXPERIENCE_SLUG_PATTERN } from "../../schemas/experience";
 import type { EditorFields } from "./basics-card";
-import { EditorCard } from "./editor-card";
-import { SkillsInput } from "./skills-input";
 
 /** Detail page URL `100:5296`: the `muted` host prefix (right stroke) and the slug with a valid check (OD-100). */
 function SlugField({
@@ -88,6 +88,7 @@ export function ContentCard({
 }) {
   return (
     <EditorCard
+      slotPrefix="experience"
       slot="experience-content-card"
       title="Content"
       description="What visitors read on the card and on the detail page."
@@ -112,11 +113,18 @@ export function ContentCard({
         mediaBaseUrl={mediaBaseUrl}
         onUploadImage={onUploadImage}
       />
-      <SkillsInput
-        skills={value.skills}
-        pool={skillPool}
-        error={errors.skills}
+      <ChipInput
+        slot="experience-skills"
+        suggestionsTestId="experience-skill-suggestions"
+        label="Skills & tools"
+        value={value.skills}
         onChange={(skills) => update({ skills })}
+        max={EXPERIENCE_LIMITS.skills}
+        maxLength={EXPERIENCE_LIMITS.skill}
+        suggestions={(typed) => skillSuggestions(skillPool, value.skills, typed)}
+        hint="Press Enter to add, Backspace to remove"
+        placeholder="Add a skill…"
+        error={errors.skills}
       />
       <SlugField
         siteHost={siteHost}

@@ -1,39 +1,33 @@
 // client: visibility switches and the Danger zone delete button (EXP-040)
 "use client";
 
+import { VisibilityCard as KitVisibilityCard } from "@/features/content-editor/client";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
-import { Switch } from "@/shared/ui/switch";
 import type { EditorFields } from "./basics-card";
-import { EditorCard, ToggleRow } from "./editor-card";
 
 /** Visibility card `100:5305` (OD-110). */
 export function VisibilityCard({ value, update }: Pick<EditorFields, "value" | "update">) {
   return (
-    <EditorCard slot="experience-visibility-card" title="Visibility">
-      <ToggleRow
-        title="Show on homepage"
-        description="Appears in the Experience section and the All experience page."
-      >
-        <Switch
-          label="Show on homepage"
-          labelHidden
-          checked={value.showOnHomepage}
-          onCheckedChange={(showOnHomepage) => update({ showOnHomepage })}
-        />
-      </ToggleRow>
-      <ToggleRow
-        title="Show “View details” link"
-        description="Turn off if this role has no details page yet."
-      >
-        <Switch
-          label="Show “View details” link"
-          labelHidden
-          checked={value.showDetailsLink}
-          onCheckedChange={(showDetailsLink) => update({ showDetailsLink })}
-        />
-      </ToggleRow>
-    </EditorCard>
+    <KitVisibilityCard
+      slotPrefix="experience"
+      items={[
+        {
+          id: "homepage",
+          label: "Show on homepage",
+          description: "Appears in the Experience section and the All experience page.",
+          checked: value.showOnHomepage,
+          onChange: (showOnHomepage) => update({ showOnHomepage }),
+        },
+        {
+          id: "details",
+          label: "Show “View details” link",
+          description: "Turn off if this role has no details page yet.",
+          checked: value.showDetailsLink,
+          onChange: (showDetailsLink) => update({ showDetailsLink }),
+        },
+      ]}
+    />
   );
 }
 

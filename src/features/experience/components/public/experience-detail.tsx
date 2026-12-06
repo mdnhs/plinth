@@ -2,18 +2,23 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
 import { Button } from "@/shared/ui/button";
+import { DetailGallery } from "@/shared/ui/gallery";
 import { Icon } from "@/shared/ui/icon/icon";
 import { RichTextContent } from "@/shared/ui/rich-text-content";
 import { formatMonth, formatPeriod } from "../../lib/period";
 import type { PublicExperience } from "../../schemas/experience";
 import { CompanyLogo } from "./company-logo";
-import { DetailGallery } from "./detail-gallery";
 import { HatchRow, PageRow } from "./page-row";
 
 export type ExperienceDetailProps = {
   role: PublicExperience;
   next: { role: PublicExperience; sub: string } | null;
 };
+
+/** The cover tile's chip: `CAPTION · MON YYYY` of the role's start, only when the cover has a caption (OD-105). */
+function galleryChip(caption: string | undefined, month: string): string | null {
+  return caption ? `${caption} · ${month}`.toUpperCase() : null;
+}
 
 function PresentText({ text }: { text: string }) {
   return (
@@ -129,9 +134,9 @@ export function ExperienceDetail({ role, next }: ExperienceDetailProps) {
                 height,
                 caption,
               }))}
-              role={role.role}
-              company={role.company}
-              month={formatMonth(role.startMonth)}
+              label={role.role}
+              chip={galleryChip(role.gallery[0]?.caption, formatMonth(role.startMonth))}
+              meta={`${formatMonth(role.startMonth)}  ·  ${role.company}`}
             />
           </Suspense>
         ) : null}

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { galleryTiles, parsePhotoParam } from "@/shared/ui/gallery";
 import {
   experienceStats,
-  galleryTiles,
   nextRoleOf,
-  parsePhotoParam,
   periodLine,
   railKinds,
   splitTags,

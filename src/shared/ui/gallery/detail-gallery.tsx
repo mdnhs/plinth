@@ -5,15 +5,17 @@ import { parseAsString, useQueryState } from "nuqs";
 import { useRef, useState } from "react";
 import { GALLERY_PHOTO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { R2Image } from "@/shared/ui/r2-image";
-import { galleryTiles, parsePhotoParam } from "../../lib/public-view";
+import { galleryTiles, parsePhotoParam } from "./gallery-tiles";
 import { Lightbox, type GalleryPhoto } from "./lightbox";
 
 export type DetailGalleryProps = {
   photos: GalleryPhoto[];
-  role: string;
-  company: string;
-  /** `Mon YYYY` of the role's start: the caption chip and the lightbox meta line (OD-105). */
-  month: string;
+  /** What the gallery belongs to (a role, a project): the lightbox title and the name of an uncaptioned tile. */
+  label: string;
+  /** The cover tile's chip, already in its final case (Experience: `CAPTION · MON YYYY`, OD-105); null for none. */
+  chip: string | null;
+  /** The lightbox line under the caption (Experience: `Mon YYYY  ·  Company`). */
+  meta: string;
 };
 
 const tileClass =
@@ -28,7 +30,7 @@ const tileClass =
  * carousel of 280x187 tiles (gap 10) and up to six dots (active 18x6 `foreground`, others 6x6 `border-strong`).
  * A tile opens the lightbox: the first open pushes one history entry, browsing replaces it, Back closes.
  */
-export function DetailGallery({ photos, role, company, month }: DetailGalleryProps) {
+export function DetailGallery({ photos, label, chip, meta }: DetailGalleryProps) {
   const [param, setParam] = useQueryState("photo", parseAsString);
   const pushed = useRef(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -50,12 +52,11 @@ export function DetailGallery({ photos, role, company, month }: DetailGalleryPro
     } else void setParam(null, { history: "replace" });
   };
 
-  const chip = photos[0]?.caption ? `${photos[0].caption} · ${month}`.toUpperCase() : null;
   // The accessible name starts with the text the tile shows (the cover chip), then says what the button does.
-  const label = (i: number) => {
+  const tileName = (i: number) => {
     const what = `photo ${i + 1} of ${count}`;
     if (i === 0 && chip) return `${chip}, open ${what}`;
-    return `Open ${what}, ${photos[i]!.caption || role}`;
+    return `Open ${what}, ${photos[i]!.caption || label}`;
   };
   const image = (i: number, sizes: string, priority = false, alt = photos[i]!.caption) => (
     <R2Image
@@ -101,7 +102,7 @@ export function DetailGallery({ photos, role, company, month }: DetailGalleryPro
               key={i}
               type="button"
               data-slot="detail-gallery-tile"
-              aria-label={label(i)}
+              aria-label={tileName(i)}
               onClick={(event) => openAt(i, event.currentTarget)}
               className={`${tileClass} aspect-[3/2] flex-1`}
             >
@@ -126,7 +127,7 @@ export function DetailGallery({ photos, role, company, month }: DetailGalleryPro
                   key={i}
                   type="button"
                   data-slot={more ? "detail-gallery-more" : "detail-gallery-tile"}
-                  aria-label={more ? undefined : label(i)}
+                  aria-label={more ? undefined : tileName(i)}
                   onClick={(event) => openAt(more ? more.open : i, event.currentTarget)}
                   className={`${tileClass} aspect-[3/2]`}
                 >
@@ -160,7 +161,7 @@ export function DetailGallery({ photos, role, company, month }: DetailGalleryPro
               <button
                 type="button"
                 data-slot="detail-gallery-slide"
-                aria-label={label(i)}
+                aria-label={tileName(i)}
                 onClick={(event) => openAt(i, event.currentTarget)}
                 className={`${tileClass} h-[187px] w-[280px]`}
               >
@@ -188,9 +189,9 @@ export function DetailGallery({ photos, role, company, month }: DetailGalleryPro
       <Lightbox
         photos={photos}
         index={index}
-        meta={`${month}  ·  ${company}`}
-        role={role}
-        onBrowse={browse}
+        meta={meta}
+        label={label}
+        onIndex={browse}
         onClose={close}
         returnFocusTo={() => opener.current}
       />

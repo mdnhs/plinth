@@ -12,19 +12,13 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
+import type { GalleryItemRow, MediaVariant } from "./gallery";
 
 /** A generated WebP variant of an uploaded image (EXP-011). */
-export type ExperienceMediaVariant = { key: string; width: number; height: number };
+export type ExperienceMediaVariant = MediaVariant;
 
 /** One gallery photo, in gallery order (EXP-001). */
-export type ExperienceGalleryItemRow = {
-  id: string;
-  key: string;
-  variants: ExperienceMediaVariant[];
-  width: number;
-  height: number;
-  caption: string;
-};
+export type ExperienceGalleryItemRow = GalleryItemRow;
 
 export type ExperienceEmploymentType = "full-time" | "part-time" | "contract" | "freelance" | "internship";
 

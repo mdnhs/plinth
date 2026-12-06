@@ -1,7 +1,7 @@
 // client: the admin gallery tile takes event handlers (caption input, Retry).
 "use client";
 
-import { GalleryItem } from "@/features/experience/client";
+import { GalleryItem } from "@/features/content-editor/client";
 
 // Figma `Admin / Gallery Item` 152:6663: Default 152:6406, Hover 152:6584, Dragging 152:6612 (exported with its
 // tilt and shadow bleed at 291x263; the tile sits at 39/15.5 inside that frame, tilted 2°), Uploading 152:6630, Error 152:6644.

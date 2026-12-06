@@ -4,60 +4,81 @@
 import { useId, useState } from "react";
 import { Chip } from "@/shared/ui/chip";
 import { Icon } from "@/shared/ui/icon/icon";
-import { skillSuggestions } from "../../lib/admin";
-import { EXPERIENCE_LIMITS } from "../../schemas/experience";
+
+export type ChipInputProps = {
+  /** Base of the `data-slot` values (`<slot>`, `<slot>-box`), e.g. "experience-skills". */
+  slot: string;
+  /** Default `<slot>-suggestions`. */
+  suggestionsTestId?: string;
+  label: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+  /** Most chips; the input is disabled when full. */
+  max: number;
+  /** Longest chip; longer text is cut. */
+  maxLength: number;
+  /** Up to 3 suggestions for what is typed (already without the chips present). */
+  suggestions: (typed: string) => readonly string[];
+  /** The keyboard hint after the suggestions, e.g. "Press Enter to add, Backspace to remove". */
+  hint: string;
+  placeholder?: string;
+  error?: string;
+};
 
 /**
- * Skills & tools `100:5268`: label row with `N / 10`, the chip box (1px `input`, radius md, padding 8, gap 6;
- * focus ring on the box), up to 3 suggestions (pills: 1px `border`, radius full, padding 4/8, 12px plus-sign) and
- * the keyboard hint. Enter adds, Backspace on an empty input removes the last chip, × removes one.
+ * The chip input of Skills & tools `100:5268`: label row with `N / max`, the chip box (1px `input`, radius md,
+ * padding 8, gap 6; focus ring on the box), up to 3 suggestions (pills: 1px `border`, radius full, padding 4/8, 12px
+ * plus-sign) and the keyboard hint. Enter adds, Backspace on an empty input removes the last chip, × removes one; a
+ * chip already present (any case) is not added twice.
  */
-export function SkillsInput({
-  skills,
+export function ChipInput({
+  slot,
+  suggestionsTestId = `${slot}-suggestions`,
+  label,
+  value,
   onChange,
-  pool,
+  max,
+  maxLength,
+  suggestions: suggest,
+  hint,
+  placeholder,
   error,
-}: {
-  skills: string[];
-  onChange: (skills: string[]) => void;
-  pool: readonly string[];
-  error?: string;
-}) {
+}: ChipInputProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const [text, setText] = useState("");
-  const full = skills.length >= EXPERIENCE_LIMITS.skills;
+  const full = value.length >= max;
 
   const add = (raw: string) => {
-    const skill = raw.trim().slice(0, EXPERIENCE_LIMITS.skill);
-    if (!skill || full) return;
-    if (skills.some((s) => s.toLowerCase() === skill.toLowerCase())) return;
-    onChange([...skills, skill]);
+    const chip = raw.trim().slice(0, maxLength);
+    if (!chip || full) return;
+    if (value.some((s) => s.toLowerCase() === chip.toLowerCase())) return;
+    onChange([...value, chip]);
     setText("");
   };
-  const suggestions = skillSuggestions(pool, skills, text);
+  const suggestions = suggest(text);
 
   return (
-    <div data-slot="experience-skills" className="flex flex-col gap-space-1-5">
+    <div data-slot={slot} className="flex flex-col gap-space-1-5">
       <div className="flex items-start">
         <label
           htmlFor={id}
           className="min-w-px flex-1 text-label-small leading-[18px] text-foreground"
         >
-          Skills &amp; tools
+          {label}
         </label>
         <span className="text-caption leading-4 whitespace-nowrap text-muted-foreground">
-          {skills.length} / {EXPERIENCE_LIMITS.skills}
+          {value.length} / {max}
         </span>
       </div>
       <div
-        data-slot="experience-skills-box"
+        data-slot={`${slot}-box`}
         data-invalid={error ? true : undefined}
         className="flex flex-wrap content-center items-center gap-space-1-5 rounded-md border border-input bg-background p-space-2 has-[input:focus-visible]:ring-focus data-[invalid]:border-destructive"
       >
-        {skills.map((skill) => (
-          <Chip key={skill} onRemove={() => onChange(skills.filter((s) => s !== skill))}>
-            {skill}
+        {value.map((chip) => (
+          <Chip key={chip} onRemove={() => onChange(value.filter((s) => s !== chip))}>
+            {chip}
           </Chip>
         ))}
         <input
@@ -66,15 +87,15 @@ export function SkillsInput({
           disabled={full}
           aria-describedby={hintId}
           aria-invalid={error ? true : undefined}
-          placeholder={skills.length === 0 ? "Add a skill…" : undefined}
+          placeholder={value.length === 0 ? placeholder : undefined}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
               add(text);
-            } else if (e.key === "Backspace" && text === "" && skills.length > 0) {
+            } else if (e.key === "Backspace" && text === "" && value.length > 0) {
               e.preventDefault();
-              onChange(skills.slice(0, -1));
+              onChange(value.slice(0, -1));
             }
           }}
           className="h-[22px] min-w-[80px] flex-1 bg-transparent text-body-small text-foreground outline-none placeholder:text-muted-foreground"
@@ -82,27 +103,27 @@ export function SkillsInput({
       </div>
       <div
         id={hintId}
-        data-testid="experience-skill-suggestions"
+        data-testid={suggestionsTestId}
         className="flex flex-wrap items-center gap-space-1-5 text-caption leading-4 text-muted-foreground"
       >
         {suggestions.length > 0 && !full ? (
           <>
             <span>Suggestions:</span>
-            {suggestions.map((skill) => (
+            {suggestions.map((chip) => (
               <button
-                key={skill}
+                key={chip}
                 type="button"
-                aria-label={`Add ${skill}`}
-                onClick={() => add(skill)}
+                aria-label={`Add ${chip}`}
+                onClick={() => add(chip)}
                 className="inline-flex cursor-pointer items-center gap-space-1 rounded-full border border-border px-space-2 py-space-1 text-label-xsmall leading-4 text-foreground outline-none hover:bg-accent focus-visible:ring-focus"
               >
                 <Icon name="plus-sign" size={12} />
-                {skill}
+                {chip}
               </button>
             ))}
           </>
         ) : null}
-        <span>· Press Enter to add, Backspace to remove</span>
+        <span>{`· ${hint}`}</span>
       </div>
       {error ? <p className="text-caption text-destructive">{error}</p> : null}
     </div>

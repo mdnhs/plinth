@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ExperienceGalleryItemRow } from "@/server/db/schema";
-import { useGalleryEditor } from "../components/admin/use-gallery-editor";
+import type { GalleryItemRow } from "@/server/db/schema";
+import { useGalleryEditor } from "../lib/use-gallery-editor";
 import type { UploadResult } from "../lib/upload";
 
 const jpg = (name: string) => new File([new Uint8Array(10)], name, { type: "image/jpeg" });
@@ -19,7 +19,7 @@ describe("useGalleryEditor", () => {
     const answers: ((r: UploadResult) => void)[] = [];
     const upload = vi.fn(() => new Promise<UploadResult>((resolve) => answers.push(resolve)));
     const { result } = renderHook(() => {
-      const [gallery, setGallery] = useState<ExperienceGalleryItemRow[]>([]);
+      const [gallery, setGallery] = useState<GalleryItemRow[]>([]);
       const editor = useGalleryEditor({
         gallery,
         onChange: setGallery,
@@ -45,7 +45,7 @@ describe("useGalleryEditor", () => {
   it("[EXP-038] a caption typed while an upload finishes is kept", async () => {
     let answer!: (r: UploadResult) => void;
     const upload = vi.fn(() => new Promise<UploadResult>((resolve) => (answer = resolve)));
-    const first: ExperienceGalleryItemRow = {
+    const first: GalleryItemRow = {
       id: "p1",
       key: "uploads/2026/p1.webp",
       variants: [],
@@ -54,7 +54,7 @@ describe("useGalleryEditor", () => {
       caption: "",
     };
     const { result } = renderHook(() => {
-      const [gallery, setGallery] = useState<ExperienceGalleryItemRow[]>([first]);
+      const [gallery, setGallery] = useState<GalleryItemRow[]>([first]);
       const editor = useGalleryEditor({
         gallery,
         onChange: setGallery,

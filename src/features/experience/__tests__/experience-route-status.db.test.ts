@@ -1,11 +1,12 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb } from "@/server/db/client";
+import { withStatementTimeout } from "@/server/db/route-status";
 import { experience, experienceSlugRedirect } from "@/server/db/schema";
 import { SAMPLE_EXPERIENCE } from "@/server/db/seed-sample";
 import { resetTestDb } from "@/server/db/test-helpers";
 import { testDbNotReadyReason } from "@/server/db/test-ready";
-import { readExperienceRouteStatus, withStatementTimeout } from "../server/route-status";
+import { readExperienceRouteStatus } from "../server/route-status";
 
 const testUrl = process.env.TEST_DATABASE_URL;
 const notReady = await testDbNotReadyReason(testUrl);

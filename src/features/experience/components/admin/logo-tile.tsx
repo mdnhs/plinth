@@ -51,12 +51,6 @@ export function LogoTile({
   );
 }
 
-/** The public URL of a stored key, or null without a storage base URL. */
-export function mediaUrl(base: string | null, key: string | null | undefined): string | null {
-  if (!base || !key) return null;
-  return `${base.replace(/\/+$/, "")}/${key.replace(/^\/+/, "")}`;
-}
-
 /** The smallest logo variant at least `px` wide (`-w128` / `-w256`), else the stored key. */
 export function logoVariantKey(
   logoKey: string | null,

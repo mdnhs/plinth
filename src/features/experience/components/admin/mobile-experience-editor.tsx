@@ -1,6 +1,11 @@
 // client: the mobile edit screen's drawn parts (status, Basics, Summary, Gallery) and the docked action bar (EXP-052)
 "use client";
 
+import {
+  MobileGallery,
+  MobileGroupLabel,
+  type GalleryEditor,
+} from "@/features/content-editor/client";
 import type { ExperienceGalleryItemRow } from "@/server/db/schema";
 import { MobileActionBar } from "@/shared/ui/admin/mobile-action-bar";
 import type { AdminSaveBarState } from "@/shared/ui/admin/save-bar";
@@ -10,9 +15,6 @@ import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import { EXPERIENCE_LIMITS, type ExperienceStatus } from "../../schemas/experience";
 import type { EditorFields } from "./basics-card";
-import { MobileGroupLabel } from "./editor-card";
-import { MobileGallery } from "./mobile-gallery";
-import type { GalleryEditor } from "./use-gallery-editor";
 
 const MOBILE_CARD = "flex flex-col gap-space-4 rounded-xl border border-border bg-card p-space-4";
 
@@ -77,7 +79,9 @@ export function MobileExperienceEditor({
         aria-labelledby="experience-mobile-basics-label"
         className="flex flex-col gap-space-4"
       >
-        <MobileGroupLabel id="experience-mobile-basics-label">Basics</MobileGroupLabel>
+        <MobileGroupLabel slotPrefix="experience" id="experience-mobile-basics-label">
+          Basics
+        </MobileGroupLabel>
         <div data-testid="experience-mobile-basics" className={MOBILE_CARD}>
           <Input
             label="Role"
@@ -150,7 +154,9 @@ export function MobileExperienceEditor({
         aria-labelledby="experience-mobile-summary-label"
         className="flex flex-col gap-space-4"
       >
-        <MobileGroupLabel id="experience-mobile-summary-label">Summary</MobileGroupLabel>
+        <MobileGroupLabel slotPrefix="experience" id="experience-mobile-summary-label">
+          Summary
+        </MobileGroupLabel>
         <div data-testid="experience-mobile-summary" className={MOBILE_CARD}>
           <Textarea
             label="Shown on the card"
@@ -165,6 +171,7 @@ export function MobileExperienceEditor({
       </div>
 
       <MobileGallery
+        slotPrefix="experience"
         gallery={gallery.items}
         onChange={gallery.onChange}
         publicBaseUrl={gallery.publicBaseUrl}

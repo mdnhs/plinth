@@ -2,13 +2,13 @@
 "use client";
 
 import { useId, useRef, useState, type DragEvent } from "react";
+import { EditorCard, ToggleRow } from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
 import { Switch } from "@/shared/ui/switch";
 import { employmentTypes } from "../../schemas/experience";
-import { EditorCard, ToggleRow } from "./editor-card";
 import { LogoTile } from "./logo-tile";
 
 export type EditorFields = {
@@ -179,6 +179,7 @@ export function BasicsCard({
 }: EditorFields & { logo: Omit<LogoRowProps, "company"> }) {
   return (
     <EditorCard
+      slotPrefix="experience"
       slot="experience-basics-card"
       title="Basics"
       description="Who you worked for and when."
@@ -253,6 +254,7 @@ export function BasicsCard({
       </div>
       <div className="hidden lg:contents">
         <ToggleRow
+          slotPrefix="experience"
           title="I currently work here"
           description="Shows “Present” in green and keeps this role at the top."
         >

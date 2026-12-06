@@ -2,30 +2,31 @@
 "use client";
 
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
-import type { ExperienceGalleryItemRow } from "@/server/db/schema";
+import type { GalleryItemRow } from "@/server/db/schema";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
 import { Sheet } from "@/shared/ui/sheet";
-import { formatMegabytes } from "../../lib/upload";
-import { EXPERIENCE_LIMITS } from "../../schemas/experience";
-import { MobileGroupLabel } from "./editor-card";
+import { mediaUrl, thumbKey } from "../lib/media";
+import { formatMegabytes, formatSizeLimit } from "../lib/upload";
+import type { GalleryEditor } from "../lib/use-gallery-editor";
+import { ActionsSheet, ActionsSheetItem } from "./actions-sheet";
+import { MobileGroupLabel, type SlotPrefix } from "./editor-card";
 import { useLiftedTile } from "./gallery-card";
 import { GalleryItem } from "./gallery-item";
-import { mediaUrl } from "./logo-tile";
-import { ActionsSheet, ActionsSheetItem } from "./mobile-actions-sheet";
-import { thumbKey, type GalleryEditor } from "./use-gallery-editor";
 
-export type MobileGalleryProps = {
-  gallery: ExperienceGalleryItemRow[];
-  onChange: (gallery: ExperienceGalleryItemRow[]) => void;
+export type MobileGalleryProps = SlotPrefix & {
+  gallery: GalleryItemRow[];
+  onChange: (gallery: GalleryItemRow[]) => void;
   publicBaseUrl: string | null;
   disabled: boolean;
   editor: GalleryEditor;
+  /** The group label before `· N / max` (default "Gallery"). */
+  title?: string;
 };
 
 /**
- * Mobile gallery `2062:13710` (EXP-053): "GALLERY · N / 20", the card (padding 16, gap 14) with the Add photos tile
+ * Mobile gallery `2062:13710` (EXP-053): "GALLERY · N / max", the card (padding 16, gap 14) with the Add photos tile
  * (`154:220`: `surface-subtle`, dashed `border-strong`, radius 12, padding 12/14, gap 12; `accept="image/*"`, several
  * files), the hint, the 2-column grid of `Admin / Gallery Item` (gaps 14 / 12) with the "Drop here" placeholder
  * (`154:417`) while a photo is dragged, and the footnote. Tapping a photo opens its actions (OD-121): caption,
@@ -33,12 +34,16 @@ export type MobileGalleryProps = {
  * Escape cancels, Enter opens the actions.
  */
 export function MobileGallery({
+  slotPrefix,
   gallery,
   onChange,
   publicBaseUrl,
   disabled,
   editor,
+  title = "Gallery",
 }: MobileGalleryProps) {
+  const labelId = `${slotPrefix}-mobile-gallery-label`;
+  const keysId = `${slotPrefix}-mobile-gallery-keys`;
   const inputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const { drag, lift } = useLiftedTile(gridRef);
@@ -75,16 +80,16 @@ export function MobileGallery({
   return (
     <div
       role="group"
-      aria-labelledby="experience-mobile-gallery-label"
-      data-testid="experience-mobile-gallery"
+      aria-labelledby={labelId}
+      data-testid={`${slotPrefix}-mobile-gallery`}
       className="flex flex-col gap-space-4"
     >
       {/* Figma sets two spaces around the dot (`154:166`, pre-wrap). */}
-      <MobileGroupLabel id="experience-mobile-gallery-label" preWrap>
-        {`Gallery  ·  ${editor.count} / ${EXPERIENCE_LIMITS.gallery}`}
+      <MobileGroupLabel slotPrefix={slotPrefix} id={labelId} preWrap>
+        {`${title}  ·  ${editor.count} / ${editor.max}`}
       </MobileGroupLabel>
       <div
-        data-slot="experience-mobile-gallery-card"
+        data-slot={`${slotPrefix}-mobile-gallery-card`}
         className="flex flex-col gap-[14px] rounded-xl border border-border bg-card p-space-4"
       >
         {/* Add photos 154:220. */}
@@ -92,7 +97,7 @@ export function MobileGallery({
           type="button"
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
-          data-slot="experience-mobile-gallery-add"
+          data-slot={`${slotPrefix}-mobile-gallery-add`}
           className="flex w-full cursor-pointer items-center gap-space-3 rounded-[12px] border border-dashed border-border-strong bg-surface-subtle px-[14px] py-space-3 text-left outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span
@@ -104,7 +109,7 @@ export function MobileGallery({
           <span className="flex min-w-px flex-1 flex-col gap-space-0-5">
             <span className="text-label-strong leading-[19px] text-foreground">Add photos</span>
             <span className="text-caption leading-4 text-muted-foreground">
-              Camera or photo library · up to 5 MB each
+              {`Camera or photo library · up to ${formatSizeLimit(editor.maxBytes)} each`}
             </span>
           </span>
         </button>
@@ -131,14 +136,14 @@ export function MobileGallery({
         <p className="sr-only" aria-live="polite">
           {reorder.announcement}
         </p>
-        <p id="experience-mobile-gallery-keys" className="sr-only">
+        <p id={keysId} className="sr-only">
           Enter opens the photo&apos;s actions. Space picks it up to reorder with the arrow keys.
         </p>
 
         {gallery.length + editor.pending.length > 0 ? (
           <div
             ref={setGridRef}
-            data-testid="experience-mobile-gallery-grid"
+            data-testid={`${slotPrefix}-mobile-gallery-grid`}
             className="relative grid grid-cols-[repeat(2,minmax(0,155px))] items-start gap-x-space-3 gap-y-[14px] sm:grid-cols-2"
           >
             {gallery.map((photo, index) => {
@@ -147,7 +152,7 @@ export function MobileGallery({
                 <div key={photo.id} ref={reorder.register(photo.id)} data-slot="gallery-slot">
                   {lifted ? (
                     <div
-                      data-slot="experience-gallery-drop"
+                      data-slot={`${slotPrefix}-gallery-drop`}
                       className="flex h-[146px] w-full items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-accent-500 bg-brand-subtle text-label-small text-brand-foreground"
                     >
                       Drop here
@@ -162,7 +167,7 @@ export function MobileGallery({
                       total={total}
                       thumbUrl={mediaUrl(publicBaseUrl, thumbKey(photo))}
                       caption={photo.caption}
-                      describedBy={disabled ? undefined : "experience-mobile-gallery-keys"}
+                      describedBy={disabled ? undefined : keysId}
                       mobile={{
                         onOpenActions: () => {
                           if (reorder.keyboardId === null) setActionsFor(photo.id);
@@ -204,7 +209,7 @@ export function MobileGallery({
               <div
                 aria-hidden="true"
                 inert
-                data-slot="experience-gallery-lifted"
+                data-slot={`${slotPrefix}-gallery-lifted`}
                 className="pointer-events-none absolute top-0 left-0"
                 style={{ transform: `translate(${drag.x}px, ${drag.y}px)`, width: drag.width }}
               >
@@ -229,6 +234,7 @@ export function MobileGallery({
       <Sheet open={actionsFor !== null} onOpenChange={(open) => !open && setActionsFor(null)}>
         {actionsIndex >= 0 ? (
           <ActionsSheet
+            slotPrefix={slotPrefix}
             title={`Photo ${actionsIndex + 1}`}
             subtitle={gallery[actionsIndex]!.caption.trim() || undefined}
             focusSheet

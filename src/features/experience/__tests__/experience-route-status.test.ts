@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  ROUTE_STATUS_DEADLINE_MS,
-  experienceRouteDecision,
-  experienceRouteTarget,
-} from "../server/route-status";
+import { ROUTE_STATUS_DEADLINE_MS } from "@/server/db/route-status";
+import { experienceRouteDecision, experienceRouteTarget } from "../server/route-status";
 
 describe("experience route status (proxy)", () => {
   it("[EXP-069] only /experience and one-segment detail URLs are checked; the list OG image route is not", () => {
