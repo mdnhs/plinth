@@ -13,9 +13,12 @@ function BulkButton({
   onClick,
   disabled,
   destructive,
+  width,
 }: {
   icon: IconName;
   label: string;
+  /** Pinned to Figma: Chrome sets the Manrope labels about 1px narrower. */
+  width: string;
   onClick: () => void;
   disabled?: boolean;
   destructive?: boolean;
@@ -26,7 +29,7 @@ function BulkButton({
       onClick={onClick}
       disabled={disabled}
       data-slot="project-bulk-action"
-      className={`${ACTION} ${destructive ? "text-destructive-border" : "text-primary-foreground"}`}
+      className={`${ACTION} ${width} ${destructive ? "text-destructive-border" : "text-primary-foreground"}`}
     >
       <Icon name={icon} size={16} />
       {label}
@@ -66,9 +69,28 @@ export function BulkBar({
       >
         {count} {count === 1 ? "project" : "projects"} selected
       </p>
-      <BulkButton icon="checkmark-circle-02" label="Publish" onClick={onPublish} disabled={busy} />
-      <BulkButton icon="note-edit" label="Move to drafts" onClick={onUnpublish} disabled={busy} />
-      <BulkButton icon="delete-02" label="Delete" onClick={onDelete} disabled={busy} destructive />
+      <BulkButton
+        icon="checkmark-circle-02"
+        label="Publish"
+        width="w-[87px]"
+        onClick={onPublish}
+        disabled={busy}
+      />
+      <BulkButton
+        icon="note-edit"
+        label="Move to drafts"
+        width="w-[130px]"
+        onClick={onUnpublish}
+        disabled={busy}
+      />
+      <BulkButton
+        icon="delete-02"
+        label="Delete"
+        width="w-[83px]"
+        onClick={onDelete}
+        disabled={busy}
+        destructive
+      />
       <button
         type="button"
         aria-label="Clear selection"

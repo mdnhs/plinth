@@ -59,13 +59,14 @@ export const projectListFigma = {
     radius: 10,
     background: "primary",
   },
-  bulkCount: { font: "label-strong", color: "primary-foreground", radius: 0 },
+  bulkCount: { font: "label-strong", lineHeight: 19, color: "primary-foreground", radius: 0 },
   bulkAction: {
     height: 30,
     padding: [6, 10, 6, 10],
     gap: 6,
     radius: 6,
     font: "label-small",
+    lineHeight: 18,
     color: "primary-foreground",
   },
   bulkDelete: { height: 30, radius: 6, color: "destructive-border" },
@@ -114,7 +115,7 @@ export const projectListFigma = {
     background: "muted",
     border: { width: 1, color: "border-strong" },
   },
-  name: { font: "label-strong", color: "foreground", radius: 0 },
+  name: { font: "label-strong", lineHeight: 19, color: "foreground", radius: 0 },
   // On homepage 94:2203: 93x22, 1px `border`, radius xs, padding 2/6, Caption `muted-foreground`.
   homeBadge: {
     height: 22,
@@ -122,11 +123,12 @@ export const projectListFigma = {
     radius: 4,
     border: { width: 1, color: "border" },
     font: "caption",
+    lineHeight: 16,
     color: "muted-foreground",
   },
-  host: { font: "mono-small", color: "muted-foreground", radius: 0 },
+  host: { height: 16, font: "mono-small", lineHeight: 16, color: "muted-foreground", radius: 0 },
   // Warning 94:2345: gap 4, Caption `destructive`.
-  warning: { gap: 4, font: "caption", color: "destructive", radius: 0 },
+  warning: { height: 16, gap: 4, font: "caption", lineHeight: 16, color: "destructive", radius: 0 },
   // Tags 94:2206: 230x20, gap 4; tag `muted`, radius xs, padding 2/6, Caption `foreground`.
   tags: { width: 230, height: 20, gap: 4, radius: 0 },
   tag: {
@@ -135,9 +137,17 @@ export const projectListFigma = {
     radius: 4,
     background: "muted",
     font: "caption",
+    lineHeight: 16,
     color: "foreground",
   },
-  updated: { width: 100, height: 20, font: "caption", color: "muted-foreground", radius: 0 },
+  updated: {
+    width: 100,
+    height: 20,
+    font: "caption",
+    lineHeight: 20,
+    color: "muted-foreground",
+    radius: 0,
+  },
   // Row actions 94:2218: 112x44, gap 4, end-aligned; icon buttons 44, 1px `input`, radius md.
   actionsCell: { width: 112, height: 44, gap: 4, radius: 0 },
   iconButton: {
@@ -156,13 +166,14 @@ export const projectListFigma = {
     border: { width: 1, color: "input" },
     background: "background",
     font: "label-small",
+    lineHeight: 18,
     color: "foreground",
   },
   footnote: { height: 16, font: "caption", lineHeight: 16, color: "muted-foreground", radius: 0 },
   // Empty State 101:4489 (first run): 520x281, padding 48/24, gap 12; icon wrap `muted`, radius xl, padding 12.
   firstRun: { width: 520, height: 281, padding: [48, 24, 48, 24], gap: 12, radius: 0 },
   emptyIcon: { width: 48, height: 48, padding: [12, 12, 12, 12], radius: 14, background: "muted" },
-  emptyTitle: { font: "heading-h4", color: "foreground", radius: 0 },
+  emptyTitle: { font: "heading-h4", lineHeight: 19, color: "foreground", radius: 0 },
   emptyDescription: { font: "body-small", color: "foreground-secondary", radius: 0 },
   // Row menu (undrawn for projects, OD-143): the `116:5653` look, 210 wide, `background`, 1px `border`, radius lg,
   // padding 4, Shadow/md.
@@ -323,4 +334,18 @@ export const projectEditorFigma = {
   },
   // Ready to publish 163:6918: 360x208, padding 16, gap 10.
   ready: { ...card, width: 360, height: 208, padding: [16, 16, 16, 16], gap: 10 },
+} satisfies ComponentFigma;
+
+// The shared Admin / Save Bar (`87:730` look) as the project editor shows it (`163:6938`).
+export const projectSaveBarFigma = {
+  bar: {
+    width: 760,
+    height: 62,
+    padding: [10, 16, 10, 16],
+    gap: 12,
+    radius: 14,
+    border: { width: 1, color: "border" },
+    background: "background",
+    shadow: "md",
+  },
 } satisfies ComponentFigma;

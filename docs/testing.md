@@ -213,6 +213,28 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Gallery item Error (`152:6644`) | `iconBudget` 23 | 53 / 54 | 20px alert and 14px refresh on half pixels; mutation: search-01 for alert-circle fails (146 / 54) |
 | Gallery item Dragging (`152:6612`) | `maskOutside` the tile, `maskImages`, `iconBudget` 118 | 125 / 126 | anti-aliasing along the four edges rotated 2° (angle found by a sweep against the export); the drop-shadow filter cannot express Shadow/lg's -12 spread, so the bleed is masked; ring width / colour, handle fill and the 2deg rotate are strict (a no-tilt mutation fails the strict check) |
 
+## Projects admin desktop (Projects plan Task 4, 2026-12-06)
+
+`e2e/admin/projects.spec.ts` (desktop-1440, plus one layout check on desktop-1920; production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/desktop-1440/projects-*.png` (the local `pnpm figma:baselines` needs the desktop MCP, so the manifest `crop` was applied by hand to the hosted exports: cards with Shadow/sm bleed `[0, 8, w, h]` (`[0, 0, …]` at the top of a column), the Save Bar `[20, 12, 760, 62]`). Undrawn parts (row menu, reorder mode, grid view; OD-143, OD-151) have the strict layer only, against the nearest drawn look. Strict in Light, Dark and violet; visual in Light.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| List header (`94:2122`) | `iconBudget` 12 | within | |
+| List toolbar (`94:2128`) | `iconBudget` 21; tab widths pinned 46 / 96 / 68 | within 71 (69 before the pin with budget 47) | search-01, menu-01, dashboard-square-01 on half pixels |
+| List card (`94:2184`, Tripwell selected) | `iconBudget` 23, `cornerCap` 28; covers, "On homepage" badges and tag cells masked | within | covers are gradients in Figma; badge and tag pills follow label widths (strict above); select-all stays unchecked while only some rows are selected, as drawn |
+| Bulk bar (`94:2160`) | `iconBudget` 26; buttons pinned 87 / 130 / 83 | 110 / 112 | four 16px glyphs on Figma's half pixels |
+| First run (`101:4489`) | `iconBudget` 16 | within | code-folder and plus-sign |
+| Edit header (`163:6724`) | `iconBudget` 12 | within | |
+| Basics, Content, Gallery, Search & sharing, Visibility cards | `maskOutside` the card body, `extraBudget` 8, `cornerCap` 28 | within | as Experience |
+| Basics | cover row, switch, globe-02, calendar-03 and github glyphs masked; `iconBudget` 22 | within (91 with globe-02 compared) | Figma's globe-02 instance differs from the Hugeicons glyph; calendar-03 / github two-tone |
+| Content | rich text, stack chip input, slug field masked | within | as EXP-036 |
+| Gallery | photo grid and dropzone masked | within | as EXP-037 |
+| Search & sharing | OG image masked; `iconBudget` 20; meta values seeded near Figma (49 / 60, 113 / 160) | within | counters keep their drawn widths |
+| Danger zone (`163:6882`) | `maskOutside` the Delete button, its glyph masked | within | as EXP-040 |
+| Live preview (`163:6888`) | cover and chips masked; `iconBudget` 31 | within | |
+| Ready to publish (`163:6918`) | `iconBudget` 16 | within | |
+| Save Bar (`163:6938`) | `cornerCap` 28, `extraBudget` 40 | 44 outside the bar corners | Save draft / Publish radius-8 corners anti-alias differently; the bar has its own baselines (`admin-save-bar.spec.ts`) |
+
 ## Experience admin mobile (Experience plan Task 5, 2026-12-05)
 
 `e2e/admin/experience-mobile.spec.ts` (mobile-390, production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/mobile-390/experience-*.png` and `content-row-experience.png`; the action bar (`109:4927`) and the lifted tile (`154:451`) are cut out of their shadow bleed with the manifest `crop`. Helpers: `expectTarget44` (the edge midpoints of the 44px square around a control's centre hit it, after scrolling it to the middle of the screen, so 40px drawn buttons with an invisible 2px hit ring pass) and `expectNoHorizontalOverflow` (document and the shell's scroll container). Pixel captures that the fixed action bar could cover hide it first. The Summary card (`109:5039`) has no pixel layer: the Figma frame clips it at the action bar (exported 183 of 190 px).

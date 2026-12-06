@@ -47,7 +47,6 @@ export type ReorderControls = {
 export function ProjectTable({
   rows,
   allSelected,
-  someSelected,
   onSelectAll,
   onSelect,
   reorder,
@@ -55,8 +54,8 @@ export function ProjectTable({
   empty,
 }: {
   rows: ListRow[];
+  /** Every shown row is selected (Figma `94:2185` draws the box unchecked while only some are). */
   allSelected: boolean;
-  someSelected: boolean;
   onSelectAll: (checked: boolean) => void;
   onSelect: (id: string, checked: boolean) => void;
   /** Present in reorder mode. */
@@ -83,7 +82,7 @@ export function ProjectTable({
               <span className="sr-only">Order</span>
             ) : (
               <Checkbox
-                checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                checked={allSelected}
                 onCheckedChange={onSelectAll}
                 label="Select all projects"
                 labelHidden
@@ -165,7 +164,7 @@ export function ProjectTable({
                   ) : host ? (
                     <span
                       data-slot="project-row-host"
-                      className="truncate text-mono-small text-muted-foreground"
+                      className="truncate text-mono-small leading-4 text-muted-foreground"
                     >
                       {host}
                     </span>

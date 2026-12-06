@@ -61,7 +61,8 @@ export function CoverThumb({ url, shape }: { url: string | null; shape: "row" | 
 
 /** Stack tags `94:2206`: the first 2 items (`muted`, radius xs, padding 2/6, Caption) and "+N", or "—". */
 export function StackTags({ stack }: { stack: readonly string[] }) {
-  if (stack.length === 0) return <span className="text-caption text-muted-foreground">—</span>;
+  if (stack.length === 0)
+    return <span className="text-caption leading-4 text-muted-foreground">—</span>;
   const shown = stack.slice(0, 2);
   const more = stack.length - shown.length;
   return (
@@ -70,13 +71,13 @@ export function StackTags({ stack }: { stack: readonly string[] }) {
         <span
           key={item}
           data-slot="project-tag"
-          className="shrink-0 truncate rounded-xs bg-muted px-space-1-5 py-space-0-5 text-caption text-foreground"
+          className="shrink-0 truncate rounded-xs bg-muted px-space-1-5 py-space-0-5 text-caption leading-4 text-foreground"
         >
           {item}
         </span>
       ))}
       {more > 0 ? (
-        <span className="shrink-0 text-caption text-muted-foreground">
+        <span className="shrink-0 text-caption leading-4 text-muted-foreground">
           +{more}
           <span className="sr-only"> more: {stack.slice(2).join(", ")}</span>
         </span>
@@ -90,7 +91,7 @@ export function HomepageBadge() {
   return (
     <span
       data-slot="project-homepage-badge"
-      className="shrink-0 rounded-xs border border-border px-space-1-5 py-space-0-5 text-caption text-muted-foreground"
+      className="shrink-0 rounded-xs border border-border px-space-1-5 py-space-0-5 text-caption leading-4 text-muted-foreground"
     >
       On homepage
     </span>
@@ -102,7 +103,7 @@ export function WarningLine({ text }: { text: string }) {
   return (
     <span
       data-slot="project-warning"
-      className="flex items-center gap-space-1 text-caption text-destructive"
+      className="flex items-center gap-space-1 text-caption leading-4 text-destructive"
     >
       <Icon name="alert-circle" size={14} className="shrink-0" />
       {text}

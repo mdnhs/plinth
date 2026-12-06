@@ -314,7 +314,8 @@ export function ProjectList({ initial, now }: ProjectListProps) {
           data-slot="project-list-toolbar"
           className="flex items-end gap-space-3 border-b border-border"
         >
-          <div className="min-w-px flex-1 [&_[role=tablist]]:gap-space-6">
+          {/* Tab widths pinned to Figma (46 / 96 / 68): Chrome sets the labels about 1px narrower. */}
+          <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[46px] [&_[role=tab]:nth-child(2)]:min-w-[96px] [&_[role=tab]:nth-child(3)]:min-w-[68px] [&_[role=tablist]]:gap-space-6">
             <Tabs
               value={tab}
               onValueChange={(v) => {
@@ -399,7 +400,6 @@ export function ProjectList({ initial, now }: ProjectListProps) {
           <ProjectTable
             rows={rows}
             allSelected={shown.length > 0 && shown.every((i) => selected.has(i.id))}
-            someSelected={selectedShown.length > 0}
             onSelectAll={(checked) => setSelected(checked ? new Set(shownIds) : new Set())}
             onSelect={select}
             reorder={

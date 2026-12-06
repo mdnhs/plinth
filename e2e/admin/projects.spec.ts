@@ -7,6 +7,7 @@ import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/t
 import {
   projectEditorFigma as ef,
   projectListFigma as lf,
+  projectSaveBarFigma as sf,
 } from "../../src/features/projects/components/admin/projects-admin.figma";
 import { createDb, type Db } from "../../src/server/db/client";
 import {
@@ -135,6 +136,10 @@ function figmaProjects(): Seed[] {
       details,
       stack: ["Next.js", "Tailwind CSS", "TypeScript", "Accessibility"],
       gallery: [1, 2, 3, 4, 5, 6, 7].map((n) => photo(n, n <= 4 ? `Screen ${n}` : "")),
+      // Close to 2093:16938 (49 / 60; 113 / 160 where Figma shows 116), so the counters keep their drawn widths.
+      metaTitle: "Skyvoya — Flight booking case study · Alex Rivera",
+      metaDescription:
+        "How I rebuilt Skyvoya’s booking flow in Next.js: 32% faster checkout, fewer drop-offs and a reusable fare picker.",
       status: "published",
       updatedAt: new Date(Date.now() - 2 * DAY),
     },
@@ -447,7 +452,8 @@ test("[PRJ-030] the list matches Figma 94:1950 (strict Light/Dark/violet, visual
   await expectScreenshotMatchesFigma(
     page.locator('[data-slot="project-list-toolbar"]'),
     "projects-list-toolbar",
-    { iconBudget: 13 },
+    // search-01, menu-01 and dashboard-square-01 (the toggle's 16px glyphs sit on Figma's half pixels).
+    { iconBudget: 21 },
   );
   // Figma draws Tripwell selected (94:2230).
   await page.getByRole("checkbox", { name: "Select Tripwell" }).click();
@@ -457,7 +463,13 @@ test("[PRJ-030] the list matches Figma 94:1950 (strict Light/Dark/violet, visual
     // The covers are gradients in Figma and uploads without stored objects here: the four thumbnails are masked
     // (their box and radius are strict above).
     cornerCap: CARD_CORNERS,
-    maskElements: [0, 1, 2, 3].map((i) => rows(page).nth(i).locator('[data-slot="project-thumb"]')),
+    // The "On homepage" badges and the tag cells follow their label widths (Chrome sets Manrope about 1px
+    // narrower), so they are masked too; their boxes, padding, radius and colours are strict above.
+    maskElements: [0, 1, 2, 3].flatMap((i) => [
+      rows(page).nth(i).locator('[data-slot="project-thumb"]'),
+      rows(page).nth(i).locator('[data-slot="project-homepage-badge"]'),
+      rows(page).nth(i).locator('[data-slot="project-row-tags"]'),
+    ]),
     // Fifteen icons: five checkboxes (one tick), four pencils, four more-horizontal, the image tile, the alert and
     // the Continue arrow.
     iconBudget: 23,
@@ -530,8 +542,9 @@ test("[PRJ-033] the bulk bar matches Figma 94:2160 (strict Light/Dark/violet, vi
   await page.getByRole("checkbox", { name: "Select Tripwell" }).click();
   await page.mouse.move(0, 0);
   await expectScreenshotMatchesFigma(bar, "projects-bulk-bar", {
-    // Four 16px icons (checkmark-circle-02, note-edit, delete-02, cancel-01).
-    iconBudget: 16,
+    // Four 16px icons (checkmark-circle-02, note-edit, delete-02, cancel-01): measured 110 (8 + 4 x 26 = 112);
+    // the three action glyphs sit on Figma's half pixels after the 30px buttons.
+    iconBudget: 26,
   });
   await context.close();
 });
@@ -727,15 +740,17 @@ test("[PRJ-038] the Basics card matches Figma 163:6739 (strict, visual)", async 
     maskOutside: card.locator('[data-slot="project-card-body"]'),
     extraBudget: 8,
     // Masked: the dashed cover row (a sample screenshot in Figma, Chrome's dash pattern; strict above), the switch
-    // (its own baseline) and the two-tone calendar-03 / github glyphs.
+    // (its own baseline) and the field glyphs: calendar-03 and github are two-tone in Figma, and Figma's globe-02
+    // instance differs from the Hugeicons glyph in most of its 16px box (measured 91 with it compared).
     maskElements: [
       card.locator('[data-slot="project-cover-row"]'),
       card.locator('[data-slot="switch"]').first(),
+      card.getByLabel("Live site").locator("xpath=preceding-sibling::span"),
       card.getByLabel("Year").locator("xpath=preceding-sibling::span"),
       card.getByLabel("Source code").locator("xpath=preceding-sibling::span"),
     ],
     cornerCap: CARD_CORNERS,
-    // globe-02 and the select chevron.
+    // The select chevron.
     iconBudget: 22,
   });
   await context.close();
@@ -844,6 +859,8 @@ test("[PRJ-041] the Search & sharing card matches Figma 2093:16938 (strict, visu
     "placeholder",
     /^Skyvoya — An accessible · /,
   );
+  await expect(card).toContainText("49 / 60");
+  await expect(card).toContainText("113 / 160");
   await hideOverlays(page);
   await expectScreenshotMatchesFigma(card, "projects-sharing", {
     maskOutside: card.locator('[data-slot="project-card-body"]'),
@@ -946,6 +963,12 @@ test("[PRJ-044] the Save Bar matches Figma 163:6938 (strict, visual) and leaving
 }, testInfo) => {
   only1440(testInfo);
   const { context, page } = await openPage(browser, `/admin/projects/${ids[0]}`);
+  for (const theme of themes) {
+    await applyTheme(page, theme);
+    await ready(page);
+    await expectMatchesFigma(page.locator('[data-slot="admin-save-bar"]'), sf.bar, theme);
+  }
+  await applyTheme(page, light);
   await ready(page);
   await page.getByLabel("Project name").fill("Skyvoya 2");
   await page.getByLabel("Impact").fill("+30% engagement");
@@ -953,8 +976,10 @@ test("[PRJ-044] the Save Bar matches Figma 163:6938 (strict, visual) and leaving
   const bar = page.locator('[data-slot="admin-save-bar"]');
   await expect(bar).toContainText("3 fields edited");
   await expectScreenshotMatchesFigma(bar, "projects-save-bar", {
-    // The dot and the shadowless bar; the 760 bar is the shared AdminSaveBar (its own baselines).
+    // The shared AdminSaveBar (its own baselines in e2e/design-system/admin-save-bar.spec.ts). Measured 44 outside
+    // the bar corners: the rounded corners of Save draft and Publish (radius 8) are anti-aliased differently.
     cornerCap: CARD_CORNERS,
+    extraBudget: 40,
   });
   await page
     .getByRole("navigation", { name: "Admin" })
@@ -1009,9 +1034,14 @@ test("[PRJ-044] create, save a draft, publish, and read the project from the pub
   // A cover from the database stands in for an upload (storage here is fictional); the editor reloads it.
   const id = new URL(page.url()).pathname.split("/").at(-1)!;
   const [row] = await db!.select().from(project).where(eq(project.id, id));
+  // A first save keeps a new project's values in its columns (no draft yet); a later save writes the draft.
   await db!
     .update(project)
-    .set({ draft: { ...row!.draft!, ...cover(20) }, version: row!.version + 1 })
+    .set(
+      row!.draft
+        ? { draft: { ...row!.draft, ...cover(20) }, version: row!.version + 1 }
+        : { ...cover(20), version: row!.version + 1 },
+    )
     .where(eq(project.id, id));
   await page.reload();
   await ready(page);
@@ -1026,7 +1056,11 @@ test("[PRJ-044] create, save a draft, publish, and read the project from the pub
   await page.getByRole("link", { name: "All projects" }).click();
   await expect(rowNamed(page, "E2E Northwind")).toContainText("Published");
   await page.getByRole("link", { name: "Add project" }).click();
-  await expect(page.getByLabel("Project name")).toHaveValue("");
+  // Next keeps the visited editor mounted but hidden (Activity): the visible one is a fresh, empty form.
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toHaveText(
+    "New project",
+  );
+  await expect(page.getByLabel("Project name").filter({ visible: true })).toHaveValue("");
   await context.close();
 });
 

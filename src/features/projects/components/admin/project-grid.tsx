@@ -67,7 +67,7 @@ export function ProjectGrid({
               {row.warning ? (
                 <WarningLine text={row.warning} />
               ) : host ? (
-                <span className="max-w-full truncate text-mono-small text-muted-foreground">
+                <span className="max-w-full truncate text-mono-small leading-4 text-muted-foreground">
                   {host}
                 </span>
               ) : null}
