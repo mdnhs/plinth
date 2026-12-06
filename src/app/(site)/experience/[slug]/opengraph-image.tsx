@@ -1,5 +1,10 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { formatPeriod, getExperienceDetail, getExperienceDetailSlugs } from "@/features/experience";
+import {
+  fetchShareImage,
+  formatPeriod,
+  getExperienceDetail,
+  getExperienceDetailSlugs,
+} from "@/features/experience";
 import { defaultOgImage, ogImageContentType, ogImageSize } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import { cacheTags } from "@/server/cache";
@@ -13,21 +18,15 @@ export async function generateStaticParams() {
   return slugs.length > 0 ? slugs.map((slug) => ({ slug })) : [{ slug: "__none__" }];
 }
 
-/** The uploaded share image's bytes, cached with the role (tag `experience`); null when it cannot be read. */
+/**
+ * The uploaded share image's bytes (timeout, size cap, image types only), cached with the role and the storage
+ * settings (its URL is built from the public media base); null when it cannot be read.
+ */
 async function uploadedImage(url: string): Promise<{ type: string; body: Uint8Array } | null> {
   "use cache";
-  cacheTag(cacheTags.experience);
+  cacheTag(cacheTags.experience, cacheTags.siteSettings);
   cacheLife("days");
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    return {
-      type: res.headers.get("content-type") ?? "image/webp",
-      body: new Uint8Array(await res.arrayBuffer()),
-    };
-  } catch {
-    return null;
-  }
+  return fetchShareImage(url);
 }
 
 /**
