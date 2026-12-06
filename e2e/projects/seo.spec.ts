@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { profile, project } from "../../src/server/db/schema";
+import { profile, project, siteSettings } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eDbLock } from "../support/db-lock";
 import {
@@ -233,6 +233,11 @@ test("[PRJ-078] the admin SEO page reports the project pages without a meta desc
 }) => {
   const { db, api } = fx!;
   await db.update(project).set({ metaDescription: "Written." }).where(eq(project.slug, "basketly"));
+  // The dashboard shows a stored "Run SEO check" result when there is one; clear it to read the live rules.
+  await db
+    .update(siteSettings)
+    .set({ seoCheckAt: null, seoCheckResult: null })
+    .where(eq(siteSettings.id, 1));
   await revalidateProjects(api);
   const context = await browser.newContext({ storageState: await api.storageState() });
   const page = await context.newPage();
