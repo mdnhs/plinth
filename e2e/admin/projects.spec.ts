@@ -1095,7 +1095,7 @@ test("[PRJ-044] a save from a second tab answers 409 and keeps the edits", async
   await context.close();
 });
 
-test("[PRJ-010] a cover under 1600 px wide is refused with the clear message", async ({
+test("[PRJ-010] the editor shows the process route's refusal of a narrow cover (route mocked; the 1600 px check is project-routes.db.test)", async ({
   browser,
 }, testInfo) => {
   only1440(testInfo);

@@ -588,6 +588,40 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
     expect(await storage.get(shared)).not.toBeNull();
   });
 
+  it("[PRJ-013] a publish and a delete remove media only after the projects revalidation", async () => {
+    const storage = createFakeStorage();
+    // Each delete records whether `projects` had already been revalidated by the write that caused it.
+    const revalidatedAtDelete: boolean[] = [];
+    const remove = storage.delete.bind(storage);
+    storage.delete = async (k: string) => {
+      revalidatedAtDelete.push(revalidatedTags.includes("projects"));
+      return remove(k);
+    };
+    const first = key("-w1600");
+    const second = key("-w1600");
+    for (const k of [first, second]) await storage.put(k, new Uint8Array([1]), "image/webp");
+    const target = await create({ ogImageKey: first });
+    const published = await service.publishProject(
+      target.id,
+      item({ ogImageKey: first }),
+      target.version,
+      { storage },
+    );
+    revalidatedTags.length = 0;
+    const republished = await service.publishProject(
+      target.id,
+      item({ ogImageKey: second }),
+      published.version,
+      { storage },
+    );
+    expect(await storage.get(first)).toBeNull();
+    revalidatedTags.length = 0;
+    await service.deleteProject(target.id, republished.version, { storage });
+    expect(await storage.get(second)).toBeNull();
+    expect(revalidatedAtDelete.length).toBeGreaterThanOrEqual(2);
+    expect(revalidatedAtDelete.every(Boolean)).toBe(true);
+  });
+
   it("[PRJ-013] a draft save keeps a key the published copy uses and deletes a dropped draft-only key", async () => {
     const storage = createFakeStorage();
     const live = key("-w1600");

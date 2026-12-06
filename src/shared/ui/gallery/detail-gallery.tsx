@@ -172,7 +172,8 @@ export function DetailGallery({ photos, label, chip, meta }: DetailGalleryProps)
                 onClick={(event) => openAt(i, event.currentTarget)}
                 className={`${tileClass} h-[187px] w-[280px]`}
               >
-                {image(i, "280px", i === 0)}
+                {/* Same alt rule as the cover tile above: the slide's name already starts with the chip. */}
+                {image(i, "280px", i === 0, i === 0 && chip ? "" : photo.caption)}
               </button>
             </li>
           ))}

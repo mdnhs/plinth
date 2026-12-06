@@ -381,6 +381,28 @@ describe("ProjectList (/admin/projects)", () => {
     expect(await screen.findByText("1 moved to drafts · 1 failed")).toBeInTheDocument();
   });
 
+  it("[PRJ-033] a bulk answer with revalidated: false keeps the counts and says the site may lag", async () => {
+    const user = userEvent.setup();
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse(200, {
+        results: [
+          { id: id(0), ok: true, version: 2 },
+          { id: id(1), ok: true, version: 3 },
+        ],
+        revalidated: false,
+      }),
+    );
+    fetchSpy.mockResolvedValue(jsonResponse(200, list()));
+    setup();
+    await user.click(screen.getByRole("checkbox", { name: "Select Skyvoya" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select Tripwell" }));
+    await user.click(screen.getByRole("button", { name: "Move to drafts" }));
+    expect(await screen.findByText("2 moved to drafts")).toBeInTheDocument();
+    expect(
+      screen.getByText("Saved, but the site may show the old version for a few minutes."),
+    ).toBeInTheDocument();
+  });
+
   it("[PRJ-033] bulk Delete asks Delete N projects? first", async () => {
     const user = userEvent.setup();
     fetchSpy.mockResolvedValueOnce(

@@ -1,5 +1,5 @@
 import type { PublicProject } from "../schemas/project";
-import { categorySlug, projectMeta } from "./format";
+import { categorySlug, projectMeta, safeHttpUrl } from "./format";
 import { hasCaseStudy } from "./visibility";
 
 /** What one public project card shows (PRJ-062), plain data so it can cross into the grid's client island. */
@@ -32,6 +32,7 @@ export function toProjectCardData(project: PublicProject): ProjectCardData {
       : { url: project.cover.url, width: 1600, height: 1067 }
     : null;
   const caseStudy = hasCaseStudy(project);
+  const liveUrl = safeHttpUrl(project.liveUrl);
   return {
     slug: project.slug,
     name: project.name,
@@ -40,8 +41,8 @@ export function toProjectCardData(project: PublicProject): ProjectCardData {
     impact: project.impact,
     stack: project.stack,
     cover,
-    href: caseStudy ? `/projects/${project.slug}` : project.liveUrl,
-    external: !caseStudy && Boolean(project.liveUrl),
+    href: caseStudy ? `/projects/${project.slug}` : liveUrl,
+    external: !caseStudy && Boolean(liveUrl),
     category: categorySlug(project.category),
   };
 }

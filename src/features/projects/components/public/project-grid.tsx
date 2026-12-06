@@ -22,7 +22,11 @@ const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
  * so no card leaves the accessibility tree. A list of articles with the name as heading (PRJ-086).
  */
 export function ProjectGrid({ projects, headingLevel = 3, label }: ProjectGridProps) {
-  const [active, setActive] = useState<number | null>(null);
+  // Mouse hover and keyboard focus are tracked apart, so leaving the grid with the mouse keeps a focused card
+  // active and a blur elsewhere does not clear a hovered one; hover wins while both exist.
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<number | null>(null);
+  const active = hovered ?? focused;
   const [canHover, setCanHover] = useState(false);
   // Focus that follows a pointer press (a tap on a link) is not keyboard focus: it never dims.
   const pressed = useRef(false);
@@ -44,20 +48,21 @@ export function ProjectGrid({ projects, headingLevel = 3, label }: ProjectGridPr
   const enter = (index: number) => (event: PointerEvent) => {
     // A touch or pen contact never dims (PRJ-063); only a mouse on a hover-capable device does.
     if (event.pointerType !== "mouse" || !canHover) return;
-    setActive(index);
+    setHovered(index);
   };
   const focus = (index: number) => () => {
-    if (!pressed.current) setActive(index);
+    if (!pressed.current) setFocused(index);
   };
-  const blur = (event: FocusEvent<HTMLElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setActive(null);
+  const blur = (index: number) => (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+      setFocused((current) => (current === index ? null : current));
   };
 
   return (
     <ul
       data-slot="project-grid"
       aria-label={label}
-      onPointerLeave={() => setActive(null)}
+      onPointerLeave={() => setHovered(null)}
       onPointerDownCapture={() => {
         pressed.current = true;
       }}
@@ -70,7 +75,7 @@ export function ProjectGrid({ projects, headingLevel = 3, label }: ProjectGridPr
           data-category={project.category}
           onPointerEnter={enter(index)}
           onFocus={focus(index)}
-          onBlur={blur}
+          onBlur={blur(index)}
           className="flex"
         >
           <ProjectCard

@@ -1,4 +1,4 @@
-import { projectHost } from "../../lib/format";
+import { projectHost, safeHttpUrl } from "../../lib/format";
 import type { PublicProject } from "../../schemas/project";
 
 /** STACK on the detail page (OD-142): the first two items joined with " · ", then " +N" for the rest. */
@@ -13,14 +13,15 @@ export function stackSummary(stack: readonly string[]): string {
  * sharing the width from 768 and stacked with gap 12 at 390 (`65:4592`). A column with no value is left out.
  */
 export function ProjectMeta({ project }: { project: PublicProject }) {
-  const host = projectHost(project.liveUrl);
+  const liveUrl = safeHttpUrl(project.liveUrl);
+  const host = projectHost(liveUrl);
   const items = [
-    host && project.liveUrl
+    host && liveUrl
       ? {
           key: "WEBSITE",
           value: (
             <a
-              href={project.liveUrl}
+              href={liveUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-xs outline-none hover:underline focus-visible:ring-focus"

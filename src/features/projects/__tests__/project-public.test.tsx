@@ -95,6 +95,14 @@ describe("public project cards", () => {
     expect(toProjectCardData(project("x", { cover: null })).cover).toBeNull();
   });
 
+  it("[PRJ-062] a live site URL that is not http(s) never becomes a link (render-time guard)", () => {
+    const off = { showCaseStudy: false, liveUrl: "javascript:alert(1)" };
+    expect(toProjectCardData(project("x", off))).toMatchObject({ href: null, external: false });
+    render(<ProjectMeta project={project("x", { liveUrl: "javascript:alert(1)" })} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText("WEBSITE")).toBeNull();
+  });
+
   it("[PRJ-062] in the grid: internal link, external new-tab link, and no link nor arrow without targets", () => {
     mockHover(true);
     render(<ProjectGrid projects={cards} label="Projects" />);
@@ -105,7 +113,8 @@ describe("public project cards", () => {
       "href",
       "/projects/skyvoya",
     );
-    const external = within(items[2]!).getByRole("link", { name: /Canvasly.*new tab/ });
+    const external = within(items[2]!).getByRole("link", { name: "Canvasly" });
+    expect(external).toHaveAccessibleDescription("Live site, opens in a new tab");
     expect(external).toHaveAttribute("target", "_blank");
     expect(external).toHaveAttribute("rel", "noopener noreferrer");
     expect(within(items[3]!).queryByRole("link")).toBeNull();
@@ -166,6 +175,26 @@ describe("project grid hover and dim", () => {
     expect(document.querySelectorAll(".opacity-45")).toHaveLength(0);
   });
 
+  it("[PRJ-063] the mouse leaving the grid keeps the keyboard-focused card active; hover wins while it lasts", () => {
+    mockHover(true);
+    render(<ProjectGrid projects={cards} label="Projects" />);
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => screen.getByRole("link", { name: "Tripwell" }).focus());
+    const articles = screen.getAllByRole("article");
+    pointerEnter(articles[3]!, "mouse");
+    expect(articles[3]).toHaveAttribute("data-active", "true");
+    act(() => {
+      screen
+        .getByRole("list", { name: "Projects" })
+        .dispatchEvent(
+          Object.assign(new Event("pointerout", { bubbles: true }), { pointerType: "mouse" }),
+        );
+    });
+    // Focus still sits in Tripwell, so its card shows the Hover state and the others stay dimmed.
+    expect(screen.getAllByRole("article")[1]).toHaveAttribute("data-active", "true");
+    expect(document.querySelectorAll(".opacity-45")).toHaveLength(3);
+  });
+
   it("[PRJ-086] the grid is a labelled list of articles with the name as heading, axe clean", async () => {
     mockHover(true);
     const { container } = render(
@@ -176,7 +205,7 @@ describe("project grid hover and dim", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Skyvoya",
       "Tripwell",
-      "Canvasly (live site, opens in a new tab)",
+      "Canvasly",
       "Basketly",
     ]);
     expect(await axe(container)).toHaveNoViolations();

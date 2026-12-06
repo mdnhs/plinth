@@ -8,6 +8,20 @@ export function categorySlug(category: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/**
+ * The URL itself when it is an absolute `https:` or `http:` URL, else null: a render-time guard for `liveUrl` and
+ * `repoUrl` (validated on write, PRJ-006) so a row written outside the schema can never become a `javascript:` link.
+ */
+export function safeHttpUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "https:" || protocol === "http:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The host of a live site URL without `www.` (`https://www.skyvoya.com/x` gives `skyvoya.com`), or null. */
 export function projectHost(url: string | null | undefined): string | null {
   if (!url) return null;

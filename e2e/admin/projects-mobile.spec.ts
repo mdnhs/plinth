@@ -422,10 +422,14 @@ test("[PRJ-050] the mobile list matches Figma 109:5057 (strict Light/Dark, visua
   );
   await expectScreenshotMatchesFigma(draft, "projects-mobile-card-draft", {
     // The Status badge follows its label width (Chrome sets "Draft" 1px narrower); it has its own design-system
-    // baseline. Measured 70 for the two 22px icons: Figma draws image-01 half a pixel lower (same glyph).
-    maskElements: [draft.locator('[data-slot="status-badge"]')],
+    // baseline. The empty tile's 22px image-01 is masked (Figma draws it half a pixel lower; glyph, size and tile are
+    // strict through `lf.emptyThumb`), so only the ⋯ icon needs the default-sized budget (Task 5 review M1).
+    maskElements: [
+      draft.locator('[data-slot="status-badge"]'),
+      draft.locator('[data-slot="project-mobile-thumb"][data-empty] svg'),
+    ],
     cornerCap: CARD_CORNERS,
-    iconBudget: 32,
+    iconBudget: 20,
   });
   await expectScreenshotMatchesFigma(sky, "projects-mobile-card", {
     // Figma's thumbnail is a gradient placeholder; ours is the cover image (box and radius strict above).
@@ -612,6 +616,25 @@ test("[PRJ-051] the actions sheet matches the Experience sheet 108:5278 (OD-144,
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
   }
+  await context.close();
+});
+
+test("[PRJ-051] the open sheet holds focus, hides the list behind it and returns focus to ⋯ on Escape", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/projects");
+  await ready(page);
+  const trigger = moreOf(page, "Skyvoya");
+  await trigger.click();
+  const sheet = page.getByRole("dialog", { name: "Skyvoya" });
+  await expect(sheet).toBeVisible();
+  expect(await sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  // The page behind is out of the accessibility tree while the sheet is open (Task 5 review M2).
+  await expect(moreOf(page, "Tripwell")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(moreOf(page, "Tripwell")).toHaveCount(1);
   await context.close();
 });
 

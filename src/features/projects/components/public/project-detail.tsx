@@ -8,6 +8,7 @@ import { Icon } from "@/shared/ui/icon/icon";
 import { HatchRow, PageRow } from "@/shared/ui/page-row";
 import { R2Image } from "@/shared/ui/r2-image";
 import { RichTextContent } from "@/shared/ui/rich-text-content";
+import { safeHttpUrl } from "../../lib/format";
 import type { PublicProject } from "../../schemas/project";
 import { NextProjectCard } from "./next-project-card";
 import { ProjectMeta } from "./project-meta";
@@ -26,6 +27,9 @@ export type ProjectDetailProps = { project: PublicProject; next: PublicProject |
  *   the shared Gallery (cover chip OD-154, lightbox line `<Year> · <Name>`, OD-150) and the Next project card.
  */
 export function ProjectDetail({ project, next }: ProjectDetailProps) {
+  // Render-time scheme guard (http/https only) on top of the write-time validation.
+  const liveUrl = safeHttpUrl(project.liveUrl);
+  const repoUrl = safeHttpUrl(project.repoUrl);
   const cover = project.cover;
   const hero =
     cover?.variants.find((v) => v.width === 1600) ??
@@ -54,12 +58,12 @@ export function ProjectDetail({ project, next }: ProjectDetailProps) {
           {project.summary}
         </p>
         <ProjectMeta project={project} />
-        {project.liveUrl || project.repoUrl || next ? (
+        {liveUrl || repoUrl || next ? (
           <div data-slot="detail-actions" className="flex flex-wrap items-start gap-space-2">
-            {project.liveUrl ? (
+            {liveUrl ? (
               <Button asChild variant="primary">
                 <a
-                  href={project.liveUrl}
+                  href={liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-slot="detail-visit"
@@ -70,10 +74,10 @@ export function ProjectDetail({ project, next }: ProjectDetailProps) {
                 </a>
               </Button>
             ) : null}
-            {project.repoUrl ? (
+            {repoUrl ? (
               <Button asChild variant="outline">
                 <a
-                  href={project.repoUrl}
+                  href={repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-slot="detail-source"

@@ -255,6 +255,9 @@ test("[PRJ-063] keyboard focus inside a card dims the others; reduced motion kee
 
 test("[PRJ-063] touch input never dims", async ({ page }, info) => {
   test.skip(widthOf(info) !== 390, "390 (emulated touch)");
+  // With `hasTouch` Chrome reports `hover: none`, so this cannot tell the pointer-type guard from the hover-media
+  // guard; the hybrid case (a hover-capable device touched) is the unit test "touch input and a device without
+  // hover never dim" (`project-public.test.tsx`).
   await openHome(page);
   const grid = page.locator('#projects [data-slot="project-grid"]');
   const media = grid.locator('[data-slot="media"]').first();
@@ -342,7 +345,9 @@ test("[PRJ-062] cards show ROLE · YEAR, the -w960 cover, three stack items and 
   await expect(external).toHaveAttribute("href", "https://canvasly.app");
   await expect(external).toHaveAttribute("target", "_blank");
   await expect(external).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(external).toHaveAccessibleName(/new tab/);
+  // The new-tab hint is the link's description, not part of the card heading's name.
+  await expect(external).toHaveAccessibleName("Canvasly");
+  await expect(external).toHaveAccessibleDescription("Live site, opens in a new tab");
   await expect(cards.nth(3).getByRole("link")).toHaveCount(0);
   await expect(cards.nth(3).locator('[data-slot="open"]')).toHaveCount(0);
 });

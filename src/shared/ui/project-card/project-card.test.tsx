@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { axe } from "vitest-axe";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ProjectCard } from "./project-card";
 import { fittingPills } from "./stack-pills";
 
@@ -94,7 +94,10 @@ describe("ProjectCard", () => {
 
   it("[PRJ-062] an external card opens the live site in a new tab with an external-link label", () => {
     render(<ProjectCard {...base} href="https://skyvoya.example.com" external />);
-    const link = screen.getByRole("link", { name: /Project.*new tab/ });
+    const link = screen.getByRole("link", { name: "Project" });
+    // The hint is a description, not part of the name (the heading reads "Project" in heading navigation).
+    expect(link).toHaveAccessibleDescription("Live site, opens in a new tab");
+    expect(screen.getByRole("heading", { name: "Project" })).toBeInTheDocument();
     expect(link).toHaveAttribute("href", "https://skyvoya.example.com");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -135,5 +138,32 @@ describe("ProjectCard", () => {
     expect(fittingPills([90, 96, 84], 36, 3, 282)).toBe(3);
     expect(fittingPills([90, 96, 84], 36, 3, 281)).toBe(2);
     expect(fittingPills([300], 36, 4, 100)).toBe(1);
+  });
+
+  it("[PRJ-062] the stack row re-fits when an item's text changes with the same count (no stale widths)", () => {
+    // 10px per character for every pill and probe; the row is 250px wide.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const text = this.dataset.text ?? this.textContent ?? "";
+        return { width: text.length * 10 } as DOMRect;
+      });
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(250);
+    try {
+      const tags = (text: string) => [text, text, text, "D"];
+      const shown = (c: HTMLElement) => c.querySelectorAll('[data-slot="project-card-tag"]').length;
+      const { container, rerender } = render(<ProjectCard {...base} tags={tags("abcd")} />);
+      // 3 x 40 + 2 gaps + "+1" fits 250.
+      expect(shown(container)).toBe(3);
+      rerender(<ProjectCard {...base} tags={tags("abcdefghijkl")} />);
+      // 120px items: only one fits next to "+3".
+      expect(shown(container)).toBe(1);
+      expect(container.querySelector('[data-slot="project-card-more"]')?.textContent).toMatch(
+        /^\+3/,
+      );
+    } finally {
+      rect.mockRestore();
+      width.mockRestore();
+    }
   });
 });

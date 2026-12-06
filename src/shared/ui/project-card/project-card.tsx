@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useId } from "react";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { GALLERY_PHOTO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -55,6 +56,7 @@ export function ProjectCard({
   headingLevel = 3,
 }: ProjectCardProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
+  const hintId = useId();
   const titleClasses = "text-heading-h3 min-w-0 flex-1 truncate text-foreground";
   const linkClasses = "outline-none after:absolute after:inset-0 after:content-['']";
   return (
@@ -127,9 +129,15 @@ export function ProjectCard({
         <div className="flex min-h-9 items-center justify-between overflow-hidden">
           <Heading data-slot="project-card-title" className={titleClasses}>
             {href && external ? (
-              <a href={href} target="_blank" rel="noopener noreferrer" className={linkClasses}>
+              // The new-tab hint is the link's description, so heading navigation reads only the name.
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby={hintId}
+                className={linkClasses}
+              >
                 {title}
-                <span className="sr-only"> (live site, opens in a new tab)</span>
               </a>
             ) : href ? (
               <Link href={href} prefetch={false} className={linkClasses}>
@@ -139,6 +147,11 @@ export function ProjectCard({
               title
             )}
           </Heading>
+          {href && external ? (
+            <span id={hintId} hidden>
+              Live site, opens in a new tab
+            </span>
+          ) : null}
           {arrow ? (
             <span
               data-slot="open"
