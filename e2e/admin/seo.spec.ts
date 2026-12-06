@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { experience, siteSettings, user } from "../../src/server/db/schema";
+import { experience, project, siteSettings, user } from "../../src/server/db/schema";
 import { SITE_SETTINGS_DEFAULTS } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
@@ -32,8 +32,9 @@ let owner: TestOwner | undefined;
 
 async function resetSeoDb(targetDb: Db) {
   // Roles left by other specs (sample roles) add the experience-gallery-alt check (EXP-077); this spec counts checks
-  // without them.
+  // without them; projects left behind would fail the projects-meta-description check (PRJ-078) the same way.
   await targetDb.delete(experience);
+  await targetDb.delete(project);
   await targetDb
     .insert(siteSettings)
     .values({
@@ -174,6 +175,12 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
     headers: { origin: prodOrigin },
     data: { ids: [], version: (await roles.json()).orderVersion },
   });
+  // The same for the cached Projects read (projects-meta-description, PRJ-078).
+  const projects = await context.request.get(`${prodOrigin}/api/admin/projects`);
+  await context.request.put(`${prodOrigin}/api/admin/projects/order`, {
+    headers: { origin: prodOrigin },
+    data: { ids: [], version: (await projects.json()).orderVersion },
+  });
 
   await page.goto(`${prodOrigin}/admin/seo`);
   await expect(page.getByRole("heading", { name: "SEO", level: 1 })).toBeVisible();
@@ -192,8 +199,9 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   await page.reload();
   await expect(page.getByText(/last checked/i)).toBeVisible();
 
-  // Save Defaults fixes empty description -> Run SEO check improves score to 86 / 100 (6 of 7 checks: the six
-  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, which passes with no roles).
+  // Save Defaults fixes empty description -> Run SEO check improves score to 88 / 100 (7 of 8 checks: the six
+  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, and the Projects
+  // projects-meta-description rule, PRJ-078, which both pass with no roles or projects).
   await page.getByLabel("Title template").fill("%s — Plinth Studio");
   await page
     .getByLabel("Default description")
@@ -206,8 +214,8 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Run SEO check" }).click();
-  await expect(page.getByText("6 of 7 checks passed")).toBeVisible();
-  await expect(page.getByText("86 / 100")).toBeVisible();
+  await expect(page.getByText("7 of 8 checks passed")).toBeVisible();
+  await expect(page.getByText("88 / 100")).toBeVisible();
 
   // Disable indexing via confirmation dialog -> live GET /robots.txt returns Disallow: / and GET / contains noindex (SEO-030).
   await page.getByRole("switch", { name: "Let search engines index the site" }).click();

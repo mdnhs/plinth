@@ -289,6 +289,8 @@ export async function openFixture(
     post: (url: string, o?: Options) => signer.post(url, withHeaders(o)),
     put: (url: string, o?: Options) => signer.put(url, withHeaders(o)),
     delete: (url: string, o?: Options) => signer.delete(url, withHeaders(o)),
+    // The signed-in owner's cookies, for a browser context that opens an admin page.
+    storageState: () => signer.storageState(),
   } as unknown as APIRequestContext;
   return {
     db,

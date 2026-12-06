@@ -28,12 +28,15 @@ export function MobileActionsSheet({
   open,
   onOpenChange,
   onDone,
+  returnFocus,
 }: {
   project: RowMenuProject | null;
   host: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDone: (action: ProjectAction) => void;
+  /** The ⋯ button that opened the sheet: focus returns there on close. */
+  returnFocus?: () => HTMLElement | null;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -49,6 +52,7 @@ export function MobileActionsSheet({
         {project ? (
           <ActionsSheet
             slotPrefix="project"
+            returnFocus={returnFocus}
             title={project.name}
             subtitle={[host, project.status === "published" ? "Published" : "Draft"]
               .filter(Boolean)

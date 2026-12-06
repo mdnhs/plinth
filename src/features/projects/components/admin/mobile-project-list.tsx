@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Icon } from "@/shared/ui/icon/icon";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
@@ -85,6 +85,8 @@ export function MobileProjectList({
   onDone,
 }: MobileProjectListProps) {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
+  // The ⋯ button that opened the sheet, so closing it returns focus there (Task 5 review M2).
+  const sheetOpener = useRef<HTMLElement | null>(null);
   const reorder = useReorderList({
     items,
     getId: (item) => item.id,
@@ -186,7 +188,10 @@ export function MobileProjectList({
                   aria-label={`More actions for ${name}`}
                   data-slot="project-mobile-card-more"
                   data-no-long-press
-                  onClick={() => setSheetFor(item.id)}
+                  onClick={(event) => {
+                    sheetOpener.current = event.currentTarget;
+                    setSheetFor(item.id);
+                  }}
                   className="relative z-10 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground outline-none after:absolute after:-inset-0.5 hover:bg-surface-subtle focus-visible:ring-focus"
                 >
                   <Icon name="more-horizontal" size={22} />
@@ -216,6 +221,7 @@ export function MobileProjectList({
         host={sheetItem ? projectHost(sheetItem.editing.liveUrl) : null}
         open={sheetFor !== null}
         onOpenChange={(open) => !open && setSheetFor(null)}
+        returnFocus={() => sheetOpener.current}
         onDone={(action) => {
           setSheetFor(null);
           onDone(action);

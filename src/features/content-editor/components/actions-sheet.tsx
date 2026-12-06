@@ -21,12 +21,18 @@ export function ActionsSheet({
   title,
   subtitle,
   focusSheet = false,
+  returnFocus,
   children,
 }: SlotPrefix & {
   title: string;
   subtitle?: string;
   /** Focus the sheet itself on open instead of its first control (a text field would open the keyboard). */
   focusSheet?: boolean;
+  /**
+   * The control focus goes back to on close (the sheet is opened from state, not a Radix trigger, so Radix has no
+   * trigger to return to); null or a removed control leaves Radix's default.
+   */
+  returnFocus?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
@@ -41,6 +47,16 @@ export function ActionsSheet({
           ? (e) => {
               e.preventDefault();
               contentRef.current?.focus();
+            }
+          : undefined
+      }
+      onCloseAutoFocus={
+        returnFocus
+          ? (e) => {
+              const target = returnFocus();
+              if (!target?.isConnected) return;
+              e.preventDefault();
+              target.focus();
             }
           : undefined
       }
