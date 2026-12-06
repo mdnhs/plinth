@@ -4,6 +4,7 @@ export const cacheTags = {
   homepageLayout: "homepage-layout",
   profile: "profile",
   experience: "experience",
+  projects: "projects",
 } as const;
 
 /** Per-record tag, e.g. `tagFor("project", id)` gives `project:<id>`. */

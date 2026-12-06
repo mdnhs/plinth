@@ -17,6 +17,8 @@ import {
   publicExperienceRoutes,
   type ExperienceDeps,
 } from "@/features/experience";
+// Registers the `projects` upload key reference source, which every media cleanup requires (PRJ-013).
+import "@/features/projects";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";

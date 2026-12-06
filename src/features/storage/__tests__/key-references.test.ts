@@ -19,7 +19,7 @@ function registerAll(overrides: Partial<Record<string, (db: Db, key: string) => 
 
 describe("upload key reference registry", () => {
   it("[EXP-005] a key is free only when every required source answers no", async () => {
-    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual(["experience", "profile", "site-settings"]);
+    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual(["experience", "profile", "projects", "site-settings"]);
     registerAll();
     expect(await isUploadKeyReferencedAnywhere(db, "k")).toBe(false);
     registerAll({ experience: async (_db, key) => key === "k" });
@@ -38,6 +38,17 @@ describe("upload key reference registry", () => {
     registerAll();
     registerUploadKeyReferenceSource("experience", null);
     expect(await isUploadKeyReferencedAnywhere(db, "k")).toBe(true);
+    log.mockRestore();
+  });
+
+  it("[PRJ-013] the projects source is required: a key a project holds, or a missing projects source, is never free", async () => {
+    expect(REQUIRED_UPLOAD_KEY_SOURCES).toContain("projects");
+    registerAll({ projects: async (_db, key) => key === "cover" });
+    expect(await isUploadKeyReferencedAnywhere(db, "cover")).toBe(true);
+    expect(await isUploadKeyReferencedAnywhere(db, "other")).toBe(false);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerUploadKeyReferenceSource("projects", null);
+    expect(await isUploadKeyReferencedAnywhere(db, "other")).toBe(true);
     log.mockRestore();
   });
 });

@@ -4,7 +4,11 @@ Feature code `PRJ`. Source: design spec sections 14 and 17b (rich text), master 
 
 **Status: in progress**
 
-No case is delivered yet. Each task adds a `**Delivered: PRJ-…**` line here (or extends it) only for the ids its tests prove, with one note per task as in the Experience spec; `pnpm check:spec-coverage` then enforces them.
+Each task adds a `**Delivered: PRJ-…**` line here (or extends it) only for the ids its tests prove, with one note per task as in the Experience spec; `pnpm check:spec-coverage` then enforces them.
+
+**Delivered: PRJ-001..PRJ-005, PRJ-007, PRJ-011, PRJ-013, PRJ-014**
+
+- Task 2 delivered the data model (migration `0010`, additive), the cached reads, the service, the media pipeline and the visibility module (PRJ-001..PRJ-005, PRJ-007, PRJ-011, PRJ-013, PRJ-014). PRJ-006, PRJ-008, PRJ-009 and PRJ-010 have their rules tested at the schema, service and pipeline level (validation limits and URL rules, slug generation, redirects and live-slug-wins, the order conflict, the 1600 px cover rule); their 400/409/308 HTTP answers come with the routes (Task 3) and the pages (Task 6), so they are delivered there. PRJ-012 is the routes and the editor (Tasks 3 and 4). `projects` is a required upload key reference source; `src/server/app.ts` imports the feature so every API cleanup sees it, and a database without the `project` table counts as holding no project keys. Bulk (`bulkProjects`, PRJ-023) exists at the service level; the route comes in Task 3. Category is not a publish blocking check (OD-145 lists name, role, year, summary, cover); an empty category simply adds no filter chip.
 
 Figma (file `bzm1eqfWbHOL4v1d5t1ezK`, node list proposed 2026-12-06 and confirmed under the owner's standing authorization):
 - Component: `Project Card` (`32:115`: Default `32:40`, Hover `32:65`, Dimmed `32:90`; built as `src/shared/ui/project-card`), hover/dim preview `Projects / Hover state preview` (`32:226`). Reused from Experience: `Admin / Gallery Item` (`152:6663` and its variants), lightbox `Experience / Gallery lightbox — Desktop` (`2062:13849`).

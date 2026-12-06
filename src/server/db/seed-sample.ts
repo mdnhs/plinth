@@ -7,6 +7,8 @@ import {
   type ExperienceSnapshotRow,
   profile,
   type ProfileSnapshotRow,
+  project,
+  type ProjectSnapshotRow,
 } from "./schema";
 
 /**
@@ -155,6 +157,114 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
   },
 ];
 
+/** A sample project cover (3:2): fictional upload keys in the server-generated shape (no object exists in storage). */
+function sampleCover(n: number): Pick<ProjectSnapshotRow, "coverKey" | "coverVariants"> {
+  const base = `uploads/2026/5a3e0000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  return {
+    coverKey: `${base}-w1600.webp`,
+    coverVariants: [
+      { key: `${base}-w480.webp`, width: 480, height: 320 },
+      { key: `${base}-w960.webp`, width: 960, height: 640 },
+      { key: `${base}-w1600.webp`, width: 1600, height: 1067 },
+    ],
+  };
+}
+
+const sampleProject = (
+  values: Pick<
+    ProjectSnapshotRow,
+    "slug" | "name" | "role" | "category" | "year" | "liveUrl" | "summary" | "impact" | "stack"
+  > &
+    Partial<ProjectSnapshotRow>,
+): ProjectSnapshotRow => ({
+  repoUrl: null,
+  featured: false,
+  coverKey: null,
+  coverVariants: [],
+  details: { type: "doc", content: [paragraph(values.summary)] },
+  gallery: [],
+  metaTitle: "",
+  metaDescription: "",
+  ogImageKey: null,
+  showOnHomepage: true,
+  showCaseStudy: true,
+  ...values,
+});
+
+/**
+ * SAMPLE projects (PRJ-002): four fictional published projects with covers, one with a gallery, in the categories the
+ * `/projects` filter draws (OD-139). Never seeded in production.
+ */
+export const SAMPLE_PROJECTS: ProjectSnapshotRow[] = [
+  sampleProject({
+    slug: "skyvoya",
+    name: "Skyvoya",
+    role: "Lead frontend engineer",
+    category: "Web apps",
+    year: 2025,
+    liveUrl: "https://skyvoya.example.com",
+    featured: true,
+    ...sampleCover(101),
+    summary: "A flight and stay booking app with a three-step checkout and live fare search.",
+    impact: "Checkout conversion up 18%",
+    stack: ["Next.js", "TypeScript", "Tailwind CSS", "Postgres"],
+    gallery: [samplePhoto(102, "Fare search"), samplePhoto(103, "Checkout")],
+  }),
+  sampleProject({
+    slug: "tripwell",
+    name: "Tripwell",
+    role: "Full-stack engineer",
+    category: "Platforms",
+    year: 2024,
+    liveUrl: "https://tripwell.example.com",
+    ...sampleCover(104),
+    summary: "A trip planning platform where groups share itineraries, budgets and bookings.",
+    impact: "40k monthly planners",
+    stack: ["React", "Node.js", "Postgres"],
+  }),
+  sampleProject({
+    slug: "canvasly",
+    name: "Canvasly",
+    role: "Plugin author",
+    category: "Plugins",
+    year: 2024,
+    liveUrl: "https://canvasly.example.com",
+    repoUrl: "https://github.com/example/canvasly",
+    ...sampleCover(105),
+    summary: "A design tool plugin that turns layers into responsive layout code.",
+    impact: "12k installs",
+    stack: ["TypeScript", "React"],
+  }),
+  sampleProject({
+    slug: "basketly",
+    name: "Basketly",
+    role: "Frontend engineer",
+    category: "Dashboards",
+    year: 2023,
+    liveUrl: "https://basketly.example.com",
+    ...sampleCover(106),
+    summary: "A sales dashboard for small shops: orders, stock and daily revenue at a glance.",
+    impact: "Reports in 2 s instead of 20 s",
+    stack: ["Next.js", "TypeScript", "Recharts"],
+  }),
+];
+
+/** Inserts the sample projects as published rows into an empty `project` table. Idempotent. */
+async function seedSampleProjects(db: Db): Promise<void> {
+  const existing = await db.select({ id: project.id }).from(project).limit(1);
+  if (existing.length > 0) return;
+  const now = new Date();
+  await db.insert(project).values(
+    SAMPLE_PROJECTS.map((item, position) => ({
+      ...structuredClone(item),
+      detailsText: toPlainText(item.details, RICH_TEXT_MAX_CHARS),
+      status: "published" as const,
+      position,
+      publishedAt: now,
+    })),
+  );
+}
+
 /** Inserts the sample profile as a published row (`id = 1`) when no profile exists yet. Idempotent. */
 export async function seedSample(db: Db): Promise<void> {
   const { resumeUploadedAt, coverBgConfig, socialLinks, avatarVariants, ...rest } = SAMPLE_PROFILE;
@@ -170,6 +280,8 @@ export async function seedSample(db: Db): Promise<void> {
       publishedAt: new Date(),
     })
     .onConflictDoNothing();
+
+  await seedSampleProjects(db);
 
   // The sample roles only go into an empty table, so re-running the seed never duplicates them.
   const existing = await db.select({ id: experience.id }).from(experience).limit(1);

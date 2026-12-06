@@ -10,7 +10,7 @@ export type UploadKeyReferenceSource = (db: Db, key: string) => Promise<boolean>
  * registered and answered "no"; a missing source counts as "referenced", so a bundle that did not load a feature
  * can never delete that feature's objects.
  */
-export const REQUIRED_UPLOAD_KEY_SOURCES = ["profile", "experience", "site-settings"] as const;
+export const REQUIRED_UPLOAD_KEY_SOURCES = ["profile", "experience", "projects", "site-settings"] as const;
 
 const sources = new Map<string, UploadKeyReferenceSource>();
 

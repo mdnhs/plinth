@@ -74,8 +74,10 @@ if (notReady) {
 }
 
 const { getDb } = await import("@/server/db/client");
-// The feature entry points register their upload key reference sources (profile, experience; settings is built in).
+// The feature entry points register their upload key reference sources (profile, experience, projects; settings is
+// built in). Every required source must be registered before any object is deleted (PRJ-013).
 const { isUploadKeyReferenced, processUploadedProfileMedia } = await import("@/features/profile");
+await import("@/features/projects");
 await import("../index");
 const service = await import("../server/service");
 const { isExperienceUploadKeyReferenced } = await import("../server/queries");

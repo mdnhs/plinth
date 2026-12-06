@@ -6,3 +6,4 @@ export * from "./rate-limit";
 export * from "./auth";
 export * from "./gallery";
 export * from "./experience";
+export * from "./project";
