@@ -247,6 +247,10 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Detail page | navbar actions, rich text lists and stripes masked, `iconBudget` 40, `cornerCap` 28 | as Experience detail |
 | Lightbox | the meta line masked at 160px | the frame is an Experience one ("Aug 2026  ·  Kestrel Labs" is longer than "2025  ·  Skyvoya") |
 
+## Projects SEO and the Task 7 sweep (2026-12-07)
+
+`e2e/projects/seo.spec.ts` (desktop-1440 only: data rules; production server, test branch, `e2eDbLock`, the public fixtures): page metadata and canonical URLs (PRJ-075), the generated share images (`image/png`) and the uploaded one as `og:image`, 404 share images for slugs without a public page, the `CreativeWork` JSON-LD (PRJ-076), sitemap entries and their absence (PRJ-077), the `/admin/seo` issue row (PRJ-078, signed in with the fixture's owner session through `storageState`) and the hero proof stat on `/` (PRJ-080). No Figma layer: these are data assertions. The uploaded share image's bytes cannot be proven end to end (the e2e media host `https://e2e-media.example.test` is answered in the browser by `page.route`, not reachable from the server), so the route that serves them has a unit test (`src/app/(site)/projects/[slug]/opengraph-image.test.tsx`).
+
 ## Projects admin mobile (Projects plan Task 5, 2026-12-06)
 
 `e2e/admin/projects-mobile.spec.ts` (mobile-390 with `hasTouch`/`isMobile`, production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports (`get_screenshot` at the node's own size, rendered on the canvas so the card corners show `app-background`) in `e2e/figma-baseline/mobile-390/projects-mobile-*.png` and `content-row-projects.png`; no `crop` needed. Helpers as Experience mobile (`expectTarget44`, `expectNoHorizontalOverflow`, the CDP finger). The actions sheet and the editor are undrawn (OD-144): strict layer only, against the Experience values (`mobile-projects.figma.ts`). Strict Light and Dark; visual Light.
@@ -254,7 +258,7 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Subject (node) | Option | Measured / budget | Why |
 |---|---|---|---|
 | Filter (`116:5460`) | none | within | |
-| Failing draft card (`109:5113`) | Status badge masked, `iconBudget` 32, `cornerCap` 28 | 70 / 72 outside the corners | Figma draws image-01 half a pixel lower (same glyph, 64 px); the badge follows its label width (Chrome sets "Draft" 1px narrower; badge strict elsewhere) |
+| Failing draft card (`109:5113`) | Status badge and the empty tile's image-01 masked, `iconBudget` 20, `cornerCap` 28 | within | Figma draws image-01 half a pixel lower (same glyph): masked since Task 7 (Task 5 review M1; it was `iconBudget` 32 with 70 / 72 used), the tile, glyph size and centring stay strict (`lf.emptyThumb`); the badge follows its label width (Chrome sets "Draft" 1px narrower; badge strict elsewhere) |
 | Published card (`109:5128`) | cover masked (`maskImages`), Status badge masked, `iconBudget` 20, `cornerCap` 28 | within | Figma's thumbnail is a gradient placeholder |
 | Content row (`108:4943`) | summary line masked, `iconBudget` 44 | within | Figma draws "1 draft needs a cover" in `destructive`; PRJ-079/OD-117/OD-153 show "N projects · M featured" in `muted-foreground` |
 
