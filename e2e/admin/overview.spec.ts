@@ -5,7 +5,13 @@ import { expect, test, type BrowserContext, type Page, type TestInfo } from "@pl
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { experience, user } from "../../src/server/db/schema";
+import {
+  education,
+  experience,
+  project,
+  projectSlugRedirect,
+  user,
+} from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -51,6 +57,11 @@ test.beforeAll(async ({}, testInfo) => {
   await seed(db);
   // The greeting uses the published name: seed the fictional sample profile explicitly.
   await seedSample(db);
+  // The desktop test counts Experience only: sample projects and the education entry (re-inserted whenever another
+  // spec left their tables empty) would add to Published items and Drafts. The Overview reads them uncached.
+  await db.delete(projectSlugRedirect);
+  await db.delete(project);
+  await db.delete(education);
   const auth = createAuth({
     db,
     secret: e2eAuthSecret,
