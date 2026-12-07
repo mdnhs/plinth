@@ -340,6 +340,12 @@ export function EducationSheet({
       : mediaUrl(storagePublicBaseUrl, value.logoKey);
 
   const requestClose = useSideSheetClose(dirtyCount, onClose);
+  // The Delete control (desktop button or mobile link) that opened the confirm, for the focus after Cancel.
+  const deleteOpener = useRef<HTMLElement | null>(null);
+  const openConfirm = () => {
+    deleteOpener.current = document.activeElement as HTMLElement | null;
+    setConfirmDelete(true);
+  };
   const pending = saving || deleting;
 
   return (
@@ -362,7 +368,7 @@ export function EducationSheet({
               data-slot="education-sheet-delete"
               // Width pinned to Figma (97): Chrome sets the Manrope label about 1px narrower.
               className="w-[97px] text-destructive!"
-              onClick={() => setConfirmDelete(true)}
+              onClick={openConfirm}
             >
               Delete
             </Button>
@@ -390,9 +396,7 @@ export function EducationSheet({
           disabled={!online || logo.uploading}
           single={{ label: isNew ? "Add education" : "Save changes", busyLabel: "Saving…" }}
           statusAction={
-            entry
-              ? { label: "Delete", destructive: true, onClick: () => setConfirmDelete(true) }
-              : undefined
+            entry ? { label: "Delete", destructive: true, onClick: openConfirm } : undefined
           }
           onPublish={() => void save()}
         />
@@ -421,7 +425,10 @@ export function EducationSheet({
                 ref={alertActionRef}
                 variant="outline"
                 onClick={() => {
+                  // Retry unmounts with the alert while it holds focus: focus goes to the first field (not the
+                  // dialog container) while the request runs again; a new failure focuses the new alert's action.
                   setAlert(null);
+                  focusFirstField();
                   alert.retry?.();
                 }}
               >
@@ -432,7 +439,16 @@ export function EducationSheet({
         ) : null}
         <OfflineBanner />
         <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-          <DialogContent>
+          <DialogContent
+            // The confirm has no Radix trigger, so Radix would return focus to nothing: after a delete 409 the
+            // alert's Reload keeps it; after Cancel it goes back to the Delete control that opened the confirm.
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (alertActionRef.current?.isConnected) alertActionRef.current.focus();
+              else if (deleteOpener.current?.isConnected) deleteOpener.current.focus();
+              else focusFirstField();
+            }}
+          >
             <DialogHeader icon="delete-02">
               <DialogTitle>Delete this entry?</DialogTitle>
               <DialogDescription>

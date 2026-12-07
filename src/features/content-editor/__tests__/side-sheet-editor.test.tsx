@@ -46,11 +46,31 @@ function mockLayout(desktop: boolean) {
 }
 
 const originalMatchMedia = window.matchMedia;
+const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+const originalInnerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
 afterEach(() => {
   act(() => useUnsavedChanges.getState().reset());
   window.matchMedia = originalMatchMedia;
   Object.defineProperty(window, "visualViewport", { configurable: true, value: undefined });
+  HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+  if (originalInnerHeight) Object.defineProperty(window, "innerHeight", originalInnerHeight);
 });
+
+/** A fake `visualViewport` (an overlaying keyboard changes `height` and `offsetTop`, a pinch changes `scale`). */
+function fakeViewport() {
+  const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+  Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+  return viewport;
+}
+
+/** Fires a viewport event and lets the frame-throttled update run. */
+async function fire(viewport: EventTarget, type: "resize" | "scroll") {
+  await act(async () => {
+    viewport.dispatchEvent(new Event(type));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+  });
+}
 
 describe("SideSheetEditor", () => {
   it("[EDU-085] is a dialog named by its title and described by its subtitle, axe clean", async () => {
@@ -140,29 +160,69 @@ describe("SideSheetEditor", () => {
     expect(screen.queryByRole("button", { name: "Mobile save" })).toBeNull();
   });
 
-  it("[EDU-051] the on-screen keyboard lifts the sheet above it and the focused field scrolls into view", () => {
+  it("[EDU-051] the on-screen keyboard lifts the sheet above it and the focused field scrolls into view", async () => {
     mockLayout(false);
-    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
-    Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
-    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    const viewport = fakeViewport();
     const scrolled = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrolled;
     renderSheet(0, vi.fn(), <button type="button">Mobile save</button>);
     const dialog = screen.getByRole("dialog", { name: "Edit education" });
+    expect(dialog).toHaveAttribute("data-layout", "bottom");
     const field = screen.getByRole("textbox", { name: "Degree" });
     act(() => field.focus());
     scrolled.mockClear();
     viewport.height = 500;
-    act(() => {
-      viewport.dispatchEvent(new Event("resize"));
-    });
+    await fire(viewport, "resize");
     expect(dialog.style.getPropertyValue("--sheet-keyboard-inset")).toBe("344px");
+    expect(dialog).toHaveAttribute("data-keyboard", "open");
     expect(scrolled).toHaveBeenCalled();
     expect(scrolled.mock.contexts.at(-1)).toBe(field);
     viewport.height = 844;
-    act(() => {
-      viewport.dispatchEvent(new Event("resize"));
-    });
+    await fire(viewport, "resize");
     expect(dialog.style.getPropertyValue("--sheet-keyboard-inset")).toBe("0px");
+    expect(dialog).not.toHaveAttribute("data-keyboard");
+  });
+
+  it("[EDU-051] an overlaying keyboard that pans the viewport (scroll, no resize) moves the inset with it", async () => {
+    mockLayout(false);
+    const viewport = fakeViewport();
+    renderSheet(0, vi.fn(), <button type="button">Mobile save</button>);
+    const dialog = screen.getByRole("dialog", { name: "Edit education" });
+    expect(dialog).toHaveAttribute("data-layout", "bottom");
+    viewport.height = 544;
+    await fire(viewport, "resize");
+    expect(dialog.style.getPropertyValue("--sheet-keyboard-inset")).toBe("300px");
+    viewport.offsetTop = 100;
+    await fire(viewport, "scroll");
+    expect(dialog.style.getPropertyValue("--sheet-keyboard-inset")).toBe("200px");
+  });
+
+  it("[EDU-051] a pinch zoom (scale not 1) does not move the sheet", async () => {
+    mockLayout(false);
+    const viewport = fakeViewport();
+    renderSheet(0, vi.fn(), <button type="button">Mobile save</button>);
+    const dialog = screen.getByRole("dialog", { name: "Edit education" });
+    expect(dialog).toHaveAttribute("data-layout", "bottom");
+    Object.assign(viewport, { scale: 1.5, height: 562, offsetTop: 40 });
+    await fire(viewport, "resize");
+    await fire(viewport, "scroll");
+    // No inset was taken from the zoomed viewport (none was set before it either).
+    expect(["", "0px"]).toContain(dialog.style.getPropertyValue("--sheet-keyboard-inset"));
+    expect(dialog).not.toHaveAttribute("data-keyboard");
+  });
+
+  it("[EDU-051] from lg up the keyboard handling does not run (no inset, no scrolling on focus)", async () => {
+    mockLayout(true);
+    const viewport = fakeViewport();
+    const scrolled = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrolled;
+    renderSheet(0, vi.fn(), <button type="button">Mobile save</button>);
+    const dialog = screen.getByRole("dialog", { name: "Edit education" });
+    expect(dialog).toHaveAttribute("data-layout", "panel");
+    act(() => screen.getByRole("textbox", { name: "Degree" }).focus());
+    viewport.height = 500;
+    await fire(viewport, "resize");
+    expect(dialog.style.getPropertyValue("--sheet-keyboard-inset")).toBe("");
+    expect(scrolled).not.toHaveBeenCalled();
   });
 });

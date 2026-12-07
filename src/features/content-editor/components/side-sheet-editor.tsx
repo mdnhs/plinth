@@ -58,13 +58,21 @@ function useLgUp() {
 }
 
 /**
- * The on-screen keyboard (EDU-051): the visual viewport shrinks while it is open. The sheet's bottom edge follows
- * it (`--sheet-keyboard-inset`, read by the Sheet `panel` side below lg) and the focused field is scrolled into view
- * inside the body, so the keyboard never covers it.
+ * The on-screen keyboard of the bottom form (EDU-051). Whether the keyboard resizes the page (`resizes-content`) or
+ * overlays it (iOS Safari, Chrome Android's default), the visible band is the visual viewport: the sheet's bottom
+ * edge follows it (`--sheet-keyboard-inset` = `innerHeight - (height + offsetTop)`, at least 0, read by the Sheet
+ * `panel` side below lg; `data-keyboard="open"` while it is above 0) and the focused field is scrolled into view
+ * inside the body. It is recomputed on the viewport's `resize` and `scroll` (an overlaying keyboard pans it without
+ * a resize), once per frame. A pinch zoom (`scale` not 1) also shrinks the viewport: then the last inset is kept, so
+ * the sheet does not jump. Not run from lg up (the panel ignores the inset).
  */
-function useKeyboardInset(open: boolean, content: RefObject<HTMLElement | null>, bodySlot: string) {
+function useKeyboardInset(
+  enabled: boolean,
+  content: RefObject<HTMLElement | null>,
+  bodySlot: string,
+) {
   useEffect(() => {
-    if (!open) return;
+    if (!enabled) return;
     const viewport = window.visualViewport;
     const focusedField = () => {
       const active = document.activeElement as HTMLElement | null;
@@ -73,23 +81,37 @@ function useKeyboardInset(open: boolean, content: RefObject<HTMLElement | null>,
     const update = () => {
       const el = content.current;
       if (!el || !viewport) return;
+      if (Math.abs((viewport.scale ?? 1) - 1) > 0.01) return;
       const inset = Math.max(
         0,
         Math.round(window.innerHeight - (viewport.height + viewport.offsetTop)),
       );
       el.style.setProperty("--sheet-keyboard-inset", `${inset}px`);
+      if (inset > 0) el.setAttribute("data-keyboard", "open");
+      else el.removeAttribute("data-keyboard");
       focusedField()?.scrollIntoView?.({ block: "nearest" });
+    };
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
     };
     // A field focused by a tap: the keyboard opens after it, so it is brought into view again on the resize.
     const onFocusIn = () => focusedField()?.scrollIntoView?.({ block: "nearest" });
     update();
-    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
     document.addEventListener("focusin", onFocusIn);
     return () => {
-      viewport?.removeEventListener("resize", update);
+      if (frame) cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
       document.removeEventListener("focusin", onFocusIn);
     };
-  }, [open, content, bodySlot]);
+  }, [enabled, content, bodySlot]);
 }
 
 export type SideSheetEditorProps = {
@@ -152,7 +174,7 @@ export function SideSheetEditor({
   const lgUp = useLgUp();
   const bottom = !lgUp;
   const contentRef = useRef<HTMLDivElement>(null);
-  useKeyboardInset(open, contentRef, `${slot}-body`);
+  useKeyboardInset(open && bottom, contentRef, `${slot}-body`);
 
   return (
     <Sheet
@@ -166,6 +188,8 @@ export function SideSheetEditor({
         side="panel"
         data-slot={slot}
         data-layout={bottom ? "bottom" : "panel"}
+        // While the keyboard is up it covers the home indicator: the footer drops its 30px safe-area padding to 12.
+        className="data-[keyboard=open]:[&_[data-slot=mobile-action-bar]]:pb-space-3"
         // The scrim is handled by its own press (shared Sheet), so Radix's outside press is ignored for it (one close
         // path, no double close).
         onOverlayPointerDown={() => void requestClose()}

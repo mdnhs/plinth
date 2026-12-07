@@ -567,6 +567,24 @@ describe("EducationAdmin (/admin/education)", () => {
     expect(screen.getByText("Education saved")).toBeInTheDocument();
   });
 
+  it("[EDU-036] pressing Retry keeps the focus in the form (the first field) while the save runs again", async () => {
+    const user = userEvent.setup();
+    let finish!: (r: Response) => void;
+    fetchSpy
+      .mockResolvedValueOnce(json(500, { error: { code: "internal", message: "boom" } }))
+      .mockImplementationOnce(() => new Promise<Response>((r) => (finish = r)));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    const retry = await within(sheet).findByRole("button", { name: "Retry" });
+    await waitFor(() => expect(retry).toHaveFocus());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Degree" })).toHaveFocus());
+    await act(async () => finish(json(200, { entry: entry(0, { version: 4 }) })));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("[EDU-036] while offline Save is disabled", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     try {

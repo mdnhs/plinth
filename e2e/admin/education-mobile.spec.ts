@@ -643,6 +643,125 @@ test("[EDU-051] the focused field stays in view when the on-screen keyboard shri
   await context.close();
 });
 
+test("[EDU-051] an overlaying keyboard (fake visualViewport): Save stays above it, the field in view, a pinch zoom moves nothing", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  // iOS Safari / Chrome Android default: the keyboard overlays the page. window.innerHeight stays 844; only the
+  // visual viewport shrinks and pans. The page gets a controllable stand-in (`window.__vv`).
+  await context.addInitScript(() => {
+    const vv = Object.assign(new EventTarget(), {
+      width: 390,
+      height: 844,
+      offsetTop: 0,
+      offsetLeft: 0,
+      pageTop: 0,
+      pageLeft: 0,
+      scale: 1,
+      onresize: null,
+      onscroll: null,
+    });
+    Object.defineProperty(window, "visualViewport", { configurable: true, get: () => vv });
+    (window as unknown as { __vv: typeof vv }).__vv = vv;
+  });
+  const headers = { origin: prodOrigin, "x-forwarded-for": ip() };
+  await context.request.post(`${prodOrigin}/api/auth/sign-in/email`, {
+    headers,
+    data: { email: owner!.email, password: owner!.password },
+  });
+  await context.request.post(`${prodOrigin}/api/auth/two-factor/verify-totp`, {
+    headers,
+    data: { code: totp(owner!.secret) },
+  });
+  const page = await context.newPage();
+  await page.goto(`${prodOrigin}/admin/education`);
+  await ready(page);
+  await openCard(page, DEGREE);
+  const result = sheet(page).getByLabel("Result (optional)");
+  await result.focus();
+  const setViewport = (patch: Record<string, number>, events: ("resize" | "scroll")[]) =>
+    page.evaluate(
+      ({ patch, events }) => {
+        const vv = (window as unknown as { __vv: EventTarget & Record<string, number> }).__vv;
+        Object.assign(vv, patch);
+        for (const type of events) vv.dispatchEvent(new Event(type));
+      },
+      { patch, events },
+    );
+  /** The visible band [top, bottom) of the fake visual viewport, in layout coordinates. */
+  const expectAboveKeyboard = async (top: number, bottom: number) => {
+    await expect
+      .poll(async () =>
+        Math.round(
+          (await sheet(page).boundingBox())!.y + (await sheet(page).boundingBox())!.height,
+        ),
+      )
+      .toBe(bottom);
+    const barBox = (await bar(page).boundingBox())!;
+    expect(barBox.y + barBox.height).toBeLessThanOrEqual(bottom);
+    const save = (await bar(page).getByRole("button", { name: "Save changes" }).boundingBox())!;
+    expect(save.y).toBeGreaterThanOrEqual(top);
+    expect(save.y + save.height).toBeLessThanOrEqual(bottom);
+    await expect
+      .poll(async () => {
+        const field = (await result.boundingBox())!;
+        return field.y >= top && field.y + field.height <= barBox.y;
+      })
+      .toBe(true);
+  };
+
+  // The keyboard opens over the page: 300px of it.
+  await setViewport({ height: 544 }, ["resize"]);
+  await expectAboveKeyboard(0, 544);
+  await expect(sheet(page)).toHaveAttribute("data-keyboard", "open");
+  // The footer drops its 30px safe-area padding while the keyboard covers the home indicator.
+  expect(await bar(page).evaluate((el) => getComputedStyle(el).paddingBottom)).toBe("12px");
+  // The viewport pans (offsetTop 100) without a resize: the sheet follows on the scroll event.
+  await setViewport({ offsetTop: 100, pageTop: 100 }, ["scroll"]);
+  await expectAboveKeyboard(100, 644);
+  await expect(result).toBeFocused();
+  // A pinch zoom shrinks and moves the visual viewport too: the sheet stays where it was.
+  const before = (await sheet(page).boundingBox())!;
+  await setViewport({ scale: 1.5, height: 363, offsetTop: 180 }, ["resize", "scroll"]);
+  await page.waitForTimeout(100);
+  expect(await sheet(page).boundingBox()).toEqual(before);
+  // Zoom back and close the keyboard: the sheet returns to the bottom of the screen with its padding.
+  await setViewport({ scale: 1, height: 844, offsetTop: 0, pageTop: 0 }, ["resize", "scroll"]);
+  await expect
+    .poll(async () =>
+      Math.round((await sheet(page).boundingBox())!.y + (await sheet(page).boundingBox())!.height),
+    )
+    .toBe(844);
+  await expect(sheet(page)).not.toHaveAttribute("data-keyboard");
+  expect(await bar(page).evaluate((el) => getComputedStyle(el).paddingBottom)).toBe("30px");
+  await context.close();
+});
+
+test("[EDU-051] after a delete focus goes to the app bar +; Cancel in the confirm returns it to the Delete link", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/education");
+  await ready(page);
+  await openCard(page, "AWS Cloud Practitioner");
+  const del = bar(page).getByRole("button", { name: "Delete" });
+  await del.focus();
+  await page.keyboard.press("Enter");
+  const confirm = page.getByRole("dialog", { name: "Delete this entry?" });
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(del).toBeFocused();
+  await page.keyboard.press("Enter");
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Entry deleted")).toBeVisible();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add education" })).toBeFocused();
+  await context.close();
+});
+
 test("[EDU-085] at 390 axe is clean on the list, the editor (new and edit), the delete and leave dialogs (Light, Dark)", async ({
   browser,
 }) => {

@@ -230,7 +230,9 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     expect(menu.defaultPrevented).toBe(true);
     fireEvent.pointerUp(window);
     expect(card).not.toHaveAttribute("data-moving");
-    // The click after a drag is swallowed for one tick only (the card's editor must not open from the drop).
+    // The click that ends the drop is swallowed (the card's editor must not open from the drop), for one tick only.
+    fireEvent.click(within(card).getByRole("button", { name: "Edit Advanced React" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     act(() => vi.advanceTimersByTime(10));
   });
 
@@ -285,6 +287,7 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     );
     setup(list(), `?edit=${ids[0]}`);
     const sheet = await screen.findByRole("dialog", { name: "Edit education" });
+    expect(sheet).toHaveAttribute("data-layout", "bottom");
     const bar = sheet.querySelector<HTMLElement>('[data-slot="mobile-action-bar"]')!;
     expect(bar).toBeInTheDocument();
     expect(within(sheet).queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -307,6 +310,7 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     fetchSpy.mockResolvedValueOnce(json(200, { ok: true, orderVersion: 7 }));
     setup(list(), `?edit=${ids[0]}`);
     const sheet = await screen.findByRole("dialog", { name: "Edit education" });
+    expect(sheet).toHaveAttribute("data-layout", "bottom");
     const bar = sheet.querySelector<HTMLElement>('[data-slot="mobile-action-bar"]')!;
     await user.click(within(bar).getByRole("button", { name: "Delete" }));
     const confirm = await screen.findByRole("dialog", { name: "Delete this entry?" });
@@ -315,9 +319,42 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     expect(cards()).toHaveLength(2);
   });
 
+  it("[EDU-051] Cancel in the delete confirm returns focus to the Delete link; after a delete focus goes to the app bar +", async () => {
+    const user = userEvent.setup();
+    fetchSpy.mockResolvedValueOnce(json(200, { ok: true, orderVersion: 7 }));
+    const plus = document.createElement("a");
+    plus.href = "/admin/education?edit=new";
+    plus.dataset.slot = "mobile-app-bar-trailing";
+    plus.textContent = "Add education";
+    document.body.append(plus);
+    try {
+      setup(list(), `?edit=${ids[0]}`);
+      const sheet = await screen.findByRole("dialog", { name: "Edit education" });
+      expect(sheet).toHaveAttribute("data-layout", "bottom");
+      const bar = sheet.querySelector<HTMLElement>('[data-slot="mobile-action-bar"]')!;
+      const del = within(bar).getByRole("button", { name: "Delete" });
+      await user.click(del);
+      const confirm = await screen.findByRole("dialog", { name: "Delete this entry?" });
+      await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(del).toHaveFocus());
+      await user.click(del);
+      await user.click(
+        within(await screen.findByRole("dialog", { name: "Delete this entry?" })).getByRole(
+          "button",
+          { name: "Delete" },
+        ),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(plus).toHaveFocus());
+    } finally {
+      plus.remove();
+    }
+  });
+
   it("[EDU-051] a new entry: Add education is the one button, no Delete, no status yet", async () => {
     setup(list(), "?edit=new");
     const sheet = await screen.findByRole("dialog", { name: "Add education" });
+    expect(sheet).toHaveAttribute("data-layout", "bottom");
     const bar = sheet.querySelector<HTMLElement>('[data-slot="mobile-action-bar"]')!;
     expect(within(bar).getByRole("button", { name: "Add education" })).toBeEnabled();
     expect(within(bar).queryByRole("button", { name: "Delete" })).toBeNull();
@@ -328,6 +365,7 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     const user = userEvent.setup();
     setup(list(), `?edit=${ids[0]}`);
     const sheet = await screen.findByRole("dialog", { name: "Edit education" });
+    expect(sheet).toHaveAttribute("data-layout", "bottom");
     await user.type(within(sheet).getByRole("textbox", { name: "Degree" }), "!");
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
@@ -340,6 +378,7 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     try {
       setup(list(), `?edit=${ids[0]}`);
       const sheet = await screen.findByRole("dialog", { name: "Edit education" });
+      expect(sheet).toHaveAttribute("data-layout", "bottom");
       const bar = sheet.querySelector<HTMLElement>('[data-slot="mobile-action-bar"]')!;
       expect(within(bar).getByRole("button", { name: "Save changes" })).toBeDisabled();
       expect(within(bar).getByRole("button", { name: "Delete" })).toBeDisabled();
