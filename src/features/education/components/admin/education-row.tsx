@@ -11,7 +11,7 @@ import type { AdminEducation } from "../../schemas/education";
 
 export type EducationRowProps = {
   entry: AdminEducation;
-  /** No move can happen (one entry): the handle is `aria-disabled` (OD-151, OD-164). */
+  /** No move can happen (one entry): the handle is `aria-disabled` (OD-151, OD-164), drawn as `97:3153` (not dimmed). */
   reorderDisabled: boolean;
   moving: boolean;
   pickedUp: boolean;
@@ -57,7 +57,7 @@ export function EducationRow({
         onKeyDown={(e) => {
           if (!reorderDisabled) onHandleKeyDown(e);
         }}
-        className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-focus active:cursor-grabbing aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+        className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-focus active:cursor-grabbing aria-disabled:cursor-not-allowed"
       >
         <Icon name="drag-drop-vertical" size={18} />
       </button>

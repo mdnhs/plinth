@@ -271,12 +271,15 @@ test("[EDU-030] the list matches Figma 97:2996 (strict Light/Dark/violet, visual
   await expectScreenshotMatchesFigma(
     page.locator('[data-slot="education-list-card"]'),
     "education-list-card",
-    // drag-drop-vertical, mortarboard-01, the badge dot and pencil-edit-02.
-    { cornerCap: CARD_CORNERS, iconBudget: 12 },
+    // drag-drop-vertical, mortarboard-01 and pencil-edit-02 (Figma snaps their 1.5px strokes differently: the
+    // pencil alone differs by 43 pixels).
+    { cornerCap: CARD_CORNERS, iconBudget: 24 },
   );
   await expectScreenshotMatchesFigma(
     page.locator('[data-slot="education-list-tip"]'),
     "education-list-tip",
+    // alert-circle at 16px: 23 differing pixels measured (same glyph, stroke anti-aliasing).
+    { iconBudget: 16 },
   );
   await context.close();
 });
@@ -372,7 +375,8 @@ test("[EDU-034] the sheet matches Figma 97:3186 with the sample entry (strict Li
   await expectScreenshotMatchesFigma(
     page.locator('[data-slot="education-sheet-footer"]'),
     "education-sheet-footer",
-    { iconBudget: 4 },
+    // delete-02 in `destructive`: the same glyph, 51 differing pixels measured on its anti-aliased strokes.
+    { iconBudget: 44 },
   );
   await context.close();
 });
@@ -448,13 +452,24 @@ test("[EDU-076] the Sections row reads '1 entry' and the sidebar counts 1 (Figma
   for (const theme of themes) {
     await applyTheme(page, theme);
     await expect(row).toBeVisible();
-    await expectMatchesFigma(row, sectionsFigma.row, theme);
+    // As the Sections spec: the 718x63 row with its bottom stroke, its body 62 high with the drawn padding and gap.
+    await expectMatchesFigma(
+      row.locator('[data-slot="section-row-body"]'),
+      { ...sectionsFigma.row, border: undefined, height: 62 },
+      theme,
+    );
+    await expectMatchesFigma(
+      row,
+      { width: 718, height: 63, radius: 0, border: sectionsFigma.row.border },
+      theme,
+    );
     await expectMatchesFigma(nav, { ...adminNavItemFigma.default, width: 231 }, theme);
   }
   await applyTheme(page, light);
   await expect(row).toBeVisible();
   await expectScreenshotMatchesFigma(row, "sections-row-education", { iconBudget: 12 });
-  await expectScreenshotMatchesFigma(nav, "sidebar-nav-education", { iconBudget: 4 });
+  // mortarboard-01 at 18px: Figma's render of the glyph differs by 23 pixels (budget 8 + 16).
+  await expectScreenshotMatchesFigma(nav, "sidebar-nav-education", { iconBudget: 16 });
   await context.close();
 });
 
@@ -470,7 +485,7 @@ test("[EDU-036] Add education on the first click (no reload) creates the entry a
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(/\?edit=new$/);
   await dialog.getByLabel("Degree").fill("MSc in Data Science");
-  await dialog.getByLabel("Institution").fill("Northfield University");
+  await dialog.getByLabel("Institution", { exact: true }).fill("Northfield University");
   await dialog.getByLabel("Location").fill("Porto, Portugal");
   await dialog.getByLabel("Start year").selectOption("2024");
   await dialog.getByLabel("End year").selectOption("2026");
@@ -504,7 +519,7 @@ test("[EDU-036] Bengali degree and institution save and show unclipped in the ro
   await page.getByRole("button", { name: "Add education" }).click();
   const dialog = page.getByRole("dialog", { name: "Add education" });
   await dialog.getByLabel("Degree").fill("কম্পিউটার বিজ্ঞানে স্নাতক");
-  await dialog.getByLabel("Institution").fill("ঢাকা বিশ্ববিদ্যালয়");
+  await dialog.getByLabel("Institution", { exact: true }).fill("ঢাকা বিশ্ববিদ্যালয়");
   await dialog.getByLabel("Start year").selectOption("2018");
   await dialog.getByLabel("End year").selectOption("2022");
   await dialog.getByRole("button", { name: "Add education" }).click();
@@ -556,7 +571,7 @@ test("[EDU-036] a missing start year focuses the select with aria-invalid and it
   const { context, page } = await openPage(browser, "/admin/education?edit=new");
   const dialog = page.getByRole("dialog", { name: "Add education" });
   await dialog.getByLabel("Degree").fill("MSc");
-  await dialog.getByLabel("Institution").fill("Northfield University");
+  await dialog.getByLabel("Institution", { exact: true }).fill("Northfield University");
   await dialog.getByRole("button", { name: "Add education" }).click();
   const start = dialog.getByLabel("Start year");
   await expect(start).toBeFocused();
@@ -959,22 +974,14 @@ test("[EDU-085] axe: the list, the sheet (new and edit), the delete and leave di
     const confirm = page.getByRole("dialog", { name: "Delete this entry?" });
     await expect(confirm).toBeVisible();
     expect(
-      (
-        await new AxeBuilder({ page })
-          .include('[role="dialog"]:has-text("Delete this entry?")')
-          .analyze()
-      ).violations,
+      (await new AxeBuilder({ page }).include('[data-slot="dialog-content"]').analyze()).violations,
     ).toEqual([]);
     await confirm.getByRole("button", { name: "Cancel" }).click();
     await sheet(page).getByLabel("Location").fill("Braga, Portugal");
     await sheet(page).getByRole("button", { name: "Close" }).click();
     await expect(leaveDialog(page)).toBeVisible();
     expect(
-      (
-        await new AxeBuilder({ page })
-          .include('[role="dialog"]:has-text("Leave without saving?")')
-          .analyze()
-      ).violations,
+      (await new AxeBuilder({ page }).include('[data-slot="dialog-content"]').analyze()).violations,
     ).toEqual([]);
     await leaveDialog(page).getByRole("button", { name: "Discard changes" }).click();
     await expect(sheet(page)).toBeHidden();
@@ -1008,7 +1015,8 @@ test("[EDU-085] at 1920 the sheet stays a 480 panel on the right and the list ha
   await expectScreenshotMatchesFigma(
     page.locator('[data-slot="education-sheet-footer"]'),
     "education-sheet-footer",
-    { iconBudget: 4 },
+    // delete-02 in `destructive`: the same glyph, 51 differing pixels measured on its anti-aliased strokes.
+    { iconBudget: 44 },
   );
   await context.close();
 });

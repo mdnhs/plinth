@@ -39,7 +39,8 @@ export const educationListFigma = {
     radius: 0,
     background: "surface-subtle",
   },
-  handle: { width: 18, height: 18, color: "muted-foreground" },
+  // The handle button rounds its focus ring (radius xs, not drawn).
+  handle: { width: 18, height: 18, radius: 4, color: "muted-foreground" },
   // Icon wrap 97:3161: 40x40, padding 10, radius md, `muted`; 20px mortarboard-01 in `foreground`.
   iconTile: {
     width: 40,
@@ -92,7 +93,7 @@ export const educationSheetFigma = {
     border: { width: [0, 0, 1, 0], color: "border" },
   },
   // 97:3189 Heading/H3 `foreground` (24px line), 97:3190 Caption `muted-foreground`.
-  title: { height: 24, font: "heading-h3", color: "foreground", radius: 0 },
+  title: { height: 24, font: "heading-h3", lineHeight: 24, color: "foreground", radius: 0 },
   description: { font: "caption", lineHeight: 16, color: "muted-foreground", radius: 0 },
   // Close 97:3191: 36x36, padding 8, radius md, 20px cancel-01.
   close: { width: 36, height: 36, padding: [8, 8, 8, 8], radius: 8, color: "foreground" },

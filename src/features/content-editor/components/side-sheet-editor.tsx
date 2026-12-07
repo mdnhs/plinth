@@ -87,10 +87,23 @@ export function SideSheetEditor({
       <SheetContent
         side="panel"
         data-slot={slot}
-        // A toast (its Reload or Retry action) lives outside the sheet: using it is not a click on the scrim.
+        // The scrim is handled by its own press (shared Sheet); Radix's outside press is then ignored for it, and a
+        // toast (its Reload or Retry action) lives outside the sheet: using it is not a click on the scrim.
+        onOverlayPointerDown={() => void requestClose()}
+        // Focus starts on the first field of the body (Radix would pick the header's Close).
+        onOpenAutoFocus={(event) => {
+          const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+            `[data-slot="${slot}-body"] :is(input:not([type=file]), select, textarea, button):not(:disabled):not([tabindex="-1"])`,
+          );
+          if (first) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
         onInteractOutside={(event) => {
           const target = event.target as Element | null;
-          if (target?.closest?.('[data-slot="toaster-item"]')) event.preventDefault();
+          if (target?.closest?.('[data-slot="toaster-item"], [data-slot="sheet-overlay"]'))
+            event.preventDefault();
         }}
       >
         <div

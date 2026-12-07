@@ -497,6 +497,34 @@ describe("EducationAdmin (/admin/education)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("[EDU-035] the logo row shows the stored logo, and Remove clears it so Save sends logoKey null", async () => {
+    const user = userEvent.setup();
+    const logoKey = "uploads/2026/00000000-0000-4000-8000-00000000a001-w256.webp";
+    const withLogo = entry(0, {
+      logoKey,
+      logo: {
+        url: "https://media.example/a-w128.webp",
+        url2x: "https://media.example/a-w256.webp",
+      },
+    });
+    fetchSpy.mockResolvedValue(json(200, { entry: { ...withLogo, logoKey: null, logo: null } }));
+    setup(list([withLogo, entry(1)]), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    const row = within(sheet).getByTestId("education-logo-row");
+    expect(within(row).getByRole("img", { name: "Institution logo" })).toHaveAttribute(
+      "src",
+      "https://media.example/a-w256.webp",
+    );
+    expect(row).toHaveTextContent("Square SVG or PNG, at least 128 × 128.");
+    await user.click(within(row).getByRole("button", { name: "Remove" }));
+    expect(row).toHaveTextContent("No logo yet");
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    expect(
+      JSON.parse(String((fetchSpy.mock.calls[0]![1] as RequestInit).body)).education.logoKey,
+    ).toBeNull();
+  });
+
   it("[EDU-012] storage not configured disables Replace and links the storage settings", async () => {
     setup(list(undefined, { storageConfigured: false }), `?edit=${ids[0]}`);
     const sheet = await screen.findByRole("dialog");

@@ -39,6 +39,11 @@ type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> & {
   side: keyof typeof sides;
   /** Portal target (default: document.body). */
   container?: HTMLElement | null;
+  /**
+   * A press on the scrim, handled directly: Radix's outside-press detection can miss it after a nested dialog (the
+   * leave dialog) opened and closed over the sheet.
+   */
+  onOverlayPointerDown?: () => void;
 };
 
 export function SheetContent({
@@ -46,12 +51,14 @@ export function SheetContent({
   container,
   className,
   children,
+  onOverlayPointerDown,
   ...props
 }: SheetContentProps) {
   return (
     <SheetPrimitive.Portal container={container}>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
+        onPointerDown={onOverlayPointerDown}
         className="fixed inset-0 z-50 bg-overlay opacity-45"
       />
       <SheetPrimitive.Content

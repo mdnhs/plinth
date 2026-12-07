@@ -297,19 +297,22 @@ export function EducationSheet({
               leadingIcon="delete-02"
               disabled={!online || pending}
               data-slot="education-sheet-delete"
-              className="text-destructive"
+              // Width pinned to Figma (97): Chrome sets the Manrope label about 1px narrower.
+              className="w-[97px] text-destructive!"
               onClick={() => setConfirmDelete(true)}
             >
               Delete
             </Button>
           ) : null}
           <span aria-hidden="true" className="min-w-px flex-1" />
-          <Button variant="outline" onClick={() => void requestClose()}>
+          {/* Widths pinned to Figma (77 / 117): Chrome sets the Manrope labels about 1px narrower. */}
+          <Button variant="outline" className="w-[77px]" onClick={() => void requestClose()}>
             Cancel
           </Button>
           <Button
             disabled={!online || pending || logo.uploading}
             data-slot="education-sheet-save"
+            className={isNew ? undefined : "w-[117px]"}
             onClick={() => void save()}
           >
             {isNew ? "Add education" : "Save changes"}

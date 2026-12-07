@@ -235,6 +235,21 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Ready to publish (`163:6918`) | `iconBudget` 16 | within | |
 | Save Bar (`163:6938`) | `cornerCap` 28, `extraBudget` 40 | 44 outside the bar corners | Save draft / Publish radius-8 corners anti-alias differently; the bar has its own baselines (`admin-save-bar.spec.ts`) |
 
+## Education admin desktop (Education plan Task 4, 2026-12-07)
+
+`e2e/admin/education.spec.ts` (desktop-1440, plus a layout and sheet check on desktop-1920; production server, test branch, `e2eDbLock`). Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/desktop-1440/education-*.png`, `sections-row-education.png` and `sidebar-nav-education.png`; the sheet header and footer are filed again under `desktop-1920` (the same 480 frames). The local `pnpm figma:baselines` needs the desktop MCP, so the list card's manifest `crop` `[16, 8, 1104, 78]` (Shadow/sm bleed of the 1136x110 export) was applied by hand; every other export is the node box. The sidebar item is the symbol child `89:958` (the frame's instance id cannot be exported). Undrawn parts (the logo row OD-159, the new-entry header and footer OD-165, the empty state, the Course and Certificate labels OD-162) have the strict layer only, against the nearest drawn look. Strict in Light, Dark and violet; visual in Light.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| List header (`97:3147`) | `iconBudget` 8; Add education pinned 145 | within | plus-sign |
+| List card (`97:3152`, the sample entry) | `iconBudget` 24, `cornerCap` 28 | within 80 (115 with the one-entry handle dimmed: it is no longer dimmed, as drawn) | drag-drop-vertical, mortarboard-01 and pencil-edit-02 anti-alias differently (the pencil alone 43) |
+| Tip (`97:3179`) | `iconBudget` 16; width pinned 537 | 23 / 24 | alert-circle at 16px |
+| Sheet header (`97:3187`) | `iconBudget` 4; focus moved to the sheet first | within | cancel-01; Radix's first focus (the first field) would show a ring Figma does not draw |
+| Sheet body (`97:3195`) | the logo row taken out of the flow (`display: none`), `iconBudget` 12 | within | the logo row is undrawn (OD-159; its own look is strict); location-01 and two arrow-down-01 |
+| Sheet footer (`97:3292`) | `iconBudget` 44; Delete, Cancel, Save changes pinned 97 / 77 / 117 | 51 / 52 | delete-02 in `destructive`: the same glyph, anti-aliased differently; the pins keep Cancel's left edge at Figma's x 254 |
+| Sections row (`91:1502`, "1 entry") | `iconBudget` 12 | within | as the hero row |
+| Sidebar item (`89:958`, count 1) | `iconBudget` 16 | 23 / 24 | mortarboard-01 at 18px |
+
 ## Projects public (Projects plan Task 6, 2026-12-07)
 
 `e2e/projects/{section,list,detail,lightbox}.spec.ts` (the four viewport projects; production server, test branch, `e2eDbLock`; fixtures in `e2e/support/projects-public.ts`, the four Figma projects with the frames' copy). Baselines are hosted-MCP 1x exports of the page frames cropped by hand to the manifest `crop` (home rows from the divider above the header, list and detail pages from the top to the hatch divider above the footer, OD-109); `projects-hover` is the grid of `32:226`; `projects-lightbox` is the same `2062:13849` export as `experience-lightbox` (the lightbox is shared). Strict layer at every width in Light, plus Dark and violet at 1440 and 390; visual layer in Light.
