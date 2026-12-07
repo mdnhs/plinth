@@ -679,6 +679,30 @@ test("[PRJ-036] the first run matches Figma 101:4484 (strict Light/Dark/violet, 
   await context.close();
 });
 
+test("[PRJ-036] the first run is axe clean in Light and Dark: the empty state is not inside the table", async ({
+  browser,
+}, testInfo) => {
+  only1440(testInfo);
+  await resetProjects(db!, { rows: [] });
+  const { context, page } = await openPage(browser, "/admin/projects");
+  for (const theme of themes.slice(0, 2)) {
+    await applyTheme(page, theme);
+    await ready(page);
+    await expect(
+      page.locator('[data-slot="project-list-page"] [data-slot="project-first-run"]'),
+    ).toBeVisible();
+    // The table holds its head only; the first-run state follows it inside the card (aria-required-children).
+    await expect(
+      page.getByRole("table", { name: "Projects" }).locator('[data-slot="project-first-run"]'),
+    ).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+      .analyze();
+    expect(violations, `axe ${theme.mode}`).toEqual([]);
+  }
+  await context.close();
+});
+
 test("[PRJ-037] the edit header matches Figma 163:6724 (strict, visual)", async ({
   browser,
 }, testInfo) => {
