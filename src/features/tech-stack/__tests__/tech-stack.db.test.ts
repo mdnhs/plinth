@@ -82,6 +82,7 @@ await import("@/features/profile");
 await import("@/features/experience");
 await import("@/features/projects");
 const educationFeature = await import("@/features/education");
+await import("@/features/pages");
 await import("../index");
 const service = await import("../server/service");
 const { readVisibleTechStack, writeTechnology, TechStackMissingError } =

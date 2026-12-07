@@ -34,6 +34,14 @@ import {
   publicTechStackRoutes,
   type TechStackDeps,
 } from "@/features/tech-stack";
+// Importing the feature also registers the `pages` upload key reference source, which every media cleanup requires
+// (PGS-007), and its sitemap, SEO card and SEO rule hooks (PGS-100..PGS-102).
+import {
+  adminPagesRoutes,
+  publicFooterRoutes,
+  publicPagesRoutes,
+  type PagesDeps,
+} from "@/features/pages";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -79,6 +87,8 @@ type AppDeps = {
   education?: EducationDeps;
   /** Tech stack collaborators; tests bind them to the test database / fake storage. */
   techStack?: TechStackDeps;
+  /** Pages and footer collaborators; tests bind them to the test database / fake storage. */
+  pages?: PagesDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -95,6 +105,7 @@ export function createApp({
   projects = {},
   education = {},
   techStack = {},
+  pages = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -129,6 +140,8 @@ export function createApp({
       .route("/projects", publicProjectRoutes(projects))
       .route("/education", publicEducationRoutes(education))
       .route("/tech-stack", publicTechStackRoutes(techStack))
+      .route("/pages", publicPagesRoutes(pages))
+      .route("/footer", publicFooterRoutes(pages))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -143,6 +156,7 @@ export function createApp({
       .route("/admin/projects", adminProjectRoutes(auth, projects))
       .route("/admin/education", adminEducationRoutes(auth, education))
       .route("/admin/tech-stack", adminTechStackRoutes(auth, techStack))
+      .route("/admin/pages", adminPagesRoutes(auth, pages))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );
