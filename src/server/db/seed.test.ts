@@ -35,4 +35,37 @@ describe("seed data", () => {
       .filter((file) => !file.includes("(dev)") && !file.startsWith("src/shared/ui/"));
     expect(offenders).toEqual([]);
   });
+
+  it("[TEC-002] the sample tech stack is the home-drawn set: 3 groups, 18 technologies, monograms only", async () => {
+    const { SAMPLE_TECH_STACK, SAMPLE_TECH_STACK_SECTION } = await import("./seed-sample");
+    expect(
+      SAMPLE_TECH_STACK.map((group) => [group.name, group.technologies.map((t) => t.name)]),
+    ).toEqual([
+      [
+        "Frontend",
+        ["Next.js", "React", "TypeScript", "Tailwind CSS", "shadcn/ui", "Redux", "Zustand"],
+      ],
+      ["Backend & data", ["Node.js", "PostgreSQL", "GraphQL", "REST APIs", "WebSockets"]],
+      ["Tools & AI", ["Figma", "GitHub", "VS Code", "Claude", "OpenAI", "MCP"]],
+    ]);
+    const all = SAMPLE_TECH_STACK.flatMap((group) => group.technologies);
+    expect(all).toHaveLength(18);
+    // Monograms only: no technology carries a logo key.
+    expect(all.every((tech) => Object.keys(tech).sort().join() === "monogram,name")).toBe(true);
+    expect(all.filter((tech) => tech.monogram).map((tech) => tech.monogram)).toEqual([
+      "Rx",
+      "Z",
+      "Nd",
+      "Pg",
+      "GQ",
+      "{ }",
+      "WS",
+    ]);
+    expect(SAMPLE_TECH_STACK_SECTION).toEqual({
+      title: "Tech Stack",
+      intro: "Tools and technologies I use to design, build and ship products.",
+    });
+    // The default seed creates no tech stack and no section title.
+    expect(JSON.stringify(seedModule)).not.toContain("Tech Stack");
+  });
 });

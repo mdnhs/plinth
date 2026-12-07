@@ -79,6 +79,7 @@ const { getDb } = await import("@/server/db/client");
 const { isUploadKeyReferenced, processUploadedProfileMedia } = await import("@/features/profile");
 await import("@/features/projects");
 await import("@/features/education");
+await import("@/features/tech-stack");
 await import("../index");
 const service = await import("../server/service");
 const { isExperienceUploadKeyReferenced } = await import("../server/queries");

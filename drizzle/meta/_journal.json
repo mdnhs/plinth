@@ -85,6 +85,13 @@
       "when": 1796598240762,
       "tag": "0011_dusty_magdalene",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796631403685,
+      "tag": "0012_big_stryfe",
+      "breakpoints": true
     }
   ]
 }

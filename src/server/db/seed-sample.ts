@@ -1,6 +1,7 @@
 import { toPlainText } from "../../shared/lib/rich-text/plain-text";
 import { RICH_TEXT_MAX_CHARS } from "../../shared/lib/rich-text/schema";
 import type { Db } from "./client";
+import { and, eq } from "drizzle-orm";
 import {
   education,
   experience,
@@ -8,8 +9,12 @@ import {
   type ExperienceSnapshotRow,
   profile,
   type ProfileSnapshotRow,
+  homepageLayout,
   project,
   type ProjectSnapshotRow,
+  techStackGroups,
+  techStackSettings,
+  technologies,
 } from "./schema";
 
 /**
@@ -272,6 +277,56 @@ export const SAMPLE_EDUCATION: Omit<
   },
 ];
 
+/**
+ * The sample tech stack (TEC-002, OD-176): the home-drawn groups and 18 technologies, monograms only and no logos.
+ * An empty monogram is derived from the name on the site (TEC-011: Next.js shows "N", OD-177); the others are the
+ * drawn monograms. Display settings stay at the defaults (OD-175).
+ */
+export const SAMPLE_TECH_STACK: {
+  name: string;
+  technologies: { name: string; monogram: string }[];
+}[] = [
+  {
+    name: "Frontend",
+    technologies: [
+      { name: "Next.js", monogram: "" },
+      { name: "React", monogram: "" },
+      { name: "TypeScript", monogram: "" },
+      { name: "Tailwind CSS", monogram: "" },
+      { name: "shadcn/ui", monogram: "" },
+      { name: "Redux", monogram: "Rx" },
+      { name: "Zustand", monogram: "Z" },
+    ],
+  },
+  {
+    name: "Backend & data",
+    technologies: [
+      { name: "Node.js", monogram: "Nd" },
+      { name: "PostgreSQL", monogram: "Pg" },
+      { name: "GraphQL", monogram: "GQ" },
+      { name: "REST APIs", monogram: "{ }" },
+      { name: "WebSockets", monogram: "WS" },
+    ],
+  },
+  {
+    name: "Tools & AI",
+    technologies: [
+      { name: "Figma", monogram: "" },
+      { name: "GitHub", monogram: "" },
+      { name: "VS Code", monogram: "" },
+      { name: "Claude", monogram: "" },
+      { name: "OpenAI", monogram: "" },
+      { name: "MCP", monogram: "" },
+    ],
+  },
+];
+
+/** The sample title and intro of the home Tech Stack section (TEC-002, TEC-060, OD-104), as drawn (`2019:2419`). */
+export const SAMPLE_TECH_STACK_SECTION = {
+  title: "Tech Stack",
+  intro: "Tools and technologies I use to design, build and ship products.",
+} as const;
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -323,6 +378,62 @@ async function seedSampleEducation(db: Db): Promise<void> {
     .values(SAMPLE_EDUCATION.map((entry, position) => ({ ...structuredClone(entry), position })));
 }
 
+/**
+ * Inserts the sample tech stack into an empty `tech_stack_groups` table (groups and technologies in order, every
+ * technology shown) and the settings row with the defaults. Idempotent. A database without migration `0012` is
+ * skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSampleTechStack(db: Db): Promise<void> {
+  let existing: { id: string }[];
+  try {
+    existing = await db.select({ id: techStackGroups.id }).from(techStackGroups).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample tech stack skipped: the tech stack tables are missing (run the migrations)",
+    );
+    return;
+  }
+  if (existing.length > 0) return;
+  await db.transaction(async (tx) => {
+    const groups = await tx
+      .insert(techStackGroups)
+      .values(SAMPLE_TECH_STACK.map((group, position) => ({ name: group.name, position })))
+      .returning({ id: techStackGroups.id, position: techStackGroups.position });
+    const ids = new Map(groups.map((group) => [group.position, group.id]));
+    await tx.insert(technologies).values(
+      SAMPLE_TECH_STACK.flatMap((group, groupPosition) =>
+        group.technologies.map((tech, position) => ({
+          ...tech,
+          groupId: ids.get(groupPosition)!,
+          position,
+          visible: true,
+        })),
+      ),
+    );
+    await tx.insert(techStackSettings).values({ id: 1 }).onConflictDoNothing();
+  });
+}
+
+/**
+ * Gives the layout's `stack` entry the sample title and intro (TEC-060) when it has neither, so an owner-set or
+ * test-set title is never overwritten. Idempotent; does nothing without a layout row (the default seed creates it).
+ */
+async function seedSampleTechStackSection(db: Db): Promise<void> {
+  const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
+  const entry = layout?.sections.find((section) => section.type === "stack");
+  if (!layout || !entry || entry.title !== undefined || entry.intro !== undefined) return;
+  await db
+    .update(homepageLayout)
+    .set({
+      sections: layout.sections.map((section) =>
+        section.type === "stack" ? { ...section, ...SAMPLE_TECH_STACK_SECTION } : section,
+      ),
+      version: layout.version + 1,
+    })
+    .where(and(eq(homepageLayout.id, 1), eq(homepageLayout.version, layout.version)));
+}
+
 /** Inserts the sample profile as a published row (`id = 1`) when no profile exists yet. Idempotent. */
 export async function seedSample(db: Db): Promise<void> {
   const { resumeUploadedAt, coverBgConfig, socialLinks, avatarVariants, ...rest } = SAMPLE_PROFILE;
@@ -347,6 +458,9 @@ export async function seedSample(db: Db): Promise<void> {
   await seedSampleProjects(db);
   // After the projects, so a database without the `education` table still gets everything else.
   await seedSampleEducation(db);
+  // Last, so a database without the tech stack tables still gets everything else.
+  await seedSampleTechStack(db);
+  await seedSampleTechStackSection(db);
 }
 
 async function seedSampleExperience(db: Db): Promise<void> {

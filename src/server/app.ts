@@ -27,6 +27,9 @@ import {
   publicEducationRoutes,
   type EducationDeps,
 } from "@/features/education";
+// Importing the feature registers the `tech-stack` upload key reference source, which every media cleanup requires
+// (TEC-015); its routes come with the API task.
+import "@/features/tech-stack";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";

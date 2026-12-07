@@ -75,6 +75,7 @@ const { getDb } = await import("@/server/db/client");
 await import("@/features/profile");
 const experienceFeature = await import("@/features/experience");
 await import("@/features/education");
+await import("@/features/tech-stack");
 await import("../index");
 const service = await import("../server/service");
 const { emptyProjectEditable } = await import("../schemas/project");
