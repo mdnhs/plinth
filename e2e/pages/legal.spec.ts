@@ -390,6 +390,8 @@ test("[PGS-110] axe is clean on /about, /privacy, /terms, the 404 and / (footer)
   await fresh();
   for (const path of ["/about", "/privacy", "/terms", "/nope-axe", "/"]) {
     await open(page, path);
+    // The navbar row is the one banner (the fixture has a published profile; without one the pages render no navbar).
+    await expect(page.getByRole("banner"), path).toHaveCount(1);
     await expect(page.getByRole("main"), path).toHaveCount(1);
     await expect(page.getByRole("contentinfo"), path).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Footer" }), path).toHaveCount(1);

@@ -37,7 +37,11 @@ and a hide must turn a cached 200 page into a 404 on the next request, so the st
 `src/proxy.ts` (`pageRouteDecision` from the narrow entry `src/features/pages/proxy.ts`): one direct read of the
 `site_pages` row per request to the three URLs through `lib/visibility.ts` (`isPagePublic`), with the route-status
 statement timeout and deadline, a rewrite to `/_pages-not-found` (the global 404, real HTTP 404) while the page is not
-public, and fail open to the page (its `notFound()` is the backstop). About renders one `ProfilePage` JSON-LD
+public, and fail open to the page (its `notFound()` is the backstop). Measured on the test branch (Task 4 fix round 1):
+a build with `site_pages` empty and one with the three pages hidden both succeed with `/about`, `/privacy` and `/terms`
+still `○` (Next prerenders the `notFound()` result), and with the proxy failing open (database unreachable at request
+time) those prerendered pages answer a real HTTP 404 with the drawn 404 content; with the proxy reading they answer
+404 as well. About renders one `ProfilePage` JSON-LD
 (`aboutJsonLd`) behind the Structured data switch; the legal pages and the 404 render none.
 
 **Admin 404 (PGS-075).** `src/app/(admin)/admin/(shell)/[...missing]/page.tsx` calls `notFound()`, rendered by the
