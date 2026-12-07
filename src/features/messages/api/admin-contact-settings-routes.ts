@@ -5,7 +5,7 @@ import { getDb } from "@/server/db/client";
 import { validate, type AppEnv } from "@/server/middleware";
 import { contactSettingsPatchSchema } from "../schemas/contact-settings";
 import { MAX_VERSION } from "../schemas/messages";
-import { readContactSettings, saveContactSettings } from "../server/settings";
+import { readContactSettings, saveParsedContactSettings } from "../server/settings";
 import { limitAdminBody, messagesFailure } from "./admin-messages-routes";
 import type { MessagesDeps } from "./contact-routes";
 import { messagesErrorHandler } from "./route-errors";
@@ -31,7 +31,7 @@ export function adminContactSettingsRoutes(resolveAuth: () => Auth, deps: Messag
     .get("/", owner, async (c) => c.json({ settings: await readContactSettings(service()) }))
     .put("/", owner, limitAdminBody, validate("json", settingsSaveSchema), async (c) => {
       const { settings, version } = c.req.valid("json");
-      const result = await saveContactSettings(settings, version, service());
+      const result = await saveParsedContactSettings(settings, version, service());
       if (!result.ok) {
         // Field paths are answered under `settings`, as the body sent them.
         if (result.code === "validation_failed") {

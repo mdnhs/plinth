@@ -361,6 +361,30 @@ describe.skipIf(Boolean(notReady))(
       expect(row).toMatchObject({ formEnabled: true, bookCallLabel: "", version: 1 });
     });
 
+    it("[MSG-008] the settings route saves the patch it validated without parsing it a second time", async () => {
+      const { contactSettingsPatchSchema } = await import("../schemas/contact-settings");
+      const parse = vi.spyOn(contactSettingsPatchSchema, "safeParse");
+      const saved = await call("PUT", "/admin/contact-settings", {
+        settings: {
+          pageTitle: "Let’s talk",
+          pageBody: {
+            type: "doc",
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Good to know" }] }],
+          },
+        },
+        version: 0,
+      });
+      expect(saved.status).toBe(200);
+      expect(parse).not.toHaveBeenCalled();
+      parse.mockRestore();
+      const [row] = await db.select().from(contactSettings);
+      expect(row).toMatchObject({
+        pageTitle: "Let’s talk",
+        pageBodyText: "Good to know",
+        version: 1,
+      });
+    });
+
     it("[MSG-031] a body with <script> round-trips through the API as the same plain string", async () => {
       const payload = '<script>alert("x")</script>\n<b>bold</b> & <img src=x onerror=alert(1)>';
       const res = await app.request(`${BASE}/api/contact`, {

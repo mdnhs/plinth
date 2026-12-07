@@ -112,17 +112,33 @@ describe.skipIf(Boolean(notReady))(
       expect((await post(submission(7), "198.51.100.2")).status).toBe(201);
     });
 
-    it("[MSG-022] the 51st request site-wide within an hour is refused, whatever the client", async () => {
+    it("[MSG-022] the 51st accepted submission site-wide within an hour is refused, whatever the client", async () => {
       for (let n = 1; n <= 50; n++) {
-        // Invalid bodies count too: every tenth request is refused by the schema, after spending the budgets.
-        const body = n % 10 === 0 ? { ...submission(n), email: "nope" } : submission(n);
-        const res = await post(body, `198.51.100.${n}`);
-        expect(res.status, `request ${n}`).toBe(n % 10 === 0 ? 400 : 201);
+        const res = await post(submission(n), `198.51.100.${n}`);
+        expect(res.status, `request ${n}`).toBe(201);
+        // Honeypot-caught requests and requests without a token do not use up the site-wide budget.
+        if (n % 10 === 0) {
+          expect((await post({ ...submission(n), website: "bot" }, `198.51.101.${n}`)).status).toBe(
+            201,
+          );
+          const noToken: Record<string, unknown> = submission(n);
+          delete noToken.token;
+          expect((await post(noToken, `198.51.102.${n}`)).status).toBe(400);
+        }
       }
       const res = await post(submission(51), "198.51.100.200");
       expect(res.status).toBe(429);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe("site_busy");
       expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
-      expect(await stored()).toHaveLength(45);
+      expect(await stored()).toHaveLength(50);
+    }, 180_000);
+
+    it("[MSG-022] IPv6 addresses inside one /64 share one per-client budget", async () => {
+      for (let n = 1; n <= 5; n++) {
+        expect((await post(submission(n), `2001:db8:5:6::${n}`)).status, `request ${n}`).toBe(201);
+      }
+      expect((await post(submission(6), "2001:db8:5:6:aaaa:bbbb:cccc:dddd")).status).toBe(429);
+      expect((await post(submission(7), "2001:db8:5:7::1")).status).toBe(201);
     });
 
     it("[MSG-024] a token is single-use: its replay is refused and stores nothing more", async () => {

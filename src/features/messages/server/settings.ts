@@ -112,9 +112,21 @@ export async function saveContactSettings(
 ): Promise<{ ok: true; settings: ContactSettings } | ValidationFailed | VersionConflict> {
   const parsed = parseWith(contactSettingsPatchSchema, patch);
   if (!parsed.ok) return parsed;
+  return saveParsedContactSettings(parsed.input, version, deps);
+}
+
+/**
+ * `saveContactSettings` for a patch the caller already validated with `contactSettingsPatchSchema` (the admin
+ * route): the schema's transforms run once, never on their own output.
+ */
+export async function saveParsedContactSettings(
+  patch: ContactSettingsPatch,
+  version: number,
+  deps: ContactSettingsDeps = {},
+): Promise<{ ok: true; settings: ContactSettings } | ValidationFailed | VersionConflict> {
   const now = (deps.now ?? (() => new Date()))();
   const result = await writeSettings(deps.db ?? getDb(), version, (current) =>
-    mergeColumns(parsed.input, current, now),
+    mergeColumns(patch, current, now),
   );
   if (!result.ok) return result;
   return commitAndRevalidate([cacheTags.contact], async () => result);

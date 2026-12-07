@@ -117,6 +117,30 @@ describe("admin messages API (no database)", () => {
     expect(notFound.headers.get("cache-control")).toBe("private, no-store");
   });
 
+  it("[MSG-030] the coarse API limiter's 429 on an admin messages path is private, no-store too", async () => {
+    const app = createApp({ auth: fakeAuth(false) });
+    let last: Response | undefined;
+    for (let i = 0; i < 121; i++) {
+      last = await request(app, { method: "GET", path: "/api/admin/messages" });
+    }
+    expect(last!.status).toBe(429);
+    expect(last!.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("[MSG-030] an anonymous request to a non-uuid id answers 401, not 404", async () => {
+    const db = noDb();
+    const app = createApp({ auth: fakeAuth(false), messages: { db } });
+    for (const route of ADMIN_ROUTES.filter((r) => r.path.includes(ID))) {
+      const res = await request(app, {
+        ...route,
+        path: route.path.replace(ID, "not-a-uuid"),
+        body: route.method === "GET" ? undefined : {},
+      });
+      expect(res.status, `${route.method} ${route.path}`).toBe(401);
+    }
+    expect(db).not.toHaveBeenCalled();
+  });
+
   it("[MSG-030] an id that is not a uuid answers 404 not_found on every id route without reaching the database", async () => {
     const db = noDb();
     const app = createApp({ auth: fakeAuth(true), messages: { db } });

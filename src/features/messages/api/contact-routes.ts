@@ -5,6 +5,7 @@ import { getEnv } from "@/server/env";
 import { apiError, clientKey, type AppEnv } from "@/server/middleware";
 import { budgets, type Budget } from "@/server/rate-limit/budgets";
 import { rateLimit as postgresRateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
+import { contactClientKey } from "../lib/client-key";
 import {
   hashClientKey,
   signContactToken,
@@ -80,8 +81,8 @@ const VERIFICATION_FAILED = "Couldn't send your message. Please try again.";
 
 /**
  * `GET /api/contact/token` (MSG-020) and `POST /api/contact` (MSG-021..MSG-026). The POST runs its checks in the
- * specified order: origin, content type, size, the two rate limits, JSON parse, honeypot, form closed, schema,
- * timing token, duplicate guard, insert. Success is exactly 201 `{ ok: true }` (also for a filled honeypot and a
+ * specified order: origin, content type, size, the per-client rate limit, JSON parse, honeypot, form closed, schema,
+ * timing token, the site-wide rate limit, duplicate guard, insert. Success is exactly 201 `{ ok: true }` (also for a filled honeypot and a
  * duplicate); refusals use the generic error shape and never echo the input, an id or a count (MSG-026, MSG-091).
  */
 export function publicContactRoutes(deps: MessagesDeps = {}) {
@@ -101,17 +102,16 @@ export function publicContactRoutes(deps: MessagesDeps = {}) {
     .use("*", noStore)
     .get("/token", (c) => c.json({ token: keys.signContactToken(now().getTime()) }))
     .post("/", requireSiteOrigin(siteUrl), requireJson, limitBody, async (c) => {
-      // Both budgets are spent before anything is parsed, so invalid and spam attempts count too (MSG-022). The
-      // per-client key is an HMAC of the address (MSG-012); a refused client does not use up the site-wide budget.
-      for (const [name, key] of [
-        ["contact", keys.hashClientKey(clientKey(c))],
-        ["contactGlobal", "site"],
-      ] as const) {
-        const limited = await hit(name, key, budgets[name]);
-        if (!limited.ok) {
-          c.header("Retry-After", String(limited.retryAfterSeconds));
-          return apiError(c, 429, "rate_limited", "Too many messages. Please try again later.");
-        }
+      // The per-client budget is spent before anything is parsed, so invalid and spam attempts count too (MSG-022).
+      // Its key is an HMAC of the address, an IPv6 address by its /64 (MSG-012).
+      const client = await hit(
+        "contact",
+        keys.hashClientKey(contactClientKey(clientKey(c))),
+        budgets.contact,
+      );
+      if (!client.ok) {
+        c.header("Retry-After", String(client.retryAfterSeconds));
+        return apiError(c, 429, "rate_limited", "Too many messages. Please try again later.");
       }
 
       let raw: unknown;
@@ -121,10 +121,18 @@ export function publicContactRoutes(deps: MessagesDeps = {}) {
         return apiError(c, 400, "invalid_json", "The request could not be read.");
       }
 
-      // A filled honeypot answers like a success and stores nothing (MSG-023); the schema still runs so the answer
-      // takes as long as a real one (MSG-091).
+      // A filled honeypot answers like a success and stores nothing (MSG-023). It costs about what a real
+      // submission costs (MSG-091): the settings read, the schema and the token check run too; the nonce and the
+      // site-wide budget are not spent.
       if (honeypotFilled(raw)) {
-        contactSubmissionSchema.safeParse(raw);
+        const settings = await readSettings();
+        const parsed = contactSubmissionSchema.safeParse(raw);
+        if (settings.spamProtection) {
+          keys.verifyContactToken(
+            parsed.success ? parsed.data.token : (raw as { token?: unknown }).token,
+            now().getTime(),
+          );
+        }
         return c.json({ ok: true }, 201);
       }
 
@@ -152,6 +160,19 @@ export function publicContactRoutes(deps: MessagesDeps = {}) {
         // Single use: the nonce is spent once for the token's whole life (MSG-024).
         const spent = await hit("contactNonce", checked.nonce, budgets.contactNonce);
         if (!spent.ok) return apiError(c, 400, "verification_failed", VERIFICATION_FAILED);
+      }
+
+      // The site-wide budget counts only submissions that passed the honeypot and the token, so a bot without a
+      // token cannot close the form for everyone (MSG-022, OD-246). Its refusal has its own code and copy.
+      const site = await hit("contactGlobal", "site", budgets.contactGlobal);
+      if (!site.ok) {
+        c.header("Retry-After", String(site.retryAfterSeconds));
+        return apiError(
+          c,
+          429,
+          "site_busy",
+          "The form is getting a lot of messages right now. Please try again later.",
+        );
       }
 
       // A duplicate within 10 minutes stores nothing and answers the same success (MSG-003, MSG-026).

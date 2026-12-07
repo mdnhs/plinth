@@ -48,6 +48,15 @@ describe("contactSettingsPatchSchema", () => {
     }
   });
 
+  it("[MSG-008] the Book a call URL is stored in its normalised form", () => {
+    expect(
+      contactSettingsPatchSchema.parse({ bookCallUrl: " https://Cal.Example.TEST/alex/15 min " }),
+    ).toEqual({ bookCallUrl: "https://cal.example.test/alex/15%20min" });
+    expect(contactSettingsPatchSchema.parse({ bookCallUrl: "https://cal.example.test" })).toEqual({
+      bookCallUrl: "https://cal.example.test/",
+    });
+  });
+
   it("[MSG-008] a Book a call URL carrying a user name or password is refused", () => {
     for (const bad of [
       "https://user:secret@cal.example.test/x",

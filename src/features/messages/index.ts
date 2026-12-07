@@ -99,6 +99,7 @@ export {
   getLetsTalkContent,
   readContactSettings,
   saveContactSettings,
+  saveParsedContactSettings,
   type ContactSettingsDeps,
 } from "./server/settings";
 export { purgeBestEffort, purgeMessages, type PurgeDeps } from "./server/purge";

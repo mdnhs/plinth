@@ -126,9 +126,9 @@ export function createApp({
     new Hono<AppEnv>({ strict: false })
       .basePath("/api")
       .use(requestId())
-      .use(memoryRateLimit({ exempt: ["/api/health"] }))
-      // Every messages admin answer is private, no-store, the guard's refusals included (MSG-030).
+      // Every messages admin answer is private, no-store: the guard's refusals and the limiter's 429 too (MSG-030).
       .use(messagesAdminNoStore())
+      .use(memoryRateLimit({ exempt: ["/api/health"] }))
       .get("/health", async (c) => {
         const up = await checkDb();
         return c.json(

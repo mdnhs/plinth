@@ -40,13 +40,14 @@ function setup(
     spamProtection?: boolean;
     refuse?: Record<string, RateLimitResult>;
     store?: () => Promise<unknown>;
+    keys?: MessagesDeps["crypto"];
   } = {},
 ) {
   const calls: Calls = { limits: [], stored: [], settingsReads: 0 };
   const deps: MessagesDeps = {
     siteUrl: () => `${SITE}/`,
     now: () => new Date(T0),
-    crypto,
+    crypto: options.keys ?? crypto,
     readSettings: async () => {
       calls.settingsReads += 1;
       return {
@@ -229,25 +230,74 @@ describe("public contact API (no database)", () => {
     expect(res.headers.get("retry-after")).toBe("60");
     expect(calls.limits.map((l) => [l.name, l.limit, l.windowSeconds])).toEqual([
       ["contact", 5, 3600],
+      ["contactNonce", 1, 7200],
       ["contactGlobal", 50, 3600],
     ]);
-    expect(calls.limits[1]!.key).toBe("site");
+    expect(calls.limits[2]!.key).toBe("site");
     expect(calls.stored).toEqual([]);
   });
 
-  it("[MSG-022] invalid and spam attempts spend both budgets too", async () => {
+  it("[MSG-022] a site-wide refusal has its own code and copy, distinct from the per-client one", async () => {
+    const site = await post(
+      setup({ refuse: { contactGlobal: { ok: false, retryAfterSeconds: 60 } } }).app,
+      { ...valid, token: token() },
+    );
+    const client = await post(
+      setup({ refuse: { contact: { ok: false, retryAfterSeconds: 60 } } }).app,
+      { ...valid, token: token() },
+    );
+    const siteBody = (await site.json()) as ErrorBody;
+    const clientBody = (await client.json()) as ErrorBody;
+    expect(site.status).toBe(429);
+    expect(siteBody.error.code).toBe("site_busy");
+    expect(clientBody.error.code).toBe("rate_limited");
+    expect(siteBody.error.message).not.toBe(clientBody.error.message);
+    expect(siteBody.error.message).not.toMatch(/connection/iu);
+  });
+
+  it("[MSG-022] every attempt spends the per-client budget, invalid and spam ones included", async () => {
     const { app, calls } = setup();
     await post(app, { ...valid, email: "nope" });
     await post(app, { ...valid, website: "https://spam.example" });
     await post(app, "{not json");
-    expect(calls.limits.map((l) => l.name)).toEqual([
-      "contact",
-      "contactGlobal",
-      "contact",
-      "contactGlobal",
-      "contact",
-      "contactGlobal",
-    ]);
+    await post(app, { ...valid, token: "forged" });
+    expect(calls.limits.filter((l) => l.name === "contact")).toHaveLength(4);
+  });
+
+  it("[MSG-022] a honeypot-caught request does not spend the site-wide budget", async () => {
+    const { app, calls } = setup();
+    expect((await post(app, { ...valid, token: token(), website: "bot" })).status).toBe(201);
+    expect(calls.limits.map((l) => l.name)).toEqual(["contact"]);
+  });
+
+  it("[MSG-022] a request without a valid, unspent token does not spend the site-wide budget", async () => {
+    const other = createContactCrypto("another-secret-another-secret-0123456789");
+    for (const bad of [undefined, "forged", other.signContactToken(T0 - 10_000), token(1_000)]) {
+      const { app, calls } = setup();
+      expect((await post(app, { ...valid, token: bad })).status).toBe(400);
+      expect(calls.limits.map((l) => l.name)).not.toContain("contactGlobal");
+    }
+    const replay = setup({ refuse: { contactNonce: { ok: false, retryAfterSeconds: 9 } } });
+    expect((await post(replay.app, { ...valid, token: token() })).status).toBe(400);
+    expect(replay.calls.limits.map((l) => l.name)).toEqual(["contact", "contactNonce"]);
+  });
+
+  it("[MSG-012] IPv6 clients are keyed by their /64 prefix, IPv4 clients by the address", async () => {
+    const keyOf = async (ip: string) => {
+      const { app, calls } = setup();
+      await post(app, { ...valid, token: token() }, { "x-forwarded-for": ip });
+      return calls.limits.find((l) => l.name === "contact")!.key;
+    };
+    const a = await keyOf("2001:db8:1:2::1");
+    const b = await keyOf("2001:0DB8:0001:0002:ffff:eeee:dddd:cccc");
+    const c = await keyOf("2001:db8:1:3::1");
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+    expect(a).toBe(crypto.hashClientKey("2001:db8:1:2::/64"));
+    expect(await keyOf("203.0.113.7")).toBe(crypto.hashClientKey("203.0.113.7"));
+    expect(await keyOf("203.0.113.8")).not.toBe(await keyOf("203.0.113.7"));
+    // An IPv4 address written in IPv6 form is the IPv4 client.
+    expect(await keyOf("::ffff:203.0.113.7")).toBe(crypto.hashClientKey("203.0.113.7"));
   });
 
   it("[MSG-012] the per-client budget is keyed by the HMAC of the address, never the address itself", async () => {
@@ -285,11 +335,29 @@ describe("public contact API (no database)", () => {
     expect(calls.stored).toHaveLength(1);
   });
 
-  it("[MSG-091] the honeypot answer still runs the schema check, so its timing gives nothing away", async () => {
+  it("[MSG-091] the honeypot path reads the settings, runs the schema and verifies the token like a real submission", async () => {
     const parse = vi.spyOn(contactSubmissionSchema, "safeParse");
-    const { app } = setup();
-    await post(app, { ...valid, email: "not-an-email", website: "filled" });
+    const verify = vi.fn(crypto.verifyContactToken);
+    const keys = { ...crypto, verifyContactToken: verify };
+    const t = token();
+    const real = setup({ keys });
+    const success = await post(real.app, { ...valid, token: t });
+    expect(real.calls.settingsReads).toBe(1);
+    expect(verify).toHaveBeenCalledTimes(1);
+    parse.mockClear();
+    verify.mockClear();
+
+    const spam = setup({ keys });
+    const honeypot = await post(spam.app, { ...valid, token: t, website: "filled" });
+    expect(spam.calls.settingsReads).toBe(1);
     expect(parse).toHaveBeenCalledTimes(1);
+    expect(verify).toHaveBeenCalledTimes(1);
+    expect(verify.mock.calls[0]![0]).toBe(t);
+    // The nonce is not spent and nothing is stored, and the answer is the success answer.
+    expect(spam.calls.limits.map((l) => l.name)).toEqual(["contact"]);
+    expect(spam.calls.stored).toEqual([]);
+    expect(honeypot.status).toBe(success.status);
+    expect(await honeypot.text()).toBe(await success.text());
   });
 
   it("[MSG-024] with spam protection on, a forged, malformed or missing token answers 400 verification_failed", async () => {
@@ -411,6 +479,14 @@ describe("public contact API (no database)", () => {
     const body = (await invalid.json()) as ErrorBody;
     expect(body.error.code).toBe("validation_failed");
     expect(body.error.issues?.map((i) => i.path.join("."))).toEqual(["email"]);
+    // token > site-wide budget
+    const busy = setup({ refuse: { contactGlobal: { ok: false, retryAfterSeconds: 5 } } });
+    expect(await codeOf(await post(busy.app, { ...valid, token: "forged" }))).toBe(
+      "verification_failed",
+    );
+    // site-wide budget > duplicate guard and insert
+    expect(await codeOf(await post(busy.app, { ...valid, token: token() }))).toBe("site_busy");
+    expect(busy.calls.stored).toEqual([]);
     // token > duplicate guard and insert
     const { app, calls } = setup();
     expect(await codeOf(await post(app, { ...valid, token: "forged" }))).toBe(

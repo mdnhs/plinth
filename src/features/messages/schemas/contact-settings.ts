@@ -141,6 +141,8 @@ const bookCallUrlSchema = z.preprocess(
         return false;
       }
     }, "Enter a full https:// link")
+    // Stored in the URL parser's normal form (lower-case host, encoded path), as the site will link it.
+    .transform((value) => new URL(value).href)
     .nullable(),
 );
 
