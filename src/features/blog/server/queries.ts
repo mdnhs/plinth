@@ -334,7 +334,7 @@ function adminRank(item: AdminPostListItem): number {
   return 3;
 }
 
-function adminOrder(a: AdminPostListItem, b: AdminPostListItem): number {
+export function adminOrder(a: AdminPostListItem, b: AdminPostListItem): number {
   const rank = adminRank(a) - adminRank(b);
   if (rank !== 0) return rank;
   const t = (date: Date | null) => date?.getTime() ?? 0;

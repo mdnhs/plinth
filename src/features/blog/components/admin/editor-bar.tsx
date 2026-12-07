@@ -8,7 +8,8 @@ import { SaveStatus } from "./save-status";
 /**
  * Editor bar `98:3455` (BLG-036): `background`, bottom stroke, padding 12/24, gap 12: "All posts" (16px arrow,
  * Label/Small `muted-foreground`), the centred save status, Preview (ghost, eye), Schedule (outline, calendar; or
- * Unschedule; hidden for a published post) and Publish (primary; "Publish changes" for a published post; drawn at 50%
+ * Unschedule; hidden for a published post; widths pinned to the drawn 104 / 116 / 77, Chrome sets the labels about
+ * 1px narrower) and Publish (primary; "Publish changes" for a published post; drawn at 50%
  * while a blocking check fails, still pressable so it can point at the field to fix).
  */
 export function EditorBar({
@@ -48,7 +49,7 @@ export function EditorBar({
         href={backHref}
         onClick={onBack}
         data-slot="blog-editor-back"
-        className="inline-flex shrink-0 items-center gap-space-1 rounded-xs text-label-small text-muted-foreground outline-none hover:text-foreground focus-visible:ring-focus"
+        className="inline-flex min-w-[73px] shrink-0 items-center gap-space-1 rounded-xs text-label-small text-muted-foreground outline-none hover:text-foreground focus-visible:ring-focus"
       >
         <Icon name="arrow-left-01" size={16} />
         All posts
@@ -58,6 +59,7 @@ export function EditorBar({
         variant="ghost"
         leadingIcon="view"
         data-slot="blog-editor-preview"
+        className="min-w-[104px]"
         disabled={previewDisabled}
         onClick={onPreview}
       >
@@ -69,7 +71,7 @@ export function EditorBar({
         aria-disabled={publishBlocked || undefined}
         disabled={publishDisabled}
         onClick={onPublish}
-        className={publishBlocked ? "opacity-50" : undefined}
+        className={publishBlocked ? "min-w-[77px] opacity-50" : "min-w-[77px]"}
       >
         {publishLabel}
       </Button>

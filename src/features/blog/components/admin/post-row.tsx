@@ -39,7 +39,7 @@ export function PostRow({
           {item.pinned && item.status === "published" ? (
             <span
               data-slot="blog-row-pinned"
-              className="shrink-0 rounded-xs bg-success-subtle px-space-1-5 py-space-0-5 text-label-xsmall text-brand-foreground"
+              className="min-w-[52px] shrink-0 rounded-xs bg-success-subtle px-space-1-5 py-space-0-5 text-center text-label-xsmall leading-4 text-brand-foreground"
             >
               Pinned
             </span>
@@ -53,15 +53,24 @@ export function PostRow({
           </Link>
         </div>
         {item.excerpt ? (
-          <p data-slot="blog-row-excerpt" className="truncate text-caption text-muted-foreground">
+          <p
+            data-slot="blog-row-excerpt"
+            className="truncate text-caption leading-4 text-muted-foreground"
+          >
             {item.excerpt}
           </p>
         ) : (
-          <p data-slot="blog-row-excerpt" className="truncate text-caption text-destructive">
+          <p
+            data-slot="blog-row-excerpt"
+            className="truncate text-caption leading-4 text-destructive"
+          >
             No excerpt yet
           </p>
         )}
-        <p data-slot="blog-row-meta" className="truncate text-caption text-muted-foreground">
+        <p
+          data-slot="blog-row-meta"
+          className="truncate text-caption leading-4 text-muted-foreground"
+        >
           {meta}
         </p>
       </div>
@@ -81,7 +90,7 @@ export function PostRow({
           <Link
             href={href}
             data-slot="blog-row-continue"
-            className="inline-flex items-center justify-center gap-space-2 rounded-md border border-input bg-background px-space-4 py-space-2-5 text-label-small text-foreground outline-none hover:bg-accent focus-visible:ring-focus active:bg-border"
+            className="inline-flex min-w-[161px] items-center justify-center gap-space-2 rounded-md border border-input bg-background px-space-4 py-space-2-5 text-label-small text-foreground outline-none hover:bg-accent focus-visible:ring-focus active:bg-border"
           >
             Continue writing
             <Icon name="arrow-right-02" size={16} />

@@ -69,7 +69,7 @@ const FIELD_SELECTOR: Record<string, string> = {
   excerpt: 'textarea[name="excerpt"]',
   slug: 'input[name="slug"]',
   coverAlt: '[data-slot="blog-cover"] input',
-  metaTitle: 'input[name="metaTitle"]',
+  metaTitle: 'textarea[name="metaTitle"]',
   metaDescription: 'textarea[name="metaDescription"]',
 };
 
@@ -589,6 +589,7 @@ export function PostEditor({
           variant="outline"
           leadingIcon="calendar-03"
           data-slot="blog-editor-schedule"
+          className="min-w-[116px]"
           disabled={!online || busy || stopped || (isNew && !autosave.pending)}
         >
           Schedule
@@ -665,6 +666,8 @@ export function PostEditor({
       data-slot="blog-editor"
       className="flex flex-col lg:-mx-space-10 lg:-mt-space-8 lg:-mb-space-12"
     >
+      {/* The editor has no page header (BLG-036); the page heading is for assistive technology. */}
+      <h1 className="sr-only">{isNew ? "New post" : "Edit post"}</h1>
       <EditorBar
         backHref="/admin/blog"
         onBack={(event) => void onBack(event)}
@@ -730,7 +733,6 @@ export function PostEditor({
           siteHost={siteHost}
           ownerName={ownerName}
           zone={zone}
-          slugValid={postSlugSchema.safeParse(value.slug).success}
           tagSuggestions={tagSuggestions}
           pinHelper={pinHelper}
           ogImageUrl={ogImageUrl}

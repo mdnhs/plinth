@@ -23,6 +23,8 @@ export type ChipInputProps = {
   hint: string;
   placeholder?: string;
   error?: string;
+  /** A narrower text input (40 instead of 80 px), so the chips of a 291-wide column stay on one line (BLG-039). */
+  compact?: boolean;
 };
 
 /**
@@ -43,6 +45,7 @@ export function ChipInput({
   hint,
   placeholder,
   error,
+  compact = false,
 }: ChipInputProps) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -98,7 +101,7 @@ export function ChipInput({
               onChange(value.slice(0, -1));
             }
           }}
-          className="h-[22px] min-w-[80px] flex-1 bg-transparent text-body-small text-foreground outline-none placeholder:text-muted-foreground"
+          className={`h-[22px] ${compact ? "min-w-[40px]" : "min-w-[80px]"} flex-1 bg-transparent text-body-small text-foreground outline-none placeholder:text-muted-foreground`}
         />
       </div>
       <div

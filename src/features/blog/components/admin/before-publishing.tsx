@@ -22,7 +22,7 @@ export function BeforePublishing({
       data-highlighted={highlighted || undefined}
       className="flex w-full flex-col gap-space-2 rounded-lg border border-border bg-background px-space-3-5 py-space-3 data-[highlighted]:border-destructive-border data-[highlighted]:ring-2 data-[highlighted]:ring-destructive-border"
     >
-      <h3 id={titleId} className="text-label-small text-foreground">
+      <h3 id={titleId} className="text-label-small leading-[18px] text-foreground">
         Before publishing
       </h3>
       <ul className="flex flex-col gap-space-2">
@@ -38,7 +38,7 @@ export function BeforePublishing({
               data-slot="blog-check"
               data-check={check.id}
               data-met={check.met}
-              className={`flex items-center gap-space-2 text-caption ${tone}`}
+              className={`flex items-center gap-space-2 text-caption leading-4 ${tone}`}
             >
               {check.met ? (
                 <Icon name="checkmark-circle-02" size={16} className="shrink-0 text-brand" />

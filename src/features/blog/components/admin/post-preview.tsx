@@ -44,7 +44,7 @@ export function PostPreview({
       </div>
       <article className="mx-auto flex w-full max-w-[830px] flex-col gap-space-6 bg-background p-space-8">
         <header className="flex flex-col gap-space-4">
-          <span className="text-mono-small text-muted-foreground opacity-50">← All posts</span>
+          <span className="text-mono-small text-muted-foreground">← All posts</span>
           <p data-slot="blog-preview-meta" className="text-mono-small text-muted-foreground">
             {meta}
           </p>
@@ -78,7 +78,7 @@ export function PostPreview({
             Share on LinkedIn
           </button>
         </div>
-        <div aria-disabled="true" className="opacity-50">
+        <div aria-disabled="true" data-slot="blog-preview-more">
           <SectionHeader title="More posts" />
         </div>
       </article>

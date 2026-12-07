@@ -265,6 +265,25 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Sections row (`91:1469`, "14 tools · 3 missing logos") | `iconBudget` 24 | within | code icon, alert-circle 14, the switch and arrow |
 | Sidebar item (`89:971`, count 14) | `iconBudget` 16 | within | code icon at 18px |
 
+## Blog admin desktop (Blog plan Task 4, 2026-12-08)
+
+`e2e/admin/blog.spec.ts` (the list) and `e2e/admin/blog-editor.spec.ts` (the writing editor), desktop-1440 (plus one 1920 layout check each, in a 1920 context); production server, test branch, `e2eDbLock`, serial. Fixture `e2e/fixtures/blog/admin.ts`: the admin-drawn set (the first 5 sample posts, the first pinned, and the never-published draft "Zustand vs Redux for a booking flow": no excerpt, 2 min read, edited 3 hours ago, with the drawn Meta title and description), inserted directly, site time zone `UTC`; `extraPublished` adds older posts for the footer (22 posts leave "+ 2 older posts"). Uploads run the browser side only (`e2e/support/blog-admin.ts` answers presign, PUT and `/api/admin/blog/media/process`; the route is proven by the BLG-013 DB tests); media come from the fictional `https://e2e-media.example.test`. Baselines are hosted-MCP 1x exports of the node boxes in `e2e/figma-baseline/desktop-1440/blog-*.png`, `sections-row-blog.png` (cut to 718x62 by the manifest `crop`: Blog is the list's last row, drawn with a bottom stroke) and `sidebar-nav-blog.png` (`89:983`, the symbol child). Strict in Light, Dark and violet; visual in Light. Undrawn parts (the scheduled row and badge, the row menu, the empty states, the schedule popover, the slash menu, the conflict alert, the preview banner; OD-189, OD-191, OD-197, OD-203) have the strict layer only.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| Header (`98:3191`) | `iconBudget` 20; Write a post pinned 130 | 24 / 28 | 16px pencil-edit-02 on Figma's half pixels |
+| Toolbar (`98:3196`) | `iconBudget` 16; tab widths pinned 47 / 95 / 101 / 68 | 23 / 24 | search-01 and the count pills' edges |
+| Rows (`98:3221`, `98:3245`, `98:3289`) | `iconBudget` 20; the 92 and 91 rows mask their actions; the draft row `extraBudget` 60; Continue writing pinned 161, the pill 52 | pinned 43 / 48; draft 57 / 68 | Figma centres the 44px actions at y 23.5 in the 92/91 rows; the first row's top-left and the last row's bottom corners sit under the card's radius-14 clip (Figma's row exports are square) |
+| Editor bar (`98:3455`) | `iconBudget` 31; the status line masked; the sticky topbar hidden; Preview / Schedule / Publish pinned 104 / 116 / 77 | 99 / 101 | calendar-03 is two-tone in Figma, the 16px view icon; the status text sets where the centred check sits; the topbar's search-card shadow falls on the bar |
+| Cover drop (`98:3499`) | `iconBudget` 12, `extraBudget` 520; `border-style: dashed` asserted | 526 / 540 | Figma and Chrome lay out the dashes differently along the 1,608 px perimeter |
+| Slug, Publish date, Options (`98:3534`, `98:3551`, `98:3588`) | slug `iconBudget` 20, publish date `iconBudget` 40, both `extraBudget` 24; options `iconBudget` 8 | slug 58 / 52, publish date 98 / 112, options within | link-01; calendar-03 is two-tone in Figma, the chevron; the boxes' radius-8 corners (children of the captured field); the switches |
+| Search & sharing (`2094:16890`) | `iconBudget` 12; the OG card masked | 20 / 20 | the card's drawn Marketing pattern is not reproduced (its box, radius and fill are strict) |
+| Before publishing (`98:3597`) | `iconBudget` 12 | within | two checks and two alerts at 16px |
+| Sections row (`91:1532`, "6 posts") | `iconBudget` 24 | within | note-edit icon, the switch and arrow |
+| Sidebar item (`89:983`, count 6) | `iconBudget` 16 | within | note-edit at 18px |
+
+The draft Status badge is compared without its width: Chrome sets "Draft" 0.52 px narrower than the 59 of the node, just over the ±0.5 tolerance (the gallery pins the badge widths). Menus, popovers and dialogs are portalled outside the landmarks, so their axe runs are scoped to them (as the other admin specs).
+
 ## Tech stack admin mobile (Tech stack plan Task 5, 2026-12-08)
 
 `e2e/admin/tech-stack-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop spec. Only the mobile Content row `108:4961` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-tech-stack.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The page is undrawn (OD-183): the compact banner, the group cards and tiles at 358, the hint, Add group, the Display card, the actions sheet (the `108:5278` values of `mobile-experience.figma.ts`), the bottom-sheet editor and the group dialogs as bottom sheets are strict only, in Light and Dark (values in `mobile-tech-stack.figma.ts`). Touch is CDP `Input.dispatchTouchEvent`; the keyboard is emulated by shrinking the test page's own viewport. The Content row test saves the unchanged group order once first: the fixture rows are written straight to the database, so the cached nav count is revalidated through the API.

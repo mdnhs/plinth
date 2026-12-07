@@ -74,7 +74,14 @@ export function SlashMenu({
     editor,
     selector: ({ editor: e }) => {
       if (!isEmptyLine(e.state)) return null;
-      const node = e.view.nodeDOM(e.state.selection.$from.before());
+      // Before the view is mounted (a client navigation renders the editor first) Tiptap throws on `view`
+      // access: no row until it is.
+      let node: Node | null;
+      try {
+        node = e.view.nodeDOM(e.state.selection.$from.before());
+      } catch {
+        return null;
+      }
       const top =
         node instanceof HTMLElement
           ? Math.round(node.offsetTop + e.view.dom.offsetTop + (node.offsetHeight - 24) / 2)

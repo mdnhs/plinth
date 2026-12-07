@@ -7,7 +7,6 @@ import { useRef, type ReactNode } from "react";
 import { ChipInput } from "@/features/content-editor/client";
 import type { BlogPostStatus } from "@/server/db/schema";
 import { Button } from "@/shared/ui/button";
-import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { Switch } from "@/shared/ui/switch";
@@ -31,7 +30,6 @@ export type SettingsColumnProps = {
   siteHost: string;
   ownerName: string;
   zone: string;
-  slugValid: boolean;
   /** Up to 3 tag suggestions for the typed text. */
   tagSuggestions: (typed: string) => readonly string[];
   /** "Replaces “<title>” as the pinned post." (BLG-039). */
@@ -66,7 +64,6 @@ export function SettingsColumn(props: SettingsColumnProps) {
     siteHost,
     ownerName,
     zone,
-    slugValid,
     tagSuggestions,
     pinHelper,
     ogImageUrl,
@@ -100,7 +97,8 @@ export function SettingsColumn(props: SettingsColumnProps) {
         {menu}
       </div>
 
-      <div data-slot="blog-slug" className="relative w-full">
+      {/* Field / URL slug 98:3534: no valid check is drawn (the spec's check icon is left out; Figma wins). */}
+      <div data-slot="blog-slug" className="w-full">
         <Input
           label="URL slug"
           name="slug"
@@ -111,16 +109,7 @@ export function SettingsColumn(props: SettingsColumnProps) {
           helper={`${siteHost}/blog/${value.slug}`}
           onChange={(e) => update({ slug: e.target.value.toLowerCase() })}
           onBlur={() => onFieldBlur("slug")}
-          className="pr-9"
         />
-        {slugValid && !errors.slug ? (
-          <span
-            data-slot="blog-slug-valid"
-            className="pointer-events-none absolute top-[38px] right-space-3 text-brand"
-          >
-            <Icon name="checkmark-circle-02" size={16} />
-          </span>
-        ) : null}
       </div>
 
       <PublishDateField
@@ -156,6 +145,7 @@ export function SettingsColumn(props: SettingsColumnProps) {
           maxLength={BLOG_LIMITS.tag}
           suggestions={tagSuggestions}
           hint="Press Enter to add. The first tag is the post's topic."
+          compact
           error={errors.tags}
         />
       </div>
@@ -179,7 +169,7 @@ export function SettingsColumn(props: SettingsColumnProps) {
             </p>
           ) : null}
         </div>
-        <div className="[&_[data-slot=switch-field]]:w-full [&_[data-slot=switch-label]]:flex-1">
+        <div className="flex flex-col [&_[data-slot=switch-field]]:w-full [&_[data-slot=switch-label]]:flex-1">
           <Switch
             labelStart
             label="Show on homepage"
@@ -199,24 +189,30 @@ export function SettingsColumn(props: SettingsColumnProps) {
         className="flex w-full flex-col gap-space-4 border-t border-border pt-space-5"
       >
         <div className="flex flex-col gap-space-0-5">
-          <h3 id="blog-sharing-title" className="text-label-strong text-foreground">
+          <h3 id="blog-sharing-title" className="text-label-strong leading-[19px] text-foreground">
             Search &amp; sharing
           </h3>
-          <p className="text-caption text-muted-foreground">
+          <p className="text-caption leading-4 text-muted-foreground">
             How this post looks in Google and link previews.
           </p>
         </div>
-        <Input
+        {/* A one-line field that wraps like the drawn 2-line value (`2094:16894`); Enter never adds a line. */}
+        <Textarea
           id="blog-meta-title"
           label="Meta title"
           name="metaTitle"
+          rows={1}
           value={value.metaTitle}
           disabled={disabled}
           placeholder={`${titleForOg} · ${ownerName}`}
           counter={count(value.metaTitle, BLOG_LIMITS.metaTitle)}
           error={errors.metaTitle}
-          onChange={(e) => update({ metaTitle: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.preventDefault();
+          }}
+          onChange={(e) => update({ metaTitle: e.target.value.replace(/\n/g, " ") })}
           onBlur={() => onFieldBlur("metaTitle")}
+          className="min-h-0!"
         />
         <Textarea
           label="Meta description"
@@ -232,7 +228,7 @@ export function SettingsColumn(props: SettingsColumnProps) {
         />
         <div data-slot="blog-og" className="flex w-full flex-col gap-space-2">
           <div className="flex items-start justify-between">
-            <span className="text-label-small text-foreground">OG image</span>
+            <span className="text-label-small leading-[18px] text-foreground">OG image</span>
             <span className="text-mono-small text-muted-foreground">1200 × 630</span>
           </div>
           <div
@@ -279,6 +275,7 @@ export function SettingsColumn(props: SettingsColumnProps) {
               <Button
                 variant="outline"
                 leadingIcon="upload-04"
+                className="min-w-[102px]"
                 disabled={uploadsDisabled || ogUploading}
                 onClick={() => ogInput.current?.click()}
               >

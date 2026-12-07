@@ -154,7 +154,7 @@ export function BlogAdmin({ initial, zone, now }: BlogAdminProps) {
         </div>
         <div data-slot="blog-list-actions" className="flex shrink-0 items-center gap-space-2">
           <Button asChild>
-            <Link href="/admin/blog/new" data-slot="blog-write">
+            <Link href="/admin/blog/new" data-slot="blog-write" className="min-w-[130px]">
               <Icon name="pencil-edit-02" size={16} />
               Write a post
             </Link>
@@ -168,7 +168,8 @@ export function BlogAdmin({ initial, zone, now }: BlogAdminProps) {
           data-slot="blog-list-toolbar"
           className="flex items-end gap-space-3 border-b border-border"
         >
-          <div className="min-w-px flex-1 [&_[role=tablist]]:gap-space-6">
+          {/* Tab widths pinned to Figma (47 / 95 / 101 / 68): Chrome sets the labels about 1px narrower. */}
+          <div className="min-w-px flex-1 [&_[role=tab]:nth-child(1)]:min-w-[47px] [&_[role=tab]:nth-child(2)]:min-w-[95px] [&_[role=tab]:nth-child(3)]:min-w-[101px] [&_[role=tab]:nth-child(4)]:min-w-[68px] [&_[role=tablist]]:gap-space-6">
             <Tabs
               value={tab}
               onValueChange={(v) => void setTab(v as AdminTab)}

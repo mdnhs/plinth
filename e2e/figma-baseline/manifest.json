@@ -1305,5 +1305,76 @@
     "name": "rich-text-slash-hint",
     "nodeId": "98:3522",
     "project": "design-system"
+  },
+  {
+    "name": "blog-list-header",
+    "nodeId": "98:3191",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-list-toolbar",
+    "nodeId": "98:3196",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-row-pinned",
+    "nodeId": "98:3221",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-row-published",
+    "nodeId": "98:3245",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-row-draft",
+    "nodeId": "98:3289",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-editor-bar",
+    "nodeId": "98:3455",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-cover-drop",
+    "nodeId": "98:3499",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-sharing",
+    "nodeId": "2094:16890",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-before-publishing",
+    "nodeId": "98:3597",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "sections-row-blog",
+    "nodeId": "91:1532",
+    "project": "desktop-1440",
+    "crop": [0, 0, 718, 62]
+  },
+  {
+    "name": "sidebar-nav-blog",
+    "nodeId": "89:983",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-field-slug",
+    "nodeId": "98:3534",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-field-publish-date",
+    "nodeId": "98:3551",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "blog-options",
+    "nodeId": "98:3588",
+    "project": "desktop-1440"
   }
 ]

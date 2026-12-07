@@ -91,6 +91,32 @@ describe("useAutosave", () => {
     act(() => vi.advanceTimersByTime(60_000));
     await flush();
     expect(save).toHaveBeenCalledTimes(1);
+    // "Try again" sends exactly one save; a second 413 stops again.
+    act(() => void hook.result.current.retry());
+    await flush();
+    expect(save).toHaveBeenCalledTimes(2);
+    calls[1]!.resolve("too_large");
+    await flush();
+    act(() => vi.advanceTimersByTime(60_000));
+    await flush();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(hook.result.current.status).toBe("too_large");
+  });
+
+  it("[BLG-041] a save refused for a field waits for the next change, not a loop", async () => {
+    const { save, calls, hook } = setup();
+    act(() => hook.result.current.change());
+    act(() => vi.advanceTimersByTime(2000));
+    await flush();
+    calls[0]!.resolve("invalid");
+    await flush();
+    act(() => vi.advanceTimersByTime(60_000));
+    await flush();
+    expect(save).toHaveBeenCalledTimes(1);
+    act(() => hook.result.current.change());
+    act(() => vi.advanceTimersByTime(2000));
+    await flush();
+    expect(save).toHaveBeenCalledTimes(2);
   });
 
   it("[BLG-041] a failed save waits for Retry", async () => {

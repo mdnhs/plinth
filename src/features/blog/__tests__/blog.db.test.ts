@@ -971,6 +971,18 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     expect(after.items.map((i) => i.slug)).toEqual(["promote-me"]);
   });
 
+  it("[BLG-035] after its time the list shows a scheduled post as Published with its date (injected clock)", async () => {
+    const post = await draftPost({ slug: "due-soon" });
+    const at = later(MINUTE + 5_000);
+    ok(await service.schedulePost(post.id, at, post.version, now()));
+    const early = await service.readAdminPosts({}, now());
+    expect(early.items.find((i) => i.slug === "due-soon")?.status).toBe("scheduled");
+    const due = await service.readAdminPosts({}, new Date(at.getTime() + 1000));
+    const item = due.items.find((i) => i.slug === "due-soon");
+    expect(item?.status).toBe("published");
+    expect(item?.publishedAt?.toISOString()).toBe(at.toISOString());
+  });
+
   it("[BLG-039] tags in use are suggested most used first, one per NFC lower-case key", async () => {
     await draftPost({ slug: "a", tags: ["React", "Next.js"] });
     await draftPost({ slug: "b", tags: ["react"] });
