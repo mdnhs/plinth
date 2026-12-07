@@ -76,13 +76,14 @@ export function MobileGroupActions({
 
 /**
  * The mobile reorder hint (TEC-050; the `108:5218` look of the Experience list): 16px drag-drop-vertical and Caption
- * `muted-foreground`, 4 in from the tiles, gap 6. Shown below lg in a group with two or more technologies.
+ * `muted-foreground`, 4 in from the tiles, gap 6. Shown below lg in a group with two or more technologies; the
+ * sides follow the grid's (10 below sm, OD-183; 16 elsewhere).
  */
 export function MobileTileHint() {
   return (
     <p
       data-slot="tech-mobile-hint"
-      className="flex items-center gap-space-1-5 pr-[10px] pb-space-4 pl-[14px] text-caption leading-4 text-muted-foreground lg:hidden"
+      className="flex items-center gap-space-1-5 pr-space-4 pb-space-4 pl-space-5 max-sm:pr-[10px] max-sm:pl-[14px] text-caption leading-4 text-muted-foreground lg:hidden"
     >
       <Icon name="drag-drop-vertical" size={16} className="shrink-0" />
       Long-press a logo to reorder

@@ -56,10 +56,10 @@ export function Switch({
         aria-describedby={describedBy}
         className={[
           "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full bg-muted outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand data-[state=checked]:focus-visible:[&>span]:top-px data-[state=checked]:focus-visible:[&>span]:left-[17px] data-[state=unchecked]:border data-[state=unchecked]:border-input forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:[&>span]:top-px forced-colors:data-[state=checked]:[&>span]:left-[17px]",
-          // 44x44 from the border box: the unchecked track has a 1px border inside its 36x20, so its hit area
-          // reaches one more pixel out from the (smaller) padding box (TEC-053).
+          // A 44x44 box centred on the 36x20 track (TEC-053): its size does not depend on the border the track
+          // has (unchecked, focus ring, forced colors), unlike insets taken from the padding box.
           expandedTouchTarget
-            ? "after:absolute after:-inset-x-1 after:-inset-y-3 data-[state=unchecked]:after:-inset-x-[5px] data-[state=unchecked]:after:-inset-y-[13px]"
+            ? "after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2"
             : "",
         ]
           .filter(Boolean)

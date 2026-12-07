@@ -350,6 +350,22 @@ test("[TEC-050] the app bar is 'Tech stack' with Back to Content and +; no deskt
   await context.close();
 });
 
+test("[TEC-050] with no group the app bar + (Add technology) is a disabled button (OD-182)", async ({
+  browser,
+}) => {
+  await db!.delete(techStackGroups);
+  const { context, page } = await openPage(browser, "/admin/stack");
+  await expect(page.getByText("No technologies yet")).toBeVisible();
+  const appBar = page.locator('[data-slot="mobile-app-bar"]');
+  // The page's override replaces the route link with a disabled button once it has hydrated.
+  await expect(appBar.getByRole("button", { name: "Add technology" })).toBeDisabled();
+  await expect(appBar.getByRole("link", { name: "Add technology" })).toHaveCount(0);
+  await appBar.getByRole("button", { name: "Add technology" }).click({ force: true });
+  await expect(page).toHaveURL(`${prodOrigin}/admin/stack`);
+  await expect(sheet(page)).toBeHidden();
+  await context.close();
+});
+
 test("[TEC-050] the compact banner, the group cards at 358 with three 104px tiles per row and the hint (strict Light/Dark, OD-183)", async ({
   browser,
 }) => {

@@ -79,6 +79,29 @@ describe("Switch", () => {
     expect(screen.getByRole("switch").getAttribute("data-state")).toBe("unchecked");
   });
 
+  it("[DSN-053] expandedTouchTarget is a centred 44x44 box whatever the track's border (unchecked, checked)", () => {
+    const target = [
+      "after:absolute",
+      "after:top-1/2",
+      "after:left-1/2",
+      "after:size-11",
+      "after:-translate-x-1/2",
+      "after:-translate-y-1/2",
+    ];
+    for (const checked of [false, true]) {
+      const { unmount } = render(
+        <Switch checked={checked} onCheckedChange={() => {}} label="L" expandedTouchTarget />,
+      );
+      const classes = screen.getByRole("switch").className.split(/\s+/);
+      for (const c of target) expect(classes).toContain(c);
+      // No state-keyed or inset-based hit area: those shrink to 42 when a border appears (focus, forced colors).
+      expect(classes.filter((c) => /after:.*inset/.test(c))).toEqual([]);
+      unmount();
+    }
+    render(<Switch checked onCheckedChange={() => {}} label="L" />);
+    expect(screen.getByRole("switch").className).not.toContain("after:size-11");
+  });
+
   it("[DSN-053] labelStart puts the Label/Small label before the switch (gap 10) and keeps it naming the switch", () => {
     const { container } = render(
       <Switch checked onCheckedChange={() => {}} label="Show badge" labelStart />,

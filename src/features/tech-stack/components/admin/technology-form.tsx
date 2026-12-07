@@ -112,7 +112,9 @@ export function TechnologyForm({
               href="/admin/settings#storage"
               onClick={(event) => {
                 // Navigating away from a dirty sheet asks the leave dialog first (TEC-043). A modified click
-                // (Ctrl/Cmd/Shift/Alt or a middle button) opens a new tab or window and leaves this page as it is.
+                // (Ctrl/Cmd/Shift/Alt) opens a new tab or window and leaves this page as it is. A middle click
+                // raises `auxclick`, not `click`, so it never reaches this handler; the button check only guards a
+                // synthetic non-primary `click`.
                 const newTab =
                   event.metaKey ||
                   event.ctrlKey ||

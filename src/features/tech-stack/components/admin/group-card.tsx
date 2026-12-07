@@ -200,8 +200,9 @@ export function GroupCard({
         ref={bindTouchArea}
         aria-label={`${group.name} technologies`}
         data-slot="tech-group-grid"
-        // Below lg the sides are 10, not 16: three 104px tiles and two 12px gaps (336) fit the 358 card (TEC-050).
-        className="flex flex-wrap gap-space-3 p-space-4 max-lg:px-[10px]"
+        // Below sm the sides are 10, not 16: three 104px tiles and two 12px gaps (336) fit the 358 card (TEC-050,
+        // OD-183); from sm (768 included) the drawn 16 of `97:2822` fits.
+        className="flex flex-wrap gap-space-3 p-space-4 max-sm:px-[10px]"
       >
         {group.technologies.map((tech) => (
           <TechTile
