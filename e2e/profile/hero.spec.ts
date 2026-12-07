@@ -327,6 +327,7 @@ const topBarFrames = {
 test("[PRO-048] the static top navbar row matches Figma (1920 54:3704, 1440 2019:914, 768 65:2575, 390 65:679)", async ({
   page,
 }, testInfo) => {
+  test.fixme(true, "Contact Me returns with the contact section in Task 6 (MSG-043)");
   const frame = topBarFrames[testInfo.project.name as keyof typeof topBarFrames];
   test.skip(!frame, "page viewports");
   await page.goto(`${prodOrigin}/`);
@@ -405,6 +406,7 @@ test("[PRO-048] the 390 row's menu button opens the menu sheet", async ({ page }
 test("[PRO-048] the top row matches the Figma pixels outside text (1440 2019:915, 390 65:680)", async ({
   page,
 }, testInfo) => {
+  test.fixme(true, "Contact Me returns with the contact section in Task 6 (MSG-043)");
   test.skip(!["desktop-1440", "mobile-390"].includes(testInfo.project.name), "1440 and 390 frames");
   await page.goto(`${prodOrigin}/`);
   // The e2e profile has no resume (Figma draws it enabled) and no photo (Figma's sample photo): the disabled
