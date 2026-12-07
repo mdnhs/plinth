@@ -81,6 +81,29 @@ export const educationInputSchema = z
 
 export type EducationInput = z.output<typeof educationInputSchema>;
 
+/** `PUT /api/admin/education/:id` (EDU-004): the entry's fields plus the version they were read at. */
+export const educationSaveInputSchema = z.strictObject({
+  education: educationInputSchema,
+  version: z.number().int().min(1),
+});
+
+/** `DELETE /api/admin/education/:id` (EDU-005): the entry's version. */
+export const educationVersionInputSchema = z.strictObject({
+  version: z.number().int().min(1),
+});
+
+/**
+ * `PUT /api/admin/education/order` (EDU-007): every entry id once plus `education_order.version`. Ids are uuids, so a
+ * malformed one answers 400 with its path and never reaches Postgres.
+ */
+export const educationOrderInputSchema = z.strictObject({
+  ids: z
+    .array(z.uuid())
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, "Each entry appears once"),
+  version: z.number().int().min(0),
+});
+
 /**
  * The stored variants of a logo (EDU-011): the shared `-w128` and `-w256` squares (`LOGO_VARIANTS`). They follow
  * from the `-w256` key, so the client sends the key only and can never point a variant at another object.

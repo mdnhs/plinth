@@ -1,9 +1,34 @@
 import { registerUploadKeyReferenceSource } from "@/features/storage";
 import { educationReferencesUploadKey } from "./server/key-references";
+import { registerEducationHooks } from "./server/registrations";
 
 // EDU-013: Experience, Projects, profile and settings cleanups never delete a logo an entry holds.
 registerUploadKeyReferenceSource("education", educationReferencesUploadKey);
+// Sections summary, admin nav count and Overview (EDU-076, EDU-077). No sitemap source, no SEO rule (OD-166, OD-168).
+registerEducationHooks();
 
+export {
+  EDUCATION_MAX_BODY_BYTES,
+  PUBLIC_EDUCATION_CACHE_CONTROL,
+  adminEducationRoutes,
+  publicEducationRoutes,
+  type EducationDeps,
+} from "./api/education-routes";
+export {
+  educationSummaryText,
+  registerEducationHooks,
+  type EducationHookDeps,
+} from "./server/registrations";
+export {
+  educationOverviewSource,
+  registerEducationOverview,
+  type EducationOverviewDeps,
+} from "./server/overview";
+export {
+  educationListPayload,
+  toEducationPayload,
+  type EducationPayload,
+} from "./server/public-view";
 export {
   EDUCATION_LIMITS,
   codePointLength,
@@ -11,7 +36,10 @@ export {
   educationInputSchema,
   educationLogoVariants,
   educationMediaProcessInputSchema,
+  educationOrderInputSchema,
+  educationSaveInputSchema,
   educationTypes,
+  educationVersionInputSchema,
   type AdminEducation,
   type AdminEducationList,
   type EducationInput,

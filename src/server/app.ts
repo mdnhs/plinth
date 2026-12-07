@@ -20,9 +20,13 @@ import {
 // Importing the feature also registers the `projects` upload key reference source, which every media cleanup
 // requires (PRJ-013), and its slice hooks (PRJ-077..PRJ-081).
 import { adminProjectRoutes, publicProjectRoutes, type ProjectDeps } from "@/features/projects";
-// Importing the feature registers the `education` upload key reference source, which every media cleanup requires
-// (EDU-013). Its routes are mounted with Task 3.
-import "@/features/education";
+// Importing the feature also registers the `education` upload key reference source, which every media cleanup
+// requires (EDU-013), and its slice hooks (EDU-076, EDU-077).
+import {
+  adminEducationRoutes,
+  publicEducationRoutes,
+  type EducationDeps,
+} from "@/features/education";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -64,6 +68,8 @@ type AppDeps = {
   experience?: ExperienceDeps;
   /** Projects collaborators; tests bind them to the test database / fake storage. */
   projects?: ProjectDeps;
+  /** Education collaborators; tests bind them to the test database / fake storage. */
+  education?: EducationDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -78,6 +84,7 @@ export function createApp({
   storage = {},
   experience = {},
   projects = {},
+  education = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -110,6 +117,7 @@ export function createApp({
       .route("/profile/public", publicProfileRoutes(profile))
       .route("/experience", publicExperienceRoutes(experience))
       .route("/projects", publicProjectRoutes(projects))
+      .route("/education", publicEducationRoutes(education))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -122,6 +130,7 @@ export function createApp({
       .route("/admin/storage", adminStorageRoutes(auth, wiredStorage))
       .route("/admin/experience", adminExperienceRoutes(auth, experience))
       .route("/admin/projects", adminProjectRoutes(auth, projects))
+      .route("/admin/education", adminEducationRoutes(auth, education))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );
