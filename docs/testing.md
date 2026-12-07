@@ -277,7 +277,7 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 
 | Subject (node) | Option | Why |
 |---|---|---|
-| Home section (all widths) | images masked, the years pill masked, stripes masked; default budget | the e2e logo is a flat grey image, Figma's the drawn emblem (the strict layer checks the logo frame and inset); the pill hugs its text, which Chrome sets 79.2 wide against Figma's rounded 80, so its left edge lands on a sub-pixel (21 and 24 pixels on its left corners, over the 16 corner budget); the strict layer checks the pill's height, padding, radius, border, fill and its position within 1px |
+| Home section (all widths) | images and stripes masked, `cornerCap` 28 | the e2e logo is a flat grey image, Figma's the drawn emblem (the strict layer checks the logo frame and inset); the years pill is compared, not masked: it hugs its text, which Chrome sets 79.2 wide against Figma's rounded 80, so its left corners land on a sub-pixel (21 and 24 pixels on their arc bands, over the default 16); glyphs are masked like all text and the en dash is asserted as text |
 | Years pill (strict) | no `width` | it follows the text width (as the Projects tags) |
 | Program line (strict) | `lineHeight` 16 | Figma rounds the 12px Caption line box to 16; Chrome's `normal` gives 17, so the component pins `leading-4` |
 | Page stripes | checked only when the page is at least the viewport tall | with only the hero and this section the 1920 page (1027) is shorter than the 1080 viewport; the other home specs check the stripes |
