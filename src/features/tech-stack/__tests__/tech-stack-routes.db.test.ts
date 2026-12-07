@@ -164,7 +164,6 @@ describe.skipIf(Boolean(notReady))("tech stack API routes", { timeout: 60_000 },
     return ((await res.json()) as { technology: Tech }).technology;
   }
 
-
   beforeEach(async () => {
     await resetTestDb();
     revalidatedTags.length = 0;
@@ -492,7 +491,7 @@ describe.skipIf(Boolean(notReady))("tech stack API routes", { timeout: 60_000 },
     expect(raw.split(LOGO_BASE).length - 1).toBe(raw.split(`${MEDIA}/${LOGO_BASE}`).length - 1);
   });
 
-  it("[TEC-008] the public API leaves out a hidden technology and a group whose technologies are all hidden", async () => {
+  it("[TEC-021] the public API leaves out a hidden technology and a group whose technologies are all hidden", async () => {
     const frontend = await group("Frontend");
     const secret = await group("Secret group");
     await create(frontend.id, { name: "Shown tool" });
