@@ -9,7 +9,7 @@ import type { HomepageLayout } from "../schemas/sections";
 
 /**
  * Compact mobile Site hub section list (`SEC-030`, `SEC-031`, Figma `109:5316`): Hero locked
- * first (`Always shown`) followed by the six configurable sections with drag handle and Switch.
+ * first (`Always shown`) followed by every configurable section with drag handle and Switch.
  */
 export function MobileSiteSections({ initialLayout }: { initialLayout: HomepageLayout }) {
   const {

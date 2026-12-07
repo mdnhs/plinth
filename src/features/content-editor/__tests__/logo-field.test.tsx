@@ -135,4 +135,28 @@ describe("LogoTile", () => {
     expect(logoVariantKey("a.webp", [], 96)).toBe("a.webp");
     expect(logoVariantKey(null, variants, 96)).toBeNull();
   });
+
+  it("[TST-035] the circle shape rounds the tile fully and cover-crops the photo; square stays the default", () => {
+    const photo = "https://media.example/uploads/p-w256.webp";
+    const { row: circleRow, unmount } = setup({ shape: "circle", hasLogo: true, logoUrl: photo });
+    const circle = circleRow.querySelector('[data-slot="logo-tile"]')!;
+    expect(circle).toHaveClass("size-12", "rounded-full");
+    expect(circle).not.toHaveClass("rounded-md");
+    expect(circle.querySelector("img")).toHaveClass("object-cover");
+    expect(circle.querySelector("img")).not.toHaveClass("object-contain");
+    unmount();
+
+    const { container } = render(
+      <LogoTile company="Hana Sato" logoUrl={null} size={48} shape="circle" />,
+    );
+    const initials = container.querySelector('[data-slot="logo-tile"]')!;
+    expect(initials).toHaveClass("rounded-full");
+    expect(initials).toHaveTextContent("HS");
+
+    const { row: squareRow } = setup({ hasLogo: true, logoUrl: photo });
+    const square = squareRow.querySelector('[data-slot="logo-tile"]')!;
+    expect(square).toHaveClass("size-12", "rounded-md");
+    expect(square).not.toHaveClass("rounded-full");
+    expect(square.querySelector("img")).toHaveClass("object-contain");
+  });
 });

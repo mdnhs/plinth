@@ -12,9 +12,11 @@ import { HomeNavbar } from "@/features/profile/client";
 import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
 import {
   getHomepageLayout,
+  navbarSectionsOf,
   navLabelOf,
   SECTION_META,
   type SectionConfig,
+  type SectionType,
 } from "@/features/sections";
 import { buildMetadata, JsonLd } from "@/features/seo";
 import { getTechStackHome, TechStackSection } from "@/features/tech-stack";
@@ -30,7 +32,7 @@ export async function generateMetadata() {
   });
 }
 
-type RenderedSection = { id: string; label: string; node: ReactNode };
+type RenderedSection = { type: SectionType; id: string; label: string; node: ReactNode };
 
 /**
  * The page sections after the hero, in the homepage layout order (SEC-040, SEC-041): a section renders only when the
@@ -52,6 +54,7 @@ async function layoutSections(
       // EXP-060: title = the layout's title override or the section label; intro from the layout (OD-104).
       const title = section.title ?? SECTION_META.experience.label;
       rendered.push({
+        type: "experience",
         id: "experience",
         label: navLabelOf(SECTION_META.experience),
         node: (
@@ -68,6 +71,7 @@ async function layoutSections(
       // PRJ-060: at most four shown projects (PRJ-014); title and intro from the layout (OD-104).
       const title = section.title ?? SECTION_META.projects.label;
       rendered.push({
+        type: "projects",
         id: "projects",
         label: navLabelOf(SECTION_META.projects),
         node: (
@@ -85,6 +89,7 @@ async function layoutSections(
       // OD-184); title and intro from the layout (OD-104). No JSON-LD (TEC-075, OD-184).
       const title = section.title ?? SECTION_META.stack.label;
       rendered.push({
+        type: "stack",
         id: "stack",
         label: navLabelOf(SECTION_META.stack),
         node: <TechStackSection key="stack" stack={stack} title={title} intro={section.intro} />,
@@ -94,6 +99,7 @@ async function layoutSections(
       // EDU-060: only visible entries (EDU-008); title and intro from the layout (OD-104).
       const title = section.title ?? SECTION_META.education.label;
       rendered.push({
+        type: "education",
         id: "education",
         label: navLabelOf(SECTION_META.education),
         node: (
@@ -136,9 +142,9 @@ export default async function HomePage() {
       : null;
   return (
     <>
-      {/* PRO-041: the navbar lists only the sections this page renders. */}
+      {/* PRO-041: the navbar lists only the sections this page renders; TST-027: never an `inNav: false` one. */}
       <HomeNavbar
-        sections={sections.map(({ id, label }) => ({ id, label }))}
+        sections={navbarSectionsOf(sections)}
         profile={toNavbarProfile(profile)}
         resumeHref={profile.resumeUrl}
       />

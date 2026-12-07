@@ -4,7 +4,7 @@
 import { useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
-import { LogoTile } from "./logo-tile";
+import { LogoTile, type LogoTileShape } from "./logo-tile";
 
 export type LogoFieldProps = {
   /** What the logo is, e.g. "Company logo": the name shown once a logo is stored and the file input's label. */
@@ -27,6 +27,8 @@ export type LogoFieldProps = {
   fallback?: ReactNode;
   /** The pick button's label while there is no logo (default "Replace", as drawn in `100:5222`). */
   uploadLabel?: string;
+  /** The tile shape: `square` (default, a logo) or `circle` (a person's photo, TST-035). */
+  shape?: LogoTileShape;
   onFile: (file: File) => void;
   onRemove: () => void;
 };
@@ -49,6 +51,7 @@ export function LogoField({
   alt = label,
   fallback,
   uploadLabel = "Replace",
+  shape = "square",
   onFile,
   onRemove,
 }: LogoFieldProps) {
@@ -75,7 +78,14 @@ export function LogoField({
       onDrop={onDrop}
       className="flex flex-wrap items-center gap-space-4 rounded-lg border border-dashed border-border px-space-4 py-space-3-5 data-[over]:border-brand data-[over]:bg-brand-subtle lg:flex-nowrap"
     >
-      <LogoTile company={name} logoUrl={logoUrl} size={48} alt={alt} fallback={fallback} />
+      <LogoTile
+        company={name}
+        logoUrl={logoUrl}
+        size={48}
+        alt={alt}
+        fallback={fallback}
+        shape={shape}
+      />
       <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
         <span className="truncate text-label-small leading-[18px] text-foreground">
           {uploading ? "Uploading…" : (fileName ?? (hasLogo ? label : "No logo yet"))}

@@ -10,6 +10,18 @@ type AvatarProps = {
   /** The person's name: the accessible name and the source of the initials. */
   name: string;
   size: AvatarSize;
+  /** The initials fill: `brand` (`brand-muted`, the default), `warning` (`warning-subtle`) or `muted` (TST-062). */
+  tint?: AvatarTint;
+  /** Shown instead of `initialsOf(name)` when not blank (TST-009). */
+  initials?: string;
+};
+
+export type AvatarTint = "brand" | "warning" | "muted";
+
+const tints: Record<AvatarTint, string> = {
+  brand: "bg-brand-muted",
+  warning: "bg-warning-subtle",
+  muted: "bg-muted",
 };
 
 /** First letters of up to two words, uppercase ("sourab ahmed" -> "SA"); "" for an empty name. */
@@ -35,11 +47,12 @@ const sizes: Record<AvatarSize, string> = {
  * Figma Avatar 115:848: a circle (radius-full) of 24 / 32 / 40 / 48. Image: the picture filling it
  * (object-fit cover, no border). Initials: `brand-muted` fill, `foreground` text centred, in Label/Badge
  * Small (24, 11 Bold), Label/Badge (32, 12 Bold) and Label/Strong (40 and 48, 14 SemiBold), as the nodes
- * show (not the Display/Initials styles). The circle is `role="img"` named after `name`; the picture and the
+ * show (not the Display/Initials styles). `tint` swaps the fill for the Testimonials cards (`warning-subtle`,
+ * `muted`, drawn in 125:360..125:380); `initials` overrides the derived letters. The circle is `role="img"` named after `name`; the picture and the
  * letters inside are presentational. When the person's name is printed next to the avatar, hide the avatar
  * from assistive tech at the call site (`aria-hidden`) so the name is not read twice.
  */
-export function Avatar({ src, name, size }: AvatarProps) {
+export function Avatar({ src, name, size, tint = "brand", initials }: AvatarProps) {
   // An empty name must not give an empty accessible name: "?" initials and the generic name "Avatar".
   const label = name.trim() || "Avatar";
   return (
@@ -47,7 +60,7 @@ export function Avatar({ src, name, size }: AvatarProps) {
       data-slot="avatar"
       role="img"
       aria-label={label}
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${sizes[size]} ${src ? "" : "bg-brand-muted"}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${sizes[size]} ${src ? "" : tints[tint]}`}
     >
       {src ? (
         <>
@@ -73,7 +86,7 @@ export function Avatar({ src, name, size }: AvatarProps) {
           )}
         </>
       ) : (
-        initialsOf(name) || "?"
+        initials?.trim() || initialsOf(name) || "?"
       )}
     </span>
   );

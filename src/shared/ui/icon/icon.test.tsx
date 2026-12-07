@@ -5,8 +5,9 @@ import { Icon } from "./icon";
 import { iconNames } from "./icons";
 
 describe("Icon", () => {
-  it("[DSN-011] exposes the 45 Figma icon names", () => {
-    expect(iconNames).toHaveLength(45);
+  it("[DSN-011] exposes the 45 Figma icon names plus the undrawn quote-down (OD-231)", () => {
+    expect(iconNames).toHaveLength(46);
+    expect(iconNames).toContain("quote-down");
   });
 
   it("[DSN-011] every name renders an svg with stroke width 1.5", () => {

@@ -185,6 +185,7 @@ All Bricolage text uses `font-variation-settings: "opsz" 14, "wdth" 100`.
 | Label/Group | SemiBold | 11 / 16 px | uppercase, +0.66 px tracking |
 | Label/Badge Small | Bold | 11 / 14 px | |
 | Caption | Regular (label says Regular, sample renders Medium) | 12 / auto | |
+| Display/Quote mark | Bold | 44 / 30 px | the Testimonials card quote mark (`125:359`, `text-display-quote`, OD-236); Manrope despite the Display name; read with `get_variable_defs` 2026-12-08 |
 
 **Geist Mono**
 

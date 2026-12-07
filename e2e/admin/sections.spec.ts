@@ -279,7 +279,7 @@ test("[SEC-010] [SEC-020] [SEC-021] [SEC-022] [SEC-024] desktop /admin/sections 
     "Always shown",
   );
 
-  // Keyboard reorder: pick up Experience (index 0 of 6), move down once, drop -> saves automatically.
+  // Keyboard reorder: pick up Experience (index 0 of 7), move down once, drop -> saves automatically.
   const handle = page.getByRole("button", { name: "Reorder Experience" });
   await handle.focus();
   await page.keyboard.press("Space");
