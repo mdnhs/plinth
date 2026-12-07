@@ -34,6 +34,9 @@ import {
   publicTechStackRoutes,
   type TechStackDeps,
 } from "@/features/tech-stack";
+// Importing the feature registers the `testimonials` upload key reference source, which every media cleanup
+// requires (TST-013); its routes come with the API task.
+import "@/features/testimonials";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";

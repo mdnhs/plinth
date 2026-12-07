@@ -14,8 +14,9 @@ export const LOGO_VARIANTS: readonly ImageVariantSpec[] = LOGO_WIDTHS.map((width
 }));
 
 /**
- * The testimonial photo variants (TST-011): `-w128` and `-w256` squares cover-cropped to fill the circle (the logo
- * suffixes, so `uploadKeySchema` gains no key shape).
+ * The testimonial photo variants (TST-011): `-w128` and `-w256` squares, cover-cropped to fill the circle with the
+ * shared pipeline's attention-biased crop (`position: "attention"`, which keeps a face in frame rather than the
+ * exact centre). The logo suffixes, so `uploadKeySchema` gains no key shape.
  */
 export const TESTIMONIAL_AVATAR_VARIANTS: readonly ImageVariantSpec[] = LOGO_WIDTHS.map(
   (width) => ({

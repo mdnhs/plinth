@@ -15,6 +15,7 @@ import {
   techStackGroups,
   techStackSettings,
   technologies,
+  testimonials,
 } from "./schema";
 
 /**
@@ -48,7 +49,12 @@ export const SAMPLE_PROFILE: ProfileSnapshotRow = {
   showStatusBadge: true,
   openToWork: false,
   socialLinks: [
-    { id: "social-github", platform: "github", url: "https://github.com/alexrivera", enabled: true },
+    {
+      id: "social-github",
+      platform: "github",
+      url: "https://github.com/alexrivera",
+      enabled: true,
+    },
     {
       id: "social-linkedin",
       platform: "linkedin",
@@ -109,7 +115,11 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
       ],
     },
     skills: ["Next.js", "TypeScript", "React", "Design systems"],
-    gallery: [samplePhoto(1, "Checkout redesign"), samplePhoto(2, "Search results"), samplePhoto(3, "")],
+    gallery: [
+      samplePhoto(1, "Checkout redesign"),
+      samplePhoto(2, "Search results"),
+      samplePhoto(3, ""),
+    ],
     metaTitle: "",
     metaDescription: "",
     ogImageKey: null,
@@ -127,10 +137,13 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
     isCurrent: false,
     logoKey: null,
     logoVariants: [],
-    summary: "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
+    summary:
+      "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
     details: {
       type: "doc",
-      content: [paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores.")],
+      content: [
+        paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores."),
+      ],
     },
     skills: ["React", "Redux", "Node.js"],
     gallery: [samplePhoto(4, "Merchant dashboard"), samplePhoto(5, "Theme editor")],
@@ -327,6 +340,56 @@ export const SAMPLE_TECH_STACK_SECTION = {
   intro: "Tools and technologies I use to design, build and ship products.",
 } as const;
 
+/**
+ * The sample testimonials (TST-002, OD-238): three fictional people with the quotes, roles and companies drawn on the
+ * 1920 home (`125:360`, `125:370`, `125:380`), whose names derive the drawn initials HS, PD and PO (no override), all
+ * shown, no photos. No real person is named.
+ */
+export const SAMPLE_TESTIMONIALS: Omit<
+  typeof testimonials.$inferInsert,
+  "id" | "position" | "version"
+>[] = [
+  {
+    quote:
+      "Alex turned a messy booking flow into something our whole team could reason about. Reviews got faster and bugs got rarer.",
+    authorName: "Hana Sato",
+    authorRole: "Engineering Lead",
+    company: "Halcyon",
+    initials: "",
+    avatarKey: null,
+    avatarVariants: [],
+    visible: true,
+  },
+  {
+    quote:
+      "He cares about the details users never notice until they’re missing — keyboard support, loading states, empty states.",
+    authorName: "Priya Desai",
+    authorRole: "Product Designer",
+    company: "Kestrel Labs",
+    initials: "",
+    avatarKey: null,
+    avatarVariants: [],
+    visible: true,
+  },
+  {
+    quote:
+      "Reliable, clear in code review, and quick to pick up new tools. Our design system adoption doubled after his rework.",
+    authorName: "Pablo Ortiz",
+    authorRole: "Product Owner",
+    company: "Basketly",
+    initials: "",
+    avatarKey: null,
+    avatarVariants: [],
+    visible: true,
+  },
+];
+
+/** The sample title and intro of the home Testimonials section (TST-002, TST-060, OD-104), as drawn (`125:345`). */
+export const SAMPLE_TESTIMONIALS_SECTION = {
+  title: "Testimonials",
+  intro: "What teammates and clients say about working with me.",
+} as const;
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -415,23 +478,60 @@ async function seedSampleTechStack(db: Db): Promise<void> {
   });
 }
 
+/** The sample title and intro each layout entry gets (TEC-060, TST-060), by section type. */
+const SAMPLE_SECTION_TEXTS = {
+  stack: SAMPLE_TECH_STACK_SECTION,
+  testimonials: SAMPLE_TESTIMONIALS_SECTION,
+} as const;
+
 /**
- * Gives the layout's `stack` entry the sample title and intro (TEC-060) when it has neither, so an owner-set or
- * test-set title is never overwritten. Idempotent; does nothing without a layout row (the default seed creates it).
+ * Gives the layout's `stack` and `testimonials` entries their sample title and intro when an entry has neither, so an
+ * owner-set or test-set title is never overwritten. One layout write (the version moves by one at most). Idempotent;
+ * does nothing without a layout row (the default seed creates it).
  */
-async function seedSampleTechStackSection(db: Db): Promise<void> {
+async function seedSampleSectionTexts(db: Db): Promise<void> {
   const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
-  const entry = layout?.sections.find((section) => section.type === "stack");
-  if (!layout || !entry || entry.title !== undefined || entry.intro !== undefined) return;
+  if (!layout) return;
+  const needsText = (section: (typeof layout.sections)[number]) =>
+    section.type in SAMPLE_SECTION_TEXTS &&
+    section.title === undefined &&
+    section.intro === undefined;
+  if (!layout.sections.some(needsText)) return;
   await db
     .update(homepageLayout)
     .set({
       sections: layout.sections.map((section) =>
-        section.type === "stack" ? { ...section, ...SAMPLE_TECH_STACK_SECTION } : section,
+        needsText(section)
+          ? {
+              ...section,
+              ...SAMPLE_SECTION_TEXTS[section.type as keyof typeof SAMPLE_SECTION_TEXTS],
+            }
+          : section,
       ),
       version: layout.version + 1,
     })
     .where(and(eq(homepageLayout.id, 1), eq(homepageLayout.version, layout.version)));
+}
+
+/**
+ * Inserts the sample testimonials into an empty `testimonials` table, in order. Idempotent. A database without the
+ * testimonials migration is skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSampleTestimonials(db: Db): Promise<void> {
+  let existing: { id: string }[];
+  try {
+    existing = await db.select({ id: testimonials.id }).from(testimonials).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample testimonials skipped: the testimonials table is missing (run the migrations)",
+    );
+    return;
+  }
+  if (existing.length > 0) return;
+  await db
+    .insert(testimonials)
+    .values(SAMPLE_TESTIMONIALS.map((item, position) => ({ ...structuredClone(item), position })));
 }
 
 /** Inserts the sample profile as a published row (`id = 1`) when no profile exists yet. Idempotent. */
@@ -460,7 +560,9 @@ export async function seedSample(db: Db): Promise<void> {
   await seedSampleEducation(db);
   // Last, so a database without the tech stack tables still gets everything else.
   await seedSampleTechStack(db);
-  await seedSampleTechStackSection(db);
+  // Last, so a database without the testimonials table still gets everything else.
+  await seedSampleTestimonials(db);
+  await seedSampleSectionTexts(db);
 }
 
 async function seedSampleExperience(db: Db): Promise<void> {
