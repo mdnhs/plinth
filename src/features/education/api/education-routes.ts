@@ -190,7 +190,7 @@ export function adminEducationRoutes(resolveAuth: () => Auth, deps: EducationDep
           withMedia(),
         );
         if (!result.ok) return failure(c, result);
-        return c.json({ ok: true });
+        return c.json({ ok: true, orderVersion: result.orderVersion });
       },
     )
     .onError(educationErrors);

@@ -242,9 +242,9 @@ export async function removeEducation(
   db: Db,
   id: string,
   version: number,
-): Promise<{ visible: boolean; keys: Set<string> }> {
+): Promise<{ visible: boolean; keys: Set<string>; orderVersion: number }> {
   return db.transaction(async (tx) => {
-    await bumpOrderVersion(tx);
+    const orderVersion = await bumpOrderVersion(tx);
     const [row] = await tx
       .delete(education)
       .where(and(eq(education.id, id), eq(education.version, version)))
@@ -254,7 +254,7 @@ export async function removeEducation(
       .update(education)
       .set({ position: sql`${education.position} - 1` })
       .where(sql`${education.position} > ${row.position}`);
-    return { visible: row.visible, keys: educationEntryKeys(row) };
+    return { visible: row.visible, keys: educationEntryKeys(row), orderVersion };
   });
 }
 

@@ -159,14 +159,15 @@ export async function saveEducation(
 
 /**
  * Deletes an entry (EDU-005): version checked, positions compacted, the order version bumped; a visible entry
- * revalidates `education`. Its logo is then cleaned up except keys any feature still references (EDU-013).
+ * revalidates `education`. Its logo is then cleaned up except keys any feature still references (EDU-013). Answers
+ * the new order version, so the list's next reorder sends it (no 409 after a delete).
  */
 export async function deleteEducation(
   id: string,
   version: number,
   deps: EducationWriteDeps = {},
-): Promise<{ ok: true } | EducationFailure> {
-  let removed: { visible: boolean; keys: Set<string> };
+): Promise<{ ok: true; orderVersion: number } | EducationFailure> {
+  let removed: { visible: boolean; keys: Set<string>; orderVersion: number };
   try {
     removed = await removeEducation(db(deps), id, version);
   } catch (error) {
@@ -174,7 +175,7 @@ export async function deleteEducation(
   }
   if (removed.visible) await commitPublic(async () => undefined);
   await cleanup(removed.keys, async () => new Set(), deps, "delete");
-  return { ok: true };
+  return { ok: true, orderVersion: removed.orderVersion };
 }
 
 /**

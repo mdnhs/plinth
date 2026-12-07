@@ -9,13 +9,17 @@ vi.mock("next/cache", () => ({
 }));
 
 // The real visibility module, watched: the Overview source must count through it (EDU-008).
-const visibility = vi.hoisted(() => ({ calls: 0 }));
+// `override`, when set, replaces the module's answer, so a test can prove that answer is what a consumer counts.
+const visibility = vi.hoisted(() => ({
+  calls: 0,
+  override: null as null | (<T>(list: readonly T[]) => T[]),
+}));
 vi.mock("../lib/visibility", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/visibility")>();
   return {
     visibleEducation: <T extends { visible: boolean; position: number }>(list: readonly T[]) => {
       visibility.calls += 1;
-      return actual.visibleEducation(list);
+      return visibility.override ? visibility.override(list) : actual.visibleEducation(list);
     },
   };
 });
@@ -127,7 +131,13 @@ describe("education Overview source (EDU-077)", () => {
 
   it("[EDU-008] the Overview counts published entries through the visibility module", async () => {
     visibility.calls = 0;
-    await source().stats!();
+    // The module's answer (two entries, not the five visible ones) must be what the Overview reports.
+    visibility.override = (list) => list.slice(0, 2);
+    try {
+      expect((await source().stats!())?.publishedItems).toBe(2);
+    } finally {
+      visibility.override = null;
+    }
     expect(visibility.calls).toBeGreaterThan(0);
   });
 

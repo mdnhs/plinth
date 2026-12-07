@@ -193,7 +193,8 @@ describe.skipIf(Boolean(notReady))("education API routes", { timeout: 60_000 }, 
 
     const deleted = await call("DELETE", `/admin/education/${created.entry.id}`, { version: 2 });
     expect(deleted.status).toBe(200);
-    expect(await deleted.json()).toEqual({ ok: true });
+    // The answer carries the bumped order version, so the list's next reorder does not answer 409.
+    expect(await deleted.json()).toEqual({ ok: true, orderVersion: 2 });
     expect((await call("GET", `/admin/education/${created.entry.id}`)).status).toBe(404);
   });
 
@@ -374,7 +375,7 @@ describe.skipIf(Boolean(notReady))("education API routes", { timeout: 60_000 }, 
     expect((await readAdminNavCounts())["/admin/education"]).toBeUndefined();
   });
 
-  it("[EDU-013] a save through the API that replaces the logo deletes the old objects after revalidating", async () => {
+  it("[EDU-013] a save through the API that removes the logo revalidates and deletes the old objects", async () => {
     for (const width of [128, 256])
       await storage.put(`${LOGO_BASE}-w${width}.webp`, new Uint8Array([1]), "image/webp");
     const created = await create({ logoKey: LOGO });

@@ -426,7 +426,10 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
     const a = await create({ degree: "A" });
     const before = await service.readAdminEducationList();
     revalidatedTags.length = 0;
-    expect(await service.deleteEducation(b.id, b.version)).toEqual({ ok: true });
+    expect(await service.deleteEducation(b.id, b.version)).toEqual({
+      ok: true,
+      orderVersion: before.orderVersion + 1,
+    });
     // B was hidden: nothing public changed.
     expect(revalidatedTags).toEqual([]);
     const middle = await service.readAdminEducationList();
@@ -435,7 +438,10 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
       ["C", 1],
     ]);
     expect(middle.orderVersion).toBe(before.orderVersion + 1);
-    expect(await service.deleteEducation(a.id, a.version)).toEqual({ ok: true });
+    expect(await service.deleteEducation(a.id, a.version)).toEqual({
+      ok: true,
+      orderVersion: before.orderVersion + 2,
+    });
     expect(revalidatedTags).toEqual(["education"]);
     expect(
       (await service.readAdminEducationList()).items.map((i) => [i.degree, i.position]),
@@ -674,7 +680,7 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
       },
     });
     log.mockRestore();
-    expect(deleted).toEqual({ ok: true });
+    expect(deleted).toMatchObject({ ok: true });
     expect(await service.readAdminEducation(again.id)).toBeNull();
     expect(await storage.get(own.key)).not.toBeNull();
   });
