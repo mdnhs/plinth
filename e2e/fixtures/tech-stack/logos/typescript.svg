@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="logo/TypeScript">
+<path id="Vector" d="M2.08333 10.0001C2.08333 6.26815 2.08333 4.40217 3.2427 3.2428C4.40207 2.08343 6.26805 2.08343 10 2.08343C13.7319 2.08343 15.5979 2.08343 16.7573 3.2428C17.9167 4.40217 17.9167 6.26815 17.9167 10.0001C17.9167 13.7321 17.9167 15.598 16.7573 16.7574C15.5979 17.9168 13.7319 17.9167 10 17.9167C6.26805 17.9167 4.40207 17.9168 3.2427 16.7574C2.08333 15.598 2.08333 13.7321 2.08333 10.0001Z" stroke-width="0.833333" stroke-linecap="round" stroke-linejoin="round" stroke="#09090B"/>
+<path id="Vector_2" d="M15 10.0001H13.5C12.9478 10.0001 12.5 10.4478 12.5 11.0001V11.5001C12.5 12.0524 12.9478 12.5001 13.5 12.5001H14C14.5522 12.5001 15 12.9478 15 13.5001V14.0001C15 14.5524 14.5522 15.0001 14 15.0001H12.5" stroke-width="0.833333" stroke-linecap="round" stroke-linejoin="round" stroke="#09090B"/>
+<path id="Vector_3" d="M7.08333 10.0001H8.75M8.75 10.0001H10.4167M8.75 10.0001V15.0001" stroke-width="0.833333" stroke-linecap="round" stroke-linejoin="round" stroke="#09090B"/>
+</g>
+</svg>

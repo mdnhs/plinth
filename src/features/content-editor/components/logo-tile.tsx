@@ -50,7 +50,8 @@ export function LogoTile({
       aria-hidden="true"
       className={`flex shrink-0 items-center justify-center overflow-hidden bg-primary text-primary-foreground ${s.box} ${s.text}`}
     >
-      {fallback ?? initialsOf(company || "?")}
+      {/* `||`: an empty fallback (no stored monogram) falls back to the initials, never an empty tile. */}
+      {fallback || initialsOf(company || "?")}
     </span>
   );
 }

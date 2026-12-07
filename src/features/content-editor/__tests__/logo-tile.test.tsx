@@ -30,4 +30,11 @@ describe("LogoTile fallback", () => {
     const { container } = render(<LogoTile company="Acme Corp" logoUrl={null} size={40} />);
     expect(container.querySelector("[data-slot=logo-tile]")!.textContent).toBe("AC");
   });
+
+  it("[TEC-040] an empty fallback falls back to the initials, never an empty tile", () => {
+    const { container } = render(
+      <LogoTile company="Acme Corp" logoUrl={null} size={40} fallback="" />,
+    );
+    expect(container.querySelector("[data-slot=logo-tile]")!.textContent).toBe("AC");
+  });
 });

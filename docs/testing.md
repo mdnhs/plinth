@@ -250,6 +250,19 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Sections row (`91:1502`, "1 entry") | `iconBudget` 12 | within | as the hero row |
 | Sidebar item (`89:958`, count 1) | `iconBudget` 16 | 23 / 24 | mortarboard-01 at 18px |
 
+## Tech stack admin desktop (Tech stack plan Task 4, 2026-12-07)
+
+`e2e/admin/tech-stack.spec.ts` (desktop-1440; production server, test branch, `e2eDbLock`, serial). Fixture `e2e/fixtures/tech-stack/admin.ts`: the admin-drawn stack (4 groups, 14 technologies, Next.js, Node.js and PostgreSQL without a logo, the drawn Display card), inserted directly; the logos are the Figma SVG exports in `e2e/fixtures/tech-stack/logos/` (home pills `2019:2424`, the admin GitHub glyph `97:2910`; Gemini a generated square, OD-187) rasterised to 256px WebP by the test and served for the fictional storage base `https://e2e-media.example.test`. Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/desktop-1440/tech-stack-*.png`, `sections-row-tech-stack.png` and `sidebar-nav-tech-stack.png` (`89:971`, the symbol child); the group cards' manifest `crop` removes the Shadow/sm bleed of the exports (Frontend `[0, 0, 720, 221]`, the others start at y 8; the Groups frame clips the bleed at its top and bottom). Strict in Light, Dark and violet; visual in Light. Undrawn parts (the hidden tile OD-179, the sheet in the `97:3186` frame, the group dialogs and ⋯ menu OD-180, the empty state and Add technology disabled OD-182) have the strict layer only.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| Header (`97:2780`) | `iconBudget` 16; Add group / Add technology pinned 121 / 152 | within | two plus-sign |
+| Banner (`97:2785`) | `iconBudget` 24; Upload logos pinned 138 | within | alert-circle and upload-04 |
+| Group cards (`97:2805`, `97:2850`, `97:2886`, `97:2922`) | `iconBudget` 24, `cornerCap` 28, `extraBudget` 110 per dashed tile (missing tiles and the Add tile), the logo frames of the tiles Figma draws as `muted` initials masked (OD-177, OD-187); each card scrolled to the viewport centre first | within (Frontend 306 before the dashed budget: 104 + 2 × 110 now) | Figma and Chrome lay the dashes out differently; a card only scrolled "into view" sits on a fractional bottom edge and loses its last row |
+| Display card (`97:2961`) | `iconBudget` 16, `cornerCap` 28 | within | three switches and the select chevron |
+| Sections row (`91:1469`, "14 tools · 3 missing logos") | `iconBudget` 24 | within | code icon, alert-circle 14, the switch and arrow |
+| Sidebar item (`89:971`, count 14) | `iconBudget` 16 | within | code icon at 18px |
+
 ## Education admin mobile (Education plan Task 5, 2026-12-07)
 
 `e2e/admin/education-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`). Only the mobile Content row `108:4952` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-education.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The cards, the bottom-sheet editor and its Mobile Action Bar are undrawn (OD-166, OD-172): strict layer only, in Light and Dark, against the nearest looks (`108:5173`, `116:809`, `109:4940`, `109:4927`; values in `mobile-education.figma.ts`). The on-screen keyboard is emulated by shrinking the test page's own viewport (Android `resizes-content`); touch is CDP `Input.dispatchTouchEvent`, as the Experience and Projects mobile specs.

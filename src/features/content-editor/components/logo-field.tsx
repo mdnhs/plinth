@@ -1,7 +1,7 @@
 // client: the logo row tracks a file dragged over it and opens the hidden file input (EXP-010, OD-94)
 "use client";
 
-import { useId, useRef, useState, type DragEvent } from "react";
+import { useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { LogoTile } from "./logo-tile";
@@ -23,6 +23,10 @@ export type LogoFieldProps = {
   testId: string;
   /** The tile image's alt text; defaults to `label`. */
   alt?: string;
+  /** Shown in the tile instead of the initials of `name` when there is no logo (a monogram, TEC-040). */
+  fallback?: ReactNode;
+  /** The pick button's label while there is no logo (default "Replace", as drawn in `100:5222`). */
+  uploadLabel?: string;
   onFile: (file: File) => void;
   onRemove: () => void;
 };
@@ -43,6 +47,8 @@ export function LogoField({
   error,
   testId,
   alt = label,
+  fallback,
+  uploadLabel = "Replace",
   onFile,
   onRemove,
 }: LogoFieldProps) {
@@ -69,7 +75,7 @@ export function LogoField({
       onDrop={onDrop}
       className="flex flex-wrap items-center gap-space-4 rounded-lg border border-dashed border-border px-space-4 py-space-3-5 data-[over]:border-brand data-[over]:bg-brand-subtle lg:flex-nowrap"
     >
-      <LogoTile company={name} logoUrl={logoUrl} size={48} alt={alt} />
+      <LogoTile company={name} logoUrl={logoUrl} size={48} alt={alt} fallback={fallback} />
       <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
         <span className="truncate text-label-small leading-[18px] text-foreground">
           {uploading ? "Uploading…" : (fileName ?? (hasLogo ? label : "No logo yet"))}
@@ -115,9 +121,10 @@ export function LogoField({
         leadingIcon="upload-04"
         disabled={disabled || uploading}
         aria-describedby={messageId}
+        data-testid={`${testId}-pick`}
         onClick={() => inputRef.current?.click()}
       >
-        Replace
+        {hasLogo ? "Replace" : uploadLabel}
       </Button>
     </div>
   );

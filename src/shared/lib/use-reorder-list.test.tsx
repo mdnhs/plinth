@@ -327,4 +327,26 @@ describe("useReorderList grid mode", () => {
     expect(gridOrder(container)).toBe("bcda");
     expect(onCommit).toHaveBeenCalledTimes(1);
   });
+
+  it("[TEC-035] a keyboard move commits the new order and the order before it (for the revert)", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    press(container, "b", { key: "ArrowDown", altKey: true });
+    const ids = (list: Tile[]) => list.map((t) => t.id).join("");
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    const [next, previous] = onCommit.mock.calls[0]! as [Tile[], Tile[]];
+    expect(ids(next)).toBe("acbd");
+    expect(ids(previous)).toBe("abcd");
+  });
+
+  it("[TEC-035] a backward pointer drag across rows with an off-centre drop lands on the nearest tile", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    // (30, 20) is nearest the centre of "a" (50, 50): "d" goes first; previous is the order before the drag.
+    gridDrag(container, "d", 30, 20);
+    expect(gridOrder(container)).toBe("dabc");
+    const [next, previous] = onCommit.mock.calls[0]! as [Tile[], Tile[]];
+    expect(next.map((t) => t.id).join("")).toBe("dabc");
+    expect(previous.map((t) => t.id).join("")).toBe("abcd");
+  });
 });

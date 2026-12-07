@@ -1235,5 +1235,54 @@
     "nodeId": "2062:6940",
     "project": "mobile-390",
     "crop": [0, 6698, 390, 392]
+  },
+  {
+    "name": "tech-stack-header",
+    "nodeId": "97:2780",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "tech-stack-banner",
+    "nodeId": "97:2785",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "tech-stack-group-frontend",
+    "nodeId": "97:2805",
+    "project": "desktop-1440",
+    "crop": [0, 0, 720, 221]
+  },
+  {
+    "name": "tech-stack-group-backend",
+    "nodeId": "97:2850",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 221]
+  },
+  {
+    "name": "tech-stack-group-tools",
+    "nodeId": "97:2886",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 195]
+  },
+  {
+    "name": "tech-stack-group-ai",
+    "nodeId": "97:2922",
+    "project": "desktop-1440",
+    "crop": [0, 8, 720, 195]
+  },
+  {
+    "name": "tech-stack-display-card",
+    "nodeId": "97:2961",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "sections-row-tech-stack",
+    "nodeId": "91:1469",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "sidebar-nav-tech-stack",
+    "nodeId": "89:971",
+    "project": "desktop-1440"
   }
 ]
