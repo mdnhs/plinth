@@ -7,11 +7,18 @@ const getHeroProofStats = vi.fn();
 const getExperienceTimeline = vi.fn();
 const getHomepageLayout = vi.fn();
 const getHomeProjects = vi.fn();
+const getEducationHome = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
   ExperienceSection: (props: { title: string; intro?: string; roles: unknown[] }) => (
     <section data-testid="experience" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/education", () => ({
+  getEducationHome: () => getEducationHome(),
+  EducationSection: (props: { title: string; intro?: string; entries: unknown[] }) => (
+    <section data-testid="education" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/projects", () => ({
@@ -55,15 +62,21 @@ vi.mock("@/features/profile/client", () => ({
 vi.mock("@/features/site-settings", () => ({ getSiteSettings: () => getSiteSettings() }));
 vi.mock("@/features/seo", () => ({
   buildMetadata: (input: { path: string; description?: string }) => input,
+  JsonLd: ({ data }: { data: Record<string, unknown> }) => (
+    <script data-testid="json-ld" type="application/ld+json">
+      {JSON.stringify(data)}
+    </script>
+  ),
 }));
 
 const { default: HomePage, generateMetadata } = await import("./page");
 
-const settings = (description = "") => ({
+const settings = (description = "", structuredDataEnabled = true) => ({
   title: "My Site",
   description,
   accent: "green",
   mode: "system",
+  seo: { structuredDataEnabled },
 });
 
 const allTypes = ["experience", "github", "projects", "stack", "education", "blog"] as const;
@@ -85,6 +98,8 @@ describe("public home page", () => {
     getHomepageLayout.mockResolvedValue(layout());
     getHomeProjects.mockReset();
     getHomeProjects.mockResolvedValue([]);
+    getEducationHome.mockReset();
+    getEducationHome.mockResolvedValue({ items: [], jsonLd: null });
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -228,5 +243,66 @@ describe("public home page", () => {
     getHomeProjects.mockResolvedValue([]);
     render(await HomePage());
     expect(screen.queryByTestId("projects")).toBeNull();
+  });
+
+  const credentials = { "@type": "ItemList", itemListElement: [] };
+  const withEducation = () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getEducationHome.mockResolvedValue({ items: [{ degree: "BSc" }], jsonLd: credentials });
+  };
+
+  it("[EDU-060] renders the Education section at its layout position with the layout intro and a navbar link", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getHomepageLayout.mockResolvedValue(layout({ education: { intro: "Training." } }));
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("education").dataset.props!)).toEqual({
+      entries: [{ degree: "BSc" }],
+      title: "Education",
+      intro: "Training.",
+    });
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+      { id: "education", label: "Education" },
+    ]);
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(
+      screen.getByTestId("education"),
+    );
+  });
+
+  it("[EDU-065] no section and no navbar link when the layout hides it or no entry is visible", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getHomepageLayout.mockResolvedValue(layout({ education: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("education")).toBeNull();
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+    ]);
+    hidden.unmount();
+    getHomepageLayout.mockResolvedValue(layout());
+    getEducationHome.mockResolvedValue({ items: [], jsonLd: null });
+    render(await HomePage());
+    expect(screen.queryByTestId("education")).toBeNull();
+  });
+
+  it("[EDU-075] renders the credential JSON-LD with the Structured data switch on", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("json-ld").textContent!)).toEqual(credentials);
+  });
+
+  it("[EDU-075] renders no JSON-LD with the switch off or the section hidden", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings("", false));
+    const off = render(await HomePage());
+    expect(screen.queryByTestId("json-ld")).toBeNull();
+    off.unmount();
+    getSiteSettings.mockResolvedValue(settings());
+    getHomepageLayout.mockResolvedValue(layout({ education: { visible: false } }));
+    render(await HomePage());
+    expect(screen.queryByTestId("json-ld")).toBeNull();
   });
 });
