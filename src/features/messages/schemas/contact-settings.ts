@@ -123,7 +123,9 @@ function optionalLine(max: number) {
     .transform((value) => (value ? value : null));
 }
 
-/** An absolute `https:` URL of at most 500 characters, or null; an empty field is null (MSG-008). */
+/**
+ * An absolute `https:` URL of at most 500 characters without credentials, or null; an empty field is null (MSG-008).
+ */
 const bookCallUrlSchema = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? null : value),
   z
@@ -133,7 +135,8 @@ const bookCallUrlSchema = z.preprocess(
     .refine((value) => {
       try {
         const url = new URL(value);
-        return url.protocol === "https:" && Boolean(url.hostname);
+        // No user name or password in the link: it is shown on the public site (MSG-008).
+        return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
       } catch {
         return false;
       }

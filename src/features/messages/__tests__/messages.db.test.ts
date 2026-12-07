@@ -497,11 +497,57 @@ describe.skipIf(Boolean(notReady))("messages data and service", { timeout: 120_0
     await insertRow({ name: "B" });
     await insertRow({ name: "C", readAt: T0 });
     const deleted = await insertRow({ name: "D", deletedAt: T0 });
-    expect(await inbox.markAllRead({ now: at(MINUTE) })).toEqual({ ok: true, count: 2 });
-    expect(await inbox.markAllRead({ now: at(MINUTE) })).toEqual({ ok: true, count: 0 });
+    expect(await inbox.markAllRead({ now: at(MINUTE) })).toMatchObject({ ok: true, count: 2 });
+    expect(await inbox.markAllRead({ now: at(MINUTE) })).toMatchObject({ ok: true, count: 0 });
     expect(await inbox.readUnreadCount()).toBe(0);
     const [d] = await db.select().from(messages).where(eq(messages.id, deleted.id));
     expect(d!.readAt).toBeNull();
+  });
+
+  it("[MSG-006] Mark all as read bumps each changed version and returns the new id and version pairs", async () => {
+    const a = await insertRow({ name: "A" });
+    const b = await insertRow({ name: "B", createdAt: new Date(T0.getTime() + MINUTE) });
+    const read = await insertRow({ name: "C", readAt: T0 });
+    const result = await inbox.markAllRead({ now: at(2 * MINUTE) });
+    expect(result.ok && result.count).toBe(2);
+    expect(result.ok && [...result.updated].sort((x, y) => x.id.localeCompare(y.id))).toEqual(
+      [
+        { id: a.id, version: 2 },
+        { id: b.id, version: 2 },
+      ].sort((x, y) => x.id.localeCompare(y.id)),
+    );
+    const rows = await all();
+    expect(rows.find((r) => r.id === read.id)!.version).toBe(1);
+    // An open detail holding the old version is refused (409), so it reloads.
+    expect(await inbox.updateMessage(a.id, { status: "done" }, 1)).toEqual({
+      ok: false,
+      code: "version_conflict",
+    });
+    expect(await inbox.markAllRead({ now: at(3 * MINUTE) })).toEqual({
+      ok: true,
+      count: 0,
+      updated: [],
+    });
+  });
+
+  it("[MSG-007] a delete exactly 10 minutes old is still restored (the window includes its end)", async () => {
+    const row = await insertRow();
+    await inbox.deleteMessage(row.id, 1, { now: at(0) });
+    // The purge at that same instant keeps it too.
+    expect(await purgeMessages(new Date(T0.getTime() + 10 * MINUTE))).toMatchObject({ deleted: 0 });
+    expect(await inbox.restoreMessage(row.id, { now: at(10 * MINUTE) })).toMatchObject({
+      ok: true,
+      message: { id: row.id },
+    });
+  });
+
+  it("[MSG-007] retention never purges a Done message that is still unread", async () => {
+    await db.insert(contactSettings).values({ id: 1, retentionDays: 30 });
+    const old = new Date(T0.getTime() - 400 * DAY);
+    await insertRow({ name: "done unread", status: "done", doneAt: old, readAt: null });
+    await insertRow({ name: "done read", status: "done", doneAt: old, readAt: old });
+    expect(await purgeMessages(T0)).toEqual({ deleted: 0, expired: 1 });
+    expect((await all()).map((r) => r.name)).toEqual(["done unread"]);
   });
 
   it("[MSG-007] a deleted message leaves every read and count at once and restores within 10 minutes", async () => {
@@ -549,6 +595,7 @@ describe.skipIf(Boolean(notReady))("messages data and service", { timeout: 120_0
       name: "done long ago",
       status: "done",
       doneAt: new Date(T0.getTime() - 31 * DAY),
+      readAt: new Date(T0.getTime() - 31 * DAY),
       createdAt: new Date(T0.getTime() - 400 * DAY),
     });
     await insertRow({

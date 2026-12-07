@@ -142,8 +142,78 @@ describe("messageInputSchema", () => {
   });
 
   it("[MSG-004] a body with another control or a bidi override character is refused", () => {
-    for (const bad of ["tab\there", "nul\u0000", "esc\u001b[31m", "rtl‮evil", "iso⁧x"]) {
+    for (const bad of ["nul\u0000", "esc\u001b[31m", "rtl‮evil", "iso⁧x"]) {
       expect(refusedAt({ ...valid, body: bad }), JSON.stringify(bad)).toEqual(["body"]);
+    }
+  });
+
+  it("[MSG-004] a tab in the body becomes a space before the checks (a pasted tab is not refused)", () => {
+    expect(messageInputSchema.parse({ ...valid, body: "tab\there\t\tand\tthere" }).body).toBe(
+      "tab here  and there",
+    );
+    expect(refusedAt({ ...valid, body: "\t\t" })).toEqual(["body"]);
+  });
+
+  it("[MSG-004] lines of only spaces count as blank lines when runs of blank lines collapse", () => {
+    expect(messageInputSchema.parse({ ...valid, body: "One\n \n\t\n  \n \nTwo" }).body).toBe(
+      "One\n\n\nTwo",
+    );
+    expect(messageInputSchema.parse({ ...valid, body: "Keep  \n  indent" }).body).toBe(
+      "Keep\n  indent",
+    );
+  });
+
+  it("[MSG-004] a name or body made only of invisible characters counts as empty", () => {
+    for (const invisible of ["​", "​‌‍", "⁠﻿", "ㅤ", "­"]) {
+      const name = messageInputSchema.safeParse({ ...valid, name: invisible });
+      expect(name.error?.issues[0]?.message, JSON.stringify(invisible)).toBe(
+        MESSAGE_ERRORS.nameRequired,
+      );
+      const body = messageInputSchema.safeParse({ ...valid, body: ` ${invisible} ` });
+      expect(body.error?.issues[0]?.message, JSON.stringify(invisible)).toBe(
+        MESSAGE_ERRORS.bodyRequired,
+      );
+    }
+    // A joiner inside a real name (an emoji sequence, a Bengali conjunct) is fine.
+    expect(refusedAt({ ...valid, name: "Sam \u{1F469}‍\u{1F4BB}" })).toEqual([]);
+    expect(refusedAt({ ...valid, name: "রহিম‍স" })).toEqual([]);
+  });
+
+  it("[MSG-004] a name or email with a bidi mark (LRM, RLM, ALM) is refused", () => {
+    for (const mark of ["‎", "‏", "؜"]) {
+      expect(refusedAt({ ...valid, name: `Sam${mark}` }), JSON.stringify(mark)).toEqual(["name"]);
+      expect(
+        refusedAt({ ...valid, email: `sam${mark}@example.com` }),
+        JSON.stringify(mark),
+      ).toEqual(["email"]);
+    }
+  });
+
+  it("[MSG-004] the email local part and domain follow the address rules", () => {
+    for (const good of [
+      "a.b-c_d+e@example.co",
+      "x@sub-domain.example.com",
+      "x@xn--bcher-kva.example",
+      "x@মাইসাইট.বাংলা",
+    ]) {
+      expect(refusedAt({ ...valid, email: good }), good).toEqual([]);
+    }
+    for (const bad of [
+      ".a@example.com",
+      "a.@example.com",
+      "a..b@example.com",
+      `${repeat("a", 65)}@example.com`,
+      "a@-example.com",
+      "a@example-.com",
+      "a@exa_mple.com",
+      "a@exa!mple.com",
+      "a@example.123",
+      `a@${repeat("b", 64)}.com`,
+      "a@[127.0.0.1]",
+      "a(comment)@example.com",
+      "a\\b@example.com",
+    ]) {
+      expect(refusedAt({ ...valid, email: bad }), JSON.stringify(bad)).toEqual(["email"]);
     }
   });
 

@@ -1,4 +1,17 @@
-import { and, desc, eq, gt, ilike, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "@/server/db/client";
 import { contactSettings, messages } from "@/server/db/schema";
 import { firstLine } from "../lib/format";
@@ -251,14 +264,13 @@ export async function writeMessage(
   });
 }
 
-/** Marks every unread, undeleted message read in one statement (MSG-006); answers how many changed. */
-export async function writeAllRead(db: Db, now: Date): Promise<number> {
-  const rows = await db
+/** Marks every unread, undeleted message read in one statement (MSG-006); answers each changed id and new version. */
+export async function writeAllRead(db: Db, now: Date): Promise<{ id: string; version: number }[]> {
+  return db
     .update(messages)
     .set({ readAt: now, version: sql`${messages.version} + 1`, updatedAt: now })
     .where(and(isNull(messages.readAt), isNull(messages.deletedAt)))
-    .returning({ id: messages.id });
-  return rows.length;
+    .returning({ id: messages.id, version: messages.version });
 }
 
 /** Hides an undeleted message (MSG-007) when `version` is current; answers why not otherwise. */
@@ -293,7 +305,8 @@ export async function restore(
       and(
         eq(messages.id, id),
         isNotNull(messages.deletedAt),
-        gt(messages.deletedAt, new Date(now.getTime() - RESTORE_WINDOW_MS)),
+        // At most 10 minutes old, the end included: the purge removes only older deletions.
+        gte(messages.deletedAt, new Date(now.getTime() - RESTORE_WINDOW_MS)),
       ),
     )
     .returning();
@@ -306,7 +319,8 @@ export async function restore(
 
 /**
  * Hard-deletes messages soft-deleted more than 10 minutes before `now` and, when `retentionDays` is set, Done
- * messages whose `doneAt` is older than that (MSG-007, OD-247). New messages are never purged by retention.
+ * messages whose `doneAt` is older than that and that were read (MSG-007, OD-247). New and unread messages are
+ * never purged by retention.
  */
 export async function purge(
   db: Db,
@@ -324,6 +338,8 @@ export async function purge(
       .where(
         and(
           eq(messages.status, "done"),
+          // A Done message the owner never read is kept until it is read (controller ruling, MSG-007).
+          isNotNull(messages.readAt),
           lt(messages.doneAt, new Date(now.getTime() - retentionDays * 86_400_000)),
         ),
       )

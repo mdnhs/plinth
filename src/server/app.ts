@@ -34,6 +34,15 @@ import {
   publicTechStackRoutes,
   type TechStackDeps,
 } from "@/features/tech-stack";
+// Importing the feature also registers its slice hooks: the unread nav badge, the Sections summary, the sitemap entry
+// and the Overview source (MSG-059, MSG-082, MSG-085, MSG-087).
+import {
+  adminContactSettingsRoutes,
+  adminMessageRoutes,
+  messagesAdminNoStore,
+  publicContactRoutes,
+  type MessagesDeps,
+} from "@/features/messages";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -79,6 +88,8 @@ type AppDeps = {
   education?: EducationDeps;
   /** Tech stack collaborators; tests bind them to the test database / fake storage. */
   techStack?: TechStackDeps;
+  /** Messages and contact collaborators; tests bind them to fakes or the test database. */
+  messages?: MessagesDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -95,6 +106,7 @@ export function createApp({
   projects = {},
   education = {},
   techStack = {},
+  messages = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -115,6 +127,8 @@ export function createApp({
       .basePath("/api")
       .use(requestId())
       .use(memoryRateLimit({ exempt: ["/api/health"] }))
+      // Every messages admin answer is private, no-store, the guard's refusals included (MSG-030).
+      .use(messagesAdminNoStore())
       .get("/health", async (c) => {
         const up = await checkDb();
         return c.json(
@@ -129,6 +143,7 @@ export function createApp({
       .route("/projects", publicProjectRoutes(projects))
       .route("/education", publicEducationRoutes(education))
       .route("/tech-stack", publicTechStackRoutes(techStack))
+      .route("/contact", publicContactRoutes(messages))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -143,6 +158,8 @@ export function createApp({
       .route("/admin/projects", adminProjectRoutes(auth, projects))
       .route("/admin/education", adminEducationRoutes(auth, education))
       .route("/admin/tech-stack", adminTechStackRoutes(auth, techStack))
+      .route("/admin/messages", adminMessageRoutes(auth, messages))
+      .route("/admin/contact-settings", adminContactSettingsRoutes(auth, messages))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

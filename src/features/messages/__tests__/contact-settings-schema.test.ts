@@ -48,6 +48,16 @@ describe("contactSettingsPatchSchema", () => {
     }
   });
 
+  it("[MSG-008] a Book a call URL carrying a user name or password is refused", () => {
+    for (const bad of [
+      "https://user:secret@cal.example.test/x",
+      "https://user@cal.example.test/x",
+      "https://:secret@cal.example.test/x",
+    ]) {
+      expect(refusedAt({ bookCallUrl: bad }), bad).toEqual(["bookCallUrl"]);
+    }
+  });
+
   it("[MSG-008] topics are 0..12 unique (case-insensitive) labels of 1..24", () => {
     expect(refusedAt({ topics: [] })).toEqual([]);
     expect(refusedAt({ topics: ["Job", "Freelance", "Just saying hi"] })).toEqual([]);

@@ -1,5 +1,44 @@
-// Messages, the Contact page and Let's Talk (MSG). Server-safe barrel: data, service, settings and pure helpers.
-// Registrations (nav count, Overview, Sections summary, contact link, sitemap) arrive with the API in Task 3.
+// Messages, the Contact page and Let's Talk (MSG). Server-safe barrel: the API, data, service, settings, pure helpers
+// and the registrations.
+import { registerMessagesHooks } from "./server/registrations";
+
+// The unread nav badge, the Sections summary, the sitemap entry and the admin Overview (MSG-059, MSG-082, MSG-085,
+// MSG-087). Importing the barrel registers them; pages that need them import it for that side effect.
+registerMessagesHooks();
+
+export {
+  CONTACT_MAX_BODY_BYTES,
+  publicContactRoutes,
+  type MessagesDeps,
+} from "./api/contact-routes";
+export {
+  ADMIN_CACHE_CONTROL,
+  ADMIN_MESSAGES_MAX_BODY_BYTES,
+  MESSAGES_ADMIN_PREFIXES,
+  adminMessageRoutes,
+  messagesAdminNoStore,
+} from "./api/admin-messages-routes";
+export { adminContactSettingsRoutes } from "./api/admin-contact-settings-routes";
+export { requireSiteOrigin, siteOrigin } from "./server/site-origin";
+export {
+  contactSectionPresence,
+  contactSitemapEntries,
+  contactSummary,
+  messagesNavCount,
+  registerMessagesHooks,
+  type MessagesHookDeps,
+} from "./server/registrations";
+export {
+  messagesOverviewSource,
+  registerMessagesOverview,
+  type MessagesOverviewDeps,
+} from "./server/overview";
+export {
+  contactHref,
+  contactHrefOf,
+  contactPagePublic,
+  type ContactLinkDeps,
+} from "./server/contact-link";
 
 export {
   MAX_VERSION,
@@ -52,7 +91,7 @@ export {
   readUnreadCount,
   restoreMessage,
   updateMessage,
-  type MessagesDeps,
+  type InboxDeps,
 } from "./server/inbox";
 export {
   getContactPage,

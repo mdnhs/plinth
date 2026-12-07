@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_MOBILE_TABS, ADMIN_NAV_GROUPS, ADMIN_PRIMARY_ITEM } from "../lib/admin-nav";
+import {
+  ADMIN_JUMP_TARGETS,
+  ADMIN_MOBILE_TABS,
+  ADMIN_NAV_GROUPS,
+  ADMIN_PRIMARY_ITEM,
+  breadcrumbForPath,
+  isRootMobilePath,
+  mobileTitleForPath,
+} from "../lib/admin-nav";
 
 // Icons of the sidebar items in Figma `89:893` (e.g. Nav / SEO `2090:16643` uses Icon / search-01 `84:704`) and of
 // the tab bar `107:4777`. The pixel test of the gallery sidebar renders this same config.
@@ -27,5 +35,16 @@ describe("admin navigation config", () => {
       "inbox",
       "settings-01",
     ]);
+  });
+
+  it("[MSG-086] the admin search lists the Messages page once and no message content", () => {
+    const hits = ADMIN_JUMP_TARGETS.filter((t) => t.href.startsWith("/admin/messages"));
+    expect(hits).toEqual([expect.objectContaining({ label: "Messages", href: "/admin/messages" })]);
+  });
+
+  it("[MSG-065] the Inbox root app bar on /admin/messages is titled Messages", () => {
+    expect(isRootMobilePath("/admin/messages")).toBe(true);
+    expect(breadcrumbForPath("/admin/messages").page).toBe("Messages");
+    expect(mobileTitleForPath("/admin/messages")).toBe("Messages");
   });
 });
