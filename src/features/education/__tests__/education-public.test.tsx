@@ -9,7 +9,7 @@ const sample: EducationPayload = {
   degree: "BSc in Computer Science and Engineering",
   institution: "Westbrook Institute of Technology",
   location: "Lisbon, Portugal",
-  years: "2019 - 2023",
+  years: "2019 – 2023",
   programLine: "4-year program · Graduated 2023",
   result: "",
   logo: {
@@ -59,7 +59,7 @@ describe("EducationItem", () => {
       "4-year program · Graduated 2023",
     );
     expect(container.querySelector('[data-slot="education-years"]')).toHaveTextContent(
-      "2019 - 2023",
+      "2019 – 2023",
     );
     expect(container.querySelector('[data-slot="education-logo"] img')).toHaveAttribute("alt", "");
   });

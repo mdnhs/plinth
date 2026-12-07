@@ -185,12 +185,13 @@ test("[EDU-061] the whole home Education section (divider, header, content) matc
     // The logo is the flat e2e image here and the drawn emblem in Figma: the strict layer checks the logo box.
     maskImages: true,
     maskElements: [
-      // The years pill hugs its text, which Chrome sets 0.8px narrower than Figma (79.2 vs 80): its left edge lands
-      // on a sub-pixel. The strict layer checks the pill (height, padding, radius, border, fill, position).
-      ...(await page.locator('#education [data-slot="education-years"]').all()),
       // The hatch phase depends on the page height above the section (OD-133), as the other home sections.
       ...(await stripeMasks(page)),
     ],
+    // The years pill is compared (not masked): it hugs its text, which Chrome sets 0.8px narrower than Figma (79.2
+    // against 80), so its left corners land on a sub-pixel (21 and 24 pixels on their arc bands, over the default
+    // 16). The glyphs are masked like all text; the en dash itself is asserted as text ([EDU-062], [EDU-086]).
+    cornerCap: 28,
   });
 });
 
@@ -277,7 +278,7 @@ test("[EDU-062] the initials tile and an ongoing entry's badge (strict layer, un
     await expectMatchesFigma(item.locator('[data-slot="education-years"]'), c.years, theme);
   }
   await expect(item.locator('[data-slot="education-logo-initials"]')).toHaveText("WI");
-  await expect(item.locator('[data-slot="education-years"]')).toHaveText("2024 - Present");
+  await expect(item.locator('[data-slot="education-years"]')).toHaveText("2024 – Present");
   await expect(item.locator('[data-slot="education-program"]')).toHaveText("In progress");
 });
 
@@ -309,17 +310,25 @@ test("[EDU-060] the Education section renders at its layout position and the nav
     0,
     sections.find((s) => s.type === "education")!,
   );
-  const res = await api.put(`${prodOrigin}/api/admin/sections`, {
-    data: { sections: moved, version: layout.version },
-  });
-  expect(res.ok()).toBe(true);
-  await openHome(page);
-  expect(await order()).toEqual(["hero", "experience", "education", "projects"]);
-  // Put the default order back for the specs after this one.
-  const back = await (await api.get(`${prodOrigin}/api/admin/sections`)).json();
-  await api.put(`${prodOrigin}/api/admin/sections`, {
-    data: { sections, version: back.version },
-  });
+  try {
+    const res = await api.put(`${prodOrigin}/api/admin/sections`, {
+      data: { sections: moved, version: layout.version },
+    });
+    expect(res.ok()).toBe(true);
+    await openHome(page);
+    expect(await order()).toEqual(["hero", "experience", "education", "projects"]);
+  } finally {
+    // Put the original order back even when an assertion above failed: later specs assert the section order.
+    const back = await (await api.get(`${prodOrigin}/api/admin/sections`)).json();
+    const restored = await api.put(`${prodOrigin}/api/admin/sections`, {
+      data: { sections, version: back.version },
+    });
+    expect(restored.ok(), `restore the layout: ${restored.status()}`).toBe(true);
+    const after = await (await api.get(`${prodOrigin}/api/admin/sections`)).json();
+    expect((after.sections as { type: string }[]).map((s) => s.type)).toEqual(
+      sections.map((s) => s.type),
+    );
+  }
 });
 
 test("[EDU-065] the layout hides the section and its navbar link", async ({ page }, info) => {
@@ -372,7 +381,7 @@ test("[EDU-062] cards show the degree, institution and location, program line wi
   await expect(item.locator('[data-slot="education-program"]')).toHaveText(
     "4-year program · Graduated 2023 · CGPA 3.50 / 4.00",
   );
-  await expect(item.locator('[data-slot="education-years"]')).toHaveText("2019 - 2023");
+  await expect(item.locator('[data-slot="education-years"]')).toHaveText("2019 – 2023");
   const img = item.locator('[data-slot="education-logo"] img');
   await expect(img).toHaveAttribute("alt", "");
   await expect(img).toHaveJSProperty("complete", true);
@@ -436,7 +445,7 @@ test("[EDU-022] the rendered cards equal GET /api/education (hidden entry and on
   );
   // The fixture's shape is what the comparison relies on: two cards, the course ongoing.
   expect(rendered).toHaveLength(2);
-  expect(rendered[1]).toMatchObject({ type: "course", years: "2024 - Present" });
+  expect(rendered[1]).toMatchObject({ type: "course", years: "2024 – Present" });
 });
 
 test("[EDU-064] create, rename, hide and reorder reach / without a redeploy (page loaded before each write)", async ({
@@ -563,6 +572,6 @@ test("[EDU-086] the section is a list of article items; a Bengali institution na
     true,
   );
   // The years badge text is readable as written.
-  await expect(list.locator('[data-slot="education-years"]')).toHaveText("2019 - 2023");
+  await expect(list.locator('[data-slot="education-years"]')).toHaveText("2019 – 2023");
   await revalidateEducationOrder(fx!.api);
 });

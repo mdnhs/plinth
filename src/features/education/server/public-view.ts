@@ -10,7 +10,7 @@ export type EducationPayload = {
   degree: string;
   institution: string;
   location: string;
-  /** The card badge, e.g. `2019 - 2023` (EDU-009). */
+  /** The card badge, e.g. `2019 – 2023` (EDU-009). */
   years: string;
   /** e.g. `4-year program · Graduated 2023 · CGPA 3.50 / 4.00` (EDU-009). */
   programLine: string;

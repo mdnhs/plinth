@@ -50,7 +50,10 @@ export function EducationItem({ entry, headingLevel = 3 }: EducationItemProps) {
             {entry.institution}
             {location ? `  ·  ${location}` : null}
           </p>
-          <p data-slot="education-program" className="text-caption leading-4 text-foreground-secondary">
+          <p
+            data-slot="education-program"
+            className="text-caption leading-4 text-foreground-secondary"
+          >
             {entry.programLine}
           </p>
         </div>

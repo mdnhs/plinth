@@ -64,6 +64,21 @@ describe("educationJsonLd", () => {
     expect(item).not.toHaveProperty("dateCreated");
   });
 
+  it("[EDU-075] leaves out dateCreated for an end year after the current year", () => {
+    const now = new Date("2026-12-07T12:00:00Z");
+    const [expected, thisYear] = (
+      educationJsonLd(
+        [
+          { ...degree, endYear: 2027 },
+          { ...degree, endYear: 2026 },
+        ],
+        now,
+      )!.itemListElement as { item: Record<string, unknown> }[]
+    ).map((e) => e.item);
+    expect(expected).not.toHaveProperty("dateCreated");
+    expect(thisYear!.dateCreated).toBe("2026");
+  });
+
   it("[EDU-075] is null when no entry is visible", () => {
     expect(educationJsonLd([])).toBeNull();
   });

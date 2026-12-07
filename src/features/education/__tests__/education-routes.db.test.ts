@@ -329,7 +329,7 @@ describe.skipIf(Boolean(notReady))("education API routes", { timeout: 60_000 }, 
         degree: "BSc in Computer Science",
         institution: "Westbrook Institute of Technology",
         location: "Lisbon, Portugal",
-        years: "2019 - 2023",
+        years: "2019 – 2023",
         programLine: "4-year program · Graduated 2023",
         result: "",
         logo: {

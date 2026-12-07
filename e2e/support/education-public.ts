@@ -40,7 +40,7 @@ export function educationLogo(id: string): Pick<EducationRow, "logoKey" | "logoV
   };
 }
 
-/** The entry drawn in every home frame (`2019:2531`): BSc, Westbrook, Lisbon, 2019 - 2023, logo, no result. */
+/** The entry drawn in every home frame (`2019:2531`): BSc, Westbrook, Lisbon, 2019 – 2023, logo, no result. */
 export function figmaEducation(): EducationRow {
   return {
     type: "degree",

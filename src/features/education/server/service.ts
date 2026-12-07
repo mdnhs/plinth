@@ -113,7 +113,8 @@ export async function getEducationHome(): Promise<EducationHomeView> {
   cacheTag(cacheTags.education, cacheTags.siteSettings);
   cacheLife("days");
   const visible = await getVisibleEducation();
-  return { items: educationListPayload(visible, new Date()), jsonLd: educationJsonLd(visible) };
+  const now = new Date();
+  return { items: educationListPayload(visible, now), jsonLd: educationJsonLd(visible, now) };
 }
 
 /** Uncached admin list (EDU-030): every entry in order with the order version and the storage state. */

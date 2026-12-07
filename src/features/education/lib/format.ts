@@ -11,9 +11,12 @@ function joinYears({ startYear, endYear }: Years, dash: string): string {
   return `${startYear} ${dash} ${endYear}`;
 }
 
-/** The public card's badge: `2019 - 2023` (ASCII hyphen, as drawn), `2024 - Present`, or `2023` for one year. */
+/**
+ * The public card's badge: `2019 – 2023` (spaced en dash, as drawn in `2019:2541` and every home frame),
+ * `2024 – Present`, or `2023` for one year. Also the `years` of `GET /api/education` (EDU-021).
+ */
 export function yearsBadge(entry: Years): string {
-  return joinYears(entry, "-");
+  return joinYears(entry, "–");
 }
 
 /** The admin list's years: `2019 – 2023` (en dash, as drawn in `97:3169`), `2024 – Present`, or `2023`. */

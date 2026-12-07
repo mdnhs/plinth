@@ -11,12 +11,12 @@ const entry = (overrides: Partial<Parameters<typeof programLine>[0]> = {}) => ({
 });
 
 describe("education display formatting", () => {
-  it("[EDU-009] the years badge joins the years with a spaced ASCII hyphen", () => {
-    expect(yearsBadge({ startYear: 2019, endYear: 2023 })).toBe("2019 - 2023");
+  it("[EDU-009] the years badge joins the years with a spaced en dash as drawn, not an ASCII hyphen", () => {
+    expect(yearsBadge({ startYear: 2019, endYear: 2023 })).toBe("2019 – 2023");
   });
 
   it("[EDU-009] the years badge of an ongoing entry ends with Present", () => {
-    expect(yearsBadge({ startYear: 2024, endYear: null })).toBe("2024 - Present");
+    expect(yearsBadge({ startYear: 2024, endYear: null })).toBe("2024 – Present");
   });
 
   it("[EDU-009] the years badge shows one year when start and end are equal", () => {

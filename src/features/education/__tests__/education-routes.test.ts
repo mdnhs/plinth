@@ -310,7 +310,7 @@ describe("education API (no database)", () => {
         degree: "BSc in Computer Science",
         institution: "Westbrook Institute of Technology",
         location: "Lisbon, Portugal",
-        years: "2019 - 2023",
+        years: "2019 – 2023",
         programLine: "4-year program · Graduated 2023 · CGPA 3.50 / 4.00",
         result: "CGPA 3.50 / 4.00",
         logo: { url: `${MEDIA}/${LOGO}-w128.webp`, url2x: `${MEDIA}/${LOGO}-w256.webp` },
@@ -351,8 +351,8 @@ describe("education API (no database)", () => {
       items: { years: string; programLine: string }[];
     };
     expect(now.items.map((i) => [i.years, i.programLine])).toEqual([
-      ["2025 - Present", "Course · In progress"],
-      ["2024 - 2027", "3-year program · Expected 2027"],
+      ["2025 – Present", "Course · In progress"],
+      ["2024 – 2027", "3-year program · Expected 2027"],
     ]);
     vi.setSystemTime(new Date("2028-01-02T12:00:00Z"));
     const later = (await (await app.request(`${BASE}/api/education`)).json()) as {
