@@ -7,6 +7,8 @@ export const cacheTags = {
   projects: "projects",
   education: "education",
   techStack: "tech-stack",
+  /** Contact settings (Let's Talk, the Contact page); never the messages themselves (MSG-002). */
+  contact: "contact",
 } as const;
 
 /** Per-record tag, e.g. `tagFor("project", id)` gives `project:<id>`. */

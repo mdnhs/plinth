@@ -1,8 +1,10 @@
 import { toPlainText } from "../../shared/lib/rich-text/plain-text";
 import { RICH_TEXT_MAX_CHARS } from "../../shared/lib/rich-text/schema";
 import type { Db } from "./client";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
+import type { RichTextDoc } from "../../shared/lib/rich-text/types";
 import {
+  contactSettings,
   education,
   experience,
   type ExperienceGalleryItemRow,
@@ -10,8 +12,10 @@ import {
   profile,
   type ProfileSnapshotRow,
   homepageLayout,
+  type HomepageSectionRow,
   project,
   type ProjectSnapshotRow,
+  siteSettings,
   techStackGroups,
   techStackSettings,
   technologies,
@@ -48,7 +52,12 @@ export const SAMPLE_PROFILE: ProfileSnapshotRow = {
   showStatusBadge: true,
   openToWork: false,
   socialLinks: [
-    { id: "social-github", platform: "github", url: "https://github.com/alexrivera", enabled: true },
+    {
+      id: "social-github",
+      platform: "github",
+      url: "https://github.com/alexrivera",
+      enabled: true,
+    },
     {
       id: "social-linkedin",
       platform: "linkedin",
@@ -109,7 +118,11 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
       ],
     },
     skills: ["Next.js", "TypeScript", "React", "Design systems"],
-    gallery: [samplePhoto(1, "Checkout redesign"), samplePhoto(2, "Search results"), samplePhoto(3, "")],
+    gallery: [
+      samplePhoto(1, "Checkout redesign"),
+      samplePhoto(2, "Search results"),
+      samplePhoto(3, ""),
+    ],
     metaTitle: "",
     metaDescription: "",
     ogImageKey: null,
@@ -127,10 +140,13 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
     isCurrent: false,
     logoKey: null,
     logoVariants: [],
-    summary: "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
+    summary:
+      "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
     details: {
       type: "doc",
-      content: [paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores.")],
+      content: [
+        paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores."),
+      ],
     },
     skills: ["React", "Redux", "Node.js"],
     gallery: [samplePhoto(4, "Merchant dashboard"), samplePhoto(5, "Theme editor")],
@@ -327,6 +343,47 @@ export const SAMPLE_TECH_STACK_SECTION = {
   intro: "Tools and technologies I use to design, build and ship products.",
 } as const;
 
+/** The sample contact email (MSG-002, OD-241), as drawn in the Direct inbox (`36:238`); stored in site settings. */
+export const SAMPLE_CONTACT_EMAIL = "hello@alexrivera.dev";
+
+/** The sample "Good to know" body of the Contact page, as drawn (`2022:1629`). */
+const SAMPLE_CONTACT_PAGE_BODY: RichTextDoc = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Good to know" }] },
+    {
+      type: "bulletList",
+      content: [
+        "Open to full-time roles and freelance projects",
+        "Based in Lisbon (WET), happy to overlap with US and EU hours",
+        "Most freelance projects run 4–12 weeks",
+      ].map((text) => ({ type: "listItem" as const, content: [paragraph(text)] })),
+    },
+  ],
+};
+
+/**
+ * The sample contact settings (MSG-002, OD-241): the drawn Let's Talk availability line and Book a call link
+ * (`125:1297`, a `.test` URL), the drawn topics and quick replies (`99:3684`, `95:2307`) and the drawn Contact page
+ * (`2022:1616`, `2022:1627`). Everything else keeps the defaults.
+ */
+export const SAMPLE_CONTACT_SETTINGS = {
+  replyTimeLabel: "Usually replies within 24 hours",
+  bookCallLabel: "Book a 15-min call",
+  bookCallUrl: "https://cal.example.test/alex/15min",
+  topics: ["Job", "Freelance", "Collaboration", "Speaking", "Just saying hi"],
+  quickReplies: ["Thanks, will reply soon", "Let’s schedule a call"],
+  pageTitle: "Let’s talk",
+  pageIntro: "Tell me about your project, role or idea. I usually reply within 24 hours.",
+  pageBody: SAMPLE_CONTACT_PAGE_BODY,
+} as const;
+
+/** The sample title and intro of the home Let's Talk section (MSG-070, OD-104), as drawn (`55:335`). */
+export const SAMPLE_CONTACT_SECTION = {
+  title: "Let's Talk",
+  intro: "Have a role or project in mind? I usually reply within 24 hours.",
+} as const;
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -416,21 +473,70 @@ async function seedSampleTechStack(db: Db): Promise<void> {
 }
 
 /**
- * Gives the layout's `stack` entry the sample title and intro (TEC-060) when it has neither, so an owner-set or
- * test-set title is never overwritten. Idempotent; does nothing without a layout row (the default seed creates it).
+ * Inserts the sample contact settings row when there is none, sets the sample contact email when none is set, and
+ * gives the layout's `contact` entry the sample title and intro when it has neither (appending the entry to a
+ * layout stored without it). Idempotent: an owner-set or
+ * test-set value is never overwritten. A database without the contact settings table is skipped with a warning.
  */
-async function seedSampleTechStackSection(db: Db): Promise<void> {
+async function seedSampleContact(db: Db): Promise<void> {
+  try {
+    await db.select({ id: contactSettings.id }).from(contactSettings).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample contact skipped: the contact settings table is missing (run the migrations)",
+    );
+    return;
+  }
+  const { pageBody, topics, quickReplies, ...rest } = SAMPLE_CONTACT_SETTINGS;
+  const now = new Date();
+  await db
+    .insert(contactSettings)
+    .values({
+      id: 1,
+      ...rest,
+      topics: [...topics],
+      quickReplies: [...quickReplies],
+      pageBody: structuredClone(pageBody),
+      pageBodyText: toPlainText(pageBody, RICH_TEXT_MAX_CHARS),
+      pageContentUpdatedAt: now,
+      version: 1,
+    })
+    .onConflictDoNothing();
+  await db
+    .update(siteSettings)
+    .set({ contactEmail: SAMPLE_CONTACT_EMAIL })
+    .where(and(eq(siteSettings.id, 1), isNull(siteSettings.contactEmail)));
+}
+
+/**
+ * Gives the layout's `stack` (TEC-060) and `contact` (MSG-070) entries their sample title and intro when they have
+ * neither, in one layout write, so an owner-set or test-set title is never overwritten. A layout stored before the
+ * `contact` type existed gets the entry appended, as reads already show it (MSG-041). Idempotent; does nothing
+ * without a layout row (the default seed creates it).
+ */
+async function seedSampleSectionTitles(db: Db): Promise<void> {
   const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
-  const entry = layout?.sections.find((section) => section.type === "stack");
-  if (!layout || !entry || entry.title !== undefined || entry.intro !== undefined) return;
+  if (!layout) return;
+  const samples = { stack: SAMPLE_TECH_STACK_SECTION, contact: SAMPLE_CONTACT_SECTION } as const;
+  const untitled = (section: HomepageSectionRow) =>
+    section.title === undefined && section.intro === undefined;
+  let changed = false;
+  const sections: HomepageSectionRow[] = layout.sections.map((section) => {
+    if ((section.type === "stack" || section.type === "contact") && untitled(section)) {
+      changed = true;
+      return { ...section, ...samples[section.type] };
+    }
+    return section;
+  });
+  if (!sections.some((section) => section.type === "contact")) {
+    changed = true;
+    sections.push({ type: "contact", visible: true, ...SAMPLE_CONTACT_SECTION });
+  }
+  if (!changed) return;
   await db
     .update(homepageLayout)
-    .set({
-      sections: layout.sections.map((section) =>
-        section.type === "stack" ? { ...section, ...SAMPLE_TECH_STACK_SECTION } : section,
-      ),
-      version: layout.version + 1,
-    })
+    .set({ sections, version: layout.version + 1 })
     .where(and(eq(homepageLayout.id, 1), eq(homepageLayout.version, layout.version)));
 }
 
@@ -460,7 +566,9 @@ export async function seedSample(db: Db): Promise<void> {
   await seedSampleEducation(db);
   // Last, so a database without the tech stack tables still gets everything else.
   await seedSampleTechStack(db);
-  await seedSampleTechStackSection(db);
+  // Last, so a database without the contact settings table still gets everything else.
+  await seedSampleContact(db);
+  await seedSampleSectionTitles(db);
 }
 
 async function seedSampleExperience(db: Db): Promise<void> {
