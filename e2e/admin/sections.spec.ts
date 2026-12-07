@@ -63,17 +63,23 @@ test.beforeAll(async ({}, testInfo) => {
     production: false,
   });
   owner = await createTestOwner(auth);
+  // Start from the default order: a db test (e.g. TST-026) may leave another stored layout on the shared branch.
+  await resetLayout();
 });
+
+async function resetLayout() {
+  await db!
+    .insert(homepageLayout)
+    .values({ id: 1, sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })), version: 1 })
+    .onConflictDoUpdate({
+      target: homepageLayout.id,
+      set: { sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) },
+    });
+}
 
 test.afterAll(async () => {
   if (db) {
-    await db
-      .insert(homepageLayout)
-      .values({ id: 1, sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })), version: 1 })
-      .onConflictDoUpdate({
-        target: homepageLayout.id,
-        set: { sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) },
-      });
+    await resetLayout();
     if (owner) {
       await db.delete(user).where(eq(user.id, owner.id));
     }
