@@ -34,6 +34,9 @@ import {
   publicTechStackRoutes,
   type TechStackDeps,
 } from "@/features/tech-stack";
+// Importing the feature registers the `blog` upload key reference source, which every media cleanup requires
+// (BLG-015). Its routes are mounted by Blog Task 3.
+import "@/features/blog";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
