@@ -25,6 +25,7 @@ import {
   mobileBackHrefForPath,
   mobileTabIdForPath,
   mobileTitleForPath,
+  mobileSearchForPath,
   mobileTrailingForPath,
 } from "../lib/admin-nav";
 import { useMobileAppBar } from "../store/mobile-app-bar";
@@ -198,6 +199,9 @@ export function AdminShellMobileHeader({
   const override = useMobileAppBar((s) => s.trailing);
   const routeTrailing = mobileTrailingForPath(pathname);
   const trailing = routeTrailing ? { ...routeTrailing, ...override } : null;
+  const searchOverride = useMobileAppBar((s) => s.search);
+  const routeSearch = mobileSearchForPath(pathname);
+  const secondary = routeSearch ? { ...routeSearch, ...searchOverride } : null;
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -243,6 +247,7 @@ export function AdminShellMobileHeader({
             title={mobileTitleForPath(pathname)}
             backHref={backHref}
             trailing={trailing}
+            secondary={secondary}
             onBack={handleBack}
             trailingLabel="Account menu"
             onTrailing={() => setAccountOpen(true)}

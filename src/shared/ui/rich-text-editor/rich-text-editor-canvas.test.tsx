@@ -377,3 +377,83 @@ describe("RichTextEditor canvas variant", () => {
     expect(editor.getText()).toBe("");
   });
 });
+
+describe("RichTextEditor canvas below lg (BLG-052: the block menu as a bottom sheet)", () => {
+  beforeAll(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    return () => vi.unstubAllGlobals();
+  });
+
+  it('[BLG-052] "/" on an empty line opens the block menu as a bottom sheet; a choice applies it', async () => {
+    const { onChange } = setup({ value: emptyDoc, onUploadImage: vi.fn() });
+    const { box, editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    await findHintRow();
+    fireEvent.keyDown(box, { key: "/" });
+    const sheet = await screen.findByRole("dialog", { name: "Insert block" });
+    const menu = within(sheet).getByRole("menu", { name: "Insert block" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual([
+      "Heading",
+      "Subheading",
+      "Bullet list",
+      "Numbered list",
+      "Quote",
+      "Code block",
+      "Image",
+    ]);
+    expect(editor.getText()).toBe("");
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Heading" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Insert block" })).toBeNull());
+    await waitFor(() => expect(editor.isActive("heading", { level: 2 })).toBe(true));
+    expect(onChange).toHaveBeenCalled();
+    expect(editor.getText()).toBe("");
+  });
+
+  it("[BLG-052] the + opens the same sheet; arrow keys move between its rows", async () => {
+    setup({ value: emptyDoc });
+    const { editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    const row = await findHintRow();
+    fireEvent.click(within(row).getByRole("button", { name: "Insert block" }));
+    const sheet = await screen.findByRole("dialog", { name: "Insert block" });
+    const menu = within(sheet).getByRole("menu");
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.at(-1)).toBeDisabled();
+    act(() => items[0]!.focus());
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(items[1]).toHaveFocus();
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    // Image is disabled (no upload): the last enabled row.
+    expect(items[5]).toHaveFocus();
+  });
+
+  it('[BLG-052] Escape closes the sheet and types the "/" that opened it', async () => {
+    setup({ value: emptyDoc });
+    const { box, editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    await findHintRow();
+    fireEvent.keyDown(box, { key: "/" });
+    const sheet = await screen.findByRole("dialog", { name: "Insert block" });
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await waitFor(() => expect(editor.getText()).toBe("/"));
+  });
+});

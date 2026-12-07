@@ -12,21 +12,31 @@ import type { MobileTrailingAction } from "../lib/admin-nav";
 type MobileAppBarState = {
   path: string | null;
   trailing: Partial<MobileTrailingAction> | null;
+  /** The search icon's override (BLG-050: what it does and whether the page's search is open). */
+  search: Partial<MobileTrailingAction> | null;
   setTrailing: (path: string, trailing: Partial<MobileTrailingAction>) => void;
+  setSearch: (path: string, search: Partial<MobileTrailingAction>) => void;
   clearTrailing: (path?: string) => void;
 };
 
 const store = create<MobileAppBarState>((set) => ({
   path: null,
   trailing: null,
-  setTrailing: (path, trailing) => set({ path, trailing }),
+  search: null,
+  // One route owns the overrides: setting one for another route drops the other route's.
+  setTrailing: (path, trailing) =>
+    set((s) => ({ path, trailing, search: s.path === path ? s.search : null })),
+  setSearch: (path, search) =>
+    set((s) => ({ path, search, trailing: s.path === path ? s.trailing : null })),
   clearTrailing: (path) =>
-    set((s) => (path === undefined || s.path === path ? { path: null, trailing: null } : s)),
+    set((s) =>
+      path === undefined || s.path === path ? { path: null, trailing: null, search: null } : s,
+    ),
 }));
 
 function useMobileAppBarState<T>(selector: (state: MobileAppBarState) => T): T {
   const pathname = usePathname();
-  return store((s) => selector(s.path === pathname ? s : { ...s, trailing: null }));
+  return store((s) => selector(s.path === pathname ? s : { ...s, trailing: null, search: null }));
 }
 
 /** The store, read through the current pathname (`trailing` is null unless it was set for this route). */

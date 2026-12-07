@@ -36,6 +36,18 @@ export function listRowMeta(item: AdminPostListItem, now: Date, zone: string): s
   return `Edited ${relativeTime(item.draftUpdatedAt ?? item.updatedAt, now)} · ${reading}`;
 }
 
+/** The mobile actions sheet's subtitle `Status · date` (BLG-051): the public date, the schedule or the edit time. */
+export function mobileSheetSubtitle(item: AdminPostListItem, now: Date, zone: string): string {
+  if (item.status === "scheduled" && item.scheduledAt) {
+    const at = item.scheduledAt;
+    return `Scheduled · ${formatPostDate(at, zone)} · ${formatPostTime(at, zone)}`;
+  }
+  if (item.status === "published" && item.publishedAt) {
+    return `Published · ${formatPostDate(item.publishedAt, zone)}`;
+  }
+  return `Draft · Edited ${relativeTime(item.draftUpdatedAt ?? item.updatedAt, now)}`;
+}
+
 /** "Continue writing →" for a never-published draft, else Edit and More (BLG-031). */
 export function listRowAction(item: Pick<AdminPostListItem, "status" | "everPublished">) {
   return item.status === "draft" && !item.everPublished ? "continue" : "edit";

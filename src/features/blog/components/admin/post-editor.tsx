@@ -1,16 +1,19 @@
 // client: the writing editor (98:3312) with autosave, uploads, publish, schedule, preview and the leave guard
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import {
   adminFetch,
   showApiErrorToast,
+  useMobileAppBar,
   useOnline,
   useUnsavedChanges,
   type AdminFetchResult,
 } from "@/features/admin-shell/client";
 import { mediaUrl } from "@/features/content-editor/client";
+import { useKeepFocusedInView } from "@/shared/lib/use-keep-focused-in-view";
+import { useLgUp } from "@/shared/lib/use-lg-up";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { toast } from "@/shared/ui/toast";
@@ -39,9 +42,11 @@ import { LAST_LIST_KEY } from "./blog-admin";
 import { ConflictAlert } from "./conflict-alert";
 import { CoverDrop } from "./cover-drop";
 import { EditorBar } from "./editor-bar";
+import { MobileEditorBar, PostSettingsButton } from "./mobile-post-editor";
+import { MobileSettingsSheet } from "./mobile-settings-sheet";
 import { RowMenu, type PostAction } from "./row-menu";
-import { SchedulePopover } from "./schedule-popover";
-import { SettingsColumn } from "./settings-column";
+import { SchedulePopover, ScheduleSheet } from "./schedule-popover";
+import { SettingsColumn, type SettingsColumnProps } from "./settings-column";
 import { useAutosave, type SaveOutcome } from "./use-autosave";
 import { WritingCanvas } from "./writing-canvas";
 
@@ -72,6 +77,9 @@ const FIELD_SELECTOR: Record<string, string> = {
   metaTitle: 'textarea[name="metaTitle"]',
   metaDescription: 'textarea[name="metaDescription"]',
 };
+
+/** The fields that live in the settings column (the sheet below lg, BLG-052). */
+const SETTINGS_FIELDS = new Set(["slug", "excerpt", "metaTitle", "metaDescription"]);
 
 /** Published or scheduled once: the slug no longer follows the title (BLG-010, OD-195). */
 const everPublic = (post: AdminPost | null) =>
@@ -152,6 +160,20 @@ export function PostEditor({
   /** Bumped after a publish or a discard: a new body editor, so undo cannot bring back a removed image. */
   const [editorEpoch, setEditorEpoch] = useState(0);
   const zone = storedZone ?? browserZone();
+  // Below lg (BLG-052): the settings column is a bottom sheet and the editor bar the docked Mobile Action Bar. Null
+  // until the browser knows: both layouts render, each hidden by CSS on the other side.
+  const lgUp = useLgUp();
+  const mobile = lgUp === false;
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [scheduleSheetOpen, setScheduleSheetOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // The focused field stays in view above the on-screen keyboard (BLG-053).
+  const dockedBar = useCallback(
+    () =>
+      rootRef.current?.querySelector<HTMLElement>('[data-testid="blog-mobile-action-bar"]') ?? null,
+    [],
+  );
+  useKeepFocusedInView(mobile, rootRef, dockedBar);
 
   const isNew = current === null;
   const status = current?.status ?? "draft";
@@ -311,21 +333,43 @@ export function PostEditor({
     [tagPool],
   );
 
-  // `?focus=meta-title` (BLG-079): the SEO rule's "Shorten title" lands on Meta title.
+  /**
+   * Scrolls a field into view and focuses it. Below lg a settings field first opens the settings sheet; the field is
+   * looked up again on the next frames until the sheet has mounted it.
+   */
+  const focusField = useCallback(
+    (field: string) => {
+      if (mobile && SETTINGS_FIELDS.has(field)) setSettingsOpen(true);
+      let tries = 0;
+      const attempt = () => {
+        const el = document.querySelector<HTMLElement>(FIELD_SELECTOR[field] ?? "");
+        if (!el && tries++ < 20) {
+          requestAnimationFrame(attempt);
+          return;
+        }
+        el?.scrollIntoView?.({ block: "center" });
+        el?.focus();
+      };
+      requestAnimationFrame(attempt);
+    },
+    [mobile],
+  );
+
+  // `?focus=meta-title` (BLG-079): the SEO rule's "Shorten title" lands on Meta title (in the sheet below lg). Run
+  // once the layout is known.
+  const focusedOnce = useRef(false);
   useEffect(() => {
-    if (focus !== "meta-title") return;
+    if (focus !== "meta-title" || lgUp === null || focusedOnce.current) return;
+    focusedOnce.current = true;
+    if (mobile) {
+      // The sheet opens from the next frame (no state change inside the effect itself).
+      requestAnimationFrame(() => focusField("metaTitle"));
+      return;
+    }
     const field = document.getElementById("blog-meta-title");
     field?.scrollIntoView?.({ block: "center" });
     field?.focus();
-  }, [focus]);
-
-  const focusField = (field: string) => {
-    requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(FIELD_SELECTOR[field] ?? "");
-      el?.scrollIntoView?.({ block: "center" });
-      el?.focus();
-    });
-  };
+  }, [focus, lgUp, mobile, focusField]);
 
   /** Blocking checks (BLG-042): the first failing field gets focus and the summary names how many. */
   const blockedNow = (): boolean => {
@@ -506,6 +550,12 @@ export function PostEditor({
     else window.open(`/admin/blog/${target.id}/preview`, "_blank");
   };
 
+  // The app bar's eye calls the latest preview (it closes over the current post and autosave).
+  const previewRef = useRef(preview);
+  useEffect(() => {
+    previewRef.current = preview;
+  });
+
   /** 409 Reload (BLG-041): the latest post from the server replaces the editor; autosave runs again. */
   const reload = async () => {
     const target = currentRef.current;
@@ -610,6 +660,19 @@ export function PostEditor({
       }
     }
   })();
+
+  // The mobile app bar's eye is Preview (BLG-052): keyed by this route's pathname, so the next route never shows it.
+  const pathname = usePathname();
+  const setTrailing = useMobileAppBar((s) => s.setTrailing);
+  const clearTrailing = useMobileAppBar((s) => s.clearTrailing);
+  const previewOff = !online || stopped || (isNew && !autosave.pending);
+  useEffect(() => {
+    setTrailing(pathname, {
+      disabled: previewOff,
+      onClick: () => void previewRef.current(),
+    });
+  }, [pathname, previewOff, setTrailing]);
+  useEffect(() => () => clearTrailing(pathname), [clearTrailing, pathname]);
 
   const published = status === "published";
   const hasChanges = Boolean(current?.hasDraft) || autosave.pending;
@@ -726,6 +789,24 @@ export function PostEditor({
     />
   ) : null;
 
+  const mobileBar = (
+    <MobileEditorBar
+      status={saveStatus}
+      onRetry={() => void autosave.retry()}
+      schedule={
+        published
+          ? null
+          : status === "scheduled"
+            ? { label: "Unschedule", onClick: () => void unschedule() }
+            : { label: "Schedule", onClick: () => setScheduleSheetOpen(true) }
+      }
+      publishLabel={publishLabel}
+      publishBlocked={blocked && !(published && !hasChanges)}
+      disabled={publishDisabled}
+      onPublish={() => void publish()}
+    />
+  );
+
   const pinHelper =
     value.pinned && pinnedOther && pinnedOther.id !== current?.id
       ? `Replaces “${pinnedOther.title || "Untitled post"}” as the pinned post when you publish or schedule.`
@@ -765,27 +846,59 @@ export function PostEditor({
     </>
   );
 
+  const settings: Omit<SettingsColumnProps, "variant"> = {
+    value,
+    update: updateSlug,
+    onFieldBlur,
+    errors,
+    status,
+    statusCaption: status !== "draft" && current?.hasDraft ? "Unpublished changes" : null,
+    menu,
+    siteHost,
+    ownerName,
+    zone,
+    tagSuggestions,
+    pinHelper,
+    ogImageUrl,
+    ogFileName: og.fileName,
+    ogUploading: og.uploading,
+    uploadsDisabled,
+    storageMissing: !storageConfigured,
+    onPickOg: (file) => void pickOg(file),
+    checks,
+    checksHighlighted: summary !== null && blocked,
+    disabled: false,
+  };
+
   return (
     <div
+      ref={rootRef}
       data-slot="blog-editor"
-      className="flex flex-col lg:-mx-space-10 lg:-mt-space-8 lg:-mb-space-12"
+      // Below lg the docked action bar (about 110 high) must not cover the end of the body, nor an overlaying keyboard
+      // (`--keyboard-inset`, set while it is open).
+      className="flex flex-col pb-[calc(150px+var(--keyboard-inset,0px))] lg:-mx-space-10 lg:-mt-space-8 lg:-mb-space-12 lg:pb-0"
     >
       {/* The editor has no page header (BLG-036); the page heading is for assistive technology. */}
       <h1 className="sr-only">{isNew ? "New post" : "Edit post"}</h1>
-      <EditorBar
-        backHref="/admin/blog"
-        onBack={(event) => void onBack(event)}
-        status={saveStatus}
-        onRetry={() => void autosave.retry()}
-        onPreview={() => void preview()}
-        previewDisabled={!online || stopped || (isNew && !autosave.pending)}
-        schedule={scheduleControl}
-        publishLabel={publishLabel}
-        publishBlocked={blocked && !(published && !hasChanges)}
-        publishDisabled={publishDisabled}
-        onPublish={() => void publish()}
-      />
-      <div data-slot="blog-editor-body" className="flex items-stretch">
+      {lgUp !== false ? (
+        <EditorBar
+          backHref="/admin/blog"
+          onBack={(event) => void onBack(event)}
+          status={saveStatus}
+          onRetry={() => void autosave.retry()}
+          onPreview={() => void preview()}
+          previewDisabled={previewOff}
+          schedule={scheduleControl}
+          publishLabel={publishLabel}
+          publishBlocked={blocked && !(published && !hasChanges)}
+          publishDisabled={publishDisabled}
+          onPublish={() => void publish()}
+        />
+      ) : null}
+      <div
+        data-slot="blog-editor-body"
+        className="flex items-stretch max-lg:flex-col max-lg:gap-space-6"
+      >
         <WritingCanvas
           cover={
             <>
@@ -827,30 +940,36 @@ export function PostEditor({
           mediaBaseUrl={publicBaseUrl}
           editorKey={editorEpoch}
         />
-        <SettingsColumn
-          value={value}
-          update={updateSlug}
-          onFieldBlur={onFieldBlur}
-          errors={errors}
-          status={status}
-          statusCaption={status !== "draft" && current?.hasDraft ? "Unpublished changes" : null}
-          menu={menu}
-          siteHost={siteHost}
-          ownerName={ownerName}
-          zone={zone}
-          tagSuggestions={tagSuggestions}
-          pinHelper={pinHelper}
-          ogImageUrl={ogImageUrl}
-          ogFileName={og.fileName}
-          ogUploading={og.uploading}
-          uploadsDisabled={uploadsDisabled}
-          storageMissing={!storageConfigured}
-          onPickOg={(file) => void pickOg(file)}
-          checks={checks}
-          checksHighlighted={summary !== null && blocked}
-          disabled={false}
-        />
+        <div className="lg:hidden">
+          <PostSettingsButton onClick={() => setSettingsOpen(true)} />
+        </div>
+        {lgUp !== false ? <SettingsColumn {...settings} /> : null}
       </div>
+      {/* Below lg (BLG-052): the docked Mobile Action Bar where the tab bar was (the editor route hides it). */}
+      {lgUp !== true ? (
+        <div
+          data-testid="blog-mobile-action-bar"
+          className="fixed inset-x-0 bottom-0 z-30 lg:hidden"
+        >
+          {mobileBar}
+        </div>
+      ) : null}
+      {mobile ? (
+        <>
+          <MobileSettingsSheet
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            settings={settings}
+            footer={mobileBar}
+          />
+          <ScheduleSheet
+            zone={zone}
+            open={scheduleSheetOpen}
+            onOpenChange={setScheduleSheetOpen}
+            onSchedule={(at) => void schedule(at)}
+          />
+        </>
+      ) : null}
     </div>
   );
 }

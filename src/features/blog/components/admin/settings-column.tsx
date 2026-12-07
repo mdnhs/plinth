@@ -43,7 +43,33 @@ export type SettingsColumnProps = {
   checks: readonly PublishCheck[];
   checksHighlighted: boolean;
   disabled: boolean;
+  /**
+   * `column` (default): the desktop column. `sheet`: the same fields in the mobile settings sheet (BLG-052), which
+   * carries the title, the width and the padding.
+   */
+  variant?: "column" | "sheet";
 };
+
+/** The column's frame (`98:3527`), or a plain stack inside the mobile sheet. */
+function Root({ variant, children }: { variant: "column" | "sheet"; children: ReactNode }) {
+  if (variant === "sheet") {
+    return (
+      <div data-slot="blog-settings" data-variant="sheet" className="flex flex-col gap-space-5">
+        {children}
+      </div>
+    );
+  }
+  return (
+    <aside
+      aria-label="Post settings"
+      data-slot="blog-settings"
+      className="flex w-[340px] shrink-0 flex-col gap-space-5 self-stretch border-l border-border bg-surface-subtle p-space-6 max-lg:hidden"
+    >
+      <h2 className="text-heading-h4 text-foreground">Post settings</h2>
+      {children}
+    </aside>
+  );
+}
 
 const count = (text: string, max: number) => `${codePointLength(text)} / ${max}`;
 
@@ -75,17 +101,12 @@ export function SettingsColumn(props: SettingsColumnProps) {
     checks,
     checksHighlighted,
     disabled,
+    variant = "column",
   } = props;
   const ogInput = useRef<HTMLInputElement>(null);
   const titleForOg = value.title.trim() || "Post title";
   return (
-    <aside
-      aria-label="Post settings"
-      data-slot="blog-settings"
-      className="flex w-[340px] shrink-0 flex-col gap-space-5 self-stretch border-l border-border bg-surface-subtle p-space-6"
-    >
-      <h2 className="text-heading-h4 text-foreground">Post settings</h2>
-
+    <Root variant={variant}>
       <div data-slot="blog-settings-status" className="flex w-full items-center gap-space-2">
         <span className="min-w-px flex-1 text-label-small text-foreground">Status</span>
         <div className="flex flex-col items-end gap-space-1">
@@ -307,6 +328,6 @@ export function SettingsColumn(props: SettingsColumnProps) {
       </section>
 
       <BeforePublishing checks={checks} highlighted={checksHighlighted} />
-    </aside>
+    </Root>
   );
 }

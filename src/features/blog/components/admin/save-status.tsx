@@ -9,7 +9,16 @@ import { saveStatusLine, wordsLabel, type SaveStatus as Status } from "../../lib
  * Save status `98:3460` (BLG-041): the centred status line of the editor bar (a 14px check in `brand` when saved,
  * Caption `muted-foreground`), a polite live region; the error line adds Retry.
  */
-export function SaveStatus({ status, onRetry }: { status: Status; onRetry: () => void }) {
+export function SaveStatus({
+  status,
+  onRetry,
+  align = "center",
+}: {
+  status: Status;
+  onRetry: () => void;
+  /** `start`: the Mobile Action Bar's status line (BLG-052). */
+  align?: "center" | "start";
+}) {
   const [now, setNow] = useState(() => new Date());
   const ticking = status.kind === "saved";
   useEffect(() => {
@@ -23,7 +32,7 @@ export function SaveStatus({ status, onRetry }: { status: Status; onRetry: () =>
     <div
       data-slot="blog-save-status"
       data-state={status.kind}
-      className="flex min-w-px flex-1 items-center justify-center gap-space-1-5 overflow-hidden"
+      className={`flex min-w-px flex-1 items-center gap-space-1-5 overflow-hidden ${align === "center" ? "justify-center" : "justify-start"}`}
     >
       {status.kind === "saved" ? (
         <Icon name="checkmark-circle-02" size={14} className="shrink-0 text-brand" />

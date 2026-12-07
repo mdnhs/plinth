@@ -44,7 +44,7 @@ export function EditorBar({
   return (
     <div
       data-slot="blog-editor-bar"
-      className="sticky top-16 z-30 flex items-center gap-space-3 border-b border-border bg-background px-space-6 py-space-3"
+      className="sticky top-16 z-30 flex items-center max-lg:hidden gap-space-3 border-b border-border bg-background px-space-6 py-space-3"
     >
       <Link
         href={backHref}

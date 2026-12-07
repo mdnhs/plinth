@@ -48,7 +48,8 @@ export function WritingCanvas({
   return (
     <div
       data-slot="blog-writing-canvas"
-      className="flex min-w-px flex-1 flex-col gap-space-5 bg-background px-space-20 pt-space-10 pb-space-20"
+      // Below lg (BLG-052) the canvas is the page width: the shell's 16px padding, no padding of its own.
+      className="flex min-w-px flex-1 flex-col gap-space-5 bg-background lg:px-space-20 lg:pt-space-10 lg:pb-space-20"
     >
       {cover}
       <div className="flex flex-col gap-space-1-5">
@@ -72,7 +73,8 @@ export function WritingCanvas({
                 ?.focus();
             }
           }}
-          className="w-full resize-none overflow-hidden bg-transparent text-heading-h1 text-foreground outline-none placeholder:text-muted-foreground"
+          // Heading/H2 below lg (undrawn, OD-198), Heading/H1 as drawn from lg up.
+          className="w-full resize-none overflow-hidden bg-transparent text-heading-h2 text-foreground outline-none placeholder:text-muted-foreground lg:text-heading-h1"
         />
         {titleError ? (
           <p id="blog-title-error" className="text-caption text-destructive">

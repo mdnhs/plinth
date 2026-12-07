@@ -5,7 +5,14 @@ import { isTextSelection } from "@tiptap/core";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useRef, useState, type ComponentProps, type KeyboardEvent, type Ref } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { LinkPopover } from "./link-popover";
 
 /*
@@ -74,6 +81,31 @@ export function FloatingToolbar({ editor, toolbarRef }: FloatingToolbarProps) {
       },
   );
 
+  // The on-screen keyboard (BLG-052): Floating UI's viewport boundary is the visual viewport, so the toolbar flips
+  // and shifts inside the band the keyboard leaves. That band changes without a selection change (the keyboard
+  // opening, the page or an inner scroller moving), so the position is recomputed then too.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (editor.isDestroyed || editor.state.selection.empty) return;
+        editor.view.dispatch(editor.state.tr.setMeta("bubbleMenu", "updatePosition"));
+      });
+    };
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    document.addEventListener("scroll", update, { capture: true, passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      document.removeEventListener("scroll", update, { capture: true });
+    };
+  }, [editor]);
+
   const tools = (root: HTMLElement) => [
     ...root.querySelectorAll<HTMLButtonElement>('[data-slot="rich-text-float-tool"]'),
   ];
@@ -112,7 +144,14 @@ export function FloatingToolbar({ editor, toolbarRef }: FloatingToolbarProps) {
       editor={editor}
       tabIndex={-1}
       shouldShow={shouldShow}
-      options={{ placement: "top", offset: 8 }}
+      options={{
+        placement: "top",
+        offset: 8,
+        // Inside the visible band (the visual viewport): above the selection, below it when there is no room above,
+        // never under the on-screen keyboard.
+        flip: { padding: 8, fallbackPlacements: ["bottom"] },
+        shift: { padding: 8 },
+      }}
     >
       <div
         ref={toolbarRef}

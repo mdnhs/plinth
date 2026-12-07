@@ -8,6 +8,7 @@ import {
   listRowAction,
   listRowCaption,
   listRowMeta,
+  mobileSheetSubtitle,
   publishDateLabel,
   publishProblems,
   savedAgo,
@@ -51,6 +52,32 @@ const doc = (text: string) => ({
 });
 
 describe("blog admin lib", () => {
+  it("[BLG-051] the mobile actions sheet subtitle is the status and the date", () => {
+    expect(mobileSheetSubtitle(item(), now, "UTC")).toBe("Published · Nov 12, 2026");
+    expect(
+      mobileSheetSubtitle(
+        item({
+          status: "scheduled",
+          scheduledAt: new Date("2026-12-12T08:00:00Z"),
+          publishedAt: new Date("2026-12-12T08:00:00Z"),
+        }),
+        now,
+        "Europe/Berlin",
+      ),
+    ).toBe("Scheduled · Dec 12, 2026 · 09:00");
+    expect(
+      mobileSheetSubtitle(
+        item({
+          status: "draft",
+          publishedAt: null,
+          draftUpdatedAt: new Date("2026-12-08T09:00:00Z"),
+        }),
+        now,
+        "UTC",
+      ),
+    ).toBe("Draft · Edited 3 hours ago");
+  });
+
   it("[BLG-031] a public row reads its date and reading time in the site zone", () => {
     expect(listRowMeta(item(), now, "UTC")).toBe("Nov 12, 2026 · 6 min read");
   });

@@ -5,6 +5,8 @@ import type { EditorState } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { useRef, useState } from "react";
+import { useLgUp } from "@/shared/lib/use-lg-up";
+import { BottomSheet, BottomSheetItem } from "@/shared/ui/bottom-sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { Icon } from "@/shared/ui/icon/icon";
+import { Sheet } from "@/shared/ui/sheet";
 import { ImagePopover, type UploadImage } from "./image-popover";
 
 /** The caret is on an empty top-level paragraph (the line the "+" and "/" act on). */
@@ -91,60 +94,131 @@ export function SlashMenu({
   });
   const [imageOpen, setImageOpen] = useState(false);
   const next = useRef<"none" | "text" | "image">("none");
+  // Below lg the menu is a bottom sheet (BLG-052, OD-198): a dropdown at the caret would sit under the keyboard.
+  const sheet = useLgUp() === false;
+
+  /** After the menu closed: a chosen block puts the caret back, Image hands over, no choice calls onCancel. */
+  const afterClose = () => {
+    const choice = next.current;
+    next.current = "none";
+    // The menu can close while the editor unmounts (leaving the page).
+    // A chosen item never types the "/": Image hands over to its popover, and dismissing that
+    // popover leaves the line empty (only a menu closed with no choice calls onCancel).
+    if (choice === "image" || editor.isDestroyed) return;
+    if (choice === "none") onCancel();
+    else editor.commands.focus();
+  };
+  const chooseBlock = (block: (typeof BLOCKS)[number]) => {
+    next.current = "text";
+    block.run(editor.chain().focus()).run();
+  };
+  const chooseImage = () => {
+    next.current = "image";
+    setImageOpen(true);
+  };
 
   const shown = line !== null && (active || open || imageOpen);
 
   if (!shown) return null;
 
-  const row = (
+  const plus = (
+    <button
+      type="button"
+      aria-label="Insert block"
+      data-slot="rich-text-slash-plus"
+      onClick={sheet ? () => onOpenChange(true) : undefined}
+      className={`pointer-events-auto inline-flex size-6 shrink-0 p-space-1 cursor-pointer items-center justify-center rounded-sm border border-border text-foreground outline-none hover:bg-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced${sheet ? " relative after:absolute after:-inset-2.5" : ""}`}
+    >
+      <Icon name="plus-sign" size={14} />
+    </button>
+  );
+
+  const row = sheet ? (
+    <div
+      data-slot="rich-text-slash-hint"
+      style={{ top: line.top }}
+      className="pointer-events-none absolute left-0 flex items-center gap-space-2"
+    >
+      {plus}
+      {hint ? (
+        <span
+          aria-hidden="true"
+          data-slot="rich-text-slash-hint-text"
+          className="text-body-small whitespace-nowrap text-foreground-secondary"
+        >
+          {hint}
+        </span>
+      ) : null}
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <BottomSheet
+          title="Insert block"
+          data-slot="rich-text-slash-sheet"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            afterClose();
+          }}
+        >
+          {/* A menu with arrow keys (BLG-085), as the dropdown: Up and Down move between the rows, Home and End. */}
+          <div
+            role="menu"
+            aria-label="Insert block"
+            aria-orientation="vertical"
+            className="flex flex-col"
+            onKeyDown={(event) => {
+              const items = [
+                ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                  '[role="menuitem"]:not(:disabled)',
+                ),
+              ];
+              const at = items.indexOf(document.activeElement as HTMLButtonElement);
+              const to =
+                event.key === "ArrowDown"
+                  ? (at + 1) % items.length
+                  : event.key === "ArrowUp"
+                    ? (at - 1 + items.length) % items.length
+                    : event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? items.length - 1
+                        : -1;
+              if (to === -1) return;
+              event.preventDefault();
+              items[to]?.focus();
+            }}
+          >
+            {BLOCKS.map((block) => (
+              <BottomSheetItem key={block.label} role="menuitem" onClick={() => chooseBlock(block)}>
+                {block.label}
+              </BottomSheetItem>
+            ))}
+            <BottomSheetItem role="menuitem" disabled={!onUploadImage} onClick={chooseImage}>
+              Image
+            </BottomSheetItem>
+          </div>
+        </BottomSheet>
+      </Sheet>
+    </div>
+  ) : (
     <div
       data-slot="rich-text-slash-hint"
       style={{ top: line.top }}
       className="pointer-events-none absolute left-0 flex items-center gap-space-2"
     >
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="Insert block"
-            data-slot="rich-text-slash-plus"
-            className="pointer-events-auto inline-flex size-6 shrink-0 p-space-1 cursor-pointer items-center justify-center rounded-sm border border-border text-foreground outline-none hover:bg-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced"
-          >
-            <Icon name="plus-sign" size={14} />
-          </button>
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger asChild>{plus}</DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            const choice = next.current;
-            next.current = "none";
-            // The menu can close while the editor unmounts (leaving the page).
-            // A chosen item never types the "/": Image hands over to its popover, and dismissing that
-            // popover leaves the line empty (only a menu closed with no choice calls onCancel).
-            if (choice === "image" || editor.isDestroyed) return;
-            if (choice === "none") onCancel();
-            else editor.commands.focus();
+            afterClose();
           }}
         >
           {BLOCKS.map((block) => (
-            <DropdownMenuItem
-              key={block.label}
-              onSelect={() => {
-                next.current = "text";
-                block.run(editor.chain().focus()).run();
-              }}
-            >
+            <DropdownMenuItem key={block.label} onSelect={() => chooseBlock(block)}>
               {block.label}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuItem
-            disabled={!onUploadImage}
-            onSelect={() => {
-              next.current = "image";
-              setImageOpen(true);
-            }}
-          >
+          <DropdownMenuItem disabled={!onUploadImage} onSelect={chooseImage}>
             Image
           </DropdownMenuItem>
         </DropdownMenuContent>

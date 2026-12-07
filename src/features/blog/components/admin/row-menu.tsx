@@ -85,6 +85,16 @@ export async function runPostAction(
 export const postUrl = (slug: string) =>
   `${typeof window === "undefined" ? "" : window.location.origin}/blog/${slug}`;
 
+/** Copy link (BLG-033): the canonical URL to the clipboard, or the URL in the error toast when refused. */
+export async function copyPostLink(slug: string) {
+  try {
+    await navigator.clipboard.writeText(postUrl(slug));
+    toast({ type: "success", title: "Link copied" });
+  } catch {
+    toast({ type: "error", title: "Couldn't copy the link", description: postUrl(slug) });
+  }
+}
+
 /** The delete confirm (BLG-033, OD-113). */
 export function DeletePostDialog({
   open,
@@ -159,14 +169,7 @@ export function RowMenu({
     const result = await runPostAction(target, action, { onReload, onConflict });
     if (result !== false) onDone(action, result);
   };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(postUrl(post.slug));
-      toast({ type: "success", title: "Link copied" });
-    } catch {
-      toast({ type: "error", title: "Couldn't copy the link", description: postUrl(post.slug) });
-    }
-  };
+  const copy = () => copyPostLink(post.slug);
   const label = post.title || "Untitled post";
   return (
     <>
