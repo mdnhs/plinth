@@ -51,7 +51,9 @@ vi.mock("@/features/sections", async (importOriginal) => {
   real.registerSectionPresence("stack", async () => (await getTechStackHome()).groups.length > 0);
   return {
     getHomepageLayout: () => getHomepageLayout(),
-    getRenderedSections: () => real.getRenderedSections({ readLayout: () => getHomepageLayout() }),
+    // The page passes its own layout read (`readLayout`); without one the mocked layout is read.
+    getRenderedSections: (deps?: Parameters<typeof real.getRenderedSections>[0]) =>
+      real.getRenderedSections(deps ?? { readLayout: () => getHomepageLayout() }),
     // The real labels (a plain constant) and label helper, so the section title and navbar label are the shipped ones.
     SECTION_META: real.SECTION_META,
   };
@@ -441,5 +443,17 @@ describe("public home page", () => {
         unmount();
       }
     }
+  });
+
+  it("[PGS-063] the page reads the homepage layout once, so the navbar and the sections come from one layout", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    // A second read would see the other order; the single read keeps the navbar and the page on the first one.
+    const reversed = layout();
+    reversed.sections.reverse();
+    getHomepageLayout.mockResolvedValueOnce(layout()).mockResolvedValue(reversed);
+    render(await HomePage());
+    expect(getHomepageLayout).toHaveBeenCalledTimes(1);
   });
 });

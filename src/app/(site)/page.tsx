@@ -37,7 +37,8 @@ type HomeSection = { id: SectionType; node: ReactNode };
 /**
  * The page sections after the hero (SEC-040, SEC-041): exactly the sections `getRenderedSections` lists (PGS-063:
  * layout order, shown by the layout, present by their slice's visibility rule), so the navbar, the footer menu and
- * the page cannot drift. Slices without a public section yet register no presence and render nothing.
+ * the page cannot drift. The list is final: a listed section always renders (no second emptiness check here). Slices
+ * without a public section yet register no presence and render nothing.
  */
 async function homeSections(
   rendered: RenderedSection[],
@@ -56,14 +57,14 @@ async function homeSections(
     // OD-104: the title is the layout's override or the section label; the intro comes from the layout.
     const title = config?.title ?? SECTION_META[id].label;
     const intro = config?.intro;
-    if (id === "experience" && timeline && timeline.roles.length > 0) {
+    if (id === "experience" && timeline) {
       // EXP-060
       sections.push({
         id,
         node: <ExperienceSection key={id} roles={timeline.roles} title={title} intro={intro} />,
       });
     }
-    if (id === "projects" && projects && projects.length > 0) {
+    if (id === "projects" && projects) {
       // PRJ-060: at most four shown projects (PRJ-014).
       sections.push({
         id,
@@ -77,7 +78,7 @@ async function homeSections(
         ),
       });
     }
-    if (id === "stack" && stack && stack.groups.length > 0) {
+    if (id === "stack" && stack) {
       // TEC-060, TEC-066: only visible technologies in non-empty groups (TEC-008); the navbar says "Stack" (navLabel,
       // OD-184, through the presence registry); title and intro from the layout (OD-104). No JSON-LD (TEC-075, OD-184).
       sections.push({
@@ -85,7 +86,7 @@ async function homeSections(
         node: <TechStackSection key={id} stack={stack} title={title} intro={intro} />,
       });
     }
-    if (id === "education" && education.items.length > 0) {
+    if (id === "education") {
       // EDU-060: only visible entries (EDU-008).
       sections.push({
         id,
@@ -114,7 +115,8 @@ export default async function HomePage() {
       </main>
     );
   }
-  const rendered = await getRenderedSections();
+  // The layout read above is the one the presence registry uses, so both see the same section list.
+  const rendered = await getRenderedSections({ readLayout: async () => layout });
   const sections = await homeSections(rendered, layout.sections, education);
   // EDU-075: the credentials of the rendered section only (off with the SEO "Structured data" switch, OD-81).
   const educationJsonLd =
