@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
@@ -50,7 +51,11 @@ export function HomeTopBar({
           data-slot="home-top-bar-row"
           className={`flex min-h-[68px] items-center justify-between px-space-5 py-space-3-5 ${tabletPadding === 24 ? "md:px-space-6" : "md:px-space-8"} lg:px-space-6`}
         >
-          <div data-slot="home-top-bar-brand" className="flex shrink-0 items-center gap-space-2-5">
+          <Link
+            href="/"
+            data-slot="home-top-bar-brand"
+            className="flex shrink-0 items-center gap-space-2-5 rounded-sm"
+          >
             <span
               data-slot="home-top-bar-avatar"
               className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-muted text-label-xsmall text-foreground"
@@ -86,7 +91,7 @@ export function HomeTopBar({
             >
               {profile.name}
             </span>
-          </div>
+          </Link>
           <div data-slot="home-top-bar-actions" className="flex shrink-0 items-center gap-space-2">
             {resumeHref ? (
               <Button asChild variant="outline" className="w-[108px] max-md:hidden">
