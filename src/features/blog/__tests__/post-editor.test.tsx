@@ -14,20 +14,30 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push, replace: vi.fn() }),
   usePathname: () => "/admin/blog/x",
 }));
-// The Tiptap canvas is covered by the RTE and BLG-038 canvas tests; a textarea stands in for it.
-vi.mock("@/shared/ui/rich-text-editor", () => ({
-  RichTextEditor: ({ label, onChange }: { label: string; onChange: (doc: unknown) => void }) => (
-    <textarea
-      aria-label={label}
-      onChange={(e) =>
-        onChange({
-          type: "doc",
-          content: [{ type: "paragraph", content: [{ type: "text", text: e.target.value }] }],
-        })
-      }
-    />
-  ),
-}));
+// The Tiptap canvas is covered by the RTE and BLG-038 canvas tests; a textarea stands in for it. `mounts` counts
+// how often the editor is created (a new editor has an empty undo history).
+const mounts = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@/shared/ui/rich-text-editor", async () => {
+  const { useEffect } = await import("react");
+  return {
+    RichTextEditor: ({ label, onChange }: { label: string; onChange: (doc: unknown) => void }) => {
+      useEffect(() => {
+        mounts.count += 1;
+      }, []);
+      return (
+        <textarea
+          aria-label={label}
+          onChange={(e) =>
+            onChange({
+              type: "doc",
+              content: [{ type: "paragraph", content: [{ type: "text", text: e.target.value }] }],
+            })
+          }
+        />
+      );
+    },
+  };
+});
 
 const ID = "00000000-0000-4000-8000-000000000001";
 
@@ -360,5 +370,120 @@ describe("PostEditor", () => {
     expect(screen.getByRole("button", { name: "Publish" })).toHaveAccessibleDescription(
       /Before publishing.*Title.*Excerpt/,
     );
+  });
+
+  /** A published post with a saved draft (Discard draft is offered). */
+  const livePost = (over: Partial<AdminPost> = {}) =>
+    post({
+      status: "published",
+      hasDraft: true,
+      firstPublishedAt: new Date("2026-11-01T00:00:00Z"),
+      published: { ...post().editing, title: "The live title" },
+      editing: { ...post().editing, title: "The draft title" },
+      ...over,
+    });
+  const discarded = () =>
+    post({
+      status: "published",
+      hasDraft: false,
+      version: 9,
+      firstPublishedAt: new Date("2026-11-01T00:00:00Z"),
+      published: { ...post().editing, title: "The live title" },
+      editing: { ...post().editing, title: "The live title" },
+    });
+  const openMenuItem = async (name: string) => {
+    fireEvent.pointerDown(screen.getByRole("button", { name: /More actions for/ }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name }));
+  };
+
+  it("[BLG-046] Discard draft works while the too-large alert is shown, without a save first", async () => {
+    answer = (call) => {
+      if (call.method === "PUT") {
+        return json(413, { error: { code: "payload_too_large", message: "Too large" } });
+      }
+      if (call.url.endsWith("/discard")) return json(200, { post: discarded() });
+      return json(200, { tags: [] });
+    };
+    setup({ post: livePost() });
+    typeTitle("A huge rewrite");
+    await wait(2100);
+    expect(await screen.findByText(/This post is too large to save\./)).toBeInTheDocument();
+    await openMenuItem("Discard draft");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: /Discard/ }),
+    );
+    await wait(50);
+    const discard = calls.find((c) => c.url.endsWith("/discard"));
+    expect(discard?.body).toEqual({ version: 2 });
+    expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue("The live title");
+    expect(screen.queryByText(/too large to save/)).toBeNull();
+  });
+
+  it("[BLG-046] Delete works while a field is invalid, without a save first", async () => {
+    answer = (call) =>
+      call.method === "DELETE" ? json(200, { ok: true }) : json(200, { tags: [] });
+    setup();
+    fireEvent.change(screen.getByRole("textbox", { name: /Excerpt/ }), {
+      target: { value: "x".repeat(161) },
+    });
+    await wait(2100);
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    await openMenuItem("Delete");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }),
+    );
+    await wait(50);
+    expect(calls.find((c) => c.method === "DELETE")?.body).toEqual({ version: 2 });
+    expect(push).toHaveBeenCalledWith("/admin/blog");
+  });
+
+  it("[BLG-046] a ⋯ action that needs a save first says why when it cannot save", async () => {
+    answer = (call) =>
+      call.method === "PUT"
+        ? json(413, { error: { code: "payload_too_large", message: "Too large" } })
+        : json(200, { tags: [] });
+    setup();
+    typeTitle("Too long to save");
+    await wait(2100);
+    await openMenuItem("Duplicate");
+    await wait(50);
+    expect(calls.some((c) => c.url.endsWith("/duplicate"))).toBe(false);
+    expect(
+      await screen.findByText("Not done: this post is too large to save. Shorten it first."),
+    ).toBeInTheDocument();
+  });
+
+  it("[BLG-046] Discard takes the server's post for every field; text typed meanwhile is not saved again", async () => {
+    let release: (() => void) | undefined;
+    answer = (call) => {
+      if (call.url.endsWith("/discard")) {
+        return new Promise<Response>((resolve) => {
+          release = () => resolve(json(200, { post: discarded() }));
+        });
+      }
+      return json(200, { tags: [] });
+    };
+    setup({ post: livePost() });
+    const before = mounts.count;
+    await openMenuItem("Discard draft");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: /Discard/ }),
+    );
+    await wait(20);
+    expect(release).toBeDefined();
+    fireEvent.change(screen.getByRole("textbox", { name: "Post body" }), {
+      target: { value: "typed during the discard" },
+    });
+    typeTitle("Typed during the discard");
+    release!();
+    await wait(50);
+    expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue("The live title");
+    await wait(5000);
+    expect(calls.some((c) => c.method === "PUT")).toBe(false);
+    // A new body editor: its undo history cannot bring back an image the discard removed.
+    expect(mounts.count).toBeGreaterThan(before);
   });
 });

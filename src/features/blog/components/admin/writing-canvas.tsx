@@ -23,6 +23,7 @@ export function WritingCanvas({
   onBodyChange,
   onUploadImage,
   mediaBaseUrl,
+  editorKey,
 }: {
   cover: ReactNode;
   title: string;
@@ -33,6 +34,8 @@ export function WritingCanvas({
   /** Without it (storage not configured, offline) the Image item is disabled. */
   onUploadImage?: UploadImage;
   mediaBaseUrl: string | null;
+  /** A new key mounts a new body editor: its undo history starts empty (after a publish or a discard). */
+  editorKey?: number;
 }) {
   const titleRef = useRef<HTMLTextAreaElement>(null);
   // The title grows with its lines (no scrollbar), as the drawn display text.
@@ -79,6 +82,7 @@ export function WritingCanvas({
       </div>
       <div data-slot="blog-body">
         <RichTextEditor
+          key={editorKey}
           variant="canvas"
           label="Post body"
           value={body}

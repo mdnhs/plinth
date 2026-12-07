@@ -143,9 +143,10 @@ export function RowMenu({
   onConflict?: () => void;
   /**
    * Runs before an action and answers the post to act on (the editor flushes its autosave and passes the current
-   * version); null cancels the action.
+   * version, except for Discard draft and Delete, which throw local edits away); null cancels the action (the caller
+   * says why).
    */
-  prepare?: () => Promise<RowMenuPost | null>;
+  prepare?: (action: Exclude<PostAction, "copy" | "view">) => Promise<RowMenuPost | null>;
   unsavedEdits?: boolean;
   withEdit?: boolean;
   disabled?: boolean;
@@ -153,7 +154,7 @@ export function RowMenu({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const run = async (action: Exclude<PostAction, "copy" | "view">) => {
-    const target = prepare ? await prepare() : post;
+    const target = prepare ? await prepare(action) : post;
     if (!target) return;
     const result = await runPostAction(target, action, { onReload, onConflict });
     if (result !== false) onDone(action, result);

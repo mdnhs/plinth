@@ -27,6 +27,8 @@ export type Autosave = {
   retry: () => Promise<boolean>;
   /** After Reload: the editor holds the server's state, nothing is pending and autosave runs again. */
   reset: () => void;
+  /** Why a flush could not save everything, for the owner (null when nothing blocks it). */
+  blockReason: () => "conflict" | "too_large" | "invalid" | "error" | "offline" | null;
   /** The change counter now (taken when an action snapshots what it sends). */
   revision: () => number;
   /**
@@ -173,6 +175,14 @@ export function useAutosave({
 
   const revision = useCallback(() => changeSeq.current, []);
 
+  const blockReason = useCallback(() => {
+    if (stopped.current) return stopped.current;
+    if (!onlineRef.current) return "offline" as const;
+    if (invalid.current) return "invalid" as const;
+    if (failed.current) return "error" as const;
+    return null;
+  }, []);
+
   const settled = useCallback(
     (seq: number) => {
       clearTimer();
@@ -218,5 +228,5 @@ export function useAutosave({
 
   useEffect(() => clearTimer, []);
 
-  return { status, pending, savedAt, change, flush, retry, reset, revision, settled };
+  return { status, pending, savedAt, change, flush, retry, reset, revision, settled, blockReason };
 }

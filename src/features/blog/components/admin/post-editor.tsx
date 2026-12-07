@@ -149,6 +149,8 @@ export function PostEditor({
   const zoneSent = useRef(false);
   /** The post was created by this editor's first autosave (it still sits on the /new route). */
   const createdHere = useRef(false);
+  /** Bumped after a publish or a discard: a new body editor, so undo cannot bring back a removed image. */
+  const [editorEpoch, setEditorEpoch] = useState(0);
   const zone = storedZone ?? browserZone();
 
   const isNew = current === null;
@@ -367,7 +369,18 @@ export function PostEditor({
    */
   type Snapshot = { sent: EditorValue; seq: number; target: AdminPost };
   const snapshot = async (): Promise<Snapshot | null> => {
-    if (!(await autosave.flush())) return null;
+    if (!(await autosave.flush())) {
+      // The action needs the post saved first: say why it did not run (fix round 2, N1).
+      const why = {
+        too_large: "Not done: this post is too large to save. Shorten it first.",
+        conflict: "Not done: this post changed in another tab. Reload first.",
+        invalid: "Not done: fix the highlighted field first.",
+        offline: "Not done: you're offline.",
+        error: "Not done: the post couldn't be saved first. Retry the save.",
+      }[autosave.blockReason() ?? "error"];
+      toast({ type: "error", title: why });
+      return null;
+    }
     const target = currentRef.current;
     if (!target) return null;
     return {
@@ -384,6 +397,7 @@ export function PostEditor({
   const settle = (saved: AdminPost, snap: Snapshot) => {
     apply(saved, snap.sent);
     autosave.settled(snap.seq);
+    if (saved.status !== "draft") setEditorEpoch((n) => n + 1);
     setActionConflict(false);
     setSummary(null);
     setErrors({});
@@ -649,8 +663,26 @@ export function PostEditor({
       onReload={() => void reload()}
       // A 409 shows the conflict alert and keeps the text, never a reload that drops it (I2).
       onConflict={() => setActionConflict(true)}
-      prepare={async () => {
-        if (!online) return null;
+      prepare={async (action) => {
+        const live = currentRef.current;
+        if (!live) return null;
+        // Discard draft and Delete throw the local edits away: no save first, so a stopped or refused autosave
+        // (413, 409, a field to fix) never blocks them; they act on the version the editor holds (N1).
+        if (action === "discard" || action === "delete") {
+          menuSnap.current = null;
+          return {
+            id: live.id,
+            title: valueRef.current.title,
+            status: live.status,
+            version: live.version,
+            slug: live.published.slug,
+            hasDraft: live.hasDraft,
+          };
+        }
+        if (!online) {
+          toast({ type: "error", title: "Not done: you're offline." });
+          return null;
+        }
         const snap = await snapshot();
         menuSnap.current = snap;
         if (!snap) return null;
@@ -667,6 +699,19 @@ export function PostEditor({
         if (action === "delete") {
           unregister("blog");
           router.push("/admin/blog");
+          return;
+        }
+        if (action === "discard" && updated) {
+          // The server's post for every field: the discard already removed the old draft's own images, so nothing
+          // typed before or during it may be saved again (N2); a new body editor drops the undo history.
+          apply(updated, null);
+          autosave.reset();
+          setActionConflict(false);
+          setSummary(null);
+          setErrors({});
+          setSlugFollows(followsTitle(updated.editing, everPublic(updated)));
+          setEditorEpoch((n) => n + 1);
+          if (!createdHere.current) router.refresh();
           return;
         }
         const snap = menuSnap.current;
@@ -780,6 +825,7 @@ export function PostEditor({
           }}
           onUploadImage={uploadsDisabled ? undefined : uploadInline}
           mediaBaseUrl={publicBaseUrl}
+          editorKey={editorEpoch}
         />
         <SettingsColumn
           value={value}
