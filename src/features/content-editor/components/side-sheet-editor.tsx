@@ -2,7 +2,14 @@
 "use client";
 
 import { Dialog as SheetPrimitive } from "radix-ui";
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useUnsavedChanges } from "@/features/admin-shell/client";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
@@ -28,6 +35,63 @@ export function useSideSheetClose(dirtyCount: number, onRequestClose: () => void
   }, [dirtyCount, onRequestClose]);
 }
 
+/** The `lg` breakpoint (Tailwind's 64rem): from here up the sheet is the side panel, below it the bottom sheet. */
+const LG_UP = "(min-width: 64rem)";
+
+function subscribeLgUp(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const query = window.matchMedia(LG_UP);
+  query.addEventListener?.("change", onChange);
+  return () => query.removeEventListener?.("change", onChange);
+}
+
+/**
+ * Which form the sheet takes (EDU-051). The sheet's content is only mounted in the browser (Radix portals after
+ * mount), so reading the media query here cannot mismatch the server HTML; without `matchMedia` it is the panel.
+ */
+function useLgUp() {
+  return useSyncExternalStore(
+    subscribeLgUp,
+    () => (typeof window.matchMedia === "function" ? window.matchMedia(LG_UP).matches : true),
+    () => true,
+  );
+}
+
+/**
+ * The on-screen keyboard (EDU-051): the visual viewport shrinks while it is open. The sheet's bottom edge follows
+ * it (`--sheet-keyboard-inset`, read by the Sheet `panel` side below lg) and the focused field is scrolled into view
+ * inside the body, so the keyboard never covers it.
+ */
+function useKeyboardInset(open: boolean, content: RefObject<HTMLElement | null>, bodySlot: string) {
+  useEffect(() => {
+    if (!open) return;
+    const viewport = window.visualViewport;
+    const focusedField = () => {
+      const active = document.activeElement as HTMLElement | null;
+      return active && active.closest(`[data-slot="${bodySlot}"]`) ? active : null;
+    };
+    const update = () => {
+      const el = content.current;
+      if (!el || !viewport) return;
+      const inset = Math.max(
+        0,
+        Math.round(window.innerHeight - (viewport.height + viewport.offsetTop)),
+      );
+      el.style.setProperty("--sheet-keyboard-inset", `${inset}px`);
+      focusedField()?.scrollIntoView?.({ block: "nearest" });
+    };
+    // A field focused by a tap: the keyboard opens after it, so it is brought into view again on the resize.
+    const onFocusIn = () => focusedField()?.scrollIntoView?.({ block: "nearest" });
+    update();
+    viewport?.addEventListener("resize", update);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      document.removeEventListener("focusin", onFocusIn);
+    };
+  }, [open, content, bodySlot]);
+}
+
 export type SideSheetEditorProps = {
   open: boolean;
   /** The sheet's name ("Edit education" / "Add education"). */
@@ -36,7 +100,10 @@ export type SideSheetEditorProps = {
   description: string;
   /** Called once the sheet may close (clean, or Discard changes chosen). */
   onRequestClose: () => void;
+  /** The panel footer (lg and up). */
   footer: ReactNode;
+  /** The bottom sheet's footer below lg (the Mobile Action Bar, EDU-051); the panel footer when absent. */
+  mobileFooter?: ReactNode;
   children: ReactNode;
   /** Edited fields; registered in the unsaved-changes store while open (EDU-038, ADM-036). */
   dirtyCount: number;
@@ -54,6 +121,11 @@ export type SideSheetEditorProps = {
  * gap 12, bottom `border`; title Heading/H3 and the Caption subtitle 2 apart; Close 36 (padding 8, radius md, 20px
  * cancel-01). Body 97:3195 scrolls: padding 20/24, gap 18. Footer 97:3292: top `border`, padding 14/24, gap 8.
  * Radix traps focus and returns it to the opener; ×, Esc and the scrim go through the leave check.
+ *
+ * Below lg (EDU-051, OD-166, OD-172; undrawn) the same dialog is the full-height bottom sheet: the shared Bottom Sheet
+ * grabber (`116:809`: 36x5 `border-strong` handle, 8 above and 10 below), the header with the Heading/H4 title (19px
+ * line) and the Caption subtitle (padding 0/12/12/20, Close 36 with a 44px hit area), the body single column (padding
+ * 16, gap 18) and `mobileFooter` docked at the bottom.
  */
 export function SideSheetEditor({
   open,
@@ -61,6 +133,7 @@ export function SideSheetEditor({
   description,
   onRequestClose,
   footer,
+  mobileFooter,
   children,
   dirtyCount,
   noun = "entry",
@@ -76,6 +149,10 @@ export function SideSheetEditor({
   useEffect(() => () => unregister(formId), [formId, unregister]);
 
   const requestClose = useSideSheetClose(dirtyCount, onRequestClose);
+  const lgUp = useLgUp();
+  const bottom = !lgUp;
+  const contentRef = useRef<HTMLDivElement>(null);
+  useKeyboardInset(open, contentRef, `${slot}-body`);
 
   return (
     <Sheet
@@ -85,8 +162,10 @@ export function SideSheetEditor({
       }}
     >
       <SheetContent
+        ref={contentRef}
         side="panel"
         data-slot={slot}
+        data-layout={bottom ? "bottom" : "panel"}
         // The scrim is handled by its own press (shared Sheet), so Radix's outside press is ignored for it (one close
         // path, no double close).
         onOverlayPointerDown={() => void requestClose()}
@@ -105,14 +184,23 @@ export function SideSheetEditor({
           if (target?.closest?.('[data-slot="sheet-overlay"]')) event.preventDefault();
         }}
       >
+        {bottom ? (
+          <div
+            data-slot={`${slot}-grabber`}
+            aria-hidden="true"
+            className="flex shrink-0 justify-center pt-space-2 pb-space-2-5"
+          >
+            <div className="h-[5px] w-9 rounded-[3px] bg-border-strong" />
+          </div>
+        ) : null}
         <div
           data-slot={`${slot}-header`}
-          className="flex shrink-0 items-center gap-space-3 border-b border-border py-[18px] pr-space-4 pl-space-6"
+          className="flex shrink-0 items-center gap-space-3 border-b border-border pt-0 pr-space-3 pb-space-3 pl-space-5 lg:py-[18px] lg:pr-space-4 lg:pl-space-6"
         >
           <div className="flex min-w-px flex-1 flex-col gap-space-0-5">
             <SheetPrimitive.Title
               data-slot={`${slot}-title`}
-              className="truncate text-heading-h3 leading-6 text-foreground"
+              className="truncate text-heading-h4 leading-[19px] text-foreground lg:text-heading-h3 lg:leading-6"
             >
               {title}
             </SheetPrimitive.Title>
@@ -128,23 +216,30 @@ export function SideSheetEditor({
             aria-label="Close"
             data-slot={`${slot}-close`}
             onClick={() => void requestClose()}
-            className="flex shrink-0 cursor-pointer rounded-md p-space-2 text-foreground outline-none hover:bg-accent active:bg-border focus-visible:ring-focus"
+            // An invisible 4px ring makes the 36px button a 44px touch target (EDU-051) without changing its box.
+            className="relative flex shrink-0 cursor-pointer rounded-md p-space-2 text-foreground outline-none after:absolute after:-inset-1 hover:bg-accent active:bg-border focus-visible:ring-focus"
           >
             <Icon name="cancel-01" size={20} />
           </button>
         </div>
         <div
           data-slot={`${slot}-body`}
-          className="flex min-h-px flex-1 flex-col gap-[18px] overflow-y-auto px-space-6 py-space-5"
+          className="flex min-h-px flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain p-space-4 lg:px-space-6 lg:py-space-5"
         >
           {children}
         </div>
-        <div
-          data-slot={`${slot}-footer`}
-          className="flex shrink-0 items-center gap-space-2 border-t border-border px-space-6 py-space-3-5"
-        >
-          {footer}
-        </div>
+        {bottom && mobileFooter ? (
+          <div data-slot={`${slot}-mobile-footer`} className="shrink-0">
+            {mobileFooter}
+          </div>
+        ) : (
+          <div
+            data-slot={`${slot}-footer`}
+            className="flex shrink-0 items-center gap-space-2 border-t border-border px-space-6 py-space-3-5"
+          >
+            {footer}
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );

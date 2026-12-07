@@ -113,9 +113,9 @@ export function mobileTitleForPath(pathname: string): string {
 
 /**
  * The Detail app bar's one action (Figma `107:4776` "back, centered title, one action"): "+" on the Experience
- * list (`108:5117`, EXP-050) and the Projects list (`109:5057`, PRJ-050), the eye (View on site) on their editors
- * (`109:4940`, EXP-052, PRJ-052; disabled until the editor reports a live role or project). Other pages keep the
- * account menu.
+ * list (`108:5117`, EXP-050), the Projects list (`109:5057`, PRJ-050) and the Education list (EDU-050), the eye
+ * (View on site) on their editors (`109:4940`, EXP-052, PRJ-052; disabled until the editor reports a live role or
+ * project). Other pages keep the account menu.
  */
 export function mobileTrailingForPath(pathname: string): MobileTrailingAction | null {
   if (pathname === "/admin/experience") {
@@ -123,6 +123,10 @@ export function mobileTrailingForPath(pathname: string): MobileTrailingAction | 
   }
   if (pathname === "/admin/projects") {
     return { label: "Add project", icon: "plus-sign", href: "/admin/projects/new" };
+  }
+  if (pathname === "/admin/education") {
+    // The editor is a sheet on the list (EDU-050, OD-166): the list's override opens it in place.
+    return { label: "Add education", icon: "plus-sign", href: "/admin/education?edit=new" };
   }
   if (EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname)) {
     return { label: "View on site", icon: "view", disabled: true };

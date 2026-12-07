@@ -8,7 +8,8 @@ import { useToastClearance } from "@/shared/ui/toast";
 import type { AdminSaveBarState } from "@/shared/ui/admin/save-bar";
 
 export type MobileActionBarProps = {
-  state: AdminSaveBarState;
+  /** `idle`: nothing to report yet (a new, untouched form); the status line stays empty. */
+  state: AdminSaveBarState | "idle";
   dirtyCount?: number;
   savedDetail?: string;
   onDiscard?: () => void;
@@ -16,6 +17,13 @@ export type MobileActionBarProps = {
   onPublish?: () => void;
   /** Saving is impossible (offline, ADM-064 / EXP-043): Save draft, Publish and Discard are disabled. */
   disabled?: boolean;
+  /**
+   * One full-width primary button (calling `onPublish`) instead of Save draft + Publish: a form whose Save publishes
+   * (EDU-051, OD-158). Undrawn: the `107:4914` Publish button spanning the row.
+   */
+  single?: { label: string; busyLabel: string };
+  /** A text link at the end of the status line in place of Discard, shown in every state (EDU-051 Delete). */
+  statusAction?: { label: string; onClick: () => void; destructive?: boolean };
   className?: string;
 };
 
@@ -31,6 +39,8 @@ export function MobileActionBar({
   onSaveDraft,
   onPublish,
   disabled = false,
+  single,
+  statusAction,
   className,
 }: MobileActionBarProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -84,7 +94,23 @@ export function MobileActionBar({
           ) : null}
         </div>
 
-        {isDirty && onDiscard ? (
+        {statusAction ? (
+          <button
+            type="button"
+            onClick={statusAction.onClick}
+            disabled={disabled || isSaving}
+            data-slot="mobile-action-bar-link"
+            // The Discard link's look and 44px hit area (z-10 over the primary button's), in `destructive` for Delete.
+            className={[
+              "relative z-10 shrink-0 cursor-pointer text-caption leading-4 underline underline-offset-2 outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50",
+              statusAction.destructive
+                ? "font-medium text-destructive hover:text-destructive-strong"
+                : "text-muted-foreground hover:text-foreground",
+            ].join(" ")}
+          >
+            {statusAction.label}
+          </button>
+        ) : isDirty && onDiscard ? (
           <button
             type="button"
             onClick={onDiscard}
@@ -99,24 +125,36 @@ export function MobileActionBar({
 
       {/* Figma Buttons 107:4914: Save draft 176 and Publish 174 wide at 390 (the node's flex split), Publish 38 high.
           An invisible ::after 3px above and below makes each a 44px touch target without changing the drawn size. */}
-      <div className="grid grid-cols-[176fr_174fr] items-start gap-space-2">
-        <Button
-          variant="outline"
-          disabled={!isDirty || disabled}
-          onClick={onSaveDraft}
-          className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
-        >
-          Save draft
-        </Button>
+      {single ? (
         <Button
           variant="primary"
           disabled={isSaving || disabled}
           onClick={onPublish}
+          data-slot="mobile-action-bar-primary"
           className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
         >
-          {isSaving ? "Publishing…" : "Publish"}
+          {isSaving ? single.busyLabel : single.label}
         </Button>
-      </div>
+      ) : (
+        <div className="grid grid-cols-[176fr_174fr] items-start gap-space-2">
+          <Button
+            variant="outline"
+            disabled={!isDirty || disabled}
+            onClick={onSaveDraft}
+            className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
+          >
+            Save draft
+          </Button>
+          <Button
+            variant="primary"
+            disabled={isSaving || disabled}
+            onClick={onPublish}
+            className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
+          >
+            {isSaving ? "Publishing…" : "Publish"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -16,6 +16,8 @@ export type MobileTrailingAction = {
   /** Opens `href` in a new tab (View on site). */
   external?: boolean;
   disabled?: boolean;
+  /** Runs on press before the link navigates; `preventDefault()` keeps the page (EDU-050 opens its sheet in place). */
+  onClick?: (event: MouseEvent<HTMLElement>) => void;
 };
 
 export type MobileAppBarProps =
@@ -171,6 +173,7 @@ function TrailingAction({ action }: { action: MobileTrailingAction }) {
         href={action.href}
         aria-label={action.label}
         data-slot="mobile-app-bar-trailing"
+        onClick={action.onClick}
         className={className}
       >
         {icon}
