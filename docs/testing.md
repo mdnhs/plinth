@@ -250,6 +250,15 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Sections row (`91:1502`, "1 entry") | `iconBudget` 12 | within | as the hero row |
 | Sidebar item (`89:958`, count 1) | `iconBudget` 16 | 23 / 24 | mortarboard-01 at 18px |
 
+## Education admin mobile (Education plan Task 5, 2026-12-07)
+
+`e2e/admin/education-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`). Only the mobile Content row `108:4952` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-education.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The cards, the bottom-sheet editor and its Mobile Action Bar are undrawn (OD-166, OD-172): strict layer only, in Light and Dark, against the nearest looks (`108:5173`, `116:809`, `109:4940`, `109:4927`; values in `mobile-education.figma.ts`). The on-screen keyboard is emulated by shrinking the test page's own viewport (Android `resizes-content`); touch is CDP `Input.dispatchTouchEvent`, as the Experience and Projects mobile specs.
+
+| Subject (node) | Option | Why |
+|---|---|---|
+| Content row (`108:4952`) | summary line masked ("2 entries"), `iconBudget` 44 | Figma's summary is "BSc CSE · 2019 – 2023", an abbreviation no field holds (OD-169 (a) shows "N entries"); the count, label, icon and box are compared; icon budget as the Projects and Experience rows |
+| Content row count | width not pinned | the Count box follows its digit (21 for Figma's "1") |
+
 ## Projects public (Projects plan Task 6, 2026-12-07)
 
 `e2e/projects/{section,list,detail,lightbox}.spec.ts` (the four viewport projects; production server, test branch, `e2eDbLock`; fixtures in `e2e/support/projects-public.ts`, the four Figma projects with the frames' copy). Baselines are hosted-MCP 1x exports of the page frames cropped by hand to the manifest `crop` (home rows from the divider above the header, list and detail pages from the top to the hatch divider above the footer, OD-109); `projects-hover` is the grid of `32:226`; `projects-lightbox` is the same `2062:13849` export as `experience-lightbox` (the lightbox is shared). Strict layer at every width in Light, plus Dark and violet at 1440 and 390; visual layer in Light.

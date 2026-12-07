@@ -425,11 +425,17 @@ test("[EDU-032] with no entries the card is the first-run empty state (strict, t
   for (const theme of themes.slice(0, 2)) {
     await applyTheme(page, theme);
     await ready(page);
-    await expectMatchesFigma(page.locator('[data-slot="empty-state"]'), lf.firstRun, theme);
+    await expectMatchesFigma(
+      page.locator('[data-slot="education-first-run"] [data-slot="empty-state"]'),
+      lf.firstRun,
+      theme,
+    );
   }
-  await expect(page.locator('[data-slot="empty-state"]')).toContainText("No education yet");
+  await expect(
+    page.locator('[data-slot="education-first-run"] [data-slot="empty-state"]'),
+  ).toContainText("No education yet");
   await page
-    .locator('[data-slot="empty-state"]')
+    .locator('[data-slot="education-first-run"] [data-slot="empty-state"]')
     .getByRole("button", { name: "Add education" })
     .click();
   await expect(page.getByRole("dialog", { name: "Add education" })).toBeVisible();
@@ -731,6 +737,10 @@ test("[EDU-037] a delete from a stale second tab answers 409: the inline alert, 
   await confirm.getByRole("button", { name: "Delete" }).click();
   const alert = dialog.getByRole("alert");
   await expect(alert).toContainText("This entry changed in another tab.");
+  // Once the confirm dialog has closed, Reload keeps the focus (Radix would hand it back to Delete).
+  await expect(confirm).toBeHidden();
+  await page.waitForTimeout(100);
+  await expect(alert.getByRole("button", { name: "Reload" })).toBeFocused();
   await expect(rows(page).first()).toContainText("Renamed in another tab");
   // The stale form cannot overwrite the other tab: Save answers 409 again.
   const put = page.waitForResponse(

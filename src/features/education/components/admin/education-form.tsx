@@ -140,7 +140,11 @@ export function EducationForm({
           onBlur={() => onBlurField("location")}
         />
       </div>
-      <div data-slot="education-field-years" className="grid grid-cols-2 gap-space-3">
+      <div
+        data-slot="education-field-years"
+        // Side by side at every width (EDU-051); gap 10 below lg as the mobile dates `109:4993`, 12 as `97:3246`.
+        className="grid grid-cols-2 gap-space-2-5 lg:gap-space-3"
+      >
         <SelectField
           label="Start year"
           value={value.startYear === null ? "" : String(value.startYear)}
@@ -188,6 +192,8 @@ export function EducationForm({
         <Switch
           label="Show on site"
           labelHidden
+          // A 44px touch target without changing the drawn 36x20 switch (EDU-051).
+          expandedTouchTarget
           checked={value.visible}
           describedBy={showHelperId}
           onCheckedChange={(visible) => onChange({ visible })}

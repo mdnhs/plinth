@@ -1,23 +1,31 @@
-// client: list state, the ?edit= sheet URL state (nuqs), drag/keyboard reorder and the side-sheet editor of /admin/education
+// client: list state, the ?edit= sheet URL state (nuqs), drag/keyboard reorder, the app bar + and the editor sheet of /admin/education
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   adminFetch,
   selectDirtyTotal,
   showApiErrorToast,
+  useMobileAppBar,
   useUnsavedChanges,
 } from "@/features/admin-shell/client";
 import type { UploadDeps } from "@/features/content-editor/client";
-import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { useSerialSaves } from "@/shared/lib/use-serial-saves";
-import { entryLabel } from "../../lib/admin";
 import type { AdminEducation, AdminEducationList } from "../../schemas/education";
 import { EducationList } from "./education-list";
 import { EducationRow } from "./education-row";
 import { EducationSheet, goneToast } from "./education-sheet";
+import { MobileEducationList } from "./mobile-education-list";
+import { useEducationReorder } from "./use-education-reorder";
+
+const sameOrder = (a: readonly { id: string }[], b: readonly string[]) =>
+  a.length === b.length && a.every((item, i) => item.id === b[i]);
+
+/** Focusable and shown (not inside a `display: none` layout). */
+const visible = (el: HTMLElement | null | undefined): el is HTMLElement =>
+  Boolean(el?.isConnected && (el.checkVisibility?.() ?? true));
 
 const editParser = parseAsString.withOptions({ history: "push" });
 
@@ -31,11 +39,20 @@ export type EducationAdminProps = {
  * `/admin/education` (EDU-030..EDU-038): the list with drag and keyboard reorder (each drop saved through
  * `useSerialSaves`), and the side-sheet editor whose open state is `?edit=<id>` / `?edit=new` (pushed on open, so
  * Back closes it and a reload or link reopens it). A dirty sheet asks the leave dialog before Back closes it.
+ *
+ * One list state, two layouts switched by CSS (as Experience): the desktop rows from lg up and the mobile cards
+ * below (EDU-050); the hidden one is `display: none`, so only one heading, live region and set of controls reaches
+ * assistive technology. On mobile the app bar "+" opens `?edit=new` in place (a `useMobileAppBar` override keyed by
+ * this pathname).
  */
 export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
   const router = useRouter();
   const [edit, setEdit] = useQueryState("edit", editParser);
   const [items, setItems] = useState(initial.items);
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
   const [storage, setStorage] = useState({
     configured: initial.storageConfigured,
     publicBaseUrl: initial.storagePublicBaseUrl,
@@ -43,17 +60,26 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
   // The order version the next save sends: a ref, because saves are queued and each sends the version the one
   // before it returned (two quick moves must not answer 409 against each other).
   const orderVersion = useRef(initial.orderVersion);
+  // The order the server last confirmed (ids), and the order saves queued or running: a server read that lands later
+  // (`router.refresh()` after a save or delete) must not undo a newer local order (EDU-031).
+  const savedOrder = useRef(initial.items.map((i) => i.id));
+  const pendingOrderSaves = useRef(0);
   const [seen, setSeen] = useState(initial);
   if (seen !== initial) {
     setSeen(initial);
-    setItems(initial.items);
     setStorage({
       configured: initial.storageConfigured,
       publicBaseUrl: initial.storagePublicBaseUrl,
     });
   }
   useEffect(() => {
+    // Taken only when it is not older than the local order and nothing local is unsaved or on its way.
+    const localSettled =
+      pendingOrderSaves.current === 0 && sameOrder(itemsRef.current, savedOrder.current);
+    if (!localSettled || initial.orderVersion < orderVersion.current) return;
     orderVersion.current = initial.orderVersion;
+    savedOrder.current = initial.items.map((i) => i.id);
+    setItems(initial.items);
   }, [initial]);
 
   const knownKey = (key: string | null, list: readonly AdminEducation[]) =>
@@ -74,25 +100,30 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
   }
   const openerRef = useRef<HTMLElement | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const [edgeNote, setEdgeNote] = useState("");
 
   const reloadList = useCallback(async () => {
     const fresh = await adminFetch<AdminEducationList>("/api/admin/education");
     if (fresh.ok) {
       setItems(fresh.data.items);
+      itemsRef.current = fresh.data.items;
+      savedOrder.current = fresh.data.items.map((i) => i.id);
       orderVersion.current = fresh.data.orderVersion;
     }
   }, []);
 
-  /** Closes the sheet: focus goes back to the button that opened it, or Add education when it is gone (EDU-033). */
+  /**
+   * Closes the sheet: focus goes back to the control that opened it, or to the visible Add education (the desktop
+   * button, or the mobile app bar "+") when it is gone or was hidden (EDU-033, EDU-050).
+   */
   const closeSheet = useCallback(() => {
     setOpenKey(null);
     void setEdit(null, { history: "replace" });
     const opener = openerRef.current;
     openerRef.current = null;
     requestAnimationFrame(() => {
-      if (opener?.isConnected) opener.focus();
-      else addRef.current?.focus();
+      if (visible(opener)) return opener.focus();
+      if (visible(addRef.current)) return addRef.current.focus();
+      document.querySelector<HTMLElement>('[data-slot="mobile-app-bar-trailing"]')?.focus();
     });
   }, [setEdit]);
 
@@ -118,11 +149,29 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
       });
   }, [heldOpen, closeSheet]);
 
-  const open = (key: string, opener: HTMLElement) => {
-    openerRef.current = opener;
-    setOpenKey(key);
-    void setEdit(key);
-  };
+  const open = useCallback(
+    (key: string, opener: HTMLElement) => {
+      openerRef.current = opener;
+      setOpenKey(key);
+      void setEdit(key);
+    },
+    [setEdit],
+  );
+
+  // The mobile app bar "+" (EDU-050): the route gives the link (`/admin/education?edit=new`); here it opens the sheet
+  // in place (no server round trip), with focus returning to "+" on close. Keyed by this pathname (EXP-052).
+  const pathname = usePathname();
+  const setTrailing = useMobileAppBar((s) => s.setTrailing);
+  const clearTrailing = useMobileAppBar((s) => s.clearTrailing);
+  useEffect(() => {
+    setTrailing(pathname, {
+      onClick: (event) => {
+        event.preventDefault();
+        open("new", event.currentTarget);
+      },
+    });
+  }, [open, pathname, setTrailing]);
+  useEffect(() => () => clearTrailing(pathname), [clearTrailing, pathname]);
 
   const saveOrder = useCallback(
     async (next: AdminEducation[], previous: AdminEducation[]) => {
@@ -132,6 +181,7 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
       });
       if (res.ok) {
         orderVersion.current = res.data.orderVersion;
+        savedOrder.current = next.map((i) => i.id);
         return true;
       }
       if (res.kind === "version_conflict") {
@@ -151,76 +201,62 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
   /** Order saves run one after the other (EDU-031); a failed one drops the saves queued behind it. */
   const enqueueSave = useSerialSaves();
   const commit = useCallback(
-    (next: AdminEducation[], previous: AdminEducation[]) =>
-      void enqueueSave(() => saveOrder(next, previous)),
+    (next: AdminEducation[], previous: AdminEducation[]) => {
+      pendingOrderSaves.current += 1;
+      void enqueueSave(() => saveOrder(next, previous)).finally(() => {
+        pendingOrderSaves.current -= 1;
+      });
+    },
     [enqueueSave, saveOrder],
   );
+  const preview = useCallback((next: AdminEducation[]) => {
+    itemsRef.current = next;
+    setItems(next);
+  }, []);
 
-  const reorderable = items.length > 1;
-  const reorder = useReorderList({
+  // The desktop rows' reorder; the mobile cards run their own (each measures its own elements).
+  const { reorder, reorderable, announcement, onHandleKeyDown, moveHint } = useEducationReorder({
     items,
-    getId: (item) => item.id,
-    getLabel: entryLabel,
-    onPreview: (next) => {
-      setEdgeNote("");
-      setItems(next);
-    },
+    onPreview: preview,
     onCommit: commit,
-    disabled: !reorderable,
   });
-
-  /** At a list end the impossible move is refused and said in the live region (OD-151, OD-164). */
-  const onHandleKeyDown = (id: string, event: KeyboardEvent<HTMLElement>) => {
-    const index = items.findIndex((i) => i.id === id);
-    if (reorder.keyboardId === id) {
-      const up = event.key === "ArrowUp" || event.key === "ArrowLeft";
-      const down = event.key === "ArrowDown" || event.key === "ArrowRight";
-      if ((up && index === 0) || (down && index === items.length - 1)) {
-        event.preventDefault();
-        const note = `${entryLabel(items[index]!)} is already ${up ? "first" : "last"}, position ${index + 1} of ${items.length}.`;
-        // The same refusal twice must be read twice: a live region only speaks when its text changes, so a
-        // zero-width space is toggled at the end.
-        setEdgeNote((prev) => (prev === note ? `${note}\u200b` : note));
-        return;
-      }
-    }
-    setEdgeNote("");
-    reorder.onHandleKeyDown(id, event);
-  };
 
   const entry = openKey && openKey !== "new" ? (items.find((i) => i.id === openKey) ?? null) : null;
 
   return (
     <>
-      <EducationList
-        empty={items.length === 0}
-        announcement={edgeNote || reorder.announcement}
-        addRef={addRef}
-        onAdd={(opener) => open("new", opener)}
-      >
-        {items.map((item, index) => (
-          <EducationRow
-            key={item.id}
-            entry={item}
-            reorderDisabled={!reorderable}
-            moveHint={
-              !reorderable
-                ? null
-                : index === 0
-                  ? "Can move down only"
-                  : index === items.length - 1
-                    ? "Can move up only"
-                    : null
-            }
-            moving={reorder.movingId === item.id}
-            pickedUp={reorder.keyboardId === item.id}
-            rowRef={reorder.register(item.id)}
-            onHandlePointerDown={(e) => reorder.onHandlePointerDown(item.id, e)}
-            onHandleKeyDown={(e) => onHandleKeyDown(item.id, e)}
-            onEdit={(opener) => open(item.id, opener)}
-          />
-        ))}
-      </EducationList>
+      <div className="lg:hidden">
+        <MobileEducationList
+          items={items}
+          onPreview={preview}
+          onCommit={commit}
+          onEdit={(id, opener) => open(id, opener)}
+          onAdd={(opener) => open("new", opener)}
+        />
+      </div>
+      <div className="hidden lg:block">
+        <EducationList
+          empty={items.length === 0}
+          announcement={announcement}
+          addRef={addRef}
+          onAdd={(opener) => open("new", opener)}
+        >
+          {items.map((item, index) => (
+            <EducationRow
+              key={item.id}
+              entry={item}
+              reorderDisabled={!reorderable}
+              moveHint={moveHint(index)}
+              moving={reorder.movingId === item.id}
+              pickedUp={reorder.keyboardId === item.id}
+              rowRef={reorder.register(item.id)}
+              onHandlePointerDown={(e) => reorder.onHandlePointerDown(item.id, e)}
+              onHandleKeyDown={(e) => onHandleKeyDown(item.id, e)}
+              onEdit={(opener) => open(item.id, opener)}
+            />
+          ))}
+        </EducationList>
+      </div>
       {openKey !== null && (openKey === "new" || entry) ? (
         <EducationSheet
           key={openKey}
@@ -232,6 +268,10 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
           onSaved={(saved, created) => {
             if (created) {
               orderVersion.current = created.orderVersion;
+              savedOrder.current = [
+                saved.id,
+                ...savedOrder.current.filter((id) => id !== saved.id),
+              ];
               setItems((prev) => [saved, ...prev.filter((i) => i.id !== saved.id)]);
             } else {
               setItems((prev) => prev.map((i) => (i.id === saved.id ? saved : i)));
@@ -241,6 +281,7 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
           }}
           onDeleted={(id, version) => {
             orderVersion.current = version;
+            savedOrder.current = savedOrder.current.filter((saved) => saved !== id);
             setItems((prev) => prev.filter((i) => i.id !== id));
             closeSheet();
             router.refresh();

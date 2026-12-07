@@ -13,7 +13,10 @@ import type { AdminEducation, AdminEducationList } from "../schemas/education";
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/admin/education",
 }));
+// The mobile layout has its own suite (education-mobile.test.tsx); jsdom applies no CSS, so both would show here.
+vi.mock("../components/admin/mobile-education-list", () => ({ MobileEducationList: () => null }));
 
 const ids = [
   "00000000-0000-4000-8000-000000000001",
@@ -277,6 +280,39 @@ describe("EducationAdmin (/admin/education)", () => {
     await waitFor(() => expect(rows()[0]).toHaveTextContent("AWS Cloud Practitioner"));
   });
 
+  it("[EDU-031] a refresh landing while an order save runs keeps the newer local order; a stale one is ignored", async () => {
+    let finish!: (r: Response) => void;
+    fetchSpy
+      .mockImplementationOnce(() => new Promise<Response>((r) => (finish = r)))
+      .mockResolvedValueOnce(json(200, { orderVersion: 6 }));
+    const { rerender } = setup();
+    fireEvent.keyDown(handle("Advanced React"), { key: " " });
+    fireEvent.keyDown(handle("Advanced React"), { key: "ArrowUp" });
+    fireEvent.keyDown(handle("Advanced React"), { key: " " });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    // router.refresh() after an earlier save lands now: the server read still has the old order (version 4).
+    rerender(<EducationAdmin initial={list()} />);
+    expect(rows()[0]).toHaveTextContent("Advanced React");
+    await act(async () => finish(json(200, { orderVersion: 5 })));
+    // Another stale read (version 4 < 5) is ignored too.
+    rerender(<EducationAdmin initial={list()} />);
+    expect(rows()[0]).toHaveTextContent("Advanced React");
+    fireEvent.keyDown(handle("AWS Cloud Practitioner"), { key: " " });
+    fireEvent.keyDown(handle("AWS Cloud Practitioner"), { key: "ArrowUp" });
+    fireEvent.keyDown(handle("AWS Cloud Practitioner"), { key: " " });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String((fetchSpy.mock.calls[1]![1] as RequestInit).body))).toEqual({
+      ids: [ids[1], ids[2], ids[0]],
+      version: 5,
+    });
+    // A newer read (another tab, version 7) is taken.
+    rerender(
+      <EducationAdmin initial={list([entry(2), entry(0), entry(1)], { orderVersion: 7 })} />,
+    );
+    await waitFor(() => expect(rows()[0]).toHaveTextContent("AWS Cloud Practitioner"));
+    expect(rows()[1]).toHaveTextContent("BSc in Computer Science");
+  });
+
   it("[EDU-033] Edit opens the sheet as ?edit=<id> and Add education as ?edit=new", async () => {
     const user = userEvent.setup();
     const { onUrlUpdate } = setup();
@@ -476,6 +512,61 @@ describe("EducationAdmin (/admin/education)", () => {
     expect(JSON.parse(String((fetchSpy.mock.calls[2]![1] as RequestInit).body)).version).toBe(4);
   });
 
+  it("[EDU-036] after a successful Reload focus goes to the first field (not to the page body)", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockImplementation(async () => json(200, entry(0, { version: 4 })));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    const reload = await within(sheet).findByRole("button", { name: "Reload" });
+    await waitFor(() => expect(reload).toHaveFocus());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(within(sheet).queryByRole("alert")).toBeNull());
+    await waitFor(() => expect(within(sheet).getByRole("radio", { name: "Degree" })).toHaveFocus());
+  });
+
+  it("[EDU-036] a second 409 while the alert is shown announces it again and moves focus back to Reload", async () => {
+    const user = userEvent.setup();
+    const conflict = () => json(409, { error: { code: "version_conflict", message: "stale" } });
+    fetchSpy.mockImplementation(async (_url: unknown, init?: RequestInit) =>
+      init?.method === "PUT" ? conflict() : json(200, entry(0, { version: 4 })),
+    );
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    const first = await within(sheet).findByRole("alert");
+    await waitFor(() =>
+      expect(within(first).getByRole("button", { name: "Reload" })).toHaveFocus(),
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    const second = within(sheet).getByRole("alert");
+    expect(second).toHaveTextContent("This entry changed in another tab.");
+    await waitFor(() =>
+      expect(within(second).getByRole("button", { name: "Reload" })).toHaveFocus(),
+    );
+  });
+
+  it("[EDU-036] a failed save (not a 409) shows an inline alert in the sheet whose Retry saves again", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(json(500, { error: { code: "internal", message: "boom" } }))
+      .mockResolvedValueOnce(json(200, { entry: entry(0, { version: 4 }) }));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    const alert = await within(sheet).findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't save changes. Check your connection and try again.");
+    const retry = within(alert).getByRole("button", { name: "Retry" });
+    await waitFor(() => expect(retry).toHaveFocus());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Education saved")).toBeInTheDocument();
+  });
+
   it("[EDU-036] while offline Save is disabled", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     try {
@@ -536,6 +627,29 @@ describe("EducationAdmin (/admin/education)", () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
     expect(fetchSpy.mock.calls[1]![0]).toBe("/api/admin/education");
     expect(rows()).toHaveLength(3);
+  });
+
+  it("[EDU-037] after a 409 on delete Reload keeps the focus once the confirm dialog has closed", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockResolvedValueOnce(json(200, list([entry(0, { version: 9 }), entry(1), entry(2)])));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Delete this entry?" })).getByRole(
+        "button",
+        { name: "Delete" },
+      ),
+    );
+    const reload = await within(sheet).findByRole("button", { name: "Reload" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Delete this entry?" })).toBeNull(),
+    );
+    // Radix returns focus to the dialog's opener (Delete) after it closes; that must not take it from Reload.
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(reload).toHaveFocus();
   });
 
   it("[EDU-037] after a 409 on delete, Save still sends the version the form was loaded at (no silent overwrite)", async () => {

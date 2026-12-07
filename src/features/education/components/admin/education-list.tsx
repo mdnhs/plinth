@@ -84,10 +84,11 @@ export function EducationList({
         </ul>
       )}
 
-      {/* Width pinned to Figma (537): Chrome sets the Manrope line about 1px narrower. */}
+      {/* Width pinned to Figma (537): Chrome sets the Manrope line about 1px narrower. It may wrap where the
+          content is narrower than that (never wider than its column, no sideways scroll). */}
       <p
         data-slot="education-list-tip"
-        className="flex w-[537px] max-w-full items-center gap-space-2 text-caption leading-4 whitespace-nowrap text-muted-foreground"
+        className="flex w-[537px] max-w-full items-center gap-space-2 text-caption leading-4 text-muted-foreground"
       >
         <Icon name="alert-circle" size={16} className="shrink-0" />
         Add certifications or courses here too — mark them “Course” so they show in a smaller style.

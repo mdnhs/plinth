@@ -17,6 +17,7 @@ import {
   useSideSheetClose,
   type UploadDeps,
 } from "@/features/content-editor/client";
+import { MobileActionBar } from "@/shared/ui/admin/mobile-action-bar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import {
@@ -66,6 +67,27 @@ export type EducationSheetProps = {
   uploadDeps?: UploadDeps;
 };
 
+/**
+ * The sheet's inline alert (EDU-036, EDU-037): a 409 (Reload) or another failure (Retry when it can be tried again).
+ * Toasts sit under the modal sheet (OD-47 (a)), so nothing the sheet needs is only in a toast. `tick` gives every
+ * failure a new alert element, so a repeated one is announced and focused again.
+ */
+type SheetAlert =
+  | { kind: "conflict"; tick: number }
+  | { kind: "failed"; tick: number; text: string; retry: (() => void) | null };
+
+function failureText(res: Failure, action: "save" | "delete"): string {
+  if (res.kind === "rate_limited") {
+    const minutes = Math.max(1, Math.ceil(res.retryAfterSeconds / 60));
+    return minutes === 1
+      ? "Too many attempts. Try again in 1 minute."
+      : `Too many attempts. Try again in ${minutes} minutes.`;
+  }
+  return action === "save"
+    ? "Couldn't save changes. Check your connection and try again."
+    : "Couldn't delete the entry. Check your connection and try again.";
+}
+
 /** Field paths of a 400 from `PUT` carry the `education.` prefix of its body (`{ education, version }`). */
 function fieldErrors(errors: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
@@ -106,12 +128,17 @@ export function EducationSheet({
   // The version the form's values were read at: set on open and by an explicit Reload only, and sent with every save
   // and delete, so a list refresh underneath (after a 409) can never turn a stale form into an overwrite.
   const [baseVersion, setBaseVersion] = useState(entry?.version ?? 0);
-  // A 409 on save or delete: the inline alert with Reload (reachable by keyboard inside the modal).
-  const [conflict, setConflict] = useState(false);
-  const reloadRef = useRef<HTMLButtonElement>(null);
+  // A 409 or a failed request: the inline alert (reachable by keyboard inside the modal); its action takes focus.
+  const [alert, setAlert] = useState<SheetAlert | null>(null);
+  const alertActionRef = useRef<HTMLButtonElement>(null);
+  const showAlert = useCallback(
+    (next: { kind: "conflict" } | { kind: "failed"; text: string; retry: (() => void) | null }) =>
+      setAlert((prev) => ({ ...next, tick: (prev?.tick ?? 0) + 1 }) as SheetAlert),
+    [],
+  );
   useEffect(() => {
-    if (conflict) reloadRef.current?.focus();
-  }, [conflict]);
+    if (alert) alertActionRef.current?.focus();
+  }, [alert]);
   const [storageMissing, setStorageMissing] = useState(!storageConfigured);
   const [logo, setLogo] = useState<{
     uploading: boolean;
@@ -136,6 +163,17 @@ export function EducationSheet({
       delete next[field];
       if (!result.ok && result.errors[field]) next[field] = result.errors[field]!;
       return next;
+    });
+  };
+
+  /** The first field of the body (the Type control), as the sheet's own first focus. */
+  const focusFirstField = () => {
+    requestAnimationFrame(() => {
+      bodyRef.current
+        ?.querySelector<HTMLElement>(
+          ':is(input:not([type=file]), select, textarea, button):not(:disabled):not([tabindex="-1"])',
+        )
+        ?.focus();
     });
   };
 
@@ -176,13 +214,15 @@ export function EducationSheet({
     setValue(fresh);
     setBaseline(fresh);
     setBaseVersion(res.data.version);
-    setConflict(false);
+    setAlert(null);
     setErrors({});
     setLogo({ uploading: false, error: null, fileName: null });
     onEntryReloaded(res.data);
+    // Reload unmounts with the alert while it holds focus: focus goes to the first field, not to the page body.
+    focusFirstField();
   };
 
-  const handleFailure = async (res: Failure, retry: () => void) => {
+  const handleFailure = async (res: Failure, retry: () => void, action: "save" | "delete") => {
     if (res.kind === "validation") {
       showErrors(fieldErrors(res.fieldErrors));
       return;
@@ -194,7 +234,7 @@ export function EducationSheet({
       return;
     }
     if (res.kind === "version_conflict") {
-      setConflict(true);
+      showAlert({ kind: "conflict" });
       // The list takes the current entry, so a sheet reopened later starts from it; this form keeps its values
       // and its version until Reload.
       if (entry) {
@@ -203,7 +243,12 @@ export function EducationSheet({
       }
       return;
     }
-    showApiErrorToast(res, { onRetry: retry });
+    if (res.kind === "unauthorized") return;
+    showAlert({
+      kind: "failed",
+      text: failureText(res, action),
+      retry: res.kind === "rate_limited" ? null : retry,
+    });
   };
 
   const save = async () => {
@@ -221,7 +266,7 @@ export function EducationSheet({
           "/api/admin/education",
           { method: "POST", json: checked.input },
         );
-        if (!res.ok) return void (await handleFailure(res, () => void save()));
+        if (!res.ok) return void (await handleFailure(res, () => void save(), "save"));
         toast({ type: "success", title: "Education saved" });
         onSaved(res.data.entry, { orderVersion: res.data.orderVersion });
         return;
@@ -230,7 +275,7 @@ export function EducationSheet({
         method: "PUT",
         json: { education: checked.input, version: baseVersion },
       });
-      if (!res.ok) return void (await handleFailure(res, () => void save()));
+      if (!res.ok) return void (await handleFailure(res, () => void save(), "save"));
       toast({ type: "success", title: "Education saved" });
       onSaved(res.data.entry, null);
     } finally {
@@ -256,11 +301,11 @@ export function EducationSheet({
       }
       if (res.kind === "version_conflict") {
         // EDU-037: the conflict alert, and the list (with this entry's new version) is read again.
-        setConflict(true);
+        showAlert({ kind: "conflict" });
         await onReloadList();
         return;
       }
-      await handleFailure(res, () => void remove());
+      await handleFailure(res, () => void remove(), "delete");
     } finally {
       busy.current = false;
       setDeleting(false);
@@ -335,44 +380,75 @@ export function EducationSheet({
           >
             {isNew ? "Add education" : "Save changes"}
           </Button>
-          <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-            <DialogContent>
-              <DialogHeader icon="delete-02">
-                <DialogTitle>Delete this entry?</DialogTitle>
-                <DialogDescription>
-                  It is removed from the site and the admin. This can&apos;t be undone.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setConfirmDelete(false)}>
-                  Cancel
-                </Button>
-                <Button variant="destructive" disabled={deleting} onClick={() => void remove()}>
-                  Delete
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </>
+      }
+      mobileFooter={
+        // The Mobile Action Bar (EDU-051, OD-172): the dirty count, the Delete link and one Save (Save publishes).
+        <MobileActionBar
+          state={pending ? "saving" : dirtyCount > 0 ? "dirty" : isNew ? "idle" : "saved"}
+          dirtyCount={dirtyCount}
+          disabled={!online || logo.uploading}
+          single={{ label: isNew ? "Add education" : "Save changes", busyLabel: "Saving…" }}
+          statusAction={
+            entry
+              ? { label: "Delete", destructive: true, onClick: () => setConfirmDelete(true) }
+              : undefined
+          }
+          onPublish={() => void save()}
+        />
       }
     >
       <div ref={bodyRef} className="contents">
-        {conflict ? (
+        {alert ? (
           <div
+            key={alert.tick}
             role="alert"
-            data-slot="education-conflict"
+            data-slot={alert.kind === "conflict" ? "education-conflict" : "education-failure"}
             className="flex items-center gap-space-3 rounded-lg border border-destructive-border bg-destructive-subtle px-space-3-5 py-space-2-5 text-caption leading-4 text-destructive-strong"
           >
             <Icon name="alert-circle" size={16} className="shrink-0" />
             <span className="min-w-px flex-1">
-              This entry changed in another tab. Reload to see the latest.
+              {alert.kind === "conflict"
+                ? "This entry changed in another tab. Reload to see the latest."
+                : alert.text}
             </span>
-            <Button ref={reloadRef} variant="outline" onClick={() => void reloadEntry()}>
-              Reload
-            </Button>
+            {alert.kind === "conflict" ? (
+              <Button ref={alertActionRef} variant="outline" onClick={() => void reloadEntry()}>
+                Reload
+              </Button>
+            ) : alert.retry ? (
+              <Button
+                ref={alertActionRef}
+                variant="outline"
+                onClick={() => {
+                  setAlert(null);
+                  alert.retry?.();
+                }}
+              >
+                Retry
+              </Button>
+            ) : null}
           </div>
         ) : null}
         <OfflineBanner />
+        <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+          <DialogContent>
+            <DialogHeader icon="delete-02">
+              <DialogTitle>Delete this entry?</DialogTitle>
+              <DialogDescription>
+                It is removed from the site and the admin. This can&apos;t be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </Button>
+              <Button variant="destructive" disabled={deleting} onClick={() => void remove()}>
+                Delete
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         <EducationForm
           value={value}
           onChange={update}
