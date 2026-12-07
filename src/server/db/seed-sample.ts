@@ -49,12 +49,7 @@ export const SAMPLE_PROFILE: ProfileSnapshotRow = {
   showStatusBadge: true,
   openToWork: false,
   socialLinks: [
-    {
-      id: "social-github",
-      platform: "github",
-      url: "https://github.com/alexrivera",
-      enabled: true,
-    },
+    { id: "social-github", platform: "github", url: "https://github.com/alexrivera", enabled: true },
     {
       id: "social-linkedin",
       platform: "linkedin",
@@ -115,11 +110,7 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
       ],
     },
     skills: ["Next.js", "TypeScript", "React", "Design systems"],
-    gallery: [
-      samplePhoto(1, "Checkout redesign"),
-      samplePhoto(2, "Search results"),
-      samplePhoto(3, ""),
-    ],
+    gallery: [samplePhoto(1, "Checkout redesign"), samplePhoto(2, "Search results"), samplePhoto(3, "")],
     metaTitle: "",
     metaDescription: "",
     ogImageKey: null,
@@ -137,13 +128,10 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
     isCurrent: false,
     logoKey: null,
     logoVariants: [],
-    summary:
-      "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
+    summary: "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
     details: {
       type: "doc",
-      content: [
-        paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores."),
-      ],
+      content: [paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores.")],
     },
     skills: ["React", "Redux", "Node.js"],
     gallery: [samplePhoto(4, "Merchant dashboard"), samplePhoto(5, "Theme editor")],
@@ -486,21 +474,26 @@ const SAMPLE_SECTION_TEXTS = {
 
 /**
  * Gives the layout's `stack` and `testimonials` entries their sample title and intro when an entry has neither, so an
- * owner-set or test-set title is never overwritten. One layout write (the version moves by one at most). Idempotent;
- * does nothing without a layout row (the default seed creates it).
+ * owner-set or test-set title is never overwritten. A layout stored before the `testimonials` type existed gets the
+ * entry appended (visible, last), as the layout read does (TST-026). One layout write (the version moves by one at
+ * most). Idempotent; does nothing without a layout row (the default seed creates it).
  */
 async function seedSampleSectionTexts(db: Db): Promise<void> {
   const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
   if (!layout) return;
-  const needsText = (section: (typeof layout.sections)[number]) =>
+  type Entry = (typeof layout.sections)[number];
+  const sections: Entry[] = layout.sections.some((section) => section.type === "testimonials")
+    ? layout.sections
+    : [...layout.sections, { type: "testimonials", visible: true }];
+  const needsText = (section: Entry) =>
     section.type in SAMPLE_SECTION_TEXTS &&
     section.title === undefined &&
     section.intro === undefined;
-  if (!layout.sections.some(needsText)) return;
+  if (!sections.some(needsText)) return;
   await db
     .update(homepageLayout)
     .set({
-      sections: layout.sections.map((section) =>
+      sections: sections.map((section) =>
         needsText(section)
           ? {
               ...section,

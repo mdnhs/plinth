@@ -5,8 +5,7 @@ import { SAMPLE_PROFILE } from "./seed-sample";
 import * as seedModule from "./seed";
 
 const root = join(__dirname, "..", "..", "..");
-const importsSample = (text: string) =>
-  /(from|import)\s*\(?\s*["'][^"']*seed-sample["']/.test(text);
+const importsSample = (text: string) => /(from|import)\s*\(?\s*["'][^"']*seed-sample["']/.test(text);
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

@@ -296,6 +296,37 @@ describe.skipIf(Boolean(notReady))("testimonials data and service", { timeout: 6
     expect(await db.select().from(testimonials)).toHaveLength(3);
   });
 
+  it("[TST-002] the sample seed appends the testimonials entry with its text to a layout stored before the type existed", async () => {
+    await seed(db);
+    const [stored] = await db.select().from(homepageLayout);
+    // A six-type layout as saved before Testimonials (TST-026), with an owner-set Tech stack title.
+    const sixTypes = stored!.sections
+      .filter((s) => s.type !== "testimonials")
+      .map((s) => (s.type === "stack" ? { ...s, title: "My tools" } : s));
+    await db.update(homepageLayout).set({ sections: sixTypes });
+    const [before] = await db.select().from(homepageLayout);
+    await seedSample(db);
+    const [after] = await db.select().from(homepageLayout);
+    expect(after!.sections.map((s) => s.type)).toEqual([
+      ...sixTypes.map((s) => s.type),
+      "testimonials",
+    ]);
+    expect(after!.sections.at(-1)).toEqual({
+      type: "testimonials",
+      visible: true,
+      title: "Testimonials",
+      intro: "What teammates and clients say about working with me.",
+    });
+    // The owner-set title stays; one layout write.
+    expect(after!.sections.find((s) => s.type === "stack")?.title).toBe("My tools");
+    expect(after!.version).toBe(before!.version + 1);
+    // Idempotent.
+    await seedSample(db);
+    const [again] = await db.select().from(homepageLayout);
+    expect(again!.version).toBe(after!.version);
+    expect(again!.sections).toEqual(after!.sections);
+  });
+
   it("[TST-002] the sample seed skips testimonials on a database without the table and seeds the rest", async () => {
     const missingTestimonials = new Proxy(db, {
       get(target, prop, receiver) {
@@ -523,18 +554,18 @@ describe.skipIf(Boolean(notReady))("testimonials data and service", { timeout: 6
   it("[TST-006] the normalised quote and trimmed fields are what is stored; any script is stored as typed", async () => {
     const created = await create({
       quote: "  কাজটা\n\nদারুণ   ছিল।\t😀  ",
-      authorName: "  সৌরভ হাসান ",
+      authorName: "  রাফি করিম ",
       authorRole: " ডিজাইনার ",
       company: "  ",
-      initials: " সৌ ",
+      initials: " রা ",
     } as Partial<TestimonialInput>);
     const [row] = await db.select().from(testimonials).where(eq(testimonials.id, created.id));
     expect([row!.quote, row!.authorName, row!.authorRole, row!.company, row!.initials]).toEqual([
       "কাজটা দারুণ ছিল। 😀",
-      "সৌরভ হাসান",
+      "রাফি করিম",
       "ডিজাইনার",
       "",
-      "সৌ",
+      "রা",
     ]);
     const long = "ক".repeat(400);
     const saved = await service.saveTestimonial(created.id, item({ quote: long }), 1);
