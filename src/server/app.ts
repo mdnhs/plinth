@@ -34,9 +34,13 @@ import {
   publicTechStackRoutes,
   type TechStackDeps,
 } from "@/features/tech-stack";
-// Importing the feature registers the `testimonials` upload key reference source, which every media cleanup
-// requires (TST-013); its routes come with the API task.
-import "@/features/testimonials";
+// Importing the feature also registers the `testimonials` upload key reference source, which every media cleanup
+// requires (TST-013), and its slice hooks (TST-076, TST-077).
+import {
+  adminTestimonialRoutes,
+  publicTestimonialRoutes,
+  type TestimonialDeps,
+} from "@/features/testimonials";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -82,6 +86,8 @@ type AppDeps = {
   education?: EducationDeps;
   /** Tech stack collaborators; tests bind them to the test database / fake storage. */
   techStack?: TechStackDeps;
+  /** Testimonials collaborators; tests bind them to the test database / fake storage. */
+  testimonials?: TestimonialDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -98,6 +104,7 @@ export function createApp({
   projects = {},
   education = {},
   techStack = {},
+  testimonials = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -132,6 +139,7 @@ export function createApp({
       .route("/projects", publicProjectRoutes(projects))
       .route("/education", publicEducationRoutes(education))
       .route("/tech-stack", publicTechStackRoutes(techStack))
+      .route("/testimonials", publicTestimonialRoutes(testimonials))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -146,6 +154,7 @@ export function createApp({
       .route("/admin/projects", adminProjectRoutes(auth, projects))
       .route("/admin/education", adminEducationRoutes(auth, education))
       .route("/admin/tech-stack", adminTechStackRoutes(auth, techStack))
+      .route("/admin/testimonials", adminTestimonialRoutes(auth, testimonials))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

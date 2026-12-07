@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "../globals.css";
-// Registers the Experience, Projects and Education hooks (Sections summary, nav count, SEO rule; EXP-077, EXP-078,
-// PRJ-078, PRJ-079, EDU-076) for every admin page.
+// Registers the Experience, Projects, Education and Testimonials hooks (Sections summary, nav count, SEO rule;
+// EXP-077, EXP-078, PRJ-078, PRJ-079, EDU-076, TST-076) for every admin page.
 import "@/features/experience";
 import "@/features/projects";
 import "@/features/education";
+import "@/features/testimonials";
 import { AdminProviders, SkipLink } from "@/features/admin-shell";
 import { getAdminTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";

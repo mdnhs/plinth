@@ -1,9 +1,16 @@
-import { registerUploadKeyReferenceSource } from "@/features/storage";
-import { testimonialsReferenceUploadKey } from "./server/key-references";
+import { registerTestimonialHooks } from "./server/registrations";
 
-// TST-013: other features' cleanups never delete a photo a testimonial holds, and the reverse.
-registerUploadKeyReferenceSource("testimonials", testimonialsReferenceUploadKey);
+// The upload key reference source (TST-013), the Sections summary, the admin nav count and the Overview (TST-076,
+// TST-077). No sitemap source, no SEO rule, no JSON-LD (OD-234).
+registerTestimonialHooks();
 
+export {
+  PUBLIC_TESTIMONIALS_CACHE_CONTROL,
+  TESTIMONIALS_MAX_BODY_BYTES,
+  adminTestimonialRoutes,
+  publicTestimonialRoutes,
+  type TestimonialDeps,
+} from "./api/testimonials-routes";
 export {
   TESTIMONIAL_LIMITS,
   codePointLength,
@@ -50,6 +57,17 @@ export {
   toTestimonialPayload,
   type TestimonialPayload,
 } from "./server/public-view";
+export {
+  registerTestimonialHooks,
+  testimonialsNavCount,
+  testimonialsSummary,
+  type TestimonialHookDeps,
+} from "./server/registrations";
+export {
+  registerTestimonialOverview,
+  testimonialsOverviewSource,
+  type TestimonialOverviewDeps,
+} from "./server/overview";
 export type { TestimonialFailure, TestimonialIssue } from "./server/errors";
 export { visibleTestimonials } from "./lib/visibility";
 export {
