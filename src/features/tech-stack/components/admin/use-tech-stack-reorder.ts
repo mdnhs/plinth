@@ -139,6 +139,9 @@ export function useTileReorder({ group, onPreview, onCommit, disabled }: TileReo
     movingId: reorder.movingId,
     bindTouchArea: reorder.bindTouchArea,
     onTilePointerDown: reorder.onHandlePointerDown,
+    /** A touch press: the tile lifts after a long press (TEC-050); a swipe before that scrolls the page. */
+    onTileLongPress: reorder.onLongPressPointerDown,
+    onContextMenu: reorder.onContextMenu,
     announcement: edgeNote || reorder.announcement,
     onTileKeyDown,
     registerTile,

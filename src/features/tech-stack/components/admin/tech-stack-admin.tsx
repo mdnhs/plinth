@@ -30,6 +30,7 @@ import { DisplayCard } from "./display-card";
 import { GroupCard } from "./group-card";
 import { DeleteGroupDialog, GroupDialog } from "./group-dialog";
 import { MissingLogosBanner } from "./missing-logos-banner";
+import { MobileGroupActions } from "./mobile-tech-stack";
 import { TechnologySheet, goneToast } from "./technology-sheet";
 import { useGroupReorder } from "./use-tech-stack-reorder";
 
@@ -200,12 +201,14 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
   const hasGroups = groups.length > 0;
   useEffect(() => {
     setTrailing(pathname, {
+      // OD-182: no group yet, so no technology can be added (as the desktop Add technology).
+      disabled: !hasGroups,
       onClick: (event) => {
         event.preventDefault();
         if (groupsRef.current.length > 0) open("new", event.currentTarget);
       },
     });
-  }, [open, pathname, setTrailing]);
+  }, [hasGroups, open, pathname, setTrailing]);
   useEffect(() => () => clearTrailing(pathname), [clearTrailing, pathname]);
 
   // ----- Order saves (TEC-034, TEC-035) -----
@@ -316,8 +319,19 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
     next.splice(to, 0, moved!);
     previewGroups(next);
     commitGroups(next, list);
-    requestAnimationFrame(() => handles.current.get(id)?.focus());
+    // The handle is not shown below lg: there the actions sheet returns focus to the group's ⋯ (TEC-050).
+    requestAnimationFrame(() => {
+      const handle = handles.current.get(id);
+      if (visible(handle)) handle.focus();
+    });
   };
+
+  // ----- Mobile group actions (TEC-050) -----
+
+  const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const actionsOpener = useRef<HTMLElement | null>(null);
+  const actionsIndex = actionsFor === null ? -1 : groups.findIndex((g) => g.id === actionsFor);
+  const actionsGroup = actionsIndex === -1 ? null : groups[actionsIndex]!;
 
   // ----- Group dialogs (TEC-036) -----
 
@@ -390,14 +404,18 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
 
   return (
     <div className="flex flex-col gap-space-6" data-slot="tech-stack-page">
-      <div data-slot="tech-stack-header" className="flex items-end gap-space-4">
+      {/* Below lg the app bar carries the title and "+" (TEC-050): the heading stays for assistive technology. */}
+      <div data-slot="tech-stack-header" className="flex items-end gap-space-4 max-lg:sr-only">
         <div className="flex min-w-px flex-1 flex-col gap-space-1">
           <h1 className="text-heading-admin-page text-foreground">Tech stack</h1>
-          <p className="text-body-small text-foreground-secondary">
+          <p className="text-body-small text-foreground-secondary max-lg:hidden">
             Logos shown in the auto-scrolling Tech Stack strip. Group them so the order makes sense.
           </p>
         </div>
-        <div data-slot="tech-stack-actions" className="flex shrink-0 items-center gap-space-2">
+        <div
+          data-slot="tech-stack-actions"
+          className="flex shrink-0 items-center gap-space-2 max-lg:hidden"
+        >
           <Button
             ref={addGroupRef}
             variant="outline"
@@ -493,8 +511,22 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
                 onTilesPreview={(next) => setTechnologies(group.id, () => next)}
                 onTilesCommit={commitTiles(group.id)}
                 tilesDisabled={!online}
+                onMobileActions={(opener) => {
+                  actionsOpener.current = opener;
+                  setActionsFor(group.id);
+                }}
               />
             ))}
+            {/* OD-183: below lg the header's Add group moves under the groups (the app bar "+" adds a technology). */}
+            <Button
+              variant="outline"
+              leadingIcon="plus-sign"
+              data-slot="tech-add-group-mobile"
+              className="h-11 w-full lg:hidden"
+              onClick={(e) => openDialog({ kind: "add", open: true }, e.currentTarget)}
+            >
+              Add group
+            </Button>
           </div>
         ) : (
           // OD-182: no group yet, the `101:4484` look.
@@ -523,6 +555,28 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
           <DisplayCard settings={settings} disabled={!online} onChange={changeSettings} />
         </div>
       </div>
+
+      <MobileGroupActions
+        group={actionsGroup}
+        index={actionsIndex}
+        count={groups.length}
+        onOpenChange={(next) => {
+          if (!next) setActionsFor(null);
+        }}
+        opener={() => actionsOpener.current}
+        onRename={(opener) =>
+          actionsGroup &&
+          openDialog({ kind: "rename", groupId: actionsGroup.id, open: true }, opener)
+        }
+        onAddTechnology={(opener) =>
+          actionsGroup && open("new", opener, { group: actionsGroup.id })
+        }
+        onMove={(step) => actionsGroup && moveGroup(actionsGroup.id, step)}
+        onDelete={(opener) =>
+          actionsGroup &&
+          openDialog({ kind: "delete", groupId: actionsGroup.id, open: true }, opener)
+        }
+      />
 
       {dialog && (dialog.kind === "add" || (dialog.kind === "rename" && dialogGroup)) ? (
         <GroupDialog

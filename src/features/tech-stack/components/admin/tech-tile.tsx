@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import { tileLabel } from "../../lib/admin";
 import type { AdminTechnology } from "../../schemas/tech-stack";
@@ -16,6 +16,8 @@ export type TechTileProps = {
   tileRef: (el: HTMLElement | null) => void;
   onReorderPointerDown: (event: PointerEvent<HTMLElement>) => void;
   onReorderKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  /** Keeps the touch context menu off a held or lifted tile (TEC-050). */
+  onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
 };
 
 /** A click that ends more than this far from its press was a drag, not a click. */
@@ -35,12 +37,20 @@ export function TechTile({
   tileRef,
   onReorderPointerDown,
   onReorderKeyDown,
+  onContextMenu,
 }: TechTileProps) {
   const missing = !technology.logoKey;
   const hidden = !technology.visible;
   const press = useRef<{ x: number; y: number } | null>(null);
   return (
-    <li ref={tileRef} data-slot="tech-tile-item" className="flex">
+    <li
+      ref={tileRef}
+      data-slot="tech-tile-item"
+      className="flex"
+      onContextMenu={onContextMenu}
+      // An image or a text selection would start the browser's own drag and cancel the move.
+      onDragStart={(event) => event.preventDefault()}
+    >
       <button
         type="button"
         data-slot="tech-tile"
@@ -64,7 +74,7 @@ export function TechTile({
             return;
           onOpen(event.currentTarget);
         }}
-        className="relative flex min-h-[96px] w-[104px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-space-2-5 rounded-lg border border-border bg-background px-space-3 pt-space-3-5 pb-space-3 outline-none hover:bg-accent focus-visible:ring-focus data-[missing]:border-dashed data-[missing]:border-destructive-border data-[moving]:bg-accent"
+        className="relative flex min-h-[96px] w-[104px] cursor-pointer touch-manipulation flex-col select-none [-webkit-touch-callout:none] items-center justify-center gap-space-2-5 rounded-lg border border-border bg-background px-space-3 pt-space-3-5 pb-space-3 outline-none hover:bg-accent focus-visible:ring-focus data-[missing]:border-dashed data-[missing]:border-destructive-border data-[moving]:bg-accent"
       >
         <span
           data-slot="tech-tile-content"

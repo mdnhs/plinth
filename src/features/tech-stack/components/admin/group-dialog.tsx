@@ -17,6 +17,17 @@ import { NAME_TAKEN_MESSAGE, groupDeleteDescription, validateGroupName } from ".
 import type { AdminGroup } from "../../schemas/tech-stack";
 import { InlineAlert, failureText, useInlineAlert } from "./inline-alert";
 
+/**
+ * Below lg the group dialogs are bottom sheets (TEC-053, OD-183; undrawn, the shared Bottom Sheet `116:809` look):
+ * full width at the bottom, radius 3xl on the top corners, Shadow/top, no stroke, 34 below for the home indicator,
+ * the 36x5 `border-strong` grabber 8 from the top (drawn only), the content 23 from the top.
+ */
+const SHEET_BELOW_LG =
+  "max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-t-3xl max-lg:rounded-b-none max-lg:border-0 max-lg:pt-[23px] max-lg:pb-[34px] max-lg:shadow-top";
+
+/** The footer buttons of the sheet form: 44 high, sharing the width (the Mobile Action Bar's one-tap size). */
+const SHEET_BUTTON = "max-lg:h-11 max-lg:flex-1";
+
 /** The shared frame: the dialog without a Radix trigger returns focus through `onClosed` (TEC-036). */
 function GroupDialogFrame({
   open,
@@ -38,12 +49,18 @@ function GroupDialogFrame({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid={slot}
+        className={SHEET_BELOW_LG}
         {...(describedBy === undefined ? {} : { "aria-describedby": undefined })}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onClosed();
         }}
       >
+        <div
+          aria-hidden="true"
+          data-slot="tech-group-dialog-grabber"
+          className="absolute top-space-2 left-1/2 h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-border-strong lg:hidden"
+        />
         {children}
       </DialogContent>
     </Dialog>
@@ -197,10 +214,15 @@ export function GroupDialog({
           }}
         />
         <DialogFooter>
-          <Button variant="outline" type="button" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            type="button"
+            className={SHEET_BUTTON}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
-          <Button type="submit" disabled={busy || !online}>
+          <Button type="submit" className={SHEET_BUTTON} disabled={busy || !online}>
             {rename ? "Save" : "Add group"}
           </Button>
         </DialogFooter>
@@ -291,10 +313,15 @@ export function DeleteGroupDialog({
         />
       ) : null}
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <Button variant="outline" className={SHEET_BUTTON} onClick={() => onOpenChange(false)}>
           Cancel
         </Button>
-        <Button variant="destructive" disabled={busy || !online} onClick={() => void remove()}>
+        <Button
+          variant="destructive"
+          className={SHEET_BUTTON}
+          disabled={busy || !online}
+          onClick={() => void remove()}
+        >
           Delete
         </Button>
       </DialogFooter>

@@ -111,8 +111,15 @@ export function TechnologyForm({
             <Link
               href="/admin/settings#storage"
               onClick={(event) => {
-                // Navigating away from a dirty sheet asks the leave dialog first (TEC-043).
-                if (selectDirtyTotal(useUnsavedChanges.getState()) === 0) return;
+                // Navigating away from a dirty sheet asks the leave dialog first (TEC-043). A modified click
+                // (Ctrl/Cmd/Shift/Alt or a middle button) opens a new tab or window and leaves this page as it is.
+                const newTab =
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.button !== 0;
+                if (newTab || selectDirtyTotal(useUnsavedChanges.getState()) === 0) return;
                 event.preventDefault();
                 void useUnsavedChanges
                   .getState()

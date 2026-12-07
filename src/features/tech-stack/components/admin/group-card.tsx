@@ -13,6 +13,7 @@ import { Icon } from "@/shared/ui/icon/icon";
 import { countLabel } from "../../lib/format";
 import type { AdminGroup, AdminTechnology } from "../../schemas/tech-stack";
 import { AddTile } from "./add-tile";
+import { MobileTileHint } from "./mobile-tech-stack";
 import { TechTile } from "./tech-tile";
 import { useTileReorder } from "./use-tech-stack-reorder";
 
@@ -40,6 +41,8 @@ export type GroupCardProps = {
   onTilesCommit: (next: AdminTechnology[], previous: AdminTechnology[]) => void;
   /** Offline: the tiles cannot be reordered (as the group handle). */
   tilesDisabled: boolean;
+  /** Below lg the ⋯ opens the page's actions sheet instead of the menu (TEC-050). */
+  onMobileActions: (opener: HTMLElement) => void;
 };
 
 /**
@@ -68,6 +71,7 @@ export function GroupCard({
   onTilesPreview,
   onTilesCommit,
   tilesDisabled,
+  onMobileActions,
 }: GroupCardProps) {
   const hintId = useId();
   const titleId = useId();
@@ -75,6 +79,8 @@ export function GroupCard({
     movingId,
     bindTouchArea,
     onTilePointerDown,
+    onTileLongPress,
+    onContextMenu,
     announcement,
     onTileKeyDown,
     registerTile,
@@ -114,7 +120,7 @@ export function GroupCard({
           onKeyDown={(e) => {
             if (!handleDisabled) onHandleKeyDown(e);
           }}
-          className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-muted-foreground outline-none hover:text-foreground focus-visible:ring-focus active:cursor-grabbing aria-disabled:cursor-not-allowed"
+          className="flex size-[18px] shrink-0 cursor-grab touch-none items-center justify-center rounded-xs max-lg:hidden text-muted-foreground outline-none hover:text-foreground focus-visible:ring-focus active:cursor-grabbing aria-disabled:cursor-not-allowed"
         >
           <Icon name="drag-drop-vertical" size={18} />
         </button>
@@ -144,7 +150,7 @@ export function GroupCard({
               type="button"
               aria-label={`${group.name} actions`}
               data-slot="tech-group-more"
-              className="relative flex shrink-0 cursor-pointer rounded-md p-space-1-5 text-foreground outline-none after:absolute after:-inset-1.5 hover:bg-accent focus-visible:ring-focus data-[state=open]:bg-accent"
+              className="relative flex shrink-0 cursor-pointer rounded-md p-space-1-5 text-foreground outline-none after:absolute after:-inset-1.5 hover:bg-accent focus-visible:ring-focus data-[state=open]:bg-accent max-lg:hidden"
             >
               <Icon name="more-horizontal" size={20} />
             </button>
@@ -176,6 +182,16 @@ export function GroupCard({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Below lg (TEC-050, OD-183): the same ⋯ opens the shared actions sheet (one of the two is display: none). */}
+        <button
+          type="button"
+          aria-label={`${group.name} actions`}
+          data-slot="tech-group-more-mobile"
+          onClick={(event) => onMobileActions(event.currentTarget)}
+          className="relative flex shrink-0 cursor-pointer rounded-md p-space-1-5 text-foreground outline-none after:absolute after:-inset-1.5 hover:bg-accent focus-visible:ring-focus lg:hidden"
+        >
+          <Icon name="more-horizontal" size={20} />
+        </button>
       </div>
       <p className="sr-only" aria-live="polite" data-slot="tech-group-live-region">
         {announcement}
@@ -184,7 +200,8 @@ export function GroupCard({
         ref={bindTouchArea}
         aria-label={`${group.name} technologies`}
         data-slot="tech-group-grid"
-        className="flex flex-wrap gap-space-3 p-space-4"
+        // Below lg the sides are 10, not 16: three 104px tiles and two 12px gaps (336) fit the 358 card (TEC-050).
+        className="flex flex-wrap gap-space-3 p-space-4 max-lg:px-[10px]"
       >
         {group.technologies.map((tech) => (
           <TechTile
@@ -194,10 +211,12 @@ export function GroupCard({
             moving={movingId === tech.id}
             tileRef={registerTile(tech.id)}
             onReorderPointerDown={(event) => {
-              // Mouse drag only: a touch press keeps its tap and scroll (the long-press reorder is mobile, TEC-050).
-              if (event.pointerType !== "mouse") return;
-              onTilePointerDown(tech.id, event);
+              // A mouse drags at once; a touch or pen press lifts the tile only after a long press, so a tap still
+              // opens it and a swipe still scrolls the page (TEC-050).
+              if (event.pointerType === "mouse") onTilePointerDown(tech.id, event);
+              else onTileLongPress(tech.id, event);
             }}
+            onContextMenu={onContextMenu}
             onReorderKeyDown={(event) => {
               onTileKeyDown(tech.id, event);
               if (event.defaultPrevented) keepFocus(tech.id);
@@ -206,6 +225,7 @@ export function GroupCard({
         ))}
         <AddTile groupName={group.name} onAdd={onAddTechnology} />
       </ul>
+      {group.technologies.length >= 2 && !tilesDisabled ? <MobileTileHint /> : null}
     </section>
   );
 }

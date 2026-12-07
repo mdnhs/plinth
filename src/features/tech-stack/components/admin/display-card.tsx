@@ -59,6 +59,8 @@ function ToggleRow({
         checked={checked}
         disabled={disabled}
         describedBy={descriptionId}
+        // A 44px hit area around the 36x20 switch (TEC-053: the controls keep 44px rows on mobile).
+        expandedTouchTarget
         onCheckedChange={onCheckedChange}
       />
     </div>
