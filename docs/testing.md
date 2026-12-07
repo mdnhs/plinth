@@ -332,12 +332,33 @@ from the whole 404 frames at 1920 and 1440 (`63:1045`, `2019:3225`; manifest `cr
 |---|---|---|---|
 | Footer bottom row | `maskElements` the stripes (as plain boxes: masking the stripe elements would subtract their hatch svgs from the icon count) and the two separators; `iconBudget` 16 | Chrome sets Geist Mono labels 0.8px narrower than Figma's rounded text boxes, so the separators land a pixel apart; the 12px arrow-up-01 | strict: separator 1x12 `border`, links 16 high, the bar padding, the copyright and legal row offsets, Back to top's right edge |
 | 404 row | `maskElements` the drawn actions box (261x52, centred) and the stripes | Contact me is drawn but has no provider on this branch (PGS-064), so Back home is centred alone | strict: Back home (38 high, padding 10/16, radius 8, `primary`), the actions row (52 high, padding-top 12) |
-| 390 bottom row | no pixel layer | OD-217: the bar grows to 88 (copyright above the legal row, gap 8) where Figma draws a fixed 64 with touching lines | strict at 390 and 320 (`[PGS-067]`) |
-| Footer menu | no pixel layer for the menu row | GitHub, Blog and Contact have no provider until their lanes merge (7 drawn items, 4 rendered + About) | strict: each Nav Link (44 high, padding 13/12, radius 8, Label/Small `muted-foreground`), width within 1.5px of the drawn one, gap 4, nav padding |
+| 390 bottom row (Task 4) | compared above the drawn overlap: an empty box over the row's top 65px is the target, the copyright masked by name and the band from y 41 masked (`bottomRowDrawnBand`) | OD-217: the bar grows to 88 (copyright above the legal row, gap 8) where Figma draws a fixed 64 with touching lines | strict at 390 and 320 (`[PGS-067]`): the legal row 8 below the copyright, padding 24 |
+| Footer Dark (Task 4) | `pages-footer-wordmark-dark` and `pages-footer-bottom-dark`, cut from the Dark home frames `2062:46856` (1920: `[513, 5940, 894, 402]`, `[0, 6410, 1920, 65]`) and `2062:48871` (390: `[0, 8491, 390, 204]`, `[0, 8807, 390, 65]`); the same masks as Light | only these two Dark frames are drawn | strict Dark at 1440 and 390 |
+| Footer menu | no pixel layer for the menu row | GitHub, Blog and Contact have no provider until their lanes merge (7 drawn items, 4 rendered + About) | strict: each Nav Link (44 high, padding 13/12, radius 8, Label/Small `muted-foreground`), width within 1px of the drawn one (the measured maximum, Task 4; was 1.5), gap 4, nav padding |
 Line boxes: Figma rounds each display line to whole pixels (169 x 0.88 = 148.72 → 149, 220 x 0.88 = 193.6 → 194), so
 the wordmark lines and the 404 numeral use `line-height: round(0.88em, 1px)`. The admin 404 is undrawn (OD-219):
 strict only against the `101:4488` stage, Light and Dark. The Experience and Projects list and detail pixel tests hide
 the footer rows (`hideFooterRows`) and keep the footer's hatch divider, as their frames are cut above the footer.
+
+## Pages public: About, Privacy and Terms (Pages plan Task 4, 2026-12-08)
+
+`e2e/pages/{about,legal}.spec.ts` (the four viewport projects; production server, test branch, `e2eDbLock`, serial,
+lazy seeding as the footer spec). Fixture: `seedPublicPages` plus a published resume (`PUBLIC_RESUME`; the sample
+profile has none) so the navbar Resume and About's "Download resume" show as drawn. Baselines (hosted MCP, 1x), all
+cut from the whole frames with the manifest `crop`: `pages-about-{header,body,experience,education,stack}` from About
+`2022:1742` / `2022:3054` / `2022:4360` / `2022:5618`, `pages-{privacy,terms}-{header,body}` from `2022:2057` /
+`2022:3365` / `2022:4671` / `2022:5929` and `2022:2139` / `2022:3447` / `2022:4753` / `2022:6011`. The About section
+rows are the home sections with their own fixtures (`seedPublicExperience(figmaRoles("card"))`, `figmaEducation()`,
+`seedPublicStack()`), compared with the home specs' masks and budgets. Strict layer at every width in Light, Dark and
+violet at 1440 and 390; visual in Light.
+| Subject | Options | Why | Covered by |
+|---|---|---|---|
+| Header and body rows | `stripeBoxMasks` | the stripes as plain boxes (the hatch svgs would leave the icon budget negative) | strict: row and column sizes, padding, gap 18, the drawn offsets of every header line and rich text block |
+| About body | a box over the drawn "Contact me" (128 x 38 at x 176, y 8 of the actions), `iconBudget` 20 | no contact provider on this branch (PGS-064); the 16px arrow of Download resume | strict: Download resume (40 high, padding 10/16, radius 8, `input` border); its width within 1px of 168 (Chrome sets the Manrope label 0.8px narrower) |
+| Legal body | the `ul` boxes | list markers are `::marker` boxes the text mask cannot reach (as `rich-text.spec`) | strict: `ul` padding 22.5, Body/Default `foreground-secondary` |
+| About Tech Stack | the logos answered by `serveStackLogos` after the page's media route (a later route wins) | the generic e2e image would replace the logos | as TEC-061 |
+The page variant's `[overflow-wrap:anywhere]` carries `!`: without it the shared `break-words` won in Chrome
+(computed `break-word`, the Task 1 note), asserted by `[PGS-092]` at 390.
 
 ## Projects SEO and the Task 7 sweep (2026-12-07)
 

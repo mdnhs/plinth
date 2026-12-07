@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
 import { experienceRouteDecision } from "@/features/experience";
+import { pageRouteDecision } from "@/features/pages/proxy";
 import { projectRouteDecision } from "@/features/projects/proxy";
 import { isProduction } from "@/server/env";
 
@@ -20,8 +21,10 @@ import { isProduction } from "@/server/env";
  *    the request goes on to the page (fail open; the page keeps its own backstop).
  * 4. Projects URLs (/projects, /projects/<slug>; PRJ-008, PRJ-069, PRJ-070): the same, from `projectRouteDecision`
  *    (an unknown, draft or case-study-off slug and a list with no shown project are a real 404).
- * The matcher covers only /dev, /admin, the experience and the projects URLs; the pages keep their cached HTML
- * (SET-010).
+ * 5. About, Privacy and Terms (/about, /privacy, /terms; PGS-072): prerendered pages whose status cannot flip after a
+ *    hide, so `pageRouteDecision` answers a real 404 while the page is not public (PGS-008), from a direct read.
+ * The matcher covers only /dev, /admin, the experience, the projects and the three page URLs; the pages keep their
+ * cached HTML (SET-010).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -43,6 +46,8 @@ export async function proxy(request: NextRequest) {
   if (experience) return answer(request, experience, "/experience", "/_experience-not-found");
   const projects = await projectRouteDecision(pathname);
   if (projects) return answer(request, projects, "/projects", "/_projects-not-found");
+  const page = await pageRouteDecision(pathname);
+  if (page) return answer(request, page, "/", "/_pages-not-found");
   return NextResponse.next();
 }
 
@@ -76,5 +81,8 @@ export const config = {
     "/experience/:slug",
     "/projects",
     "/projects/:slug",
+    "/about",
+    "/privacy",
+    "/terms",
   ],
 };

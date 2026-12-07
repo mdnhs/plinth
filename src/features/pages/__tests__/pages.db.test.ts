@@ -335,6 +335,27 @@ describe.skipIf(Boolean(notReady))("pages data and service", { timeout: 60_000 }
     );
   });
 
+  it("[PGS-091] the public last-updated date keeps an SEO-only save's date and shows today after a body save", async () => {
+    const { lastUpdatedLabel } = await import("../lib/format");
+    await save("privacy", legal(), 0);
+    await db
+      .update(sitePages)
+      .set({ contentUpdatedAt: new Date("2026-11-24T12:00:00Z") })
+      .where(eq(sitePages.key, "privacy"));
+    await save("privacy", legal({ metaDescription: "How data is used.", indexed: false }), 1);
+    const kept = await service.getPublicPage("privacy");
+    expect(lastUpdatedLabel(kept!.contentUpdatedAt!)).toBe("Last updated · Nov 24, 2026");
+    await save("privacy", legal({ body: doc("We keep even less.") }), 2);
+    const today = new Date().toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    const moved = await service.getPublicPage("privacy");
+    expect(lastUpdatedLabel(moved!.contentUpdatedAt!)).toBe(`Last updated · ${today}`);
+  });
+
   it("[PGS-004] an About save without options keeps the stored section switches", async () => {
     const options = { showExperience: true, showEducation: false, showStack: false };
     await save("about", { ...legal({ title: "About" }), options }, 0);
@@ -502,6 +523,24 @@ describe.skipIf(Boolean(notReady))("pages data and service", { timeout: 60_000 }
       ["terms", "hidden"],
       ["not_found", "published"],
     ]);
+  });
+
+  it("[PGS-008] the proxy's route status read answers missing for a hidden, empty or absent page and pass once public", async () => {
+    const { readPageRouteStatus } = await import("../server/route-status");
+    expect(await readPageRouteStatus(db, "privacy")).toEqual({ kind: "missing" });
+    await save("terms", legal({ title: "Terms", visible: false }), 0);
+    expect(await readPageRouteStatus(db, "terms")).toEqual({ kind: "missing" });
+    await db
+      .insert(sitePages)
+      .values({ key: "privacy", title: "Privacy", visible: true, body: null });
+    expect(await readPageRouteStatus(db, "privacy")).toEqual({ kind: "missing" });
+    await db
+      .update(sitePages)
+      .set({ body: doc("Text") })
+      .where(eq(sitePages.key, "privacy"));
+    expect(await readPageRouteStatus(db, "privacy")).toEqual({ kind: "pass" });
+    await db.update(sitePages).set({ visible: false }).where(eq(sitePages.key, "privacy"));
+    expect(await readPageRouteStatus(db, "privacy")).toEqual({ kind: "missing" });
   });
 
   it("[PGS-003] the default seed creates no page; the sample pages come only from the sample seed, never over owner pages", async () => {

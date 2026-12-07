@@ -101,3 +101,8 @@ export { SiteFooter } from "./components/public/site-footer";
 export { SiteFooterView } from "./components/public/site-footer-view";
 export { NotFoundView } from "./components/public/not-found-view";
 export { buildNotFoundMetadata } from "./server/not-found-metadata";
+export { PageHeader, PageHeaderDivider } from "./components/public/page-header";
+export { PageBody } from "./components/public/page-body";
+export { AboutActions } from "./components/public/about-actions";
+export { aboutJsonLd, type AboutPerson } from "./server/about-json-ld";
+export { buildPageMetadata } from "./server/page-metadata";

@@ -19,3 +19,9 @@ export const DRAWN_NOT_FOUND = {
 /** The drawn wordmark and copyright of the sample profile ("Alex Rivera"). */
 export const DRAWN_WORDMARK = ["Alex", "Rivera"] as const;
 export const DRAWN_HOLDER = "Alex Rivera";
+
+/** The published resume of the fixture profile (the navbar's Resume and About's "Download resume", PGS-081). */
+export const PUBLIC_RESUME = {
+  resumeKey: "uploads/2026/00000000-0000-4000-8000-0000000000a1.pdf",
+  resumeFileName: "alex-rivera-resume.pdf",
+} as const;

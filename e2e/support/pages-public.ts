@@ -17,9 +17,19 @@ import {
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
-import { PUBLIC_FOOTER } from "../fixtures/pages/public";
+import {
+  bodyBlockTops,
+  headerOffsets,
+  pagePublicFigma,
+  type PublicPageKey,
+} from "../../src/features/pages/components/public/page-public.figma";
+import type { Width } from "../../src/features/pages/components/public/site-footer.figma";
+import { PUBLIC_FOOTER, PUBLIC_RESUME } from "../fixtures/pages/public";
+import { expectMatchesFigma } from "./figma-expect";
+import type { E2eTheme } from "./theme";
 import {
   E2E_MEDIA_BASE,
+  setPageTheme,
   revalidateEducationOrder,
   revalidateExperience,
   revalidateTechStack,
@@ -133,14 +143,33 @@ export async function seedPublicPages(fx: PublicFixture) {
       storagePublicBaseUrl: E2E_MEDIA_BASE,
     })
     .where(eq(siteSettings.id, 1));
+  // The drawn navbar and About show a resume (PGS-081): the sample profile has none.
+  await db.update(profile).set(PUBLIC_RESUME).where(eq(profile.id, 1));
   await setSectionVisible(api, ["experience", "projects", "stack", "education"], true);
   await revalidateExperience(api);
   await revalidateProjects(api);
   await revalidateEducationOrder(api);
   await revalidateTechStack(api);
   await saveFooter(api, PUBLIC_FOOTER);
-  // The sample pages were written straight to the table: a save revalidates `pages` (the 404 copy always does).
+  await revalidatePages(api);
+}
+
+/** The sample pages are written straight to the table: a 404 copy save revalidates `pages` (it always does). */
+export async function revalidatePages(api: APIRequestContext) {
   await savePage(api, "not_found", (page) => ({ title: "", intro: "", version: page.version }));
+}
+
+/** The text of a stored rich text document's blocks (headings, paragraphs, list items), as the page renders them. */
+export function blockTexts(doc: unknown): string[] {
+  const texts: string[] = [];
+  const text = (node: { text?: string; content?: unknown[] }): string =>
+    node.text ?? (node.content ?? []).map((c) => text(c as { text?: string })).join("");
+  const walk = (node: { type?: string; content?: unknown[] }) => {
+    if (node.type === "heading" || node.type === "paragraph") texts.push(text(node));
+    else for (const child of node.content ?? []) walk(child as { type?: string });
+  };
+  walk(doc as { content?: unknown[] });
+  return texts;
 }
 
 /** Leaves no footer row, no pages and no 404 copy behind (the defaults), revalidated. */
@@ -215,4 +244,105 @@ export async function stripeBoxMasks(page: Page) {
     return strips.length;
   });
   return Array.from({ length: count }, (_, i) => page.locator('[data-e2e="stripe-mask"]').nth(i));
+}
+
+/**
+ * The 390 bottom row compares with Figma's fixed 65px row (`65:4974`, OD-217) only above the drawn overlap: an
+ * invisible box over the row's top 65px is the screenshot target, and a second box masks its band from y 41 (the drawn
+ * legal row touches the copyright there; ours sits 8 lower and the bar grows). Above it the top rule, the padding and
+ * the copyright line (masked as text) are compared. The copyright and the legal row positions are the strict layer's.
+ */
+export async function bottomRowDrawnBand(page: Page) {
+  await page.evaluate(() => {
+    document.querySelectorAll('[data-e2e^="bottom-band"]').forEach((el) => el.remove());
+    const row = document.querySelector('[data-slot="site-footer-bottom-row"]')!;
+    const r = row.getBoundingClientRect();
+    const box = (name: string, top: number, height: number) => {
+      const el = document.createElement("div");
+      el.dataset.e2e = name;
+      Object.assign(el.style, {
+        position: "absolute",
+        left: `${r.left + window.scrollX}px`,
+        top: `${r.top + window.scrollY + top}px`,
+        width: `${r.width}px`,
+        height: `${height}px`,
+        opacity: "0",
+        pointerEvents: "none",
+      });
+      document.body.append(el);
+    };
+    box("bottom-band", 0, 65);
+    box("bottom-band-overlap", 41, 24);
+  });
+  return {
+    band: page.locator('[data-e2e="bottom-band"]'),
+    overlap: page.locator('[data-e2e="bottom-band-overlap"]'),
+  };
+}
+
+const slotOf = (page: Page, name: string) => page.locator(`[data-slot="${name}"]`);
+
+/** The rendered text lines of the page body: headings and paragraphs (list items hold paragraphs). */
+export const blockLines = (page: Page) =>
+  page.locator('[data-slot="page-rich-text"] [data-slot="rich-text"] :is(h2, h3, p)');
+
+/** The rendered rich text blocks of the page body. */
+export const blocks = (page: Page) =>
+  page.locator('[data-slot="page-rich-text"] [data-slot="rich-text"] > *');
+
+/** The strict layer of a page header and body (PGS-080, PGS-090, PGS-112). */
+export async function strictPage(page: Page, key: PublicPageKey, w: Width, theme: E2eTheme) {
+  if (theme.mode !== "light" || theme.accent !== "green")
+    await setPageTheme(page, theme.mode, theme.accent);
+  const f = pagePublicFigma(key, w);
+  await expectMatchesFigma(slotOf(page, "page-header-row"), f.headerRow, theme);
+  await expectMatchesFigma(slotOf(page, "page-header-inner"), f.headerInner, theme);
+  await expectMatchesFigma(slotOf(page, "page-home-link"), f.homeLink, theme);
+  if (key !== "about")
+    await expectMatchesFigma(slotOf(page, "page-last-updated"), f.lastUpdated, theme);
+  await expectMatchesFigma(slotOf(page, "page-title"), f.title, theme);
+  await expectMatchesFigma(slotOf(page, "page-intro"), f.intro, theme);
+  await expectMatchesFigma(slotOf(page, "page-header-divider"), f.divider, theme);
+  await expectMatchesFigma(slotOf(page, "page-body-row"), f.bodyRow, theme);
+  await expectMatchesFigma(slotOf(page, "page-body-inner"), f.bodyInner, theme);
+  await expectMatchesFigma(
+    slotOf(page, "page-rich-text").locator('[data-slot="rich-text"]'),
+    f.richText,
+    theme,
+  );
+  for (const h2 of await slotOf(page, "page-rich-text").locator("h2").all())
+    await expectMatchesFigma(h2, f.h2, theme);
+  for (const p of await slotOf(page, "page-rich-text")
+    .locator(":scope [data-slot='rich-text'] > p")
+    .all())
+    await expectMatchesFigma(p, f.paragraph, theme);
+  for (const ul of await slotOf(page, "page-rich-text").locator("ul").all())
+    await expectMatchesFigma(ul, f.list, theme);
+}
+
+/** The drawn offsets: the header lines and the top of each rich text block. */
+export async function expectPageOffsets(page: Page, key: PublicPageKey, w: Width) {
+  const inner = (await slotOf(page, "page-header-inner").boundingBox())!;
+  const at = headerOffsets(key, w);
+  const pad = w === 390 ? 20 : w >= 1440 ? 33 : 32;
+  const lines: [string, number | undefined][] = [
+    ["page-home-link", at.home],
+    ["page-last-updated", "lastUpdated" in at ? at.lastUpdated : undefined],
+    ["page-title", at.title],
+    ["page-intro", at.intro],
+  ];
+  for (const [name, y] of lines) {
+    if (y === undefined) continue;
+    const box = (await slotOf(page, name).boundingBox())!;
+    expect(box.y - inner.y, `${name} y`).toBeCloseTo(y, 0);
+    expect(box.x - inner.x, `${name} x`).toBeCloseTo(pad, 0);
+  }
+  const text = (await slotOf(page, "page-rich-text").boundingBox())!;
+  const body = (await slotOf(page, "page-body-inner").boundingBox())!;
+  expect(text.y - body.y).toBeCloseTo(40, 0);
+  const tops = await blocks(page).evaluateAll((els) => {
+    const top = els[0]!.parentElement!.getBoundingClientRect().top;
+    return els.map((el) => Math.round(el.getBoundingClientRect().top - top));
+  });
+  expect(tops).toEqual(bodyBlockTops(key, w));
 }

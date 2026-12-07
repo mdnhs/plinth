@@ -65,7 +65,7 @@ describe("RichTextContent", () => {
       "gap-space-4",
       "text-body-default",
       "text-foreground-secondary",
-      "[overflow-wrap:anywhere]",
+      "[overflow-wrap:anywhere]!",
       "[&_h2]:text-heading-h3",
       "[&_h2]:text-foreground",
       "[&_h3]:text-heading-h4",

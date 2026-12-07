@@ -64,7 +64,8 @@ const variants = {
     "[&_blockquote]:text-body-large",
   ].join(" "),
   page: [
-    "gap-space-4 text-body-default text-foreground-secondary [overflow-wrap:anywhere]",
+    // `!`: the shared `break-words` sets the same property and wins the utility order otherwise (measured in Chrome).
+    "gap-space-4 text-body-default text-foreground-secondary [overflow-wrap:anywhere]!",
     "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
     "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
     "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",

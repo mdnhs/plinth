@@ -23,6 +23,7 @@ import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import {
   clearPublicPages,
   contentFields,
+  bottomRowDrawnBand,
   footerParts,
   saveFooter,
   savePage,
@@ -56,6 +57,8 @@ const WIDTHS = {
 const widthOf = (info: TestInfo): Width => WIDTHS[info.project.name as keyof typeof WIDTHS];
 const only = (info: TestInfo, w: Width) => test.skip(widthOf(info) !== w, `rule checked at ${w}`);
 const light: E2eTheme = { mode: "light", accent: "green" };
+// The measured maximum gap between Chrome's Nav Link width and Figma's rounded text box (docs/testing.md).
+const NAV_LINK_WIDTH_TOLERANCE = 1;
 const dark: E2eTheme = { mode: "dark", accent: "green" };
 const violet: E2eTheme = { mode: "light", accent: "violet" };
 
@@ -126,7 +129,7 @@ async function strictFooter(page: Page, w: Width, theme: E2eTheme) {
     if (!(label in NAV_LINK_WIDTHS)) continue;
     const box = (await link.boundingBox())!;
     expect(Math.abs(box.width - NAV_LINK_WIDTHS[label]!), `${label} width`).toBeLessThanOrEqual(
-      1.5,
+      NAV_LINK_WIDTH_TOLERANCE,
     );
   }
   await expectMatchesFigma(p.bottomRow, b.bottomRow, theme);
@@ -189,7 +192,7 @@ test("[PGS-060] the footer rows pass the strict layer in Dark (2062:46856, 2062:
   await strictFooter(page, w, violet);
 });
 
-test("[PGS-061] the wordmark matches the Figma pixels (gradient text masked, box and fill compared)", async ({
+test("[PGS-061] the wordmark matches the Figma pixels (the gradient lines fall under the helper's text mask; box and fill compared)", async ({
   page,
 }) => {
   await fresh();
@@ -216,7 +219,92 @@ test("[PGS-065] the bottom row matches the Figma pixels at 1920, 1440 and 768", 
   });
 });
 
-test("[PGS-060] exactly one footer and one divider before it on /, /experience, a project page and a 404; none in the admin", async ({
+test("[PGS-060] the footer rows match Figma on /privacy at each width (strict layer, Light)", async ({
+  page,
+}, info) => {
+  await fresh();
+  await open(page, "/privacy");
+  const w = widthOf(info);
+  await strictFooter(page, w, light);
+  await expectFooterOffsets(page, w);
+});
+
+test("[PGS-060] the 390 bottom row matches the Figma pixels above the drawn overlap (OD-217)", async ({
+  page,
+}, info) => {
+  only(info, 390);
+  await fresh();
+  await open(page, "/");
+  const { band, overlap } = await bottomRowDrawnBand(page);
+  await expectScreenshotMatchesFigma(band, "pages-footer-bottom", {
+    // The band is an empty box over the row, so the copyright is masked by name (the helper masks only the target's
+    // own text); the legal row below y 41 is the OD-217 difference.
+    maskElements: [footerParts(page).copyright, overlap],
+  });
+});
+
+test("[PGS-060] the footer matches the Dark Figma pixels (2062:46856 at 1920, 2062:48871 at 390)", async ({
+  page,
+}, info) => {
+  const w = widthOf(info);
+  test.skip(w !== 1920 && w !== 390, "Dark footer frames are drawn at 1920 and 390");
+  await fresh();
+  await open(page, "/");
+  await setPageTheme(page, "dark", "green");
+  await expectScreenshotMatchesFigma(footerParts(page).wordmark, "pages-footer-wordmark-dark");
+  if (w === 1920) {
+    await expectScreenshotMatchesFigma(footerParts(page).bottomRow, "pages-footer-bottom-dark", {
+      maskElements: [
+        ...(await stripeBoxMasks(page)),
+        ...(await footerParts(page).separators.all()),
+      ],
+      iconBudget: 16,
+    });
+  } else {
+    const { band, overlap } = await bottomRowDrawnBand(page);
+    await expectScreenshotMatchesFigma(band, "pages-footer-bottom-dark", {
+      maskElements: [footerParts(page).copyright, overlap],
+    });
+  }
+});
+
+test("[PGS-110] in forced colors every footer link shows a 2px focus outline", async ({
+  browser,
+}, info) => {
+  only(info, 1440);
+  await fresh();
+  const context = await browser.newContext({
+    forcedColors: "active",
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  await open(page, `${prodOrigin}/privacy`);
+  const links = [
+    page.locator('[data-slot="page-home-link"]'),
+    ...(await footerParts(page).links.all()),
+    ...(await footerParts(page).legal.all()),
+    footerParts(page).backToTop,
+  ];
+  for (const link of links) {
+    await link.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const outline = await link.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        focused: el.matches(":focus-visible"),
+        style: s.outlineStyle,
+        width: s.outlineWidth,
+      };
+    });
+    expect(outline.focused, `${await link.textContent()} focus-visible`).toBe(true);
+    expect(outline.style, `${await link.textContent()}`).not.toBe("none");
+    expect(Number.parseFloat(outline.width)).toBeGreaterThanOrEqual(2);
+  }
+  await context.close();
+});
+
+test("[PGS-060] exactly one footer and one divider before it on /, /experience, a project page, /about, /privacy and a 404; none in the admin", async ({
   page,
   browser,
 }, info) => {
@@ -225,7 +313,14 @@ test("[PGS-060] exactly one footer and one divider before it on /, /experience, 
   const projects = (await (await fx!.api.get(`${prodOrigin}/api/admin/projects`)).json()) as {
     items: { slug: string }[];
   };
-  for (const path of ["/", "/experience", `/projects/${projects.items[0]!.slug}`, "/nope-footer"]) {
+  for (const path of [
+    "/",
+    "/experience",
+    `/projects/${projects.items[0]!.slug}`,
+    "/about",
+    "/privacy",
+    "/nope-footer",
+  ]) {
     await open(page, path);
     const p = footerParts(page);
     await expect(p.footer, path).toHaveCount(1);

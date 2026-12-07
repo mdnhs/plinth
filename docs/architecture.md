@@ -12,8 +12,8 @@ own `<html>`/`<body>` (fonts, `globals.css`, metadata and viewport come from `sr
 - `src/app/(admin)/layout.tsx`, the owner's admin (`/admin/...`). Theme: `getAdminTheme()`.
 
 Navigating between groups is a full page load (Next route-group caveat), which is fine: public, dev and admin never
-link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled`, `/_experience-not-found` and
-`/_projects-not-found` rewrites) render `src/app/global-not-found.tsx` (`experimental.globalNotFound` in
+link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled`, `/_experience-not-found`,
+`/_projects-not-found` and `/_pages-not-found` rewrites) render `src/app/global-not-found.tsx` (`experimental.globalNotFound` in
 `next.config.ts`, PGS-070) with a real HTTP 404: a full document of its own (Next renders no layout for it), with the
 public theme from the cached settings, the `#top` target, the navbar row, the 404 row (`NotFoundView`, copy from
 `getNotFoundCopy()`) and the site footer. It reads only tagged cached queries, so it is prerendered (`/_not-found` is
@@ -28,6 +28,18 @@ menu comes from `getRenderedSections()` (the sections presence registry, the sam
 layout and the global 404 import every presence-registering barrel for its side effects (`experience`, `projects`,
 `education`, `tech-stack`). Back to top is a plain `<a href="#top">` to the focusable first element of `body`.
 
+**About, Privacy and Terms (PGS-072, PGS-080, PGS-090, PGS-113).** `src/app/(site)/{about,privacy,terms}/page.tsx` are
+prerendered (`○`): they read only `getPublicPage(key)` (tags `pages`, `site-settings`) and the cached profile, layout,
+settings and section reads; About composes `ExperienceSection`, `EducationSection` and `TechStackSection` from their
+barrels (the `pages` feature imports no content feature) in drawn order, each only while its About switch is on and
+`getRenderedSections()` lists it. A `notFound()` gives a real 404 only before the shell streams (as for `/experience`),
+and a hide must turn a cached 200 page into a 404 on the next request, so the statuses come from
+`src/proxy.ts` (`pageRouteDecision` from the narrow entry `src/features/pages/proxy.ts`): one direct read of the
+`site_pages` row per request to the three URLs through `lib/visibility.ts` (`isPagePublic`), with the route-status
+statement timeout and deadline, a rewrite to `/_pages-not-found` (the global 404, real HTTP 404) while the page is not
+public, and fail open to the page (its `notFound()` is the backstop). About renders one `ProfilePage` JSON-LD
+(`aboutJsonLd`) behind the Structured data switch; the legal pages and the 404 render none.
+
 **Admin 404 (PGS-075).** `src/app/(admin)/admin/(shell)/[...missing]/page.tsx` calls `notFound()`, rendered by the
 shell's `not-found.tsx` (the Empty State inside the shell; breadcrumb "Admin / Not found"). The admin page route table
 (`ADMIN_PAGE_ROUTES` in `src/features/admin-shell/lib/admin-routes.ts`, kept complete by `admin-routes.test.ts`)
@@ -35,7 +47,9 @@ tells admin pages from unknown admin paths. A signed-out visitor is redirected t
 gap:** the signed-in admin 404 answers HTTP 200. The shell layout and its `loading.tsx` stream before the page's
 `notFound()` runs, and the proxy cannot attach a status to a rewrite (`NextResponse.rewrite(url, { status: 404 })` was
 tried on Next 16.4.6 and still answered 200); a rewrite to an unmatched path would render the public 404 instead of
-the shell. Admin responses carry `X-Robots-Tag: noindex` (SEO-007), so the page is never indexed.
+the shell. Dropping `[...missing]/loading.tsx` was tried too (Pages Task 4): still 200, because the shell layout itself
+streams first, so the boundary stays. Admin responses carry `X-Robots-Tag: noindex` (SEO-007), so the page is never
+indexed.
 
 **Public theme (SET-009, SET-010).** `getPublicTheme()` (`src/server/theme.ts`) maps the owner's saved settings
 (`getSiteSettings()`, `'use cache'`, tag `site-settings`, `cacheLife("max")`) to `{ mode, accent }`. It reads no
