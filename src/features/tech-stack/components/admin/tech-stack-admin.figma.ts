@@ -5,6 +5,10 @@
 import type { ComponentFigma } from "@/shared/lib/figma-types";
 
 export const techStackAdminFigma = {
+  // Content 97:2759: 1104 inside the 40px side padding; header, banner and columns 24 apart (y 32, 114, 204).
+  content: { width: 1104, gap: 24, radius: 0 },
+  // Columns 97:2803: Groups 720 + Settings column 360, 24 apart.
+  columns: { width: 1104, gap: 24, radius: 0 },
   // Page header 97:2780: 1104x58, items-end, gap 16; title block gap 4 (Heading/Admin Page over Body/Small).
   header: { width: 1104, height: 58, gap: 16, radius: 0 },
   title: { font: "heading-admin-page", color: "foreground", radius: 0 },

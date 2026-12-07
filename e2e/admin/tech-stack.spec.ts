@@ -31,6 +31,9 @@ import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { adminNavItemFigma } from "../../src/shared/ui/admin/nav-item/admin-nav-item.figma";
+import { dialogFigma } from "../../src/shared/ui/dialog/dialog.figma";
+import { dropdownMenuFigma } from "../../src/shared/ui/dropdown-menu/dropdown-menu.figma";
+import { menuItemFigma } from "../../src/shared/ui/menu-item/menu-item.figma";
 import {
   ADMIN_DISPLAY,
   ADMIN_STACK,
@@ -204,8 +207,14 @@ async function ready(page: Page) {
   await expect(page.getByRole("heading", { name: "Tech stack", level: 1 })).toBeVisible();
 }
 
-/** Differing pixels allowed per dashed 104px tile (dash phase and anti-aliasing differ from Figma's). */
-const DASHED_TILE_BUDGET = 110;
+/**
+ * Differing pixels allowed beyond the icon and corner budgets (measured 2026-12-07, budget in brackets): a missing
+ * tile, its dashed `destructive-border` (Figma and Chrome lay the dashes out differently) and the 18px upload-04
+ * about 57 to 113 each (110); the dashed Add tile about 5 (10); the GitHub glyph, rasterised from its SVG and shown
+ * at 28px against Figma's vector, about 105 (110). Cards: Frontend 113 (120), Backend & data 195 (230), Tools 110
+ * (120), AI 5 (10).
+ */
+const VISUAL_EXTRA = { missingTile: 110, addTile: 10, githubGlyph: 110 } as const;
 
 /** Card corners (radius 14): Figma clips the Shadow/sm corner rows differently (as Education and Projects). */
 const CARD_CORNERS = 28;
@@ -273,6 +282,44 @@ const centre = async (locator: import("@playwright/test").Locator) => {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
+/** A delete confirm on the shared Dialog `87:873` (the drawn box, header, icon, title and Cancel; the text widths
+ * and the confirm label follow the copy). */
+async function expectDeleteConfirm(confirm: import("@playwright/test").Locator, theme: E2eTheme) {
+  // Radix focuses Cancel on open; its ring is not part of the drawn box: focus the dialog itself first.
+  await confirm.focus();
+  const { width, padding, gap, radius, border, background, shadow } = dialogFigma.content;
+  await expectMatchesFigma(
+    confirm,
+    { width, padding, gap, radius, border, background, shadow },
+    theme,
+  );
+  await expectMatchesFigma(confirm.locator('[data-slot="dialog-icon"]'), dialogFigma.icon, theme);
+  const { font, lineHeight, color } = dialogFigma.title;
+  await expectMatchesFigma(
+    confirm.locator('[data-slot="dialog-title"]'),
+    { height: 24, font, lineHeight, color, radius: 0 },
+    theme,
+  );
+  await expectMatchesFigma(
+    confirm.getByRole("button", { name: "Cancel" }),
+    dialogFigma.cancel,
+    theme,
+  );
+  const confirmButton = dialogFigma.confirm;
+  await expectMatchesFigma(
+    confirm.getByRole("button", { name: "Delete", exact: true }),
+    {
+      height: confirmButton.height,
+      padding: confirmButton.padding,
+      radius: confirmButton.radius,
+      background: confirmButton.background,
+      color: confirmButton.color,
+      font: confirmButton.font,
+    },
+    theme,
+  );
+}
+
 // ----- Figma -----
 
 test("[TEC-030] the header and the Missing logos banner match Figma 97:2780 / 97:2785 (strict Light/Dark/violet, visual Light)", async ({
@@ -284,6 +331,8 @@ test("[TEC-030] the header and the Missing logos banner match Figma 97:2780 / 97
   for (const theme of themes) {
     await applyTheme(page, theme);
     await ready(page);
+    await expectMatchesFigma(page.locator('[data-slot="tech-stack-page"]'), af.content, theme);
+    await expectMatchesFigma(page.locator('[data-slot="tech-stack-columns"]'), af.columns, theme);
     await expectMatchesFigma(header, af.header, theme);
     await expectMatchesFigma(header.locator("h1"), af.title, theme);
     await expectMatchesFigma(header.locator("p"), af.description, theme);
@@ -409,14 +458,15 @@ test("[TEC-031] the four group cards match Figma 97:2805 / 97:2850 / 97:2886 / 9
       .filter({ hasNot: page.getByText("GitHub", { exact: true }) })
       .locator('[data-slot="tech-tile-logo"]')
       .all();
-    // Dashed borders (the missing tiles and the Add tile): Figma and Chrome lay the dashes out differently.
-    const dashed = await c
-      .locator('[data-slot="tech-tile"][data-missing], [data-slot="tech-add-tile"]')
-      .count();
+    const missingTiles = await c.locator('[data-slot="tech-tile"][data-missing]').count();
+    const github = await c.getByText("GitHub", { exact: true }).count();
     await expectScreenshotMatchesFigma(c, baseline, {
       cornerCap: CARD_CORNERS,
       iconBudget: 24,
-      extraBudget: DASHED_TILE_BUDGET * dashed,
+      extraBudget:
+        VISUAL_EXTRA.missingTile * missingTiles +
+        VISUAL_EXTRA.addTile +
+        VISUAL_EXTRA.githubGlyph * github,
       maskElements: masked,
     });
   }
@@ -632,7 +682,30 @@ test("[TEC-036] the group dialog and ⋯ menu on the shared Dialog and DropdownM
       "Move down",
       "Delete group",
     ]);
+    // The shared Dropdown Menu `116:762`: 5 items and the separator before the destructive one, as drawn.
+    await expectMatchesFigma(menu, dropdownMenuFigma.content, theme);
+    await expectMatchesFigma(
+      menu.locator('[data-slot="dropdown-menu-separator"]'),
+      dropdownMenuFigma.separator,
+      theme,
+    );
+    // Items at rest (opened by pointer, nothing highlighted): Move up as a default item, Delete group destructive.
+    await expectMatchesFigma(
+      menu.getByRole("menuitem", { name: "Move up" }),
+      menuItemFigma.default,
+      theme,
+    );
+    await expectMatchesFigma(
+      menu.getByRole("menuitem", { name: "Delete group" }),
+      menuItemFigma.destructive,
+      theme,
+    );
+    await menu.getByRole("menuitem", { name: "Delete group" }).click();
+    const confirm = page.getByRole("dialog", { name: "Delete Tools?" });
+    await expect(confirm).toBeVisible();
+    await expectDeleteConfirm(confirm, theme);
     await page.keyboard.press("Escape");
+    await expect(confirm).toBeHidden();
   }
   await page.getByRole("button", { name: "Frontend actions" }).click();
   await expect(page.getByRole("menuitem", { name: "Move up" })).toHaveAttribute(
@@ -646,12 +719,6 @@ test("[TEC-036] the group dialog and ⋯ menu on the shared Dialog and DropdownM
     "true",
   );
   await page.keyboard.press("Escape");
-  await applyTheme(page, light);
-  await ready(page);
-  await page.getByRole("button", { name: "AI actions" }).click();
-  await page.getByRole("menuitem", { name: "Delete group" }).click();
-  const confirm = page.getByRole("dialog", { name: "Delete AI?" });
-  await expectMatchesFigma(confirm, df.dialog, light);
   await context.close();
 });
 
@@ -1307,6 +1374,8 @@ test("[TEC-042] Delete asks 'Delete <Name>?'; Cancel refocuses the clicked Delet
   await expect(page.getByText("Technology deleted")).toBeVisible();
   await expect(sheet(page)).toBeHidden();
   await expect(tile(page, "VS Code")).toHaveCount(0);
+  // The closing sheet's ?edit= of the deleted id is not taken for an unknown link.
+  await expect(page.getByText("This technology no longer exists")).toHaveCount(0);
   // The delete answered the group's new version: the next tile reorder saves.
   const saved = page.waitForResponse((r) =>
     r.url().endsWith(`/api/admin/tech-stack/groups/${groupIds.get("Tools")}/order`),
@@ -1419,6 +1488,169 @@ test("[TEC-041] a failed save is an inline alert with Retry (no toast under the 
   await context.close();
 });
 
+test("[TEC-042] the technology Delete confirm on the shared Dialog (strict Light/Dark/violet)", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, `/admin/stack?edit=${techIds.get("GitHub")}`);
+  for (const theme of themes) {
+    await applyTheme(page, theme);
+    await expect(sheet(page)).toBeVisible();
+    await sheet(page).getByRole("button", { name: "Delete" }).click();
+    const confirm = page.getByRole("dialog", { name: "Delete GitHub?" });
+    await expect(confirm).toBeVisible();
+    await expectDeleteConfirm(confirm, theme);
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toBeHidden();
+  }
+  await context.close();
+});
+
+test("[TEC-041] inline field errors show on blur, before any save", async ({ browser }) => {
+  const { context, page } = await openPage(browser, `/admin/stack?edit=${techIds.get("GitHub")}`);
+  const dialog = page.getByRole("dialog", { name: "Edit technology" });
+  const name = dialog.getByLabel("Name");
+  await name.fill("   ");
+  await name.blur();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(name).toHaveAccessibleDescription("Enter a name");
+  const initials = dialog.getByLabel("Initials");
+  await initials.fill("ABCD");
+  await initials.blur();
+  await expect(initials).toHaveAttribute("aria-invalid", "true");
+  await expect(initials).toHaveAccessibleDescription("Keep the initials under 3 characters");
+  // Fixing a field clears its error on the next blur.
+  await name.fill("GitHub");
+  await name.blur();
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  await context.close();
+});
+
+test("[TEC-035] a failed tile order save reverts only its group; another group's move saves on its own queue", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/stack");
+  await ready(page);
+  const frontend = `**/api/admin/tech-stack/groups/${groupIds.get("Frontend")}/order`;
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  const frontendCalls: string[] = [];
+  await page.route(frontend, async (route) => {
+    frontendCalls.push(route.request().postData() ?? "");
+    await held;
+    await route.fulfill({ status: 500, json: { error: { code: "internal", message: "boom" } } });
+  });
+  // Frontend: one move held, a second queued behind it in the same list.
+  await tile(page, "React").focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  await page.keyboard.press("Alt+ArrowRight");
+  // AI: a move while Frontend's save is still running.
+  const aiSaved = page.waitForResponse((r) =>
+    r.url().endsWith(`/api/admin/tech-stack/groups/${groupIds.get("AI")}/order`),
+  );
+  await tile(page, "Claude").focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  expect((await aiSaved).status()).toBe(200);
+  release();
+  await expect(page.getByText("Couldn't save changes")).toBeVisible();
+  await expect
+    .poll(() => tileNames(page, "Frontend"))
+    .toEqual(["Next.js", "React", "TypeScript", "Tailwind CSS", "shadcn/ui"]);
+  expect(await tileNames(page, "AI")).toEqual(["OpenAI", "Claude", "Gemini", "MCP"]);
+  // The queued Frontend save was dropped with the failed one.
+  await expect.poll(() => frontendCalls.length).toBe(1);
+  await page.unroute(frontend);
+  await page.reload();
+  await ready(page);
+  expect(await tileNames(page, "Frontend")).toEqual([
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Tailwind CSS",
+    "shadcn/ui",
+  ]);
+  expect(await tileNames(page, "AI")).toEqual(["OpenAI", "Claude", "Gemini", "MCP"]);
+  await context.close();
+});
+
+test("[TEC-043] Cancel on a dirty sheet asks the leave dialog; a clean Cancel closes at once", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/stack");
+  await ready(page);
+  await tile(page, "GitHub").click();
+  await sheet(page).getByLabel("Name").fill("GitHub Actions");
+  await sheet(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(leaveDialog(page)).toContainText(
+    "You changed 1 field on this technology. If you leave now, those changes are lost.",
+  );
+  await leaveDialog(page).getByRole("button", { name: "Keep editing" }).click();
+  await expect(sheet(page).getByLabel("Name")).toHaveValue("GitHub Actions");
+  await sheet(page).getByRole("button", { name: "Cancel" }).click();
+  await leaveDialog(page).getByRole("button", { name: "Discard changes" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(tile(page, "GitHub")).toBeFocused();
+  await tile(page, "GitHub").click();
+  await sheet(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(leaveDialog(page)).toHaveCount(0);
+  await context.close();
+});
+
+test("[TEC-043] navigating away from a dirty sheet asks first: the in-sheet settings link and a page unload", async ({
+  browser,
+}) => {
+  await resetStack(db!, { storage: "none" });
+  const { context, page } = await openPage(browser, `/admin/stack?edit=${techIds.get("GitHub")}`);
+  await sheet(page).getByLabel("Name").fill("GitHub Actions");
+  // A full page unload (reload, close, typed URL) is the browser's own leave prompt (ADM-038).
+  let prompted = "";
+  page.once("dialog", (d) => {
+    prompted = d.type();
+    void d.dismiss();
+  });
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => prompted).toBe("beforeunload");
+  const tab = await context.newPage();
+  await serveLogos(tab);
+  await tab.goto(`${prodOrigin}/admin/stack?edit=${techIds.get("GitHub")}`);
+  await sheet(tab).getByLabel("Name").fill("GitHub Actions");
+  const link = sheet(tab).getByRole("link", { name: "Configure Storage" });
+  await link.click();
+  await expect(leaveDialog(tab)).toBeVisible();
+  await leaveDialog(tab).getByRole("button", { name: "Keep editing" }).click();
+  await expect(tab).toHaveURL(/\/admin\/stack\?edit=/);
+  await expect(sheet(tab).getByLabel("Name")).toHaveValue("GitHub Actions");
+  await link.click();
+  await leaveDialog(tab).getByRole("button", { name: "Discard changes" }).click();
+  await expect(tab).toHaveURL(/\/admin\/settings#storage$/);
+  await context.close();
+});
+
+test("[TEC-036] a group delete from a stale second tab answers 409: the inline Reload, then the delete", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/stack");
+  await ready(page);
+  await fromSecondTab(context, "put", `/groups/${groupIds.get("AI")}/order`, {
+    ids: ["OpenAI", "Claude", "Gemini", "MCP"].map((n) => techIds.get(n)!),
+    version: await groupVersion("AI"),
+  });
+  await page.getByRole("button", { name: "AI actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete group" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete AI?" });
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  const alert = confirm.getByRole("alert");
+  await expect(alert).toContainText("This group changed in another tab.");
+  await expect(alert.getByRole("button", { name: "Reload" })).toBeFocused();
+  await alert.getByRole("button", { name: "Reload" }).click();
+  await expect(alert).toHaveCount(0);
+  expect(await tileNames(page, "AI")).toEqual(["OpenAI", "Claude", "Gemini", "MCP"]);
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Group deleted")).toBeVisible();
+  await expect(card(page, "AI")).toHaveCount(0);
+  await context.close();
+});
+
 // ----- 409 from a second tab -----
 
 test("[TEC-041] a save from a stale second tab answers 409: the inline alert's Reload takes focus, after the leave dialog", async ({
@@ -1484,7 +1716,6 @@ test("[TEC-042] a delete from a stale second tab answers 409: Reload keeps the f
   const alert = dialog.getByRole("alert");
   await expect(alert).toContainText("This technology changed in another tab.");
   await expect(confirm).toBeHidden();
-  await page.waitForTimeout(100);
   await expect(alert.getByRole("button", { name: "Reload" })).toBeFocused();
   await expect(tile(page, "Figma (other tab)")).toBeVisible();
   await alert.getByRole("button", { name: "Reload" }).click();
