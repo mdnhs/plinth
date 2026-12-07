@@ -76,7 +76,11 @@ export const DISPLAY_DEFAULTS: DisplaySettings = {
   scrollSpeed: "slow",
 };
 
-const version = z.number().int().min(1);
+/** The int4 maximum: a larger version is a 400 at `version`, never a Postgres range error (500). */
+const MAX_VERSION = 2_147_483_647;
+const version = z.number().int().min(1).max(MAX_VERSION);
+/** A version that is 0 before the first write (settings, group order). */
+const versionFromZero = z.number().int().min(0).max(MAX_VERSION);
 
 /** `PUT /api/admin/tech-stack/technologies/:id` (TEC-004): the fields plus the version they were read at. */
 export const technologySaveInputSchema = z.strictObject({
@@ -96,19 +100,17 @@ export const techStackVersionInputSchema = z.strictObject({ version });
 /** `PUT /api/admin/tech-stack/settings` (TEC-010): the options plus the settings version (0 before the first save). */
 export const displaySettingsSaveInputSchema = z.strictObject({
   settings: displaySettingsSchema,
-  version: z.number().int().min(0),
+  version: versionFromZero,
 });
 
 /**
- * Both order bodies (TEC-009): every id once plus the order version. Ids are uuids, so a malformed one answers 400
- * with its path and never reaches Postgres.
+ * Both order bodies (TEC-009): the ids plus the order version. Ids are uuids, so a malformed one answers 400 with
+ * its path and never reaches Postgres. A missing, extra, foreign or repeated id is a mismatched id set, which the
+ * service answers with 409 `order_mismatch` (TEC-009), so the schema does not refuse duplicates itself.
  */
 export const techStackOrderInputSchema = z.strictObject({
-  ids: z
-    .array(z.uuid())
-    .max(500)
-    .refine((ids) => new Set(ids).size === ids.length, "Each item appears once"),
-  version: z.number().int().min(0),
+  ids: z.array(z.uuid()).max(500),
+  version: versionFromZero,
 });
 
 /**

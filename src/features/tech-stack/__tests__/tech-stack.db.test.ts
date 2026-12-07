@@ -296,12 +296,19 @@ describe.skipIf(Boolean(notReady))("tech stack data and service", { timeout: 60_
     });
   });
 
-  it("[TEC-002] the public read and the reference source rethrow any error other than a missing table", async () => {
+  it("[TEC-002] the public read rethrows any error other than a missing table", async () => {
     const down = () => {
       throw Object.assign(new Error("connection refused"), { code: "08006" });
     };
     const broken = { select: () => ({ from: down }) } as unknown as typeof db;
     await expect(readVisibleTechStack(broken)).rejects.toThrow("connection refused");
+  });
+
+  it("[TEC-015] the reference source rethrows any error other than a missing table", async () => {
+    const down = () => {
+      throw Object.assign(new Error("connection refused"), { code: "08006" });
+    };
+    const broken = { select: () => ({ from: down }) } as unknown as typeof db;
     await expect(techStackReferencesUploadKey(broken, "k")).rejects.toThrow("connection refused");
   });
 
@@ -654,6 +661,23 @@ describe.skipIf(Boolean(notReady))("tech stack data and service", { timeout: 60_
     });
   });
 
+  it("[TEC-006] non-ASCII group names are unique case-insensitively too, whatever the database collation", async () => {
+    const taken = { ok: false, code: "name_taken" };
+    expect((await service.createGroup({ name: "DONNÉES" })).ok).toBe(true);
+    expect(await service.createGroup({ name: "données" })).toMatchObject(taken);
+    // A decomposed "é" (e + combining acute) is the same name as the composed one.
+    expect(await service.createGroup({ name: "donne\u0301es" })).toMatchObject(taken);
+    expect((await service.createGroup({ name: "Фронт" })).ok).toBe(true);
+    expect(await service.createGroup({ name: "ФРОНТ" })).toMatchObject(taken);
+    const other = await group("Other");
+    expect(await service.renameGroup(other.id, { name: "фронт" }, other.version)).toMatchObject(
+      taken,
+    );
+    expect((await db.select().from(techStackGroups)).map((g) => g.name).sort()).toEqual(
+      ["DONNÉES", "Other", "Фронт"].sort(),
+    );
+  });
+
   it("[TEC-007] a group is appended at the end and bumps the group order version without a revalidation", async () => {
     const first = await service.createGroup({ name: "Frontend" });
     const second = await service.createGroup({ name: " Backend & data " });
@@ -937,6 +961,42 @@ describe.skipIf(Boolean(notReady))("tech stack data and service", { timeout: 60_
       1,
     );
     expect(again.ok && again.settingsVersion).toBe(2);
+  });
+
+  it("[TEC-010] a settings save answers the values and the version it wrote, even when another save lands right after", async () => {
+    const mine = {
+      autoScroll: true,
+      showNames: false,
+      grayscaleUntilHover: true,
+      scrollSpeed: "fast",
+    };
+    // A database whose transactions are followed at once by another tab's committed save.
+    const racing = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop === "transaction") {
+          return async (...args: Parameters<typeof db.transaction>) => {
+            const result = await target.transaction(...args);
+            await target
+              .update(techStackSettings)
+              .set({
+                showNames: true,
+                scrollSpeed: "slow",
+                version: sql`${techStackSettings.version} + 1`,
+              })
+              .where(eq(techStackSettings.id, 1));
+            return result;
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    expect(await service.saveDisplaySettings(mine, 0, { db: racing })).toEqual({
+      ok: true,
+      settings: mine,
+      settingsVersion: 1,
+    });
+    expect((await service.readAdminTechStack()).settingsVersion).toBe(2);
   });
 
   it("[TEC-010] a stale settings version answers version_conflict and writes nothing; a group write does not move it", async () => {

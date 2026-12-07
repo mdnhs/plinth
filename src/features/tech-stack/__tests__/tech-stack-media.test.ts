@@ -159,7 +159,7 @@ describe("tech stack logo pipeline", () => {
     expect(await storage.get(key)).not.toBeNull();
   });
 
-  it("[TEC-012] processing without configured storage throws storage_not_configured", async () => {
+  it("[TEC-014] processing without configured storage throws storage_not_configured", async () => {
     await expect(
       processTechStackMedia(
         { key: uploadKey("png"), kind: "logo" },

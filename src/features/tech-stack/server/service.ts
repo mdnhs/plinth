@@ -29,6 +29,7 @@ import {
 import { readTechnologyKeys } from "./key-references";
 import { cleanupTechStackMedia, type TechStackMediaDeps } from "./media";
 import {
+  GroupNameTakenError,
   OrderMismatchError,
   TechStackMissingError,
   insertGroup,
@@ -36,7 +37,6 @@ import {
   readAdminGroup as readAdminGroupRow,
   readAdminTechStack as readAdminTechStackRows,
   readAdminTechnology as readAdminTechnologyRow,
-  readDisplaySettings,
   readTechnologyWriteState,
   readVisibleTechStack,
   removeGroup,
@@ -83,7 +83,7 @@ function failureOf(error: unknown): NotFound | VersionConflict | OrderMismatch |
   if (error instanceof TechStackMissingError) return notFound;
   if (error instanceof VersionConflictError) return versionConflict;
   if (error instanceof OrderMismatchError) return orderMismatch;
-  if (isUniqueViolation(error)) return nameTaken;
+  if (error instanceof GroupNameTakenError || isUniqueViolation(error)) return nameTaken;
   throw error;
 }
 
@@ -145,7 +145,7 @@ export async function createGroup(
   try {
     created = await insertGroup(database, parsed.input.name);
   } catch (error) {
-    if (isUniqueViolation(error)) return nameTaken;
+    if (error instanceof GroupNameTakenError || isUniqueViolation(error)) return nameTaken;
     throw error;
   }
   const group = await readAdminGroupRow(database, created.id);
@@ -351,11 +351,8 @@ export async function saveDisplaySettings(
   if (!parsed.ok) return parsed;
   const database = db(deps);
   try {
-    const settingsVersion = await commitPublic(() =>
-      writeDisplaySettings(database, parsed.input, version),
-    );
-    const current = await readDisplaySettings(database);
-    return { ok: true, settings: current.settings, settingsVersion };
+    const written = await commitPublic(() => writeDisplaySettings(database, parsed.input, version));
+    return { ok: true, settings: written.settings, settingsVersion: written.version };
   } catch (error) {
     if (error instanceof VersionConflictError) return versionConflict;
     throw error;

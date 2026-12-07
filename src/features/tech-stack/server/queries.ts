@@ -38,6 +38,14 @@ export class TechStackMissingError extends Error {
   }
 }
 
+/** Another group already has this name, case-insensitively (TEC-006, OD-180; the service answers `name_taken`). */
+export class GroupNameTakenError extends Error {
+  constructor() {
+    super("A group with this name already exists");
+    this.name = "GroupNameTakenError";
+  }
+}
+
 /** A reorder whose ids are not the current set exactly once (TEC-009; the service answers `order_mismatch`). */
 export class OrderMismatchError extends Error {
   constructor() {
@@ -219,14 +227,6 @@ export async function readAdminGroup(db: Executor, id: string): Promise<AdminGro
   return row ? toAdminGroup(row, techs, meta.publicBaseUrl) : null;
 }
 
-/** The current display settings and their version (TEC-010). */
-export async function readDisplaySettings(
-  db: Executor,
-): Promise<{ settings: DisplaySettings; version: number }> {
-  const state = await readSettings(db);
-  return { settings: state.display, version: state.version };
-}
-
 /** Creates the settings row with the defaults when it is missing (both versions 0). */
 async function ensureSettingsRow(tx: Tx): Promise<void> {
   await tx.insert(techStackSettings).values({ id: 1 }).onConflictDoNothing();
@@ -267,6 +267,40 @@ async function bumpGroupVersion(tx: Tx, groupId: string): Promise<number> {
   return row.version;
 }
 
+/**
+ * The comparison form of a group name (TEC-006, OD-180): NFC-normalised (a composed and a decomposed "é" are the
+ * same name) and lower-cased with the locale-independent Unicode mapping, so "DONNÉES" / "données" and "ФРОНТ" /
+ * "фронт" clash whatever the database collation. Caseless scripts such as Bengali compare as typed.
+ */
+export function groupNameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase();
+}
+
+/**
+ * Throws `GroupNameTakenError` when another group's name folds to the same key. Callers hold the settings row lock,
+ * so two concurrent creates or renames cannot both pass the check. The `lower(name)` unique index stays as a
+ * second guard for the cases Postgres folds itself.
+ */
+async function assertGroupNameFree(tx: Tx, name: string, exceptId?: string): Promise<void> {
+  const key = groupNameKey(name);
+  const rows = await tx
+    .select({ id: techStackGroups.id, name: techStackGroups.name })
+    .from(techStackGroups);
+  if (rows.some((row) => row.id !== exceptId && groupNameKey(row.name) === key)) {
+    throw new GroupNameTakenError();
+  }
+}
+
+/** Locks the settings row (creating it when missing) without changing it: serialises group name checks. */
+async function lockSettingsRow(tx: Tx): Promise<void> {
+  await ensureSettingsRow(tx);
+  await tx
+    .select({ id: techStackSettings.id })
+    .from(techStackSettings)
+    .where(eq(techStackSettings.id, 1))
+    .for("update");
+}
+
 /** Appends a group at the end (TEC-007) with version 1 and bumps the group order version. */
 export async function insertGroup(
   db: Db,
@@ -274,6 +308,7 @@ export async function insertGroup(
 ): Promise<{ id: string; groupsVersion: number }> {
   return db.transaction(async (tx) => {
     const groupsVersion = await bumpGroupsVersion(tx);
+    await assertGroupNameFree(tx, name);
     const [next] = await tx
       .select({ position: sql<number>`coalesce(max(${techStackGroups.position}) + 1, 0)::int` })
       .from(techStackGroups);
@@ -306,6 +341,8 @@ export async function writeGroupName(
   version: number,
 ): Promise<{ hasVisible: boolean }> {
   return db.transaction(async (tx) => {
+    await lockSettingsRow(tx);
+    await assertGroupNameFree(tx, name, id);
     const [row] = await tx
       .update(techStackGroups)
       .set({ name, version: sql`${techStackGroups.version} + 1` })
@@ -623,21 +660,30 @@ export async function writeTechnologyOrder(
 
 /**
  * Writes the display settings (TEC-010) when `version` is the current settings version (0 before the first save),
- * creating the row on first use, and bumps it. Returns the new version.
+ * creating the row on first use, and bumps it. Returns the values and the version this write stored (`RETURNING`),
+ * never a later read, so a save that lands right after cannot pair its values with this version.
  */
 export async function writeDisplaySettings(
   db: Db,
   settings: DisplaySettings,
   version: number,
-): Promise<number> {
+): Promise<{ settings: DisplaySettings; version: number }> {
   return db.transaction(async (tx) => {
     await ensureSettingsRow(tx);
     const [row] = await tx
       .update(techStackSettings)
       .set({ ...settings, version: sql`${techStackSettings.version} + 1` })
       .where(and(eq(techStackSettings.id, 1), eq(techStackSettings.version, version)))
-      .returning({ version: techStackSettings.version });
+      .returning();
     if (!row) throw new VersionConflictError("The display settings changed; reload and try again");
-    return row.version;
+    return {
+      settings: {
+        autoScroll: row.autoScroll,
+        showNames: row.showNames,
+        grayscaleUntilHover: row.grayscaleUntilHover,
+        scrollSpeed: row.scrollSpeed,
+      },
+      version: row.version,
+    };
   });
 }

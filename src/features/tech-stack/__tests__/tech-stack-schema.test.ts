@@ -7,8 +7,12 @@ import {
   groupInputSchema,
   scrollSpeeds,
   techStackMediaProcessInputSchema,
+  displaySettingsSaveInputSchema,
+  groupSaveInputSchema,
   techStackOrderInputSchema,
+  techStackVersionInputSchema,
   technologyInputSchema,
+  technologySaveInputSchema,
   technologyLogoVariants,
 } from "../schemas/tech-stack";
 
@@ -109,11 +113,31 @@ describe("tech stack input validation", () => {
     ]);
   });
 
-  it("[TEC-006] order bodies take uuids once each", () => {
+  it("[TEC-009] order bodies take uuids and leave a repeated id to the service, which answers 409", () => {
     const a = "00000000-0000-4000-8000-00000000c001";
     expect(paths(techStackOrderInputSchema, { ids: [a], version: 0 })).toBeNull();
     expect(paths(techStackOrderInputSchema, { ids: [a, "x"], version: 1 })).toEqual(["ids.1"]);
-    expect(paths(techStackOrderInputSchema, { ids: [a, a], version: 1 })).toEqual(["ids"]);
+    // A duplicate is a mismatched id set (TEC-009: 409 order_mismatch), not a malformed body.
+    expect(paths(techStackOrderInputSchema, { ids: [a, a], version: 1 })).toBeNull();
+    expect(
+      paths(techStackOrderInputSchema, { ids: Array.from({ length: 501 }, () => a), version: 1 }),
+    ).toEqual(["ids"]);
+  });
+
+  it("[TEC-020] every version is capped at the int4 maximum, so an oversized one is a 400, not a database error", () => {
+    const max = 2_147_483_647;
+    const a = "00000000-0000-4000-8000-00000000c001";
+    const bodies = [
+      [technologySaveInputSchema, { technology: input(), version: max + 1 }],
+      [groupSaveInputSchema, { group: { name: "Frontend" }, version: max + 1 }],
+      [techStackVersionInputSchema, { version: max + 1 }],
+      [displaySettingsSaveInputSchema, { settings: DISPLAY_DEFAULTS, version: max + 1 }],
+      [techStackOrderInputSchema, { ids: [a], version: max + 1 }],
+    ] as const;
+    for (const [schema, body] of bodies) {
+      expect(paths(schema, body)).toEqual(["version"]);
+      expect(paths(schema, { ...body, version: max })).toBeNull();
+    }
   });
 });
 
