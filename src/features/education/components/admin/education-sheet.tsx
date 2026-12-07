@@ -342,8 +342,16 @@ export function EducationSheet({
   const requestClose = useSideSheetClose(dirtyCount, onClose);
   // The Delete control (desktop button or mobile link) that opened the confirm, for the focus after Cancel.
   const deleteOpener = useRef<HTMLElement | null>(null);
-  const openConfirm = () => {
-    deleteOpener.current = document.activeElement as HTMLElement | null;
+  // The clicked control itself: Safari (iOS and macOS) does not focus a tapped or clicked button, so the active
+  // element is then `body`, which must not be taken as the opener (focus would be lost after Cancel).
+  const openConfirm = (event?: { currentTarget?: EventTarget | null }) => {
+    const target = event?.currentTarget ?? document.activeElement;
+    deleteOpener.current =
+      target instanceof HTMLElement &&
+      target !== document.body &&
+      target !== document.documentElement
+        ? target
+        : null;
     setConfirmDelete(true);
   };
   const pending = saving || deleting;

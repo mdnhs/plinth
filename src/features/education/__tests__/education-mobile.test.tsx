@@ -351,6 +351,21 @@ describe("Education admin mobile (EDU-050, EDU-051)", () => {
     }
   });
 
+  it("[EDU-051] Cancel returns focus to the Delete link also when the tap did not focus it (Safari)", async () => {
+    const user = userEvent.setup();
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit education" });
+    const bar = sheet.querySelector<HTMLElement>('[data-slot="mobile-action-bar"]')!;
+    const del = within(bar).getByRole("button", { name: "Delete" });
+    // Safari does not focus a tapped button: the active element stays `body` while the click runs.
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(del);
+    const confirm = await screen.findByRole("dialog", { name: "Delete this entry?" });
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(del).toHaveFocus());
+  });
+
   it("[EDU-051] a new entry: Add education is the one button, no Delete, no status yet", async () => {
     setup(list(), "?edit=new");
     const sheet = await screen.findByRole("dialog", { name: "Add education" });
