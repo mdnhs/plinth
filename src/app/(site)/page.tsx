@@ -10,7 +10,12 @@ import {
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
 import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
-import { getHomepageLayout, SECTION_META, type SectionConfig } from "@/features/sections";
+import {
+  getHomepageLayout,
+  navLabelOf,
+  SECTION_META,
+  type SectionConfig,
+} from "@/features/sections";
 import { buildMetadata, JsonLd } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
@@ -43,7 +48,7 @@ async function layoutSections(
       const title = section.title ?? SECTION_META.experience.label;
       rendered.push({
         id: "experience",
-        label: SECTION_META.experience.shortLabel,
+        label: navLabelOf(SECTION_META.experience),
         node: (
           <ExperienceSection
             key="experience"
@@ -59,7 +64,7 @@ async function layoutSections(
       const title = section.title ?? SECTION_META.projects.label;
       rendered.push({
         id: "projects",
-        label: SECTION_META.projects.shortLabel,
+        label: navLabelOf(SECTION_META.projects),
         node: (
           <ProjectsSection
             key="projects"
@@ -75,7 +80,7 @@ async function layoutSections(
       const title = section.title ?? SECTION_META.education.label;
       rendered.push({
         id: "education",
-        label: SECTION_META.education.shortLabel,
+        label: navLabelOf(SECTION_META.education),
         node: (
           <EducationSection
             key="education"

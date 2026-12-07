@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { useReorderList } from "./use-reorder-list";
@@ -186,5 +186,145 @@ describe("useReorderList", () => {
     unmount();
     pointer("pointerup");
     expect(onCommit).not.toHaveBeenCalled();
+  });
+});
+
+type Tile = { id: string };
+const tiles: Tile[] = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+
+/** A two-column grid of 100px tiles (a b / c d); a tile is a focusable button that takes the key presses. */
+function GridHarness({ onCommit }: { onCommit: (next: Tile[], previous: Tile[]) => void }) {
+  const [list, setList] = useState(tiles);
+  const reorder = useReorderList({
+    items: list,
+    getId: (i) => i.id,
+    getLabel: (i) => i.id,
+    onPreview: setList,
+    onCommit,
+    orientation: "grid",
+    positionContext: "Frontend",
+  });
+  const { announcement, bindTouchArea } = reorder;
+  return (
+    <>
+      <p data-testid="live" aria-live="polite">
+        {announcement}
+      </p>
+      <ul ref={bindTouchArea} data-testid="grid">
+        {list.map((item) => (
+          <li
+            key={item.id}
+            data-testid="tile"
+            ref={(el) => {
+              reorder.register(item.id)(el);
+              if (el) {
+                const at = tiles.findIndex((i) => i.id === item.id);
+                const left = (at % 2) * 100;
+                const top = Math.floor(at / 2) * 100;
+                el.getBoundingClientRect = () =>
+                  ({ left, top, width: 100, height: 100 }) as DOMRect;
+              }
+            }}
+          >
+            <button
+              type="button"
+              aria-label={`Tile ${item.id}`}
+              onKeyDown={(e) => reorder.onHandleKeyDown(item.id, e)}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                reorder.onHandlePointerDown(item.id, e);
+              }}
+            >
+              {item.id}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+const live = (container: HTMLElement) => container.querySelector("[data-testid=live]")!.textContent;
+
+const gridOrder = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-testid=tile]")].map((el) => el.textContent).join("");
+
+function press(container: HTMLElement, id: string, init: KeyboardEventInit) {
+  const button = container.querySelector(`[aria-label="Tile ${id}"]`)!;
+  return fireEvent.keyDown(button, init);
+}
+
+function gridDrag(container: HTMLElement, id: string, x: number, y: number) {
+  const handle = container.querySelector(`[aria-label="Tile ${id}"]`)!;
+  act(() => {
+    handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+  });
+  act(() => {
+    const move = new Event("pointermove") as Event & { clientX: number; clientY: number };
+    move.clientX = x;
+    move.clientY = y;
+    window.dispatchEvent(move);
+  });
+  act(() => {
+    window.dispatchEvent(new Event("pointerup"));
+  });
+}
+
+describe("useReorderList grid mode", () => {
+  it("[TEC-035] Alt+ArrowRight and Alt+ArrowDown move a tile one place in reading order and save each move", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    press(container, "a", { key: "ArrowRight", altKey: true });
+    expect(gridOrder(container)).toBe("bacd");
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    press(container, "a", { key: "ArrowDown", altKey: true });
+    expect(gridOrder(container)).toBe("bcad");
+    expect(onCommit).toHaveBeenCalledTimes(2);
+  });
+
+  it("[TEC-035] Alt+ArrowLeft and Alt+ArrowUp move a tile one place back", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    press(container, "d", { key: "ArrowLeft", altKey: true });
+    expect(gridOrder(container)).toBe("abdc");
+    press(container, "d", { key: "ArrowUp", altKey: true });
+    expect(gridOrder(container)).toBe("adbc");
+  });
+
+  it("[TEC-035] plain arrows, Enter and Space keep their button meaning and do not reorder", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Enter", " "]) {
+      const notPrevented = press(container, "b", { key });
+      expect(notPrevented).toBe(true);
+    }
+    expect(gridOrder(container)).toBe("abcd");
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("[TEC-035] the first tile cannot move back and the last cannot move forward; the live region says so", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    press(container, "a", { key: "ArrowLeft", altKey: true });
+    expect(live(container)).toBe("a is already first, position 1 of 4 in Frontend.");
+    press(container, "d", { key: "ArrowDown", altKey: true });
+    expect(live(container)).toBe("d is already last, position 4 of 4 in Frontend.");
+    expect(gridOrder(container)).toBe("abcd");
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("[TEC-035] a keyboard move is announced with the new position", () => {
+    const { container } = render(<GridHarness onCommit={vi.fn()} />);
+    press(container, "b", { key: "ArrowRight", altKey: true });
+    expect(live(container)).toBe("b, position 3 of 4 in Frontend");
+  });
+
+  it("[TEC-035] a pointer drop lands on the tile whose centre is nearest in two dimensions", () => {
+    const onCommit = vi.fn();
+    const { container } = render(<GridHarness onCommit={onCommit} />);
+    // (150, 150) is the centre of the bottom-right tile "d": a goes there, in reading order b c d a.
+    gridDrag(container, "a", 150, 150);
+    expect(gridOrder(container)).toBe("bcda");
+    expect(onCommit).toHaveBeenCalledTimes(1);
   });
 });

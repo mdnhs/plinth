@@ -31,6 +31,14 @@ export type ReorderListOptions<T> = {
   /** Local reorder while moving (the caller owns the list state). */
   onPreview: (next: T[]) => void;
   disabled?: boolean;
+  /**
+   * `vertical` (default): Space picks up, ↑/↓ move, Space drops. `grid` (tiles in a wrapping grid): Alt+←/→/↑/↓
+   * moves the focused item one place in reading order and saves at once; plain arrows, Enter and Space are left to
+   * the focused control (TEC-035). The pointer drop is the nearest item centre in two dimensions in both modes.
+   */
+  orientation?: "vertical" | "grid";
+  /** Grid mode: the container named at the end of each position text ("Ana, position 3 of 7 in Frontend"). */
+  positionContext?: string;
 };
 
 /**
@@ -45,6 +53,8 @@ export function useReorderList<T>({
   onCommit,
   onPreview,
   disabled,
+  orientation = "vertical",
+  positionContext,
 }: ReorderListOptions<T>) {
   const [keyboardId, setKeyboardId] = useState<string | null>(null);
   const [pointerId, setPointerId] = useState<string | null>(null);
@@ -88,6 +98,30 @@ export function useReorderList<T>({
       const index = list.findIndex((item) => getId(item) === id);
       if (index === -1) return;
       const label = getLabel(list[index]!);
+      if (orientation === "grid") {
+        const inContext = positionContext ? ` in ${positionContext}` : "";
+        // TEC-035: only Alt+arrows act; every other key keeps its button meaning.
+        if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const step =
+          event.key === "ArrowUp" || event.key === "ArrowLeft"
+            ? -1
+            : event.key === "ArrowDown" || event.key === "ArrowRight"
+              ? 1
+              : 0;
+        if (step === 0) return;
+        event.preventDefault();
+        const to = index + step;
+        if (to < 0 || to >= list.length) {
+          setAnnouncement(
+            `${label} is already ${step < 0 ? "first" : "last"}, position ${index + 1} of ${list.length}${inContext}.`,
+          );
+          return;
+        }
+        preview(moveItem(list, index, to));
+        setAnnouncement(`${label}, position ${to + 1} of ${list.length}${inContext}`);
+        onCommit(itemsRef.current.slice(), list);
+        return;
+      }
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         if (keyboardId === null) {
@@ -128,7 +162,7 @@ export function useReorderList<T>({
       preview(moveItem(list, index, target));
       setAnnouncement(`${label}, position ${target + 1} of ${list.length}`);
     },
-    [disabled, getId, getLabel, keyboardId, onCommit, preview],
+    [disabled, getId, getLabel, keyboardId, onCommit, orientation, positionContext, preview],
   );
 
   /**

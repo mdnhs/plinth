@@ -5,6 +5,8 @@ export type SectionMeta = {
   type: SectionType;
   label: string;
   shortLabel: string;
+  /** The home navbar item when it differs from `shortLabel` (OD-184: the drawn `Nav / Stack`). */
+  navLabel?: string;
   icon: IconName;
   editHref: string;
 };
@@ -42,6 +44,7 @@ export const SECTION_META: Record<SectionType, SectionMeta> = {
     type: "stack",
     label: "Tech stack",
     shortLabel: "Tech stack",
+    navLabel: "Stack",
     icon: "code",
     editHref: "/admin/stack",
   },
@@ -85,3 +88,7 @@ export function formatSavedTimestamp(date: Date | string | null): string {
   return `${diffDay}d ago`;
 }
 
+/** The text of a section's home navbar item: `navLabel` when set, else `shortLabel`. */
+export function navLabelOf(meta: Pick<SectionMeta, "navLabel" | "shortLabel">): string {
+  return meta.navLabel ?? meta.shortLabel;
+}

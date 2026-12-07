@@ -28,11 +28,15 @@ vi.mock("@/features/projects", () => ({
     <section data-testid="projects" data-props={JSON.stringify(props)} />
   ),
 }));
-vi.mock("@/features/sections", async (importOriginal) => ({
-  getHomepageLayout: () => getHomepageLayout(),
-  // The real labels (a plain constant), so the section title and navbar label fallbacks are the shipped ones.
-  SECTION_META: (await importOriginal<typeof import("@/features/sections")>()).SECTION_META,
-}));
+vi.mock("@/features/sections", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/features/sections")>();
+  return {
+    getHomepageLayout: () => getHomepageLayout(),
+    // The real labels (a plain constant) and label helper, so the section title and navbar label are the shipped ones.
+    SECTION_META: real.SECTION_META,
+    navLabelOf: real.navLabelOf,
+  };
+});
 
 vi.mock("@/features/profile", () => ({
   getPublishedProfile: () => getPublishedProfile(),

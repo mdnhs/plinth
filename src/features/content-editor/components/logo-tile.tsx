@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { initialsOf } from "@/shared/ui/avatar";
 
@@ -18,12 +19,15 @@ export function LogoTile({
   logoUrl,
   size,
   alt = "",
+  fallback,
 }: {
   company: string;
   logoUrl: string | null;
   size: keyof typeof SIZES;
   /** Empty when the company name is printed next to the tile. */
   alt?: string;
+  /** Shown in the tile instead of the initials when there is no logo (a stored monogram). */
+  fallback?: ReactNode;
 }) {
   const s = SIZES[size];
   if (logoUrl) {
@@ -46,7 +50,7 @@ export function LogoTile({
       aria-hidden="true"
       className={`flex shrink-0 items-center justify-center overflow-hidden bg-primary text-primary-foreground ${s.box} ${s.text}`}
     >
-      {initialsOf(company || "?")}
+      {fallback ?? initialsOf(company || "?")}
     </span>
   );
 }
