@@ -29,7 +29,7 @@ const EMPLOYMENT_OPTIONS = employmentTypes.map((type) => ({
 }));
 
 /** The company logo row props (`100:5222`, OD-94); the shared `LogoField` with the Experience label and helper. */
-export type LogoRowProps = {
+export type BasicsLogoProps = {
   logoUrl: string | null;
   fileName: string | null;
   hasLogo: boolean;
@@ -47,7 +47,7 @@ export function BasicsCard({
   errors,
   validate,
   logo,
-}: EditorFields & { logo: LogoRowProps }) {
+}: EditorFields & { logo: BasicsLogoProps }) {
   return (
     <EditorCard
       slotPrefix="experience"

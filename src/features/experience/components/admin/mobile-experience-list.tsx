@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { mediaUrl, LogoTile, logoVariantKey } from "@/features/content-editor/client";
+import { LogoTile, logoVariantKey, mediaUrl } from "@/features/content-editor/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { Icon } from "@/shared/ui/icon/icon";
 import { SegmentedControl } from "@/shared/ui/segmented-control";

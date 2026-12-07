@@ -16,9 +16,9 @@ import {
 } from "@/features/admin-shell/client";
 import {
   GalleryCard,
+  logoVariantKey,
   mediaUrl,
   useGalleryEditor,
-  logoVariantKey,
 } from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { AdminSaveBar, type AdminSaveBarState } from "@/shared/ui/admin/save-bar";

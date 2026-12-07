@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { ReadinessList, LogoTile } from "@/features/content-editor/client";
+import { LogoTile, ReadinessList } from "@/features/content-editor/client";
 import type { ExperienceSnapshotRow } from "@/server/db/schema";
 import { Icon } from "@/shared/ui/icon/icon";
 import { readinessChecks } from "../../lib/admin";

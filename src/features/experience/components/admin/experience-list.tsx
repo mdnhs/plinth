@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminFetch, showApiErrorToast } from "@/features/admin-shell/client";
-import { mediaUrl, LogoTile, logoVariantKey } from "@/features/content-editor/client";
+import { LogoTile, logoVariantKey, mediaUrl } from "@/features/content-editor/client";
 import { useReorderList } from "@/shared/lib/use-reorder-list";
 import { useSerialSaves } from "@/shared/lib/use-serial-saves";
 import { Button } from "@/shared/ui/button";
