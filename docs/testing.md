@@ -284,6 +284,15 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 
 The draft Status badge is compared without its width: Chrome sets "Draft" 0.52 px narrower than the 59 of the node, just over the ±0.5 tolerance (the gallery pins the badge widths). Menus, popovers and dialogs are portalled outside the landmarks, so their axe runs are scoped to them (as the other admin specs).
 
+## Blog admin mobile (Blog plan Task 5, 2026-12-08)
+
+`e2e/admin/blog-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop blog specs. Only the mobile Content row `108:4970` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-blog.png` is a hosted-MCP 1x export of the node box (356x61, no crop: Blog is the Content card's last row, without a stroke). The rest is undrawn (OD-198) and strict only, in Light and Dark (values in `mobile-blog.figma.ts`): the filter and the cards in the Projects mobile looks, the actions sheet in the `108:5278` values of `mobile-experience.figma.ts` (the header height not pinned: a long title wraps), the editor canvas, the "Post settings" row and the Mobile Action Bar, the OD-172 settings sheet, and the "/" sheet with the shared `bottomSheetFigma.item` rows. The on-screen keyboard is emulated with a fake `window.visualViewport` (`openMobile(…, { keyboard: true })`, as EDU-051): the floating toolbar and the caret or focused field must end inside the band above it. A real iOS or Android keyboard is not verified. Shared Dialog buttons (the delete confirm) keep their drawn 38px height and are not held to 44px here.
+
+| Subject (node) | Option | Why |
+|---|---|---|
+| Content row (`108:4970`, "5 published · 1 draft", 6) | `iconBudget` 44, no mask | the note-edit and arrow-right-02 icons; the line matches Figma's text |
+| Content row count | width not pinned | Figma's "6" box is 24, Chrome sets it 23.5 |
+
 ## Tech stack admin mobile (Tech stack plan Task 5, 2026-12-08)
 
 `e2e/admin/tech-stack-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop spec. Only the mobile Content row `108:4961` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-tech-stack.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The page is undrawn (OD-183): the compact banner, the group cards and tiles at 358, the hint, Add group, the Display card, the actions sheet (the `108:5278` values of `mobile-experience.figma.ts`), the bottom-sheet editor and the group dialogs as bottom sheets are strict only, in Light and Dark (values in `mobile-tech-stack.figma.ts`). Touch is CDP `Input.dispatchTouchEvent`; the keyboard is emulated by shrinking the test page's own viewport. The Content row test saves the unchanged group order once first: the fixture rows are written straight to the database, so the cached nav count is revalidated through the API.

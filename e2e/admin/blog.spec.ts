@@ -366,7 +366,8 @@ test("[BLG-034] the first run, an empty tab and a search without a match (strict
   await resetAdminBlog(db!, { empty: true });
   const { context, page } = await openAdmin(browser, owner!, "/admin/blog");
   await ready(page);
-  const firstRun = page.locator('[data-slot="blog-first-run"]');
+  // Until hydration both layouts are in the page (one hidden by CSS, BLG-050): the visible one.
+  const firstRun = page.locator('[data-slot="blog-first-run"]').filter({ visible: true });
   await expect(firstRun).toContainText("No posts yet");
   await expect(firstRun).toContainText(
     "Write your first post — a title, a short excerpt and a few paragraphs are enough to publish.",
@@ -386,9 +387,11 @@ test("[BLG-034] the first run, an empty tab and a search without a match (strict
   }
   await resetAdminBlog(db!);
   await page.goto(`${prodOrigin}/admin/blog?tab=scheduled`);
-  await expect(page.locator('[data-slot="blog-empty"]')).toContainText("No scheduled posts");
+  await expect(page.locator('[data-slot="blog-empty"]').filter({ visible: true })).toContainText(
+    "No scheduled posts",
+  );
   await page.goto(`${prodOrigin}/admin/blog?q=nothing-matches`);
-  await expect(page.locator('[data-slot="blog-empty"]')).toContainText(
+  await expect(page.locator('[data-slot="blog-empty"]').filter({ visible: true })).toContainText(
     "No posts match “nothing-matches”",
   );
   await context.close();
@@ -519,7 +522,9 @@ test("[BLG-085] the list, the row menu, the empty state and the delete dialog ar
   await page.reload();
   for (const theme of themes.slice(0, 2)) {
     await applyTheme(page, theme);
-    await expect(page.locator('[data-slot="blog-first-run"]')).toBeVisible();
+    await expect(
+      page.locator('[data-slot="blog-first-run"]').filter({ visible: true }),
+    ).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   }
   await context.close();

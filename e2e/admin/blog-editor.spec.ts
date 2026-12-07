@@ -1007,6 +1007,59 @@ test("[BLG-085] the empty and the draft editor and the schedule popover are axe 
   await context.close();
 });
 
+test("[BLG-085] the slash menu, the preview, and the leave and delete dialogs of the editor are axe clean in Light and Dark", async ({
+  browser,
+}) => {
+  const { context, page } = await openAdmin(browser, owner!, editorOf(fixture.draftId));
+  for (const theme of [light, dark]) {
+    await page.goto(`${prodOrigin}${editorOf(fixture.draftId)}`);
+    await applyTheme(page, theme);
+    await readyEditor(page);
+    await body(page).locator("p").last().click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-slot="rich-text-slash-hint"]')).toBeVisible();
+    await page.keyboard.press("/");
+    await expect(page.getByRole("menu").filter({ hasText: "Subheading" })).toBeVisible();
+    // Radix hides the rest of the page while a modal menu or dialog is open (as the other specs, the open layer).
+    expect(
+      (await new AxeBuilder({ page }).include('[role="menu"]').analyze()).violations,
+      `slash ${theme.mode}`,
+    ).toEqual([]);
+    // Escape types the "/": a pending save, so All posts asks first.
+    await page.keyboard.press("Escape");
+    await page.locator('[data-slot="blog-editor-back"]').click();
+    const leave = page.getByRole("dialog").filter({ hasText: "Leave without saving?" });
+    await expect(leave).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations,
+      `leave ${theme.mode}`,
+    ).toEqual([]);
+    await leave.getByRole("button", { name: "Keep editing" }).click();
+    await expect(statusText(page)).toHaveText(/^Draft saved/, { timeout: 15_000 });
+    await settings(page)
+      .getByRole("button", { name: /^More actions for / })
+      .click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    const confirm = page.getByRole("dialog", { name: "Delete this post?" });
+    await expect(confirm).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations,
+      `delete ${theme.mode}`,
+    ).toEqual([]);
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    const preview = await context.newPage();
+    await preview.goto(`${prodOrigin}${editorOf(fixture.draftId)}/preview`);
+    await expect(preview.locator('[data-slot="blog-preview-banner"]')).toBeVisible();
+    expect(
+      (await new AxeBuilder({ page: preview }).analyze()).violations,
+      `preview ${theme.mode}`,
+    ).toEqual([]);
+    await preview.close();
+  }
+  await context.close();
+});
+
 test("[BLG-036] at 1920 the editor spans the content width: canvas and the 340 settings column, no overflow", async ({
   browser,
 }) => {
