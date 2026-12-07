@@ -18,9 +18,6 @@ export type TechTileProps = {
   onReorderKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 };
 
-/** Text read by assistive technology but not shown (zero-size, clipped, inline). */
-const SR_INLINE = "text-[0px] leading-none [clip-path:inset(50%)]";
-
 /** A click that ends more than this far from its press was a drag, not a click. */
 const DRAG_SLOP = 4;
 
@@ -67,7 +64,7 @@ export function TechTile({
             return;
           onOpen(event.currentTarget);
         }}
-        className="flex min-h-[96px] w-[104px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-space-2-5 rounded-lg border border-border bg-background px-space-3 pt-space-3-5 pb-space-3 outline-none hover:bg-accent focus-visible:ring-focus data-[missing]:border-dashed data-[missing]:border-destructive-border data-[moving]:bg-accent"
+        className="relative flex min-h-[96px] w-[104px] cursor-pointer touch-manipulation flex-col items-center justify-center gap-space-2-5 rounded-lg border border-border bg-background px-space-3 pt-space-3-5 pb-space-3 outline-none hover:bg-accent focus-visible:ring-focus data-[missing]:border-dashed data-[missing]:border-destructive-border data-[moving]:bg-accent"
       >
         <span
           data-slot="tech-tile-content"
@@ -103,8 +100,8 @@ export function TechTile({
             className="max-w-full truncate text-label-small leading-[18px] text-foreground"
           >
             {/* The button is named by its content (no aria-label, so the visible text never contradicts the name):
-                the full name as hidden inline text, the visible name hidden from assistive technology (TEC-085). */}
-            <span className={SR_INLINE}>{tileLabel(technology)}</span>
+                the full name as sr-only text, the visible name hidden from assistive technology (TEC-085). */}
+            <span className="sr-only">{tileLabel(technology)}</span>
             <span aria-hidden="true" data-slot="tech-tile-label">
               {technology.name}
             </span>

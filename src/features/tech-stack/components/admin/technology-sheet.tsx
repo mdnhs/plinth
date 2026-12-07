@@ -27,7 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { Icon } from "@/shared/ui/icon/icon";
 import { toast } from "@/shared/ui/toast";
 import {
   TECHNOLOGY_FORM_FIELDS,
@@ -39,6 +38,7 @@ import {
   type TechnologyForm as TechnologyFormValue,
 } from "../../lib/admin";
 import type { AdminTechnology } from "../../schemas/tech-stack";
+import { InlineAlert, failureText, useInlineAlert } from "./inline-alert";
 import { TechnologyForm } from "./technology-form";
 
 type Failure = Extract<AdminFetchResult<unknown>, { ok: false }>;
@@ -74,22 +74,6 @@ export type TechnologySheetProps = {
   /** Upload dependencies (tests). */
   uploadDeps?: UploadDeps;
 };
-
-type SheetAlert =
-  | { kind: "conflict"; tick: number }
-  | { kind: "failed"; tick: number; text: string; retry: (() => void) | null };
-
-function failureText(res: Failure, action: "save" | "delete"): string {
-  if (res.kind === "rate_limited") {
-    const minutes = Math.max(1, Math.ceil(res.retryAfterSeconds / 60));
-    return minutes === 1
-      ? "Too many attempts. Try again in 1 minute."
-      : `Too many attempts. Try again in ${minutes} minutes.`;
-  }
-  return action === "save"
-    ? "Couldn't save changes. Check your connection and try again."
-    : "Couldn't delete the technology. Check your connection and try again.";
-}
 
 /** Field paths of a 400 from `PUT` carry the `technology.` prefix of its body (`{ technology, version }`). */
 function fieldErrors(errors: Record<string, string>): Record<string, string> {
@@ -135,16 +119,7 @@ export function TechnologySheet({
   // The version the form was read at: sent with every save and delete (TEC-041), changed only by Reload.
   const [baseVersion, setBaseVersion] = useState(technology?.version ?? 0);
   const [loaded, setLoaded] = useState(technology);
-  const [alert, setAlert] = useState<SheetAlert | null>(null);
-  const alertActionRef = useRef<HTMLButtonElement>(null);
-  const showAlert = useCallback(
-    (next: { kind: "conflict" } | { kind: "failed"; text: string; retry: (() => void) | null }) =>
-      setAlert((prev) => ({ ...next, tick: (prev?.tick ?? 0) + 1 }) as SheetAlert),
-    [],
-  );
-  useEffect(() => {
-    if (alert) alertActionRef.current?.focus();
-  }, [alert]);
+  const { alert, setAlert, show: showAlert, actionRef: alertActionRef } = useInlineAlert();
   const [storageMissing, setStorageMissing] = useState(!storageConfigured);
   const [logo, setLogo] = useState<{
     uploading: boolean;
@@ -264,7 +239,12 @@ export function TechnologySheet({
     if (res.kind === "unauthorized") return;
     showAlert({
       kind: "failed",
-      text: failureText(res, action),
+      text: failureText(
+        res,
+        action === "save"
+          ? "Couldn't save changes. Check your connection and try again."
+          : "Couldn't delete the technology. Check your connection and try again.",
+      ),
       retry: res.kind === "rate_limited" ? null : retry,
     });
   };
@@ -430,40 +410,20 @@ export function TechnologySheet({
     >
       <div ref={bodyRef} className="contents">
         {alert ? (
-          <div
-            key={alert.tick}
-            role="alert"
-            data-slot={alert.kind === "conflict" ? "tech-conflict" : "tech-failure"}
-            className="flex items-center gap-space-3 rounded-lg border border-destructive-border bg-destructive-subtle px-space-3-5 py-space-2-5 text-caption leading-4 text-destructive-strong"
-          >
-            <Icon name="alert-circle" size={16} className="shrink-0" />
-            <span className="min-w-px flex-1">
-              {alert.kind === "conflict"
-                ? "This technology changed in another tab. Reload to see the latest."
-                : alert.text}
-            </span>
-            {alert.kind === "conflict" ? (
-              <Button
-                ref={alertActionRef}
-                variant="outline"
-                onClick={() => void reloadTechnology()}
-              >
-                Reload
-              </Button>
-            ) : alert.retry ? (
-              <Button
-                ref={alertActionRef}
-                variant="outline"
-                onClick={() => {
-                  setAlert(null);
-                  focusFirstField();
-                  alert.retry?.();
-                }}
-              >
-                Retry
-              </Button>
-            ) : null}
-          </div>
+          <InlineAlert
+            alert={alert}
+            actionRef={alertActionRef}
+            slot="tech"
+            conflictText="This technology changed in another tab. Reload to see the latest."
+            onReload={() => void reloadTechnology()}
+            onRetry={() => {
+              // Retry unmounts the alert while it holds focus: focus goes to the first field while the request
+              // runs again; a new failure focuses the new alert's action.
+              setAlert(null);
+              focusFirstField();
+              if (alert.kind === "failed") alert.retry?.();
+            }}
+          />
         ) : null}
         <OfflineBanner />
         <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>

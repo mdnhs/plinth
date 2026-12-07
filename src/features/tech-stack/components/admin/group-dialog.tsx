@@ -1,8 +1,8 @@
 // client: the Add / Rename group dialog and the Delete group confirm: form state, requests and inline alerts (TEC-036)
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { adminFetch, useOnline, type AdminFetchResult } from "@/features/admin-shell/client";
+import { useRef, useState, type ReactNode } from "react";
+import { adminFetch, useOnline } from "@/features/admin-shell/client";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -12,75 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
 import { NAME_TAKEN_MESSAGE, groupDeleteDescription, validateGroupName } from "../../lib/admin";
 import type { AdminGroup } from "../../schemas/tech-stack";
-
-type Failure = Extract<AdminFetchResult<unknown>, { ok: false }>;
-
-/** An inline alert of a dialog (OD-47 (a): nothing the dialog needs is only in a toast under it). */
-type DialogAlert =
-  | { kind: "conflict"; tick: number }
-  | { kind: "failed"; tick: number; text: string; retry: boolean };
-
-function failureText(res: Failure, action: "save" | "delete"): string {
-  if (res.kind === "rate_limited") {
-    const minutes = Math.max(1, Math.ceil(res.retryAfterSeconds / 60));
-    return `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
-  }
-  return action === "save"
-    ? "Couldn't save the group. Check your connection and try again."
-    : "Couldn't delete the group. Check your connection and try again.";
-}
-
-function useDialogAlert() {
-  const [alert, setAlert] = useState<DialogAlert | null>(null);
-  const actionRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (alert) actionRef.current?.focus();
-  }, [alert]);
-  const show = (next: { kind: "conflict" } | { kind: "failed"; text: string; retry: boolean }) =>
-    setAlert((prev) => ({ ...next, tick: (prev?.tick ?? 0) + 1 }) as DialogAlert);
-  return { alert, setAlert, show, actionRef };
-}
-
-function InlineAlert({
-  alert,
-  actionRef,
-  conflictText,
-  onReload,
-  onRetry,
-}: {
-  alert: DialogAlert;
-  actionRef: React.RefObject<HTMLButtonElement | null>;
-  conflictText: string;
-  onReload: () => void;
-  onRetry: () => void;
-}) {
-  return (
-    <div
-      key={alert.tick}
-      role="alert"
-      data-slot={alert.kind === "conflict" ? "tech-group-conflict" : "tech-group-failure"}
-      className="flex items-center gap-space-3 rounded-lg border border-destructive-border bg-destructive-subtle px-space-3-5 py-space-2-5 text-caption leading-4 text-destructive-strong"
-    >
-      <Icon name="alert-circle" size={16} className="shrink-0" />
-      <span className="min-w-px flex-1">
-        {alert.kind === "conflict" ? conflictText : alert.text}
-      </span>
-      {alert.kind === "conflict" ? (
-        <Button ref={actionRef} variant="outline" onClick={onReload}>
-          Reload
-        </Button>
-      ) : alert.retry ? (
-        <Button ref={actionRef} variant="outline" onClick={onRetry}>
-          Retry
-        </Button>
-      ) : null}
-    </div>
-  );
-}
+import { InlineAlert, failureText, useInlineAlert } from "./inline-alert";
 
 /** The shared frame: the dialog without a Radix trigger returns focus through `onClosed` (TEC-036). */
 function GroupDialogFrame({
@@ -152,7 +87,7 @@ export function GroupDialog({
   const [name, setName] = useState(group?.name ?? "");
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
-  const { alert, setAlert, show, actionRef } = useDialogAlert();
+  const { alert, setAlert, show, actionRef } = useInlineAlert();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const submit = async () => {
@@ -196,7 +131,11 @@ export function GroupDialog({
       if (res.kind === "error" && res.status === 404) return onGone();
       if (res.kind === "version_conflict") return show({ kind: "conflict" });
       if (res.kind === "unauthorized") return;
-      show({ kind: "failed", text: failureText(res, "save"), retry: res.kind !== "rate_limited" });
+      show({
+        kind: "failed",
+        text: failureText(res, "Couldn't save the group. Check your connection and try again."),
+        retry: res.kind === "rate_limited" ? null : () => void submit(),
+      });
     } finally {
       setBusy(false);
     }
@@ -234,9 +173,12 @@ export function GroupDialog({
           <InlineAlert
             alert={alert}
             actionRef={actionRef}
+            slot="tech-group"
             conflictText="This group changed in another tab. Reload to see the latest."
             onReload={() => void reload()}
-            onRetry={() => void submit()}
+            onRetry={() => {
+              if (alert.kind === "failed") alert.retry?.();
+            }}
           />
         ) : null}
         <Input
@@ -294,7 +236,7 @@ export function DeleteGroupDialog({
 }: DeleteGroupDialogProps) {
   const online = useOnline();
   const [busy, setBusy] = useState(false);
-  const { alert, setAlert, show, actionRef } = useDialogAlert();
+  const { alert, setAlert, show, actionRef } = useInlineAlert();
 
   const remove = async () => {
     if (busy || !online) return;
@@ -311,8 +253,8 @@ export function DeleteGroupDialog({
       if (res.kind === "unauthorized") return;
       show({
         kind: "failed",
-        text: failureText(res, "delete"),
-        retry: res.kind !== "rate_limited",
+        text: failureText(res, "Couldn't delete the group. Check your connection and try again."),
+        retry: res.kind === "rate_limited" ? null : () => void remove(),
       });
     } finally {
       setBusy(false);
@@ -340,9 +282,12 @@ export function DeleteGroupDialog({
         <InlineAlert
           alert={alert}
           actionRef={actionRef}
+          slot="tech-group"
           conflictText="This group changed in another tab. Reload to see the latest."
           onReload={() => void reload()}
-          onRetry={() => void remove()}
+          onRetry={() => {
+            if (alert.kind === "failed") alert.retry?.();
+          }}
         />
       ) : null}
       <DialogFooter>
