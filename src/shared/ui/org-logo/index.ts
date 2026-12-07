@@ -1,1 +1,1 @@
-export { OrgLogo } from "./org-logo";
+export { OrgLogo, orgInitials, type OrgLogoSize } from "./org-logo";

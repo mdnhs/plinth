@@ -11,6 +11,7 @@ import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
 import {
+  education,
   experience,
   experienceOrder,
   experienceSlugRedirect,
@@ -288,6 +289,7 @@ export async function openFixture(
     get: (url: string, o?: Options) => signer.get(url, withHeaders(o)),
     post: (url: string, o?: Options) => signer.post(url, withHeaders(o)),
     put: (url: string, o?: Options) => signer.put(url, withHeaders(o)),
+    patch: (url: string, o?: Options) => signer.patch(url, withHeaders(o)),
     delete: (url: string, o?: Options) => signer.delete(url, withHeaders(o)),
     // The signed-in owner's cookies, for a browser context that opens an admin page.
     storageState: () => signer.storageState(),
@@ -350,6 +352,8 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await db.delete(projectSlugRedirect);
   await db.delete(project);
   await db.delete(projectOrder);
+  // The sample education entry would add an Education section: these specs compare their own section only.
+  await db.delete(education);
   const now = new Date();
   for (const [position, role] of roles.entries()) {
     await db.insert(experience).values({
@@ -373,6 +377,18 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await setExperienceIntro(api, intro);
   await revalidateExperience(api);
   await revalidateProjectsOrder(api);
+  await revalidateEducationOrder(api);
+}
+
+/** Saves the (empty) education order: revalidates the `education` tag after the rows were removed. */
+export async function revalidateEducationOrder(api: APIRequestContext) {
+  const got = await api.get(`${prodOrigin}/api/admin/education`);
+  expect(got.ok(), `GET /api/admin/education: ${got.status()} ${await got.text()}`).toBe(true);
+  const list = await got.json();
+  const res = await api.put(`${prodOrigin}/api/admin/education/order`, {
+    data: { ids: (list.items as { id: string }[]).map((i) => i.id), version: list.orderVersion },
+  });
+  expect(res.ok(), `PUT /api/admin/education/order: ${res.status()}`).toBe(true);
 }
 
 /** Saves the (empty) projects order: revalidates the `projects` tag after the rows were removed. */

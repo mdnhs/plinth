@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { EducationSection, getEducationHome, type EducationHomeView } from "@/features/education";
 import { ExperienceSection, getExperienceTimeline } from "@/features/experience";
 import {
   getHeroProofStats,
@@ -10,7 +11,7 @@ import {
 import { HomeNavbar } from "@/features/profile/client";
 import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
 import { getHomepageLayout, SECTION_META, type SectionConfig } from "@/features/sections";
-import { buildMetadata } from "@/features/seo";
+import { buildMetadata, JsonLd } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
 
@@ -29,7 +30,10 @@ type RenderedSection = { id: string; label: string; node: ReactNode };
  * The page sections after the hero, in the homepage layout order (SEC-040, SEC-041): a section renders only when the
  * layout shows it and its slice has content; slices without a public section yet render nothing.
  */
-async function layoutSections(sections: SectionConfig[]): Promise<RenderedSection[]> {
+async function layoutSections(
+  sections: SectionConfig[],
+  education: EducationHomeView,
+): Promise<RenderedSection[]> {
   const [timeline, projects] = await Promise.all([getExperienceTimeline(), getHomeProjects()]);
   const rendered: RenderedSection[] = [];
   for (const section of sections) {
@@ -66,16 +70,33 @@ async function layoutSections(sections: SectionConfig[]): Promise<RenderedSectio
         ),
       });
     }
+    if (section.type === "education" && education.items.length > 0) {
+      // EDU-060: only visible entries (EDU-008); title and intro from the layout (OD-104).
+      const title = section.title ?? SECTION_META.education.label;
+      rendered.push({
+        id: "education",
+        label: SECTION_META.education.shortLabel,
+        node: (
+          <EducationSection
+            key="education"
+            entries={education.items}
+            title={title}
+            intro={section.intro}
+          />
+        ),
+      });
+    }
   }
   return rendered;
 }
 
 export default async function HomePage() {
-  const [profile, settings, proofStats, layout] = await Promise.all([
+  const [profile, settings, proofStats, layout, education] = await Promise.all([
     getPublishedProfile(),
     getSiteSettings(),
     getHeroProofStats(),
     getHomepageLayout(),
+    getEducationHome(),
   ]);
   if (!profile) {
     return (
@@ -87,7 +108,12 @@ export default async function HomePage() {
       </main>
     );
   }
-  const sections = await layoutSections(layout.sections);
+  const sections = await layoutSections(layout.sections, education);
+  // EDU-075: the credentials of the rendered section only (off with the SEO "Structured data" switch, OD-81).
+  const educationJsonLd =
+    settings.seo.structuredDataEnabled && sections.some((s) => s.id === "education")
+      ? education.jsonLd
+      : null;
   return (
     <>
       {/* PRO-041: the navbar lists only the sections this page renders. */}
@@ -96,6 +122,7 @@ export default async function HomePage() {
         profile={toNavbarProfile(profile)}
         resumeHref={profile.resumeUrl}
       />
+      {educationJsonLd ? <JsonLd data={educationJsonLd} /> : null}
       <main>
         <HeroSection
           profile={profile}

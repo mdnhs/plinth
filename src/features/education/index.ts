@@ -51,11 +51,13 @@ export {
 export {
   createEducation,
   deleteEducation,
+  getEducationHome,
   getVisibleEducation,
   readAdminEducation,
   readAdminEducationList,
   reorderEducation,
   saveEducation,
+  type EducationHomeView,
   type EducationServiceDeps,
   type EducationWriteDeps,
 } from "./server/service";
@@ -75,3 +77,9 @@ export {
 export type { EducationFailure, EducationIssue } from "./server/errors";
 export { visibleEducation } from "./lib/visibility";
 export { adminYears, institutionLine, programLine, yearsBadge } from "./lib/format";
+export { educationJsonLd } from "./lib/json-ld";
+export {
+  EducationSection,
+  type EducationSectionProps,
+} from "./components/public/education-section";
+export { EducationItem, type EducationItemProps } from "./components/public/education-item";

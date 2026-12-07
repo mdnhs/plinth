@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp } from "../../src/features/auth/testing/owner";
 import { createDb } from "../../src/server/db/client";
-import { profile, user } from "../../src/server/db/schema";
+import { education, profile, project, projectSlugRedirect, user } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { SAMPLE_PROFILE, seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -47,6 +47,11 @@ test.beforeAll(async ({ playwright }) => {
     await db.delete(profile);
     // The default seed publishes no identity; the hero needs the fictional sample profile.
     await seedSample(db);
+    // The sample education entry and projects (re-inserted when another spec left the tables empty) would add their
+    // sections after Experience: this spec expects Experience only.
+    await db.delete(education);
+    await db.delete(projectSlugRedirect);
+    await db.delete(project);
     // `/` is prerendered at build time from whatever the branch held then: publish through the admin API so the
     // profile cache tag is revalidated and `/` shows the seeded profile.
     const auth = createAuth({
@@ -76,6 +81,15 @@ test.beforeAll(async ({ playwright }) => {
         data: { version: state.version, profile: { ...state.editing, openToWork: true } },
       });
       expect(published.status()).toBe(200);
+      // Revalidate the education and projects tags after the rows were removed (saving the empty order does).
+      for (const path of ["education", "projects"]) {
+        const list = await (await api.get(`${prodOrigin}/api/admin/${path}`, { headers })).json();
+        const reordered = await api.put(`${prodOrigin}/api/admin/${path}/order`, {
+          headers,
+          data: { ids: [], version: list.orderVersion },
+        });
+        expect(reordered.status(), `PUT /api/admin/${path}/order`).toBe(200);
+      }
     } finally {
       await api.dispose();
       await db.delete(user).where(eq(user.id, owner.id));

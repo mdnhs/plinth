@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import {
+  education,
   experience,
   experienceOrder,
   experienceSlugRedirect,
@@ -14,7 +15,7 @@ import {
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
 import type { RichTextDoc } from "../../src/shared/lib/rich-text/types";
-import { E2E_MEDIA_BASE, type PublicFixture } from "./experience-public";
+import { E2E_MEDIA_BASE, revalidateEducationOrder, type PublicFixture } from "./experience-public";
 import { prodOrigin } from "./servers";
 
 /*
@@ -257,6 +258,8 @@ export async function seedPublicProjects(
   await db.delete(experience);
   await db.delete(project);
   await db.delete(projectOrder);
+  // The sample education entry would add an Education section: these specs compare their own section only.
+  await db.delete(education);
   const now = new Date();
   for (const [position, row] of projects.entries()) {
     await db.insert(project).values({
@@ -285,6 +288,7 @@ export async function seedPublicProjects(
     data: { ids: [], version: roles.orderVersion },
   });
   expect(res.ok(), `PUT /api/admin/experience/order: ${res.status()}`).toBe(true);
+  await revalidateEducationOrder(api);
 }
 
 /** Leaves no projects and no storage settings behind (the caches follow through the API). */

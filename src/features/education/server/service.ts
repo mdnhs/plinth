@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cacheTags, commitAndRevalidate } from "@/server/cache";
 import { getDb, type Db } from "@/server/db/client";
 import { VersionConflictError } from "@/server/errors";
+import { educationJsonLd } from "../lib/json-ld";
 import {
   educationInputSchema,
   type AdminEducation,
@@ -18,6 +19,7 @@ import {
 } from "./errors";
 import { readEducationKeys } from "./key-references";
 import { cleanupEducationMedia, type EducationMediaDeps } from "./media";
+import { educationListPayload, type EducationPayload } from "./public-view";
 import {
   EducationMissingError,
   insertEducation,
@@ -91,6 +93,27 @@ export async function getVisibleEducation(): Promise<PublicEducation[]> {
   cacheTag(cacheTags.education, cacheTags.siteSettings);
   cacheLife("max");
   return readVisibleEducation(getDb());
+}
+
+/** The home Education section and its JSON-LD (EDU-060, EDU-062, EDU-075). */
+export type EducationHomeView = {
+  /** The visible entries as the `GET /api/education` payload (EDU-022: the page and the API format alike). */
+  items: EducationPayload[];
+  /** The `ItemList` JSON-LD of the visible entries, or null when there are none. */
+  jsonLd: Record<string, unknown> | null;
+};
+
+/**
+ * The home section data: the cached visible read (EDU-008) as the public payload. Cached and tagged like
+ * `getVisibleEducation` (a write reaches `/` without a redeploy, EDU-064); the program line depends on the current
+ * year ("Expected 2027" turns into "Graduated 2027"), so the entry also expires daily, as the Experience timeline.
+ */
+export async function getEducationHome(): Promise<EducationHomeView> {
+  "use cache";
+  cacheTag(cacheTags.education, cacheTags.siteSettings);
+  cacheLife("days");
+  const visible = await getVisibleEducation();
+  return { items: educationListPayload(visible, new Date()), jsonLd: educationJsonLd(visible) };
 }
 
 /** Uncached admin list (EDU-030): every entry in order with the order version and the storage state. */

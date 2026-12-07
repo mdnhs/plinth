@@ -1211,5 +1211,29 @@
     "name": "sidebar-nav-education",
     "nodeId": "89:958",
     "project": "desktop-1440"
+  },
+  {
+    "name": "education-home-section",
+    "nodeId": "2062:5743",
+    "project": "desktop-1920",
+    "crop": [0, 4428, 1920, 327]
+  },
+  {
+    "name": "education-home-section",
+    "nodeId": "2062:5744",
+    "project": "desktop-1440",
+    "crop": [0, 4428, 1440, 327]
+  },
+  {
+    "name": "education-home-section",
+    "nodeId": "65:2569",
+    "project": "tablet-768",
+    "crop": [0, 4738, 768, 327]
+  },
+  {
+    "name": "education-home-section",
+    "nodeId": "2062:6940",
+    "project": "mobile-390",
+    "crop": [0, 6698, 390, 392]
   }
 ]
