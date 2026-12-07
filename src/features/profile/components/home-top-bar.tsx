@@ -54,7 +54,7 @@ export function HomeTopBar({
           <Link
             href="/"
             data-slot="home-top-bar-brand"
-            className="flex shrink-0 items-center gap-space-2-5 rounded-sm"
+            className="flex shrink-0 items-center gap-space-2-5"
           >
             <span
               data-slot="home-top-bar-avatar"

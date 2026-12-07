@@ -72,7 +72,7 @@ export function Brand({ profile }: { profile: NavbarProfile }) {
     <Link
       href="/"
       data-slot="navbar-brand"
-      className="flex shrink-0 items-center gap-space-2 rounded-sm"
+      className="flex shrink-0 items-center gap-space-2"
     >
       {profile.avatar ? (
         <>
