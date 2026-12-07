@@ -9,6 +9,7 @@ import {
   readingLabel,
   readingMinutes,
   tagSlug,
+  wordCountLocale,
 } from "../lib/format";
 
 describe("blog format", () => {
@@ -24,6 +25,15 @@ describe("blog format", () => {
   it("[BLG-011] CJK text counts by word segment, not as one word", () => {
     expect(countWords("我喜欢写代码")).toBeGreaterThan(1);
     expect(countWords("日本語の文章を書きます")).toBeGreaterThan(1);
+  });
+
+  it("[BLG-011] words are counted with the fixed en locale, whatever the host's default", () => {
+    expect(wordCountLocale()).toBe("en");
+    const text = "Tokens, variants — আমি বাংলায় লিখি। 我喜欢写代码";
+    const reference = [...new Intl.Segmenter("en", { granularity: "word" }).segment(text)].filter(
+      (s) => s.isWordLike,
+    ).length;
+    expect(countWords(text)).toBe(reference);
   });
 
   it("[BLG-011] reading time is 200 words a minute, rounded up, at least 1", () => {

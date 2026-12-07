@@ -6,7 +6,8 @@ export type BlogIssue = { path: (string | number)[]; message: string };
  * - `validation_failed` (400, with `issues`: field limits, the publish blocking checks, schedule bounds),
  * - `not_found` (404: an unknown post),
  * - `version_conflict` (409: a stale `version`; nothing written),
- * - `slug_taken` (409 at `slug`: another post uses the slug, BLG-010),
+ * - `slug_taken` (409 at `slug`: publish or schedule of a slug another post uses, BLG-010; a draft save never
+ *   refuses a slug),
  * - `already_published` (409: scheduling or unscheduling a post that is already public, BLG-006).
  */
 export type BlogFailure =

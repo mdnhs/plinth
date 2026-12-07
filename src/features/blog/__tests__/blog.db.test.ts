@@ -394,12 +394,36 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     expect((await row(post.id))!.slug).toBe("second-slug");
   });
 
-  it("[BLG-004] a slug another post uses is slug_taken at slug and nothing is written", async () => {
+  it("[BLG-004] a never-published draft whose slug another post uses is still saved, with the server's -2 suffix", async () => {
     await published({ slug: "taken" });
     const post = await draftPost({ slug: "mine" });
-    const result = await service.saveDraft(post.id, input(post, { slug: "taken" }), post.version);
-    expect(result).toMatchObject({ ok: false, code: "slug_taken", issues: [{ path: ["slug"] }] });
-    expect((await row(post.id))!.version).toBe(post.version);
+    const saved = ok(
+      await service.saveDraft(
+        post.id,
+        input(post, { title: "Changed", slug: "taken" }),
+        post.version,
+      ),
+    ).post;
+    expect(saved.version).toBe(post.version + 1);
+    expect([saved.editing.title, saved.editing.slug]).toEqual(["Changed", "taken-2"]);
+    expect((await row(post.id))!.slug).toBe("taken-2");
+  });
+
+  it("[BLG-004] a published post's draft with a taken slug is saved as typed, the live slug stays and publish answers slug_taken", async () => {
+    await published({ slug: "taken" });
+    const live = await published({ slug: "live-one" });
+    const saved = ok(
+      await service.saveDraft(
+        live.id,
+        input(live, { title: "Edited", slug: "taken" }),
+        live.version,
+      ),
+    ).post;
+    expect([saved.editing.title, saved.editing.slug]).toEqual(["Edited", "taken"]);
+    expect((await row(live.id))!.slug).toBe("live-one");
+    const refused = await service.publishPost(live.id, saved.version, now());
+    expect(refused).toMatchObject({ ok: false, code: "slug_taken", issues: [{ path: ["slug"] }] });
+    expect((await row(live.id))!.title).toBe("Hello world");
   });
 
   it("[BLG-009] invalid input is validation_failed with field paths (a 121-character Bengali title)", async () => {
@@ -577,6 +601,40 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     });
   });
 
+  it("[BLG-006] scheduling a pinned post unpins the current pin at once and revalidates; unscheduling restores no pin", async () => {
+    const current = await published({ slug: "current-pin", pinned: true });
+    const next = await draftPost({ slug: "next-pin", pinned: true });
+    revalidatedTags.length = 0;
+    const scheduled = ok(
+      await service.schedulePost(next.id, later(60 * MINUTE), next.version, now()),
+    ).post;
+    expect(revalidatedTags).toEqual(["blog"]);
+    const pinnedRows = async () =>
+      (await db.select().from(blogPost)).filter((r) => r.pinned).map((r) => r.slug);
+    expect(await pinnedRows()).toEqual(["next-pin"]);
+    expect((await row(current.id))!.version).toBe(current.version + 1);
+    // The site shows no pinned post until the scheduled one is due.
+    expect((await service.getPublicPosts()).filter((p) => p.pinned)).toEqual([]);
+    ok(await service.unschedulePost(next.id, scheduled.version, now()));
+    expect(await pinnedRows()).toEqual([]);
+    const back = (await service.readAdminPost(next.id))!;
+    // The draft keeps the owner's switch; the previous pin is not restored.
+    expect([back.editing.pinned, (await row(current.id))!.pinned]).toEqual([true, false]);
+  });
+
+  it("[BLG-006] unscheduling a post that was public before leaves a past publishedAt, never the scheduled time", async () => {
+    const live = await published({ slug: "was-live" });
+    const firstPublic = (await row(live.id))!.firstPublishedAt!;
+    const moved = ok(await service.unpublishPost(live.id, live.version, now())).post;
+    const scheduled = ok(
+      await service.schedulePost(live.id, later(60 * MINUTE), moved.version, now()),
+    ).post;
+    const back = ok(await service.unschedulePost(live.id, scheduled.version, now())).post;
+    expect(back.publishedAt!.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(back.publishedAt!.getTime()).toBe(firstPublic.getTime());
+    expect(back.scheduledAt).toBeNull();
+  });
+
   it("[BLG-006] scheduling a published post, or unscheduling one whose time has come, is already_published", async () => {
     const live = await published();
     expect(await service.schedulePost(live.id, later(60 * MINUTE), live.version, now())).toEqual({
@@ -738,11 +796,10 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     const a = await published({ slug: "shared" });
     const renamed = ok(await service.saveDraft(a.id, input(a, { slug: "a-new" }), a.version)).post;
     ok(await service.publishPost(a.id, renamed.version, now()));
-    // The old slug is taken (it redirects) for another post's draft…
+    // The old slug is taken (it redirects) for another post's never-published draft: it gets a suffix…
     const b = await draftPost({ slug: "b" });
-    expect(await service.saveDraft(b.id, input(b, { slug: "shared" }), b.version)).toMatchObject({
-      code: "slug_taken",
-    });
+    const bSaved = ok(await service.saveDraft(b.id, input(b, { slug: "shared" }), b.version)).post;
+    expect(bSaved.editing.slug).toBe("shared-2");
     // …but its own post may take it back: the redirect goes, the live slug wins.
     const current = (await service.readAdminPost(a.id))!;
     const back = ok(
@@ -814,6 +871,30 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     ok(await service.deletePost(live.id, republished.version, now(), { storage }));
     expect(await storage.get(second)).toBeNull();
     expect(revalidatedAtDelete).toEqual([true, true]);
+  });
+
+  it("[BLG-015] a schedule removes media the post no longer holds, after the blog revalidation", async () => {
+    const storage = createFakeStorage();
+    const revalidatedAtDelete: boolean[] = [];
+    const remove = storage.delete.bind(storage);
+    storage.delete = async (k: string) => {
+      revalidatedAtDelete.push(revalidatedTags.includes("blog"));
+      return remove(k);
+    };
+    const oldCover = key();
+    const newCover = key();
+    for (const k of [oldCover, newCover]) await storage.put(k, new Uint8Array([1]), "image/webp");
+    // A once-public post (moved to drafts) whose columns still hold the old cover gets a new one in its draft.
+    const live = await published({ slug: "cover-swap", coverKey: oldCover });
+    const moved = ok(await service.unpublishPost(live.id, live.version, now())).post;
+    const edited = ok(
+      await service.saveDraft(live.id, input(moved, { coverKey: newCover }), moved.version),
+    ).post;
+    revalidatedTags.length = 0;
+    ok(await service.schedulePost(live.id, later(60 * MINUTE), edited.version, now(), { storage }));
+    expect(await storage.get(oldCover)).toBeNull();
+    expect(await storage.get(newCover)).not.toBeNull();
+    expect(revalidatedAtDelete).toEqual([true]);
   });
 
   it("[BLG-015] discard deletes draft-only media and keeps the live cover; delete keeps keys another post holds", async () => {
@@ -890,7 +971,7 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     expect(after.items.map((i) => i.slug)).toEqual(["promote-me"]);
   });
 
-  it("[BLG-009] tags in use are suggested most used first, one per NFC lower-case key", async () => {
+  it("[BLG-039] tags in use are suggested most used first, one per NFC lower-case key", async () => {
     await draftPost({ slug: "a", tags: ["React", "Next.js"] });
     await draftPost({ slug: "b", tags: ["react"] });
     await draftPost({ slug: "c", tags: ["Café"] });

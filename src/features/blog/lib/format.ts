@@ -3,7 +3,17 @@
  * pagination.
  */
 
-const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+/**
+ * The fixed locale of the word counter (BLG-011): never the host's default, so the server (any locale) and the
+ * editor in the owner's browser count the same words. ICU's word rules for "en" still segment Bengali, Arabic and
+ * CJK text by their own scripts.
+ */
+export const WORD_COUNT_LOCALE = "en";
+
+const segmenter = new Intl.Segmenter(WORD_COUNT_LOCALE, { granularity: "word" });
+
+/** The locale the word counter resolved to (for the parity test). */
+export const wordCountLocale = (): string => segmenter.resolvedOptions().locale;
 
 /**
  * Words of a plain text (BLG-011): word-like segments of `Intl.Segmenter`, so Bengali, Arabic and CJK text count

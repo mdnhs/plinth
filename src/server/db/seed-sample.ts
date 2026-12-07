@@ -342,10 +342,14 @@ export const SAMPLE_TECH_STACK_SECTION = {
   intro: "Tools and technologies I use to design, build and ship products.",
 } as const;
 
-/** Word-like segments, as the blog counts words (BLG-011). */
+/**
+ * Word-like segments with the fixed "en" locale, as the blog counts words (BLG-011). A copy, because server code may
+ * not import a feature's internals; `blog-sample.test.ts` checks the sample reading times with the feature's own
+ * `countWords`, so the two cannot drift unnoticed.
+ */
 function countWords(text: string): number {
   let words = 0;
-  for (const segment of new Intl.Segmenter(undefined, { granularity: "word" }).segment(text))
+  for (const segment of new Intl.Segmenter("en", { granularity: "word" }).segment(text))
     if (segment.isWordLike) words += 1;
   return words;
 }

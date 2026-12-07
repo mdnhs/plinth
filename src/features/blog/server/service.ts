@@ -187,8 +187,8 @@ export async function createPost(
 }
 
 /**
- * Save draft (BLG-004): validated (`validation_failed` with field paths), version checked; writes only the draft and
- * never revalidates. Media the post no longer holds (a replaced draft cover, a removed inline image) are removed
+ * Save draft (BLG-004): validated (`validation_failed` with field paths), version checked; always saves the draft (a
+ * never-published post's taken slug gets the server's suffix) and never revalidates. Media the post no longer holds (a replaced draft cover, a removed inline image) are removed
  * after the commit (BLG-015).
  */
 export async function saveDraft(

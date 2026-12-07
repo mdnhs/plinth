@@ -19,3 +19,22 @@ export function isUndefinedTable(error: unknown): boolean {
 export function isUniqueViolation(error: unknown): boolean {
   return hasPgCode(error, "23505");
 }
+
+/** The constraint a unique violation names (`constraint` on the driver error or its `cause`), if any. */
+function constraintOf(error: unknown): string | undefined {
+  const own = (e: unknown) =>
+    e && typeof e === "object" && typeof (e as { constraint?: unknown }).constraint === "string"
+      ? (e as { constraint: string }).constraint
+      : undefined;
+  return own(error) ?? own((error as { cause?: unknown } | null)?.cause);
+}
+
+/** A unique violation of the live slug (`blog_post_slug_unique`). */
+export function isSlugViolation(error: unknown): boolean {
+  return isUniqueViolation(error) && constraintOf(error) === "blog_post_slug_unique";
+}
+
+/** A unique violation of the single-pin index (`blog_post_single_pin_idx`): another post took the pin meanwhile. */
+export function isPinViolation(error: unknown): boolean {
+  return isUniqueViolation(error) && constraintOf(error) === "blog_post_single_pin_idx";
+}

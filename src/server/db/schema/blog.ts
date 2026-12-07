@@ -79,6 +79,8 @@ export const blogPost = pgTable(
     version: integer("version").notNull().default(1),
     draftUpdatedAt: timestamp("draft_updated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // `$onUpdate` stamps every update; writes that must keep it (draft saves, discards, the due-post promotion) set
+    // `updatedAt: sql\`${blogPost.updatedAt}\`` explicitly (see `server/queries.ts`).
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()

@@ -43,7 +43,7 @@ import {
   versionConflict,
 } from "./errors";
 import { postRowKeys } from "./key-references";
-import { isUndefinedTable, isUniqueViolation } from "./pg-errors";
+import { isPinViolation, isSlugViolation, isUndefinedTable } from "./pg-errors";
 import { generateSlug, UNTITLED_SLUG } from "./slug";
 
 type Row = typeof blogPost.$inferSelect;
@@ -435,20 +435,30 @@ async function lockSlugs(tx: Tx): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('plinth:blog_post_slugs'))`);
 }
 
-/** Every slug in use (BLG-010): live slugs, slugs in drafts and old (redirecting) slugs. */
-async function takenSlugs(tx: Executor): Promise<Set<string>> {
+/**
+ * Every slug in use (BLG-010): live slugs, slugs in drafts and old (redirecting) slugs; those of `exceptId` (the
+ * post being saved) left out.
+ */
+async function takenSlugs(tx: Executor, exceptId?: string): Promise<Set<string>> {
   const [rows, redirects] = await Promise.all([
     tx
-      .select({ slug: blogPost.slug, draftSlug: sql<string | null>`${blogPost.draft} ->> 'slug'` })
+      .select({
+        id: blogPost.id,
+        slug: blogPost.slug,
+        draftSlug: sql<string | null>`${blogPost.draft} ->> 'slug'`,
+      })
       .from(blogPost),
-    tx.select({ slug: blogPostSlugRedirect.oldSlug }).from(blogPostSlugRedirect),
+    tx
+      .select({ slug: blogPostSlugRedirect.oldSlug, postId: blogPostSlugRedirect.postId })
+      .from(blogPostSlugRedirect),
   ]);
   const taken = new Set<string>();
   for (const row of rows) {
+    if (row.id === exceptId) continue;
     taken.add(row.slug);
     if (row.draftSlug) taken.add(row.draftSlug);
   }
-  for (const redirect of redirects) taken.add(redirect.slug);
+  for (const redirect of redirects) if (redirect.postId !== exceptId) taken.add(redirect.slug);
   return taken;
 }
 
@@ -490,7 +500,7 @@ async function insertRow(tx: Tx, values: typeof blogPost.$inferInsert): Promise<
     const [row] = await tx.insert(blogPost).values(values).returning();
     return row!;
   } catch (error) {
-    if (isUniqueViolation(error)) throw new BlogWriteError(slugTaken(values.slug));
+    if (isSlugViolation(error)) throw new BlogWriteError(slugTaken(values.slug));
     throw error;
   }
 }
@@ -513,9 +523,12 @@ export async function insertPost(db: Db): Promise<string> {
 }
 
 /**
- * Saves the draft (BLG-004): version checked, a slug another post uses is `slug_taken`; writes only `draft` (with
- * its word count) and `draftUpdatedAt`, bumps `version` and keeps `updatedAt`. A never-published draft's slug
- * column follows its draft slug (BLG-010), so its first slug is freed.
+ * Saves the draft (BLG-004): version checked; writes only `draft` (with its word count) and `draftUpdatedAt`, bumps
+ * `version` and keeps `updatedAt`. The draft is always saved, so the autosave never loses text:
+ * - a never-published post's slug column follows its draft slug (BLG-010, as PRJ); when another post uses that slug
+ *   (live, draft or old), the server gives it the generated `-2`, `-3` suffix in the draft and the column;
+ * - a post that was public keeps its live slug until the next publish, and its draft keeps the slug as typed: a taken
+ *   one is refused (`slug_taken`) by publish and schedule only.
  */
 export async function writeDraft(
   db: Db,
@@ -527,16 +540,19 @@ export async function writeDraft(
   await db.transaction(async (tx) => {
     await lockSlugs(tx);
     const row = await lockRow(tx, id, version);
-    if (await slugUsedByOther(tx, input.slug, id)) throw new BlogWriteError(slugTaken(input.slug));
     const follow = row.status === "draft" && !everPublic(row);
+    let slug = input.slug;
+    if (follow && (await slugUsedByOther(tx, slug, id))) {
+      slug = generateSlug(slug, await takenSlugs(tx, id));
+    }
     await tx
       .update(blogPost)
       .set({
-        draft: { ...input, wordCount: bodyStats(input.body).wordCount },
+        draft: { ...input, slug, wordCount: bodyStats(input.body).wordCount },
         draftUpdatedAt: now,
         version: sql`${blogPost.version} + 1`,
         updatedAt: sql`${blogPost.updatedAt}`,
-        ...(follow ? { slug: input.slug } : {}),
+        ...(follow ? { slug } : {}),
       })
       .where(eq(blogPost.id, id));
   });
@@ -590,7 +606,9 @@ async function commitEditing(
       })
       .where(eq(blogPost.id, row.id));
   } catch (error) {
-    if (isUniqueViolation(error)) throw new BlogWriteError(slugTaken(editing.slug));
+    if (isSlugViolation(error)) throw new BlogWriteError(slugTaken(editing.slug));
+    // Another write took the pin between the unpin and this update: the caller reloads and retries.
+    if (isPinViolation(error)) throw new BlogWriteError(versionConflict);
     throw error;
   }
 }
@@ -676,7 +694,8 @@ export async function writeUnschedule(
         draft: { ...editing, wordCount: bodyStats(editing.body).wordCount },
         draftUpdatedAt: now,
         scheduledAt: null,
-        publishedAt: row.firstPublishedAt ? row.publishedAt : null,
+        // The scheduled time is gone: a post that was public before shows its first public date, never a future one.
+        publishedAt: row.firstPublishedAt,
         pinned: false,
         version: sql`${blogPost.version} + 1`,
       })
