@@ -1,4 +1,5 @@
 import { unstable_rethrow } from "next/navigation";
+import { cache } from "react";
 import { registerAdminNavCount, type AdminNavCount } from "@/features/admin-shell";
 import { getPublishedProfile, ownerIdentity } from "@/features/profile";
 import { registerSectionSummary } from "@/features/sections";
@@ -85,7 +86,9 @@ async function defaultOwnerName(settings: SiteSettings): Promise<string> {
  */
 export function registerBlogHooks(deps: BlogHookDeps = {}): void {
   const now = deps.now ?? (() => new Date());
-  const readItems = deps.readItems ?? (() => readBlogItems());
+  // The Sections summary and the nav count render in one admin request: one list read through React's per-request
+  // cache (outside a request each call reads).
+  const readItems = cache(deps.readItems ?? (() => readBlogItems()));
   const readPublished = deps.readPublished ?? getPublicPosts;
   const readSeoHeads = deps.readSeoHeads ?? (() => readPublicPostHeads(now()));
   const ownerName = deps.ownerName ?? defaultOwnerName;

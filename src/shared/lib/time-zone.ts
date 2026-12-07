@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 /** The site time zone while none is stored (OD-189). */
 export const DEFAULT_TIME_ZONE = "UTC";
 
@@ -21,16 +19,3 @@ export function canonicalTimeZone(zone: string): string | null {
     return null;
   }
 }
-
-/** A known IANA time zone, answered in its canonical spelling. */
-export const timeZoneSchema = z
-  .string()
-  .max(MAX_TIME_ZONE_LENGTH, "Unknown time zone")
-  .transform((value, ctx) => {
-    const zone = canonicalTimeZone(value);
-    if (zone === null) {
-      ctx.addIssue({ code: "custom", message: "Unknown time zone" });
-      return z.NEVER;
-    }
-    return zone;
-  });

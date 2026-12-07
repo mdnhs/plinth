@@ -3,7 +3,6 @@ import type { BlogPostSnapshotRow, BlogPostStatus, MediaVariant } from "@/server
 import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
 import { richTextDocSchemaWithLimit } from "@/shared/lib/rich-text/schema";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
-import { timeZoneSchema } from "@/shared/lib/time-zone";
 import { originalUploadKeySchema, processedImageKeySchema } from "@/shared/lib/upload-key";
 
 /** Field limits (BLG-009, OD-194), in code points. */
@@ -189,12 +188,13 @@ export const postVersionInputSchema = z.strictObject({ version: z.number().int()
 
 /**
  * `PUT /api/admin/blog/:id/draft` (BLG-004). `timeZone` is the owner's browser zone: stored as the site time zone
- * while none is stored (OD-189).
+ * while none is stored (OD-189). Only its length is checked here: an unknown zone is ignored when stored, so it never
+ * fails an autosave.
  */
 export const postDraftInputSchema = z.strictObject({
   version: z.number().int().min(1),
   post: postDraftSchema,
-  timeZone: timeZoneSchema.optional(),
+  timeZone: z.string().max(64).optional(),
 });
 
 /** `GET /api/admin/blog` query (BLG-020, BLG-030..BLG-032). */

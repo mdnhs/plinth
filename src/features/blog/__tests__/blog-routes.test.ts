@@ -278,6 +278,47 @@ describe("blog API (no database)", () => {
     expect((await errorOf(over)).code).toBe("payload_too_large");
   });
 
+  it("[BLG-020] a maximal post sent to the draft save passes the body cap and reaches the save", async () => {
+    let reached = false;
+    const app = createApp({
+      auth: fakeAuth(true),
+      blog: {
+        db: () => {
+          reached = true;
+          throw new Error("stop at the database");
+        },
+      },
+    });
+    const res = await request(app, {
+      method: "PUT",
+      path: `/api/admin/blog/${ID}/draft`,
+      body: { version: 1, post: maximalPost() },
+    });
+    // Not 413: the body (about 1.4 MB) was read, validated and handed to the service.
+    expect(res.status).not.toBe(413);
+    expect(reached).toBe(true);
+  });
+
+  it("[BLG-004] an unknown time zone never fails the draft save at the API", async () => {
+    let reached = false;
+    const app = createApp({
+      auth: fakeAuth(true),
+      blog: {
+        db: () => {
+          reached = true;
+          throw new Error("stop at the database");
+        },
+      },
+    });
+    const res = await request(app, {
+      method: "PUT",
+      path: `/api/admin/blog/${ID}/draft`,
+      body: { version: 1, post: maximalPost(), timeZone: "Mars/Olympus" },
+    });
+    expect(res.status).not.toBe(400);
+    expect(reached).toBe(true);
+  });
+
   it("[BLG-020] a draft body over the 5,000-node cap answers 400 at post.body with the node cap message", async () => {
     const app = createApp({ auth: fakeAuth(true), blog: { db: noDb } });
     const post = maximalPost();
@@ -309,7 +350,8 @@ describe("blog API (no database)", () => {
       [
         "PUT",
         `/api/admin/blog/${ID}/draft`,
-        { version: 1, post: maximalPost(), timeZone: "Mars/Olympus" },
+        // Only the length is bounded at the API; an unknown zone is ignored, never refused (BLG-004).
+        { version: 1, post: maximalPost(), timeZone: "x".repeat(65) },
         ["timeZone"],
       ],
       ["POST", `/api/admin/blog/${ID}/publish`, { version: "1" }, ["version"]],

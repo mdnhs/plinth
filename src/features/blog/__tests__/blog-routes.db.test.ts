@@ -491,6 +491,14 @@ describe.skipIf(Boolean(notReady))("blog API routes", { timeout: 120_000 }, () =
       (await db.select().from(siteSettings).where(eq(siteSettings.id, 1)))[0];
     const before = await settingsVersion();
     expect(before?.timeZone).toBeNull();
+    // An unknown zone never fails the autosave and stores nothing.
+    const unknown = await call("PUT", `/admin/blog/${(await create()).id}/draft`, {
+      version: 1,
+      post: input(await create()),
+      timeZone: "Mars/Olympus",
+    });
+    expect(unknown.status).toBe(200);
+    expect((await settingsVersion())?.timeZone).toBeNull();
     const post = await save(await create(), {}, { timeZone: "europe/berlin" });
     const after = await settingsVersion();
     // Stored in its canonical spelling, outside the Settings editor's version.
