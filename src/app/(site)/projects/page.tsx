@@ -11,7 +11,7 @@ import {
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { getHomepageLayout, SECTION_META } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
-import { HatchRow, PageRow } from "@/shared/ui/page-row";
+import { PageRow } from "@/shared/ui/page-row";
 
 async function projectsCopy() {
   const layout = await getHomepageLayout();
@@ -28,9 +28,9 @@ export async function generateMetadata() {
 /**
  * `/projects` (PRJ-064, PRJ-065, PRJ-069, PRJ-070): Figma 1440 `2019:2908`, 1920 `68:468`, 768 `73:1448`, 390
  * `68:1068`. The navbar row (OD-109), the page header with the category chips, the grid of the shown projects with
- * the "Showing N projects" footnote, and the hatch divider above the (later) footer. Static: tagged cached reads
- * only; the chips filter the prerendered list in the browser (`?category=`). 404 without a shown published project
- * (OD-146).
+ * the "Showing N projects" footnote; the footer (with its hatch divider) comes from the site layout. Static: tagged
+ * cached reads only; the chips filter the prerendered list in the browser (`?category=`). 404 without a shown
+ * published project (OD-146).
  */
 export default async function ProjectsPage() {
   const [view, copy, profile] = await Promise.all([
@@ -67,7 +67,6 @@ export default async function ProjectsPage() {
             <ProjectListGrid projects={cards} categories={categories} />
           </Suspense>
         </PageRow>
-        <HatchRow slot="projects-list-divider" />
       </main>
     </>
   );

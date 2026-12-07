@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // src/app/global-not-found.tsx: the public 404 for every unmatched URL and the proxy's not-found rewrites
+    // (PGS-070). Still experimental in Next 16.4.
+    globalNotFound: true,
+  },
   // CSP and security headers on every response, noindex on admin/API/dev (SEO-007, SEO-008).
   async headers() {
     return nextConfigHeaders();

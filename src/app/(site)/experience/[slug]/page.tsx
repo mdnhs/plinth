@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { ExperienceDetail, getExperienceDetail, HatchRow } from "@/features/experience";
+import { ExperienceDetail, getExperienceDetail } from "@/features/experience";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { buildMetadata } from "@/features/seo";
 
@@ -53,7 +53,6 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
       ) : null}
       <main>
         <ExperienceDetail role={view.role} next={view.next} />
-        <HatchRow slot="detail-footer-divider" />
       </main>
     </>
   );

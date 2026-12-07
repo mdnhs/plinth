@@ -97,3 +97,7 @@ export {
   wordmarkLines,
   type PageSeoStatus,
 } from "./lib/format";
+export { SiteFooter } from "./components/public/site-footer";
+export { SiteFooterView } from "./components/public/site-footer-view";
+export { NotFoundView } from "./components/public/not-found-view";
+export { buildNotFoundMetadata } from "./server/not-found-metadata";

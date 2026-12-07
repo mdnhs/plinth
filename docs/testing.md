@@ -317,6 +317,28 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Group label (strict) | height 14 | Geist Mono `normal` gives Figma's 14 |
 | Page stripes | checked only when the page is at least the viewport tall | as the Education section |
 
+## Pages public: footer and 404 (Pages plan Task 3, 2026-12-08)
+
+`e2e/pages/{footer,not-found}.spec.ts` (the four viewport projects; production server, test branch, `e2eDbLock`,
+serial). Fixture: `e2e/fixtures/pages/public.ts` with `e2e/support/pages-public.ts` (the samples: profile "Alex
+Rivera", Experience, Projects, Tech stack and Education sections, About / Privacy / Terms public; the footer with a
+License URL; no 404 copy row). The API allows 120 requests a minute per client, so the specs seed lazily: a test that
+changes the data marks the fixture dirty and the next test seeds again. Baselines: the wordmark nodes (`63:1090`,
+`2019:3251`, `73:1396`, `65:4962`, node box exports, opaque inside the column), the bottom row and the 404 row cut by hand
+from the whole 404 frames at 1920 and 1440 (`63:1045`, `2019:3225`; manifest `crop` `[0, 1125, w, 65]` and
+`[0, 69, w, 562]`, so the stripes and the transparent sides match the page) and node exports at 768 (`73:1408`,
+`73:1385`) and 390 (`65:4951`). Strict layer at every width in Light, Dark and violet at 1440 and 390; visual in Light.
+| Subject | Options | Why | Covered by |
+|---|---|---|---|
+| Footer bottom row | `maskElements` the stripes (as plain boxes: masking the stripe elements would subtract their hatch svgs from the icon count) and the two separators; `iconBudget` 16 | Chrome sets Geist Mono labels 0.8px narrower than Figma's rounded text boxes, so the separators land a pixel apart; the 12px arrow-up-01 | strict: separator 1x12 `border`, links 16 high, the bar padding, the copyright and legal row offsets, Back to top's right edge |
+| 404 row | `maskElements` the drawn actions box (261x52, centred) and the stripes | Contact me is drawn but has no provider on this branch (PGS-064), so Back home is centred alone | strict: Back home (38 high, padding 10/16, radius 8, `primary`), the actions row (52 high, padding-top 12) |
+| 390 bottom row | no pixel layer | OD-217: the bar grows to 88 (copyright above the legal row, gap 8) where Figma draws a fixed 64 with touching lines | strict at 390 and 320 (`[PGS-067]`) |
+| Footer menu | no pixel layer for the menu row | GitHub, Blog and Contact have no provider until their lanes merge (7 drawn items, 4 rendered + About) | strict: each Nav Link (44 high, padding 13/12, radius 8, Label/Small `muted-foreground`), width within 1.5px of the drawn one, gap 4, nav padding |
+Line boxes: Figma rounds each display line to whole pixels (169 x 0.88 = 148.72 → 149, 220 x 0.88 = 193.6 → 194), so
+the wordmark lines and the 404 numeral use `line-height: round(0.88em, 1px)`. The admin 404 is undrawn (OD-219):
+strict only against the `101:4488` stage, Light and Dark. The Experience and Projects list and detail pixel tests hide
+the footer rows (`hideFooterRows`) and keep the footer's hatch divider, as their frames are cut above the footer.
+
 ## Projects SEO and the Task 7 sweep (2026-12-07)
 
 `e2e/projects/seo.spec.ts` (desktop-1440 only: data rules; production server, test branch, `e2eDbLock`, the public fixtures): page metadata and canonical URLs (PRJ-075), the generated share images (`image/png`) and the uploaded one as `og:image`, 404 share images for slugs without a public page, the `CreativeWork` JSON-LD (PRJ-076), sitemap entries and their absence (PRJ-077), the `/admin/seo` issue row (PRJ-078, signed in with the fixture's owner session through `storageState`) and the hero proof stat on `/` (PRJ-080). No Figma layer: these are data assertions. The uploaded share image's bytes cannot be proven end to end (the e2e media host `https://e2e-media.example.test` is answered in the browser by `page.route`, not reachable from the server), so the route that serves them has a unit test (`src/app/(site)/projects/[slug]/opengraph-image.test.tsx`).

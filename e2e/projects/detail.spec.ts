@@ -30,6 +30,7 @@ import {
 import { prodOrigin } from "../support/servers";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 import type { E2eTheme } from "../support/theme";
+import { hideFooterRows } from "../support/pages-public";
 
 test.describe.configure({ mode: "serial" });
 
@@ -135,6 +136,8 @@ test("[PRJ-066] the whole detail page above the footer matches the Figma frame p
   page,
 }) => {
   await openDetail(page);
+  // The frame is cut just above the footer rows (OD-109); the site footer's hatch divider stays (PGS-060).
+  await hideFooterRows(page);
   await expectScreenshotMatchesFigma(page.locator("body"), "projects-detail-page", {
     maskImages: true,
     maskElements: [

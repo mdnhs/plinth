@@ -1,8 +1,11 @@
 import "../globals.css";
-// Registers the Experience and Projects hooks (hero current role and proof stat, EXP-079, PRJ-080) for every
-// public page.
+// Registers the slices' hooks for every public page: the hero current role and proof stat (EXP-079, PRJ-080) and the
+// sections presence providers (PGS-063), so the footer menu lists every rendered section on every page (PGS-062).
 import "@/features/experience";
 import "@/features/projects";
+import "@/features/education";
+import "@/features/tech-stack";
+import { SiteFooter } from "@/features/pages";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
 import { SystemThemeScript } from "@/shared/ui/theme-script";
@@ -19,7 +22,8 @@ export const viewport = rootViewport;
 /**
  * Root layout of the public site (SET-009, SET-010). The theme is the owner's saved one, read through the cached
  * `getSiteSettings()` (tag `site-settings`), so the layout reads no cookies or headers and the routes under it
- * keep a prerendered static shell; a settings save revalidates it. The dev gallery has its own root layout with
+ * keep a prerendered static shell; a settings save revalidates it. The `#top` target (PGS-066) is the first element of
+ * the body, and the site footer (PGS-060) follows every page. The dev gallery has its own root layout with
  * the cookie override (src/app/(dev)/layout.tsx).
  */
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
@@ -37,12 +41,15 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     >
       <head>{system ? <SystemThemeScript /> : null}</head>
       <body>
+        <div id="top" tabIndex={-1} data-slot="page-top" className="outline-none" />
         <SmoothScroll />
         <UrlStateProvider>
           {/* The page's side stripes sit under every row (Figma `Background / side stripes`). */}
           <div className="relative">
             <PageStripes />
             {children}
+            {/* PGS-060: the one footer of every public page, after the page content (Blog pages included). */}
+            <SiteFooter />
           </div>
         </UrlStateProvider>
       </body>

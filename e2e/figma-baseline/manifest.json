@@ -1318,5 +1318,64 @@
     "name": "sidebar-nav-tech-stack",
     "nodeId": "89:971",
     "project": "desktop-1440"
+  },
+  {
+    "name": "pages-footer-wordmark",
+    "nodeId": "63:1090",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "pages-footer-wordmark",
+    "nodeId": "2019:3251",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "pages-footer-wordmark",
+    "nodeId": "73:1396",
+    "project": "tablet-768"
+  },
+  {
+    "name": "pages-footer-wordmark",
+    "nodeId": "65:4962",
+    "project": "mobile-390"
+  },
+  {
+    "name": "pages-footer-bottom",
+    "nodeId": "63:1045",
+    "project": "desktop-1920",
+    "crop": [0, 1125, 1920, 65]
+  },
+  {
+    "name": "pages-footer-bottom",
+    "nodeId": "2019:3225",
+    "project": "desktop-1440",
+    "crop": [0, 1125, 1440, 65]
+  },
+  {
+    "name": "pages-footer-bottom",
+    "nodeId": "73:1408",
+    "project": "tablet-768"
+  },
+  {
+    "name": "pages-not-found-row",
+    "nodeId": "63:1045",
+    "project": "desktop-1920",
+    "crop": [0, 69, 1920, 562]
+  },
+  {
+    "name": "pages-not-found-row",
+    "nodeId": "2019:3225",
+    "project": "desktop-1440",
+    "crop": [0, 69, 1440, 562]
+  },
+  {
+    "name": "pages-not-found-row",
+    "nodeId": "73:1385",
+    "project": "tablet-768"
+  },
+  {
+    "name": "pages-not-found-row",
+    "nodeId": "65:4951",
+    "project": "mobile-390"
   }
 ]

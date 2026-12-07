@@ -24,6 +24,7 @@ import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import { prodOrigin } from "../support/servers";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 import type { E2eTheme } from "../support/theme";
+import { hideFooterRows } from "../support/pages-public";
 
 test.describe.configure({ mode: "serial" });
 
@@ -95,6 +96,8 @@ test("[EXP-063] the whole list page above the footer matches the Figma frame pix
 }) => {
   await openList(page);
   // OD-109: no Contact Me and no Resume without a PDF, so the navbar actions are masked; text and images too.
+  // The frame is cut just above the footer rows (OD-109); the site footer's hatch divider stays (PGS-060).
+  await hideFooterRows(page);
   await expectScreenshotMatchesFigma(page.locator("body"), "experience-list-page", {
     maskImages: true,
     // List markers are ::marker boxes the text mask cannot reach (Figma draws them as text), as in rich-text.spec.

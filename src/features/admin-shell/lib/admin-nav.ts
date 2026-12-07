@@ -1,6 +1,7 @@
 import type { MobileTrailingAction } from "@/shared/ui/admin/mobile-app-bar";
 import type { MobileTabBarItem } from "@/shared/ui/admin/mobile-tab-bar";
 import type { AdminSidebarGroup, AdminSidebarItem } from "@/shared/ui/admin/sidebar";
+import { isAdminPagePath } from "./admin-routes";
 
 export const ADMIN_PRIMARY_ITEM: AdminSidebarItem = {
   label: "Overview",
@@ -162,5 +163,7 @@ export function breadcrumbForPath(pathname: string): { section: string; page: st
   if (hit) return { section: hit.section, page: hit.label };
   if (pathname === "/admin/content") return { section: "Content", page: "Content" };
   if (pathname === "/admin/site") return { section: "Site", page: "Site" };
+  // PGS-075: a path outside the admin route table is the admin 404.
+  if (!isAdminPagePath(pathname)) return { section: "Admin", page: "Not found" };
   return { section: "Admin", page: "Overview" };
 }
