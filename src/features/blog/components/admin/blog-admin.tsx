@@ -95,8 +95,11 @@ export function BlogAdmin({ initial, zone, now }: BlogAdminProps) {
 
   const loadMore = async () => {
     if (!list.nextCursor) return;
+    // The same request counter as the tab and search reads: a later read wins, a stale page is dropped (M4).
+    const id = (request.current += 1);
     setLoading(true);
     const res = await adminFetch<AdminPostList>(listUrl(tab, query, list.nextCursor));
+    if (id !== request.current) return;
     setLoading(false);
     if (!res.ok) {
       showApiErrorToast(res, { subject: "The post list" });

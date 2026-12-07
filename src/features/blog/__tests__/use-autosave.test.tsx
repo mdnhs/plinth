@@ -173,4 +173,25 @@ describe("useAutosave", () => {
     await expect(again!).resolves.toBe(true);
     expect(save).toHaveBeenCalledTimes(1);
   });
+
+  it("[BLG-042] an action settled for a revision: later changes stay pending and are saved after the debounce", async () => {
+    const { save, calls, hook } = setup();
+    act(() => hook.result.current.change());
+    const seq = hook.result.current.revision();
+    act(() => hook.result.current.change());
+    act(() => hook.result.current.settled(seq));
+    expect(hook.result.current.pending).toBe(true);
+    act(() => vi.advanceTimersByTime(2000));
+    await flush();
+    expect(save).toHaveBeenCalledTimes(1);
+    calls[0]!.resolve("ok");
+    await flush();
+    expect(hook.result.current.pending).toBe(false);
+    // Settled with nothing newer: clean at once, no save.
+    act(() => hook.result.current.change());
+    act(() => hook.result.current.settled(hook.result.current.revision()));
+    expect(hook.result.current.pending).toBe(false);
+    act(() => vi.advanceTimersByTime(5000));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
 });

@@ -147,6 +147,8 @@ export function PostEditor({
   });
   const [tagPool, setTagPool] = useState<string[]>([]);
   const zoneSent = useRef(false);
+  /** The post was created by this editor's first autosave (it still sits on the /new route). */
+  const createdHere = useRef(false);
   const zone = storedZone ?? browserZone();
 
   const isNew = current === null;
@@ -201,6 +203,7 @@ export function PostEditor({
       target = created.data.post;
       currentRef.current = target;
       setCurrent(target);
+      createdHere.current = true;
       lastValidSlug.current = target.editing.slug;
       // The post exists from here on: its URL replaces /new and this editor stays mounted.
       window.history.replaceState(null, "", `/admin/blog/${target.id}`);
@@ -335,6 +338,7 @@ export function PostEditor({
 
   const actionFailed = (res: Failure) => {
     if (res.kind === "version_conflict") {
+      // The owner's own action got it: the alert's Reload takes focus (C1).
       setActionConflict(true);
       return;
     }
@@ -357,13 +361,36 @@ export function PostEditor({
     showApiErrorToast(res, { subject: "This post" });
   };
 
-  const settle = (saved: AdminPost) => {
-    apply(saved, null);
-    autosave.reset();
+  /**
+   * What an action acts on (I1): autosave flushed first, then the saved state as sent and the change counter at that
+   * moment. Null when the flush did not save everything (offline, a field to fix, a stopped autosave).
+   */
+  type Snapshot = { sent: EditorValue; seq: number; target: AdminPost };
+  const snapshot = async (): Promise<Snapshot | null> => {
+    if (!(await autosave.flush())) return null;
+    const target = currentRef.current;
+    if (!target) return null;
+    return {
+      sent: toDraftPayload(valueRef.current, lastValidSlug.current),
+      seq: autosave.revision(),
+      target,
+    };
+  };
+
+  /**
+   * Takes an action's answer without losing what the owner typed while it was in flight: the fields changed since the
+   * snapshot keep the local value (keepLocalEdits), autosave counts the snapshot as saved and re-arms for the rest.
+   */
+  const settle = (saved: AdminPost, snap: Snapshot) => {
+    apply(saved, snap.sent);
+    autosave.settled(snap.seq);
+    setActionConflict(false);
     setSummary(null);
     setErrors({});
     setSlugFollows(followsTitle(saved.editing, everPublic(saved)));
-    router.refresh();
+    // A post created in this editor still sits on the /new route (history.replaceState): refreshing that route
+    // would mount a fresh, empty editor, so only an editor opened at /admin/blog/<id> refreshes its server data.
+    if (!createdHere.current) router.refresh();
   };
 
   const publish = async () => {
@@ -371,18 +398,20 @@ export function PostEditor({
     if (blockedNow()) return;
     setBusy(true);
     try {
-      if (!(await autosave.flush())) return;
-      const target = currentRef.current;
-      if (!target) return;
-      const res = await adminFetch<{ post: AdminPost }>(`/api/admin/blog/${target.id}/publish`, {
-        method: "POST",
-        json: { version: target.version },
-      });
+      const snap = await snapshot();
+      if (!snap) return;
+      const res = await adminFetch<{ post: AdminPost }>(
+        `/api/admin/blog/${snap.target.id}/publish`,
+        {
+          method: "POST",
+          json: { version: snap.target.version },
+        },
+      );
       if (!res.ok) {
         actionFailed(res);
         return;
       }
-      settle(res.data.post);
+      settle(res.data.post, snap);
       const slug = res.data.post.published.slug;
       toast({
         type: "success",
@@ -402,13 +431,15 @@ export function PostEditor({
     if (blockedNow()) return;
     setBusy(true);
     try {
-      if (!(await autosave.flush())) return;
-      const target = currentRef.current;
-      if (!target) return;
-      const res = await adminFetch<{ post: AdminPost }>(`/api/admin/blog/${target.id}/schedule`, {
-        method: "POST",
-        json: { version: target.version, at },
-      });
+      const snap = await snapshot();
+      if (!snap) return;
+      const res = await adminFetch<{ post: AdminPost }>(
+        `/api/admin/blog/${snap.target.id}/schedule`,
+        {
+          method: "POST",
+          json: { version: snap.target.version, at },
+        },
+      );
       if (!res.ok) {
         if (res.kind === "validation" && res.fieldErrors.at) {
           toast({ type: "error", title: res.fieldErrors.at });
@@ -417,7 +448,7 @@ export function PostEditor({
         actionFailed(res);
         return;
       }
-      settle(res.data.post);
+      settle(res.data.post, snap);
       toast({ type: "success", title: scheduledToast(at, zone) });
     } finally {
       setBusy(false);
@@ -425,24 +456,28 @@ export function PostEditor({
   };
 
   const unschedule = async () => {
-    const target = currentRef.current;
-    if (!target || busy || !online) return;
+    if (busy || !online) return;
     setBusy(true);
     try {
-      const res = await adminFetch<{ post: AdminPost }>(`/api/admin/blog/${target.id}/unschedule`, {
-        method: "POST",
-        json: { version: target.version },
-      });
+      const snap = await snapshot();
+      if (!snap) return;
+      const res = await adminFetch<{ post: AdminPost }>(
+        `/api/admin/blog/${snap.target.id}/unschedule`,
+        { method: "POST", json: { version: snap.target.version } },
+      );
       if (!res.ok) {
         actionFailed(res);
         return;
       }
-      settle(res.data.post);
+      settle(res.data.post, snap);
       toast({ type: "success", title: "Post unscheduled" });
     } finally {
       setBusy(false);
     }
   };
+
+  // The ⋯ actions act on the flushed state with the current version (I1); the snapshot is kept for their answer.
+  const menuSnap = useRef<Snapshot | null>(null);
 
   /** Preview (BLG-044): saves first, then opens the preview in a new tab (opened at once, so no popup blocker). */
   const preview = async () => {
@@ -612,14 +647,36 @@ export function PostEditor({
         hasDraft: current.hasDraft,
       }}
       onReload={() => void reload()}
+      // A 409 shows the conflict alert and keeps the text, never a reload that drops it (I2).
+      onConflict={() => setActionConflict(true)}
+      prepare={async () => {
+        if (!online) return null;
+        const snap = await snapshot();
+        menuSnap.current = snap;
+        if (!snap) return null;
+        return {
+          id: snap.target.id,
+          title: snap.sent.title,
+          status: snap.target.status,
+          version: snap.target.version,
+          slug: snap.target.published.slug,
+          hasDraft: snap.target.hasDraft,
+        };
+      }}
       onDone={(action: PostAction, updated) => {
         if (action === "delete") {
           unregister("blog");
           router.push("/admin/blog");
           return;
         }
-        if (action === "duplicate") return;
-        if (updated) settle(updated);
+        const snap = menuSnap.current;
+        menuSnap.current = null;
+        // Duplicate answers the copy: this post is unchanged, its flushed state is saved.
+        if (action === "duplicate") {
+          if (snap) autosave.settled(snap.seq);
+          return;
+        }
+        if (updated && snap) settle(updated, snap);
       }}
     />
   ) : null;
@@ -637,6 +694,8 @@ export function PostEditor({
       {conflict ? (
         <ConflictAlert
           kind="conflict"
+          focusOnShow={actionConflict}
+          hasLocalEdits={autosave.pending || changedFields(value, baseline) > 0}
           onReload={() => void reload()}
           onRetry={() => void autosave.retry()}
         />

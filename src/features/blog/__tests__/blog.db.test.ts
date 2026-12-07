@@ -827,7 +827,7 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
     expect(copy.editing.slug).toBe("same-title-3");
   });
 
-  it("[BLG-015] a draft save that drops an inline image deletes it and its sibling widths after the commit", async () => {
+  it("[BLG-015] a draft save that drops an inline image keeps it and its sibling widths (an undo can bring it back)", async () => {
     const storage = createFakeStorage();
     const src = key("-w1600");
     const base = src.replace("-w1600.webp", "");
@@ -839,12 +839,45 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
       input(post, { body: doc(words(5)) }),
       post.version,
       now(),
-      {
-        storage,
-      },
+      { storage },
     );
     expect(saved.ok).toBe(true);
+    for (const k of siblings) expect(await storage.get(k), k).not.toBeNull();
+    // The undo puts it back: the next draft save holds it again, nothing was lost.
+    const back = ok(
+      await service.saveDraft(
+        post.id,
+        input(post, { body: doc(words(5), [src]) }),
+        saved.ok ? saved.post.version : 0,
+        now(),
+        { storage },
+      ),
+    ).post;
+    expect(JSON.stringify(back.editing.body)).toContain(src);
+  });
+
+  it("[BLG-015] publish removes an inline image the live post held and the new version drops, with its sibling widths", async () => {
+    const storage = createFakeStorage();
+    const src = key("-w1600");
+    const base = src.replace("-w1600.webp", "");
+    const siblings = [`${base}-w480.webp`, `${base}-w960.webp`, src];
+    const kept = key("-w1600");
+    for (const k of [...siblings, kept]) await storage.put(k, new Uint8Array([1]), "image/webp");
+    const live = await published({ body: doc(words(5), [src, kept]) });
+    const edited = ok(
+      await service.saveDraft(
+        live.id,
+        input(live, { body: doc(words(5), [kept]) }),
+        live.version,
+        now(),
+        { storage },
+      ),
+    ).post;
+    // The draft save deleted nothing.
+    for (const k of siblings) expect(await storage.get(k), k).not.toBeNull();
+    ok(await service.publishPost(live.id, edited.version, now(), { storage }));
     for (const k of siblings) expect(await storage.get(k), k).toBeNull();
+    expect(await storage.get(kept)).not.toBeNull();
   });
 
   it("[BLG-015] a publish and a delete remove media only after the blog revalidation", async () => {
@@ -939,23 +972,25 @@ describe.skipIf(Boolean(notReady))("blog data and service", { timeout: 120_000 }
       throw new Error("r2 down");
     };
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    const post = await draftPost({ coverKey: cover });
-    const saved = await service.saveDraft(
-      post.id,
-      input(post, { coverKey: null }),
-      post.version,
+    const live = await published({ coverKey: cover });
+    const edited = ok(
+      await service.saveDraft(live.id, input(live, { coverKey: null }), live.version, now(), {
+        storage,
+      }),
+    ).post;
+    const republished = await service.publishPost(live.id, edited.version, now(), { storage });
+    const deleted = await service.deletePost(
+      live.id,
+      republished.ok ? republished.post.version : 0,
       now(),
       {
-        storage,
+        getStorage: async () => {
+          throw new Error("not configured");
+        },
       },
     );
-    const deleted = await service.deletePost(post.id, saved.ok ? saved.post.version : 0, now(), {
-      getStorage: async () => {
-        throw new Error("not configured");
-      },
-    });
     log.mockRestore();
-    expect([saved.ok, deleted]).toEqual([true, { ok: true }]);
+    expect([republished.ok, deleted]).toEqual([true, { ok: true }]);
     expect(await storage.get(cover)).not.toBeNull();
   });
 

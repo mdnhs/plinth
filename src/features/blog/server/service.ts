@@ -223,8 +223,8 @@ export async function createPost(
 
 /**
  * Save draft (BLG-004): validated (`validation_failed` with field paths), version checked; always saves the draft (a
- * never-published post's taken slug gets the server's suffix) and never revalidates. Media the post no longer holds (a replaced draft cover, a removed inline image) are removed
- * after the commit (BLG-015).
+ * never-published post's taken slug gets the server's suffix) and never revalidates. It deletes no media (BLG-015):
+ * objects a draft stops holding stay until a publish, schedule, discard or delete finds them unreferenced.
  */
 export async function saveDraft(
   id: string,
@@ -237,9 +237,10 @@ export async function saveDraft(
   if (!parsed.success) return issuesOf(parsed.error.issues);
   const database = db(deps);
   await promoteDue(database, now);
-  return withMediaCleanup(id, deps, "draft save", () =>
-    attempt(() => writeDraft(database, id, parsed.data, version, now)),
-  );
+  // No media cleanup on a draft save (BLG-015 ruling): an undo in the editor can bring a removed image back, so its
+  // objects must still exist. Publish, schedule, discard and delete clean up what the post no longer holds.
+  const result = await attempt(() => writeDraft(database, id, parsed.data, version, now));
+  return result.ok ? postResult(database, id) : result;
 }
 
 function issuesOf(

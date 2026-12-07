@@ -27,6 +27,13 @@ export type Autosave = {
   retry: () => Promise<boolean>;
   /** After Reload: the editor holds the server's state, nothing is pending and autosave runs again. */
   reset: () => void;
+  /** The change counter now (taken when an action snapshots what it sends). */
+  revision: () => number;
+  /**
+   * An action (publish, schedule, a ⋯ action) answered for the state of `revision`: that state is saved. Changes made
+   * while it was in flight stay pending and the debounce is re-armed for them.
+   */
+  settled: (revision: number) => void;
 };
 
 /**
@@ -164,6 +171,34 @@ export function useAutosave({
     setStatus("idle");
   }, []);
 
+  const revision = useCallback(() => changeSeq.current, []);
+
+  const settled = useCallback(
+    (seq: number) => {
+      clearTimer();
+      stopped.current = null;
+      failed.current = false;
+      invalid.current = false;
+      savedSeq.current = Math.max(savedSeq.current, seq);
+      if (changeSeq.current === savedSeq.current) {
+        setPending(false);
+        setStatus("idle");
+        return;
+      }
+      setPending(true);
+      if (!onlineRef.current) {
+        setStatus("offline");
+        return;
+      }
+      setStatus("dirty");
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        void run();
+      }, delay);
+    },
+    [delay, run],
+  );
+
   useEffect(() => {
     onlineRef.current = online;
     if (!online) {
@@ -183,5 +218,5 @@ export function useAutosave({
 
   useEffect(() => clearTimer, []);
 
-  return { status, pending, savedAt, change, flush, retry, reset };
+  return { status, pending, savedAt, change, flush, retry, reset, revision, settled };
 }

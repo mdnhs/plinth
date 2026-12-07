@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -85,7 +85,7 @@ type Call = { url: string; method: string; body: unknown };
 
 describe("PostEditor", () => {
   let calls: Call[];
-  let answer: (call: Call) => Response;
+  let answer: (call: Call) => Response | Promise<Response>;
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     refresh.mockClear();
@@ -194,9 +194,120 @@ describe("PostEditor", () => {
     expect(writes()).toHaveLength(1);
     expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue("Mine, still typing");
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    // Local edits differ from the saved post: Reload asks first.
+    const confirm = await screen.findByRole("dialog", { name: "Reload the latest version?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Reload" }));
     await wait(50);
     expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue("From the other tab");
     expect(screen.queryByText(/changed in another tab/)).not.toBeInTheDocument();
+  });
+
+  it("[BLG-041] a background 409 never takes focus from the owner's typing; the alert is announced", async () => {
+    answer = (call) =>
+      call.method === "PUT"
+        ? json(409, { error: { code: "version_conflict", message: "Stale" } })
+        : json(200, { tags: [] });
+    setup();
+    const titleBox = screen.getByRole("textbox", { name: "Post title" });
+    titleBox.focus();
+    typeTitle("Typing along");
+    await wait(2100);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("This post changed in another tab.");
+    expect(document.activeElement).toBe(titleBox);
+    // Space and Enter keep going into the field, never into Reload.
+    fireEvent.keyDown(document.activeElement!, { key: " " });
+    expect(screen.queryByRole("dialog", { name: "Reload the latest version?" })).toBeNull();
+    typeTitle("Typing along, more");
+    expect(titleBox).toHaveValue("Typing along, more");
+  });
+
+  it("[BLG-042] text typed while Publish is in flight is kept and saved after it", async () => {
+    let release: (() => void) | undefined;
+    let version = 2;
+    answer = (call) => {
+      if (call.method === "PUT") {
+        version += 1;
+        const sent = (call.body as { post: AdminPost["editing"] }).post;
+        return json(200, { post: post({ editing: sent, version }) });
+      }
+      return json(200, { tags: [] });
+    };
+    const publishBody = post({
+      editing: {
+        ...post().editing,
+        excerpt: "An excerpt",
+        body: {
+          type: "doc",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "Some words" }] }],
+        },
+      },
+      wordCount: 2,
+    });
+    setup({ post: publishBody });
+    const original = answer;
+    answer = (call) => {
+      if (call.url.endsWith("/publish")) {
+        return new Promise<Response>((resolve) => {
+          release = () =>
+            resolve(
+              json(200, {
+                post: post({
+                  ...publishBody,
+                  status: "published",
+                  hasDraft: false,
+                  version: version + 1,
+                  firstPublishedAt: new Date(),
+                }),
+              }),
+            );
+        }) as unknown as Response;
+      }
+      return original(call);
+    };
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await wait(50);
+    expect(release).toBeDefined();
+    typeTitle("Typed during the publish");
+    release!();
+    await wait(50);
+    expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue(
+      "Typed during the publish",
+    );
+    // Autosave is re-armed for it: the next save sends it with the published version.
+    await wait(2100);
+    const last = writes().at(-1)!;
+    expect(last.method).toBe("PUT");
+    expect((last.body as { post: { title: string } }).post.title).toBe("Typed during the publish");
+  });
+
+  it("[BLG-046] a 409 from the editor's ⋯ shows the conflict alert and keeps the text (no reload)", async () => {
+    answer = (call) => {
+      if (call.url.endsWith("/duplicate")) {
+        return json(409, { error: { code: "version_conflict", message: "Stale" } });
+      }
+      if (call.method === "PUT") {
+        const sent = (call.body as { post: AdminPost["editing"] }).post;
+        return json(200, { post: post({ editing: sent, version: 3 }) });
+      }
+      return json(200, { tags: [] });
+    };
+    setup();
+    typeTitle("My unsaved title");
+    fireEvent.pointerDown(screen.getByRole("button", { name: /More actions for/ }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Duplicate" }));
+    await wait(2500);
+    expect(
+      await screen.findByText("This post changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "GET" && c.url === `/api/admin/blog/${ID}`)).toBe(false);
+    expect(screen.getByRole("textbox", { name: "Post title" })).toHaveValue("My unsaved title");
+    // The flush before the action saved the typed title first, and the action used the version it returned.
+    expect(calls.find((c) => c.method === "PUT")).toBeDefined();
+    expect(calls.find((c) => c.url.endsWith("/duplicate"))?.body).toEqual({ version: 3 });
   });
 
   it("[BLG-042] a blocked Publish focuses the first failing field and names how many things to fix", async () => {
@@ -242,5 +353,12 @@ describe("PostEditor", () => {
     expect(screen.getByRole("textbox", { name: "Post body" })).toBeInTheDocument();
     expect(screen.getByRole("status", { hidden: false })).toBeTruthy();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("[BLG-085] Publish is described by the Before publishing list", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Publish" })).toHaveAccessibleDescription(
+      /Before publishing.*Title.*Excerpt/,
+    );
   });
 });

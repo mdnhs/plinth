@@ -53,13 +53,14 @@ const SUCCESS: Record<Exclude<PostAction, "copy" | "view">, string> = {
 };
 
 /**
- * Runs a post action with its success or error toast (BLG-033); a 409 offers Reload. Returns the post the server
- * answered (null for delete), or `false` after a failure.
+ * Runs a post action with its success or error toast (BLG-033). A 409 goes to `onConflict` when given (the editor
+ * shows its conflict alert and keeps the owner's text, BLG-046), else it toasts with Reload and reloads (the list).
+ * Returns the post the server answered (null for delete), or `false` after a failure.
  */
 export async function runPostAction(
   post: RowMenuPost,
   action: Exclude<PostAction, "copy" | "view">,
-  onReload: () => void,
+  handlers: { onReload: () => void; onConflict?: () => void },
 ): Promise<AdminPost | null | false> {
   const base = `/api/admin/blog/${post.id}`;
   const json = { version: post.version };
@@ -68,8 +69,12 @@ export async function runPostAction(
       ? await adminFetch<{ ok: true }>(base, { method: "DELETE", json })
       : await adminFetch<{ post: AdminPost }>(`${base}/${action}`, { method: "POST", json });
   if (!res.ok) {
-    showApiErrorToast(res, { subject: "This post", onReload });
-    if (res.kind === "version_conflict") onReload();
+    if (res.kind === "version_conflict" && handlers.onConflict) {
+      handlers.onConflict();
+      return false;
+    }
+    showApiErrorToast(res, { subject: "This post", onReload: handlers.onReload });
+    if (res.kind === "version_conflict") handlers.onReload();
     return false;
   }
   toast({ type: "success", title: SUCCESS[action] });
@@ -122,6 +127,8 @@ export function RowMenu({
   onEdit,
   onDone,
   onReload,
+  onConflict,
+  prepare,
   unsavedEdits = false,
   withEdit = true,
   disabled = false,
@@ -130,8 +137,15 @@ export function RowMenu({
   onEdit?: () => void;
   /** After a successful action, with the post the server answered (null after delete). */
   onDone: (action: PostAction, updated: AdminPost | null) => void;
-  /** Reloads after a 409. */
+  /** Reloads after a 409 (the list). */
   onReload: () => void;
+  /** The editor's 409: its conflict alert instead of a reload (BLG-046). */
+  onConflict?: () => void;
+  /**
+   * Runs before an action and answers the post to act on (the editor flushes its autosave and passes the current
+   * version); null cancels the action.
+   */
+  prepare?: () => Promise<RowMenuPost | null>;
   unsavedEdits?: boolean;
   withEdit?: boolean;
   disabled?: boolean;
@@ -139,7 +153,9 @@ export function RowMenu({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const run = async (action: Exclude<PostAction, "copy" | "view">) => {
-    const result = await runPostAction(post, action, onReload);
+    const target = prepare ? await prepare() : post;
+    if (!target) return;
+    const result = await runPostAction(target, action, { onReload, onConflict });
     if (result !== false) onDone(action, result);
   };
   const copy = async () => {

@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { SaveStatus as Status } from "../../lib/admin";
+import { BEFORE_PUBLISHING_ID } from "./before-publishing";
 import { SaveStatus } from "./save-status";
 
 /**
@@ -68,6 +69,7 @@ export function EditorBar({
       {schedule}
       <Button
         data-slot="blog-editor-publish"
+        aria-describedby={BEFORE_PUBLISHING_ID}
         aria-disabled={publishBlocked || undefined}
         disabled={publishDisabled}
         onClick={onPublish}

@@ -2,6 +2,9 @@ import { useId } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { PublishCheck } from "../../schemas/post";
 
+/** Publish is described by this list (BLG-085). */
+export const BEFORE_PUBLISHING_ID = "blog-before-publishing";
+
 /**
  * Before publishing `98:3597` (BLG-045): `background`, 1px `border`, radius lg, padding 12/14, gap 8; Label/Small
  * title; one Caption line per check: a `brand` check when met, else the alert in `destructive` (blocking) or
@@ -17,6 +20,7 @@ export function BeforePublishing({
   const titleId = useId();
   return (
     <section
+      id={BEFORE_PUBLISHING_ID}
       aria-labelledby={titleId}
       data-slot="blog-before-publishing"
       data-highlighted={highlighted || undefined}

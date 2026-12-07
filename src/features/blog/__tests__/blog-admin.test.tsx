@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -122,5 +122,29 @@ describe("BlogAdmin", () => {
     expect(screen.getByRole("tab", { name: /Scheduled/ })).toHaveTextContent("0");
     expect(screen.getByRole("searchbox", { name: "Search posts" })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("[BLG-032] a Load more answer that arrives after a tab change is dropped", async () => {
+    const respond = (body: AdminPostList) =>
+      new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    let releaseMore: ((r: Response) => void) | undefined;
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("cursor=")) {
+        return new Promise<Response>((resolve) => {
+          releaseMore = resolve;
+        });
+      }
+      return respond(
+        list([item(9, { status: "draft", everPublished: true, title: "Only draft" })]),
+      );
+    });
+    setup(list([item(1), item(2)], { remaining: 2, nextCursor: "c1" }));
+    fireEvent.click(screen.getByRole("button", { name: /Load more/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Drafts/ }));
+    await waitFor(() => expect(screen.getByText("Only draft")).toBeInTheDocument());
+    await act(async () => releaseMore!(respond(list([item(3), item(4)]))));
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByText("Post 3")).toBeNull();
   });
 });

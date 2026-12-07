@@ -789,11 +789,18 @@ test("[BLG-041] a change from a second tab: 409 stops autosave and keeps the tex
     }
   }
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
+  // A background autosave got the 409: focus stays in the title and typing goes on (C1).
+  await expect(title(page)).toBeFocused();
+  await page.keyboard.type(" and on");
+  await expect(title(page)).toHaveValue("Typed in the first tab and on");
   await title(page).fill("Typed in the first tab, still");
   await page.waitForTimeout(3500);
   expect((await rowOf(fixture.draftId)).draft?.title).toBe("From the second tab");
   await expect(title(page)).toHaveValue("Typed in the first tab, still");
   await alert.getByRole("button", { name: "Reload" }).click();
+  // The unsaved edits would go: Reload asks first.
+  const confirm = page.getByRole("dialog", { name: "Reload the latest version?" });
+  await confirm.getByRole("button", { name: "Reload" }).click();
   await expect(title(page)).toHaveValue("From the second tab");
   await expect(alert).toHaveCount(0);
   await context.close();
@@ -882,6 +889,62 @@ test("[BLG-046] the editor's ⋯ menu deletes the post and goes back to the list
   await expect(page).toHaveURL(/\/admin\/blog$/);
   await expect(page.getByText("Post deleted")).toBeVisible();
   await expect(page.locator('[data-slot="blog-row"]').filter({ hasText: SECOND })).toHaveCount(0);
+  await context.close();
+});
+
+test("[BLG-046] the editor's ⋯ Discard draft drops the saved draft and shows the published post", async ({
+  browser,
+}) => {
+  const id = fixture.ids.get(SECOND)!;
+  const { context, page } = await openAdmin(browser, owner!, editorOf(id));
+  await readyEditor(page);
+  await title(page).fill(`${SECOND}, rewritten`);
+  await expect(statusText(page)).toHaveText(/^Draft saved/, { timeout: 15_000 });
+  await expect(settings(page).locator('[data-slot="blog-settings-status"]')).toContainText(
+    "Unpublished changes",
+  );
+  await settings(page).locator('[data-slot="blog-row-menu-trigger"]').click();
+  await page
+    .locator('[data-slot="blog-row-menu"]')
+    .getByRole("menuitem", { name: "Discard draft" })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Discard/ })
+    .click();
+  await expect(page.getByText("Draft discarded")).toBeVisible();
+  await expect(title(page)).toHaveValue(SECOND);
+  await expect(settings(page).locator('[data-slot="blog-settings-status"]')).not.toContainText(
+    "Unpublished changes",
+  );
+  expect((await rowOf(id)).draft).toBeNull();
+  await context.close();
+});
+
+test("[BLG-042] a post written at /new publishes straight away and stays in the editor", async ({
+  browser,
+}) => {
+  const { context, page } = await openAdmin(browser, owner!, "/admin/blog/new");
+  await readyEditor(page);
+  await title(page).fill("Published from new");
+  await settings(page)
+    .getByRole("textbox", { name: "Excerpt" })
+    .fill("Straight from the new page.");
+  await body(page).click();
+  await page.keyboard.type("A few words for the body.");
+  await publishButton(page).click();
+  await expect(page.getByText("Post published")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/blog\/[0-9a-f-]{36}$/);
+  await expect(title(page)).toHaveValue("Published from new");
+  await expect(
+    settings(page).locator('[data-slot="blog-settings-status"] [data-slot="status-badge"]'),
+  ).toHaveText("Published");
+  const id = page.url().split("/").pop()!;
+  const row = await rowOf(id);
+  expect(row.status).toBe("published");
+  expect(row.title).toBe("Published from new");
+  await page.reload();
+  await expect(title(page)).toHaveValue("Published from new");
   await context.close();
 });
 
