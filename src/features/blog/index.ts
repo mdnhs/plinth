@@ -1,12 +1,16 @@
 import { registerUploadKeyReferenceSource } from "@/features/storage";
 import { blogReferencesUploadKey } from "./server/key-references";
+import { registerBlogHooks } from "./server/registrations";
 
 // BLG-015: other features' cleanups never delete a key a post holds (published columns or draft).
 registerUploadKeyReferenceSource("blog", blogReferencesUploadKey);
+// Sections summary, admin nav count, sitemap, SEO title rule and Overview (BLG-077..BLG-080).
+registerBlogHooks();
 
 export {
   BLOG_LIMITS,
   BLOG_SLUG_PATTERN,
+  adminListQuerySchema,
   blockingIssues,
   bodyImageSources,
   codePointLength,
@@ -47,6 +51,8 @@ export {
   publishPost,
   readAdminPost,
   readAdminPosts,
+  readBlogItems,
+  readPublicPostHeads,
   resolvePostSlug,
   saveDraft,
   schedulePost,
@@ -56,7 +62,7 @@ export {
   type BlogWriteDeps,
   type PostResult,
 } from "./server/service";
-export { ADMIN_PAGE_SIZE, type PostSlugResolution } from "./server/queries";
+export { ADMIN_PAGE_SIZE, type PostSlugResolution, type PublicPostHead } from "./server/queries";
 export {
   BLOG_COVER_MIN_WIDTH,
   BLOG_MEDIA_MAX_BYTES,
@@ -79,6 +85,7 @@ export {
   BLOG_CACHE_MAX_SECONDS,
   BLOG_CACHE_MIN_SECONDS,
   blogCacheLife,
+  effectiveStatus,
   isPublic,
   nextDueAt,
   publicPosts,
@@ -89,6 +96,7 @@ export {
   WORDS_PER_MINUTE,
   adminMeta,
   countWords,
+  effectiveMetaTitle,
   formatPostDate,
   formatPostTime,
   paginate,
@@ -99,3 +107,38 @@ export {
   type Page,
 } from "./lib/format";
 export { HOME_POSTS_MAX, MORE_POSTS_MAX, homeSelection, morePosts } from "./lib/selection";
+export {
+  BLOG_LIST_MAX,
+  BLOG_PAGE_SIZE,
+  blogListView,
+  postTags,
+  type BlogListView,
+  type BlogTag,
+} from "./lib/list";
+export {
+  blogListPayload,
+  resolveBodyImages,
+  toPublicListItem,
+  toPublicPost,
+  type BlogListPayload,
+} from "./server/public-view";
+export {
+  BLOG_DRAFT_MAX_BODY_BYTES,
+  BLOG_MAX_BODY_BYTES,
+  PUBLIC_BLOG_CACHE_CONTROL,
+  adminBlogRoutes,
+  publicBlogRoutes,
+  type BlogDeps,
+} from "./api/blog-routes";
+export {
+  blogContentLine,
+  blogCounts,
+  blogNavCount,
+  blogSitemapEntries,
+  blogSummaryText,
+  registerBlogHooks,
+  type BlogCounts,
+  type BlogHookDeps,
+} from "./server/registrations";
+export { BLOG_TITLE_LENGTH_RULE_ID, blogTitleLengthRule } from "./server/seo";
+export { blogOverviewSource, registerBlogOverview, type BlogOverviewDeps } from "./server/overview";

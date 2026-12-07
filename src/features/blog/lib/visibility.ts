@@ -17,6 +17,18 @@ export function isPublic(post: VisibilityFields, now: Date): boolean {
   return time(post.scheduledAt) <= now.getTime();
 }
 
+/**
+ * What a post is at `now` for the counts (BLG-077, BLG-080): `published` when public (a due scheduled post
+ * included, before any promotion), `scheduled` while its time is ahead, else `draft`.
+ */
+export function effectiveStatus(
+  post: VisibilityFields,
+  now: Date,
+): "published" | "scheduled" | "draft" {
+  if (isPublic(post, now)) return "published";
+  return post.status === "scheduled" ? "scheduled" : "draft";
+}
+
 /** The earliest scheduled time still ahead of `now`, or null when no post is waiting. */
 export function nextDueAt(posts: readonly VisibilityFields[], now: Date): Date | null {
   let next: number | null = null;

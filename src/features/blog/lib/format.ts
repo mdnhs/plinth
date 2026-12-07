@@ -79,6 +79,18 @@ export function adminMeta(
   return `${formatPostDate(post.publishedAt, zone)} · ${readingLabel(post.readingMinutes)}`;
 }
 
+/**
+ * The title a post shows in search results (BLG-075, BLG-079, OD-202): its meta title, else "<Title> · <Full name>".
+ */
+export function effectiveMetaTitle(
+  post: { title: string; metaTitle: string },
+  fullName: string,
+): string {
+  const meta = post.metaTitle.trim();
+  if (meta) return meta;
+  return [post.title.trim(), fullName.trim()].filter(Boolean).join(" · ");
+}
+
 /** FNV-1a (32 bit) of the UTF-16 code units, base 36: a short, deterministic suffix. */
 function shortHash(text: string): string {
   let hash = 0x811c9dc5;

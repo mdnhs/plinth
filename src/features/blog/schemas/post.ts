@@ -3,6 +3,7 @@ import type { BlogPostSnapshotRow, BlogPostStatus, MediaVariant } from "@/server
 import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
 import { richTextDocSchemaWithLimit } from "@/shared/lib/rich-text/schema";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
+import { timeZoneSchema } from "@/shared/lib/time-zone";
 import { originalUploadKeySchema, processedImageKeySchema } from "@/shared/lib/upload-key";
 
 /** Field limits (BLG-009, OD-194), in code points. */
@@ -186,10 +187,21 @@ export function blockingIssues(
 /** `{ version }` of the version-checked actions (BLG-007). */
 export const postVersionInputSchema = z.strictObject({ version: z.number().int().min(1) });
 
-/** `PUT /api/admin/blog/:id/draft` (BLG-004). */
+/**
+ * `PUT /api/admin/blog/:id/draft` (BLG-004). `timeZone` is the owner's browser zone: stored as the site time zone
+ * while none is stored (OD-189).
+ */
 export const postDraftInputSchema = z.strictObject({
   version: z.number().int().min(1),
   post: postDraftSchema,
+  timeZone: timeZoneSchema.optional(),
+});
+
+/** `GET /api/admin/blog` query (BLG-020, BLG-030..BLG-032). */
+export const adminListQuerySchema = z.object({
+  tab: z.enum(["all", "published", "scheduled", "drafts"]).optional(),
+  q: z.string().max(200).optional(),
+  cursor: z.string().max(100).optional(),
 });
 
 /** `POST /api/admin/blog/:id/schedule` (BLG-006): the bounds of `at` are checked against the clock in the service. */

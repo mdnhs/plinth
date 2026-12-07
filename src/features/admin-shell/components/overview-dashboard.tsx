@@ -34,14 +34,14 @@ function getServerGreetingPart(): "day" {
 const DESKTOP_QUICK_ACTIONS: Array<{ label: string; href: string; icon: IconName }> = [
   { label: "Add experience", href: "/admin/experience", icon: "briefcase-01" },
   { label: "New project", href: "/admin/projects", icon: "code-folder" },
-  { label: "Write a post", href: "/admin/blog", icon: "note-edit" },
+  { label: "Write a post", href: "/admin/blog/new", icon: "note-edit" },
   { label: "Edit hero", href: "/admin/profile", icon: "user" },
 ];
 
 const MOBILE_QUICK_ADD: Array<{ label: string; href: string; icon: IconName }> = [
   { label: "Experience", href: "/admin/experience", icon: "briefcase-01" },
   { label: "Project", href: "/admin/projects", icon: "code-folder" },
-  { label: "Post", href: "/admin/blog", icon: "note-edit" },
+  { label: "Post", href: "/admin/blog/new", icon: "note-edit" },
 ];
 
 function CardRetryRow({ onRetry }: { onRetry: () => void }) {

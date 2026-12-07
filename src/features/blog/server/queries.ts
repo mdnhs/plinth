@@ -355,6 +355,46 @@ const inTab = (tab: AdminTab, item: AdminPostListItem) =>
 export const ADMIN_PAGE_SIZE = 20;
 
 /**
+ * Every post as an admin list item, in the admin order, without bodies and without promoting due posts (the counts,
+ * the summary and the Overview classify them through the visibility rule, BLG-008). An empty list when the table is
+ * missing.
+ */
+export async function readPostItems(db: Db): Promise<AdminPostListItem[]> {
+  try {
+    const rows = (await db.select(listColumns).from(blogPost)) as ListRow[];
+    return rows.map(toListItem).sort(adminOrder);
+  } catch (error) {
+    if (isUndefinedTable(error)) return [];
+    throw error;
+  }
+}
+
+/** What the SEO rule needs of a public post (BLG-079): its id for the editor link and its published titles. */
+export type PublicPostHead = { id: string; title: string; metaTitle: string };
+
+/** The public posts at `now` in site order (BLG-008), as SEO heads. An empty list when the table is missing. */
+export async function readPublicHeads(db: Db, now: Date): Promise<PublicPostHead[]> {
+  try {
+    const rows = await db
+      .select({
+        id: blogPost.id,
+        title: blogPost.title,
+        metaTitle: blogPost.metaTitle,
+        status: blogPost.status,
+        scheduledAt: blogPost.scheduledAt,
+        pinned: blogPost.pinned,
+        publishedAt: blogPost.publishedAt,
+      })
+      .from(blogPost)
+      .where(maybePublic);
+    return publicPosts(rows, now).map(({ id, title, metaTitle }) => ({ id, title, metaTitle }));
+  } catch (error) {
+    if (isUndefinedTable(error)) return [];
+    throw error;
+  }
+}
+
+/**
  * The admin list (BLG-030..BLG-032): the tab, the search (title, excerpt and tags of the editing values,
  * case-insensitive) and 20 rows after `cursor` (the id of the last row shown, with its offset as a fallback when that
  * row is gone). Tab counts are the totals (the search does not change them). Runs `promoteDue` first (BLG-035).
@@ -365,8 +405,7 @@ export async function readAdminPostList(
   now: Date,
 ): Promise<AdminPostList> {
   await promoteDue(db, now);
-  const rows = (await db.select(listColumns).from(blogPost)) as ListRow[];
-  const items = rows.map(toListItem).sort(adminOrder);
+  const items = await readPostItems(db);
   const counts: AdminPostCounts = {
     all: items.length,
     published: items.filter((item) => item.status === "published").length,

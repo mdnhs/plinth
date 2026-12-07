@@ -7,6 +7,7 @@ import {
   postDraftSchema,
   type AdminPost,
   type AdminPostList,
+  type AdminPostListItem,
   type AdminTab,
   type PublicPostDetail,
   type PublicPostEntry,
@@ -27,7 +28,9 @@ import {
   promoteDue,
   readAdminPostList,
   readAdminPostRow,
+  readPostItems,
   readPostSlug,
+  readPublicHeads,
   readPublicPosts,
   readTags,
   removePost,
@@ -38,6 +41,7 @@ import {
   writeUnpublish,
   writeUnschedule,
   type PostSlugResolution,
+  type PublicPostHead,
 } from "./queries";
 
 export type BlogServiceDeps = { db?: Db };
@@ -169,6 +173,22 @@ export async function readAdminPost(
   const database = db(deps);
   await promoteDue(database, now);
   return readAdminPostRow(database, id);
+}
+
+/**
+ * Every post as an admin list item (uncached, nothing promoted): the counts, the Sections summary and the Overview
+ * classify them with the visibility rule (BLG-077, BLG-080).
+ */
+export async function readBlogItems(deps: BlogServiceDeps = {}): Promise<AdminPostListItem[]> {
+  return readPostItems(db(deps));
+}
+
+/** The public posts' ids and titles at `now`, in site order (uncached; the SEO rule, BLG-079). */
+export async function readPublicPostHeads(
+  now: Date = systemClock(),
+  deps: BlogServiceDeps = {},
+): Promise<PublicPostHead[]> {
+  return readPublicHeads(db(deps), now);
 }
 
 /** Tags in use, most used first (BLG-039 suggestions). */

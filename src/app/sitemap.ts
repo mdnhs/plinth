@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
-// Registers the Experience and Projects sitemap sources (EXP-076, PRJ-077).
+// Registers the Experience, Projects and Blog sitemap sources (EXP-076, PRJ-077, BLG-078).
 import "@/features/experience";
 import "@/features/projects";
+import "@/features/blog";
 import { resolveSitemap } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
