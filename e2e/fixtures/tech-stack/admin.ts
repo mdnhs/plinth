@@ -71,6 +71,8 @@ const LOGOS = [
   "openai",
   "gemini",
   "mcp",
+  // The home pill's GitHub logo (`2019:2498`, the public fixture); the admin draws another glyph (`97:2910`).
+  "github-home",
 ];
 
 /** The `-w256` key a fixture logo is stored under (a valid upload key; the test serves its bytes). */

@@ -16,3 +16,17 @@
     }
   }
 }
+
+/* Tech Stack auto-scroll (TEC-064, OD-175): each group's pill line slides left by one copy (the track holds the
+   pills twice). The component sets `animation: tech-marquee var(--tech-marquee-duration) linear infinite` on the
+   track, with the speed's duration inline (a `--animate-*` theme variable would resolve the duration at :root).
+   Off under reduced motion (the component also sets `motion-reduce:animate-none`, and the base rule above zeroes
+   every duration). */
+@keyframes tech-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

@@ -8,6 +8,7 @@ const getExperienceTimeline = vi.fn();
 const getHomepageLayout = vi.fn();
 const getHomeProjects = vi.fn();
 const getEducationHome = vi.fn();
+const getTechStackHome = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
@@ -19,6 +20,12 @@ vi.mock("@/features/education", () => ({
   getEducationHome: () => getEducationHome(),
   EducationSection: (props: { title: string; intro?: string; entries: unknown[] }) => (
     <section data-testid="education" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/tech-stack", () => ({
+  getTechStackHome: () => getTechStackHome(),
+  TechStackSection: (props: { title: string; intro?: string; stack: unknown }) => (
+    <section data-testid="stack" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/projects", () => ({
@@ -90,6 +97,13 @@ const layout = (over: Record<string, object> = {}) => ({
   sections: allTypes.map((type) => ({ type, visible: true, ...over[type] })),
 });
 
+const DISPLAY = {
+  autoScroll: false,
+  showNames: true,
+  grayscaleUntilHover: false,
+  scrollSpeed: "slow",
+};
+
 describe("public home page", () => {
   beforeEach(() => {
     getPublishedProfile.mockReset();
@@ -104,6 +118,8 @@ describe("public home page", () => {
     getHomeProjects.mockResolvedValue([]);
     getEducationHome.mockReset();
     getEducationHome.mockResolvedValue({ items: [], jsonLd: null });
+    getTechStackHome.mockReset();
+    getTechStackHome.mockResolvedValue({ groups: [], display: DISPLAY });
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -308,5 +324,75 @@ describe("public home page", () => {
     getHomepageLayout.mockResolvedValue(layout({ education: { visible: false } }));
     render(await HomePage());
     expect(screen.queryByTestId("json-ld")).toBeNull();
+  });
+  const stack = {
+    groups: [{ name: "Frontend", items: [{ name: "React", monogram: "R", logo: null }] }],
+    display: DISPLAY,
+  };
+
+  it("[TEC-060] renders the Tech Stack section at its layout position with the layout title and intro; the navbar says Stack", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTechStackHome.mockResolvedValue(stack);
+    getHomepageLayout.mockResolvedValue(
+      layout({ stack: { title: "Tech Stack", intro: "Tools I use." } }),
+    );
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("stack").dataset.props!)).toEqual({
+      stack,
+      title: "Tech Stack",
+      intro: "Tools I use.",
+    });
+    // Default layout order: experience, github, projects, stack, education, blog.
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+      { id: "stack", label: "Stack" },
+      { id: "education", label: "Education" },
+    ]);
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(screen.getByTestId("stack"));
+    expect(screen.getByTestId("stack").nextElementSibling).toBe(screen.getByTestId("education"));
+  });
+
+  it("[TEC-060] without a layout title the section title is the section label", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTechStackHome.mockResolvedValue(stack);
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("stack").dataset.props!).title).toBe("Tech stack");
+  });
+
+  it("[TEC-066] no section and no navbar link when the layout hides it or no technology is visible", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTechStackHome.mockResolvedValue(stack);
+    getHomepageLayout.mockResolvedValue(layout({ stack: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("stack")).toBeNull();
+    expect(
+      JSON.parse(screen.getByTestId("navbar").dataset.props!).sections.map(
+        (s: { id: string }) => s.id,
+      ),
+    ).not.toContain("stack");
+    hidden.unmount();
+    getHomepageLayout.mockResolvedValue(layout());
+    getTechStackHome.mockResolvedValue({ groups: [], display: DISPLAY });
+    render(await HomePage());
+    expect(screen.queryByTestId("stack")).toBeNull();
+    expect(
+      JSON.parse(screen.getByTestId("navbar").dataset.props!).sections.map(
+        (s: { id: string }) => s.id,
+      ),
+    ).not.toContain("stack");
+  });
+
+  it("[TEC-075] the Tech Stack section adds no JSON-LD (only Education's credentials are emitted)", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTechStackHome.mockResolvedValue(stack);
+    render(await HomePage());
+    const blocks = screen.getAllByTestId("json-ld");
+    expect(blocks).toHaveLength(1);
+    expect(JSON.parse(blocks[0]!.textContent!)).toEqual(credentials);
+    expect(blocks[0]!.textContent).not.toContain("React");
   });
 });

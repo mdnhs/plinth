@@ -447,6 +447,15 @@ test("[EDU-076] the Sections row reads '1 entry' and the sidebar counts 1 (Figma
 }, testInfo) => {
   only1440(testInfo);
   const { context, page } = await openPage(browser, "/admin/sections");
+  // The fixture row is written straight to the database and the summary reads the cached visible list: saving the
+  // unchanged order revalidates it (as the Tech stack Content row test), whatever an earlier spec left cached.
+  const list = await (await context.request.get(`${prodOrigin}/api/admin/education`)).json();
+  const saved = await context.request.put(`${prodOrigin}/api/admin/education/order`, {
+    headers: { origin: prodOrigin },
+    data: { ids: (list.items as { id: string }[]).map((i) => i.id), version: list.orderVersion },
+  });
+  expect(saved.ok(), `PUT /api/admin/education/order: ${saved.status()}`).toBe(true);
+  await page.reload();
   const row = page
     .locator('[data-slot="section-row"][data-section="education"]')
     .filter({ visible: true });

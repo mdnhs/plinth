@@ -14,7 +14,12 @@ import {
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
-import { E2E_MEDIA_BASE, revalidateEducationOrder, type PublicFixture } from "./experience-public";
+import {
+  E2E_MEDIA_BASE,
+  revalidateEducationOrder,
+  revalidateTechStack,
+  type PublicFixture,
+} from "./experience-public";
 import { prodOrigin } from "./servers";
 
 /*
@@ -142,6 +147,7 @@ export async function seedPublicEducation(
   await setStructuredData(api, true);
   await revalidateOthers(api);
   await revalidateEducationOrder(api);
+  await revalidateTechStack(api);
 }
 
 /** Leaves no entries and no storage settings behind (through the API, so the caches follow). */

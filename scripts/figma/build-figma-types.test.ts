@@ -23,8 +23,8 @@ describe("figma source for ComponentFigma", () => {
     expect(source.tokens.overlay).toEqual({ light: "#18181b", dark: null });
   });
 
-  it("[TOOL-015] the 36 text styles parse with family, size, line-height, weight and letter-spacing", () => {
-    expect(Object.keys(source.textStyles)).toHaveLength(36);
+  it("[TOOL-015] the 38 text styles parse with family, size, line-height, weight and letter-spacing", () => {
+    expect(Object.keys(source.textStyles)).toHaveLength(38);
     expect(source.textStyles["label-small"]).toEqual({
       family: "Manrope",
       size: 13,

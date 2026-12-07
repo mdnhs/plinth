@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import {
   expect,
@@ -769,6 +769,46 @@ test("[TEC-037] with no group: the empty state, the Display card, Add technology
   );
   await expect(addTech).not.toHaveAttribute("aria-disabled", "true");
   await context.close();
+});
+
+test("[TEC-037] a failed read shows the admin error boundary (with Retry) inside the shell; the page loads again once the read works", async ({
+  browser,
+}) => {
+  // The settings table is renamed on the test branch for this test only, so the uncached admin read throws (it has
+  // no missing-table fallback, unlike the public read); it is renamed back in `finally`.
+  await db!.execute(sql`alter table tech_stack_settings rename to tech_stack_settings_e2e_off`);
+  let restored = false;
+  const restore = async () => {
+    if (restored) return;
+    restored = true;
+    await db!.execute(sql`alter table tech_stack_settings_e2e_off rename to tech_stack_settings`);
+  };
+  try {
+    const { context, page } = await openPage(browser, "/admin/stack");
+    const boundary = page.getByText("Couldn't load this page");
+    await expect(boundary).toBeVisible();
+    await expect(
+      page.getByText("Something went wrong while reading the latest data. Try again in a moment."),
+    ).toBeVisible();
+    // Inside the shell: the sidebar is still there, the page content is not.
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expect(page.locator('[data-slot="tech-group-card"]')).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    await restore();
+    await page.getByRole("button", { name: "Retry" }).click();
+    // reset() re-renders the segment; a refresh makes the server read again.
+    await expect(async () => {
+      if (await boundary.isVisible()) {
+        await page.reload();
+      }
+      await expect(page.locator('[data-slot="tech-group-card"]').first()).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 20_000 });
+    await context.close();
+  } finally {
+    await restore();
+  }
 });
 
 // ----- Groups -----

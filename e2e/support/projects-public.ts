@@ -16,7 +16,12 @@ import {
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
 import type { RichTextDoc } from "../../src/shared/lib/rich-text/types";
-import { E2E_MEDIA_BASE, revalidateEducationOrder, type PublicFixture } from "./experience-public";
+import {
+  E2E_MEDIA_BASE,
+  revalidateEducationOrder,
+  revalidateTechStack,
+  type PublicFixture,
+} from "./experience-public";
 import { prodOrigin } from "./servers";
 
 /*
@@ -292,6 +297,7 @@ export async function seedPublicProjects(
   });
   expect(res.ok(), `PUT /api/admin/experience/order: ${res.status()}`).toBe(true);
   await revalidateEducationOrder(api);
+  await revalidateTechStack(api);
 }
 
 /** Leaves no projects and no storage settings behind (the caches follow through the API). */

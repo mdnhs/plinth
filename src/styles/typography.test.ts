@@ -55,6 +55,10 @@ const mono: Row[] = [
   ["mono-small-strong", 12, "normal", 500, "1.2px"],
   ["mono-eyebrow", 11, "normal", 500, "1.32px"],
   ["mono-xsmall", 11, "normal", 400, "0"],
+  // Mono/Micro and Mono/Nano (the public Tech Stack monogram tiles 2019:2429 and 2019:2479): not in the analysis
+  // table, read from the nodes.
+  ["mono-micro", 9, "normal", 500, "0"],
+  ["mono-nano", 7, "normal", 500, "0"],
 ];
 
 function utility(name: string): Record<string, string> {
@@ -72,9 +76,9 @@ describe("[DSN-005] text styles", () => {
     ["Manrope", SANS, manrope],
     ["Geist Mono", MONO, mono],
   ];
-  it("defines 35 styles", () => {
-    expect(bricolage.length + manrope.length + mono.length).toBe(36);
-    expect(css.match(/@utility text-/g)).toHaveLength(36);
+  it("defines 38 styles", () => {
+    expect(bricolage.length + manrope.length + mono.length).toBe(38);
+    expect(css.match(/@utility text-/g)).toHaveLength(38);
   });
   for (const [label, family, rows] of groups) {
     describe(label, () => {

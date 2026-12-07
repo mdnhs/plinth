@@ -17,6 +17,7 @@ import {
   type SectionConfig,
 } from "@/features/sections";
 import { buildMetadata, JsonLd } from "@/features/seo";
+import { getTechStackHome, TechStackSection } from "@/features/tech-stack";
 import { getSiteSettings } from "@/features/site-settings";
 import type { ThemeAccent } from "@/shared/lib/theme";
 
@@ -39,7 +40,11 @@ async function layoutSections(
   sections: SectionConfig[],
   education: EducationHomeView,
 ): Promise<RenderedSection[]> {
-  const [timeline, projects] = await Promise.all([getExperienceTimeline(), getHomeProjects()]);
+  const [timeline, projects, stack] = await Promise.all([
+    getExperienceTimeline(),
+    getHomeProjects(),
+    getTechStackHome(),
+  ]);
   const rendered: RenderedSection[] = [];
   for (const section of sections) {
     if (!section.visible) continue;
@@ -73,6 +78,16 @@ async function layoutSections(
             intro={section.intro}
           />
         ),
+      });
+    }
+    if (section.type === "stack" && stack.groups.length > 0) {
+      // TEC-060, TEC-066: only visible technologies in non-empty groups (TEC-008); the navbar says "Stack" (navLabel,
+      // OD-184); title and intro from the layout (OD-104). No JSON-LD (TEC-075, OD-184).
+      const title = section.title ?? SECTION_META.stack.label;
+      rendered.push({
+        id: "stack",
+        label: navLabelOf(SECTION_META.stack),
+        node: <TechStackSection key="stack" stack={stack} title={title} intro={section.intro} />,
       });
     }
     if (section.type === "education" && education.items.length > 0) {

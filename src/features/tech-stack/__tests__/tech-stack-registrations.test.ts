@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminGroup, AdminTechStack, AdminTechnology } from "../schemas/tech-stack";
 
@@ -182,11 +184,23 @@ describe("tech stack slice hooks", () => {
   });
 
   it("[TEC-075] the tech stack adds no sitemap URL and no SEO rule (OD-184)", async () => {
+    // The whole sitemap and every SEO outcome are the same before and after the hooks register (not only the
+    // entries whose text mentions "stack").
+    const sitemapBefore = await buildSitemap("https://site.example");
+    const seoBefore = await evaluateSeoRules(defaultSiteSettings());
     registerTechStackHooks({ readAdmin: async () => stack(drawn()) });
-    const entries = await buildSitemap("https://site.example");
-    expect(entries.map((e) => e.url).filter((url) => /stack/.test(url))).toEqual([]);
-    const { issues } = await evaluateSeoRules(defaultSiteSettings());
-    expect(issues.map((i) => i.id).filter((id) => /stack/.test(id))).toEqual([]);
+    expect(await buildSitemap("https://site.example")).toEqual(sitemapBefore);
+    expect(await evaluateSeoRules(defaultSiteSettings())).toEqual(seoBefore);
+    // And no module of the feature calls either registry (a source returning nothing today would pass above).
+    const dir = join(process.cwd(), "src/features/tech-stack");
+    const files = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter(
+      (f) => /\.(ts|tsx)$/.test(f) && !f.includes("__tests__"),
+    );
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      const text = readFileSync(join(dir, file), "utf8");
+      expect(text, file).not.toMatch(/registerSitemapSource|registerSeoRule/);
+    }
   });
 });
 

@@ -381,6 +381,7 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await revalidateExperience(api);
   await revalidateProjectsOrder(api);
   await revalidateEducationOrder(api);
+  await revalidateTechStack(api);
 }
 
 /** Saves the (empty) education order: revalidates the `education` tag after the rows were removed. */
@@ -392,6 +393,20 @@ export async function revalidateEducationOrder(api: APIRequestContext) {
     data: { ids: (list.items as { id: string }[]).map((i) => i.id), version: list.orderVersion },
   });
   expect(res.ok(), `PUT /api/admin/education/order: ${res.status()}`).toBe(true);
+}
+
+/**
+ * Saves the current (usually empty) tech stack group order: revalidates the `tech-stack` tag after the groups were
+ * deleted straight from the database, so a cached `/` drops its Tech Stack section (Task 3 review minor 5).
+ */
+export async function revalidateTechStack(api: APIRequestContext) {
+  const got = await api.get(`${prodOrigin}/api/admin/tech-stack`);
+  expect(got.ok(), `GET /api/admin/tech-stack: ${got.status()} ${await got.text()}`).toBe(true);
+  const stack = (await got.json()) as { groups: { id: string }[]; groupsVersion: number };
+  const res = await api.put(`${prodOrigin}/api/admin/tech-stack/groups/order`, {
+    data: { ids: stack.groups.map((g) => g.id), version: stack.groupsVersion },
+  });
+  expect(res.ok(), `PUT /api/admin/tech-stack/groups/order: ${res.status()}`).toBe(true);
 }
 
 /** Saves the (empty) projects order: revalidates the `projects` tag after the rows were removed. */

@@ -26,6 +26,13 @@ export {
   type TechStackOverviewDeps,
 } from "./server/overview";
 export { techStackPayload } from "./server/public-view";
+export { getTechStackHome } from "./server/home";
+export {
+  TechStackSection,
+  type TechStackSectionProps,
+} from "./components/public/tech-stack-section";
+export { TechGroup, type TechGroupProps } from "./components/public/tech-group";
+export { TechPill, type TechPillProps } from "./components/public/tech-pill";
 
 export {
   DISPLAY_DEFAULTS,

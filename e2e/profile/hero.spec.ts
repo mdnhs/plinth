@@ -99,6 +99,16 @@ test.beforeAll(async ({ playwright }) => {
         });
         expect(reordered.status(), `PUT /api/admin/${path}/order`).toBe(200);
       }
+      // And the tech-stack tag after the groups were removed (saving the group order does, TEC-065).
+      const stack = await (await api.get(`${prodOrigin}/api/admin/tech-stack`, { headers })).json();
+      const stackOrder = await api.put(`${prodOrigin}/api/admin/tech-stack/groups/order`, {
+        headers,
+        data: {
+          ids: (stack.groups as { id: string }[]).map((g) => g.id),
+          version: stack.groupsVersion,
+        },
+      });
+      expect(stackOrder.status(), "PUT /api/admin/tech-stack/groups/order").toBe(200);
     } finally {
       await api.dispose();
       await db.delete(user).where(eq(user.id, owner.id));

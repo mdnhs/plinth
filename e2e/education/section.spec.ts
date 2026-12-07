@@ -7,6 +7,7 @@ import {
   educationUndrawnFigma,
   type Width,
 } from "../../src/features/education/components/public/education-public.figma";
+import { techStackGroups } from "../../src/server/db/schema";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eDbLock } from "../support/db-lock";
@@ -26,6 +27,7 @@ import {
   openFixture,
   revalidateEducationOrder,
   revalidateExperience,
+  revalidateTechStack,
   serveE2eMedia,
   setPageTheme,
   stripeMasks,
@@ -290,8 +292,12 @@ test("[EDU-060] the Education section renders at its layout position and the nav
   const { db, api } = fx!;
   // The sample roles and projects fill the tables again (the fixture emptied them): Experience and Projects render.
   await seedSample(db);
+  // The sample tech stack is left out: this test compares Experience, Projects and Education (the Tech Stack section
+  // has its own layout-position test, TEC-060).
+  await db.delete(techStackGroups);
   await revalidateExperience(api);
   await revalidateProjects(api);
+  await revalidateTechStack(api);
   await openHome(page);
   const order = () =>
     page.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.id));

@@ -85,7 +85,9 @@ export type TextStyleName =
   | "mono-small"
   | "mono-small-strong"
   | "mono-eyebrow"
-  | "mono-xsmall";
+  | "mono-xsmall"
+  | "mono-micro"
+  | "mono-nano";
 
 /** The Figma elevation effects, as `shadow-<name>` utilities. */
 export type ShadowName = "xs" | "sm" | "md" | "lg" | "sheet" | "top";
