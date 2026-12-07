@@ -104,7 +104,7 @@ Out of scope: the Tech stack slice (stack items stay names here; PRJ-007 leaves 
 - **PRJ-078** `registerSeoRule("projects-meta-description")` reports "N project pages have no meta description" (`2088:16715`) for public detail pages with an empty `metaDescription`, as an `error` (the issue is drawn on the destructive tile `2088:16716`).
 - **PRJ-079** `registerSectionSummary("projects")` returns "N projects · M featured"; the admin sidebar and the mobile Content row (`108:4943`) show the published count (OD-117); the mobile Create sheet item "Project" (`108:5080`) opens `/admin/projects/new`.
 - **PRJ-080** `registerHeroProofStat("projects", …)` gives the hero stat "featured case studies" (OD-149): the number of published, shown projects with `featured` and the case study on; the stat is hidden when 0.
-- **PRJ-081** `registerOverviewSource("projects")` feeds the admin Overview from the admin list (uncached): Published items, Drafts (never-published plus published with a saved draft), one "Needs your attention" row per draft, recent activity "You published <Name>" / "You saved a draft of <Name>", completeness rule "3 projects published", as EXP-080.
+- **PRJ-081** `registerOverviewSource("projects")` feeds the admin Overview from the admin list (uncached): Published items, Drafts (never-published plus published with a saved draft), one "Needs your attention" row per draft, recent activity "You published <Name>" / "You saved a draft of <Name>", completeness rule "3 projects published", as EXP-080. The "Saved" time (`updatedAt`) moves only when that item is written: the position shifts of a create, duplicate or reorder leave the other items' `updatedAt` as it was (Education fix wave, 2026-12-07).
 
 ## Accessibility and themes
 

@@ -86,7 +86,7 @@ Out of scope: the About page Education rows (About slice), the admin-shell mobil
 
 - **EDU-075** JSON-LD (OD-168): `/` renders one JSON-LD block for the section through the SEO feature's `JsonLd`, an `ItemList` of `EducationalOccupationalCredential` items (`name` degree, `credentialCategory` "degree" / "course" / "certificate", `recognizedBy` an `EducationalOrganization` with `name` institution and `address` location, `dateCreated` the end year when set and not after the current year: an expected end year gives no date), only visible entries, escaped safely for any script (a `</script>` in a name cannot break out); none while the SEO "Structured data" switch is off (OD-81) or when no entry is visible. No sitemap source (no new URL) and no SEO rule (none drawn) are registered.
 - **EDU-076** `registerSectionSummary("education")` returns "1 entry" / "N entries" counting visible entries; `registerAdminNavCount("/admin/education")` gives the same count to the sidebar and the mobile Content row (`108:4952`, OD-169).
-- **EDU-077** `registerOverviewSource("education")` (OD-170): Published items = visible entries, Drafts = hidden entries; no "Needs your attention" rows; recent activity "You saved <Degree>" from `updatedAt`, newest first, at most 5; no completeness rule (none drawn).
+- **EDU-077** `registerOverviewSource("education")` (OD-170): Published items = visible entries, Drafts = hidden entries; no "Needs your attention" rows; recent activity "You saved <Degree>" from `updatedAt`, newest first, at most 5 (`updatedAt` moves only on a save of that entry: the position shifts of a create, delete or reorder leave it); no completeness rule (none drawn).
 
 ## Accessibility and themes
 
