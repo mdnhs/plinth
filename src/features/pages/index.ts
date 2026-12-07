@@ -80,9 +80,9 @@ export {
 } from "./server/media";
 export { pageKeys, pagesReferencesUploadKey, readPageKeys } from "./server/key-references";
 export {
-  PAGES_META_DESCRIPTION_RULE_ID,
   PAGE_SEO_LABELS,
-  pagesMetaDescriptionRule,
+  pageMetaDescriptionRule,
+  pagesMetaDescriptionRuleId,
   pagesSeoRows,
   pagesSitemapEntries,
 } from "./server/seo";

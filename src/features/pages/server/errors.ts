@@ -2,6 +2,25 @@
 export type PagesIssue = { path: (string | number)[]; message: string };
 
 /**
+ * Zod issues as field paths (PGS-006). An unknown field (`unrecognized_keys`, which Zod reports at the object) is
+ * listed at its own name, so the admin form can point at it.
+ */
+export function issuesFromZod(
+  issues: readonly { code?: string; path: PropertyKey[]; message: string; keys?: string[] }[],
+): PagesIssue[] {
+  return issues.flatMap((issue) => {
+    const path = issue.path.map((p) => (typeof p === "number" ? p : String(p)));
+    if (issue.code === "unrecognized_keys" && issue.keys?.length) {
+      return issue.keys.map((key) => ({
+        path: [...path, key],
+        message: "This field is not allowed",
+      }));
+    }
+    return [{ path, message: issue.message }];
+  });
+}
+
+/**
  * Why a write changed nothing (service results carry one of these instead of throwing):
  * - `validation_failed` (400, with `issues`),
  * - `not_found` (404: the "In Google" switch of a page that has no row yet),

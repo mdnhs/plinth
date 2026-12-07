@@ -27,7 +27,7 @@ const { buildSitemap, buildSeoPages, evaluateSeoRules } = await import("@/featur
 const { defaultSiteSettings } = await import("@/features/site-settings");
 const { registerPagesHooks } = await import("../server/registrations");
 const { toAdminPage, toPublicPage } = await import("../server/queries");
-const { pagesMetaDescriptionRule, pagesSeoRows } = await import("../server/seo");
+const { pageMetaDescriptionRule, pagesSeoRows } = await import("../server/seo");
 const { buildFooterView } = await import("../server/footer");
 const { readFooterView } = await import("../server/service");
 const { getContactHref, registerContactLink } = await import("../server/contact-link");
@@ -114,7 +114,11 @@ describe("pages registrations", () => {
 
   it("[PGS-101] the SEO card lists About, Privacy policy and Terms after Home with their meter values and statuses", async () => {
     register({
-      about: row("about", { metaTitle: "About Alex Rivera", metaDescription: "Who I am" }),
+      about: row("about", {
+        metaTitle: "About Alex Rivera",
+        metaDescription: "Who I am",
+        version: 3,
+      }),
       privacy: row("privacy", { indexed: false }),
       terms: row("terms", { visible: false }),
     });
@@ -128,6 +132,8 @@ describe("pages registrations", () => {
         metaDescription: "Who I am",
         status: "good",
         indexed: true,
+        editHref: "/admin/pages/about",
+        indexedSwitch: { href: "/api/admin/pages/about/indexed", version: 3 },
       },
       {
         path: "/privacy",
@@ -136,6 +142,8 @@ describe("pages registrations", () => {
         metaDescription: "Intro",
         status: "hidden",
         indexed: false,
+        editHref: "/admin/pages/privacy",
+        indexedSwitch: { href: "/api/admin/pages/privacy/indexed", version: 1 },
       },
       // A hidden page keeps its row, so the owner can find it.
       {
@@ -145,6 +153,8 @@ describe("pages registrations", () => {
         metaDescription: "Intro",
         status: "hidden",
         indexed: true,
+        editHref: "/admin/pages/terms",
+        indexedSwitch: { href: "/api/admin/pages/terms/indexed", version: 1 },
       },
     ]);
   });
@@ -155,64 +165,86 @@ describe("pages registrations", () => {
       toAdminPage("privacy", null),
       toAdminPage("terms", row("terms", { title: "T".repeat(61) })),
     ];
-    expect(pagesSeoRows(admin).map((r) => [r.path, r.status])).toEqual([
+    expect(pagesSeoRows(admin, { indexingEnabled: true }).map((r) => [r.path, r.status])).toEqual([
       ["/about", "no_description"],
       ["/terms", "title_too_long"],
     ]);
   });
 
-  it("[PGS-102] public, indexed pages without an effective description are one warning naming them, fixed in the editor", () => {
-    const admin = [
-      toAdminPage("about", row("about", { intro: "" })),
-      toAdminPage("privacy", row("privacy", { intro: "", indexed: false })),
-      toAdminPage("terms", row("terms", { intro: "", metaDescription: null })),
-    ];
-    expect(pagesMetaDescriptionRule(admin)).toEqual({
-      id: "pages-meta-description",
-      passed: false,
-      severity: "warning",
-      title: "About and Terms have no meta description",
-      detail: "Search results show other text from the page instead.",
-      fixHref: "/admin/pages/about",
-      fixLabel: "Edit page",
-    });
-    const one = pagesMetaDescriptionRule([admin[2]!]);
-    expect([one.title, one.fixHref]).toEqual([
-      "Terms has no meta description",
-      "/admin/pages/terms",
+  it("[PGS-101] with the site-wide indexing off every page row reads hidden, as the Home row", async () => {
+    register({ about: row("about"), privacy: row("privacy"), terms: row("terms") });
+    const settings = defaultSiteSettings();
+    const off = { ...settings, seo: { ...settings.seo, indexingEnabled: false } };
+    const pages = await buildSeoPages(off);
+    expect(pages.map((p) => [p.label, p.status, p.indexed])).toEqual([
+      ["Home", "hidden", false],
+      ["About", "hidden", true],
+      ["Privacy policy", "hidden", true],
+      ["Terms", "hidden", true],
     ]);
   });
 
-  it("[PGS-102] a hidden page, an intro or a meta description passes the rule", () => {
-    const admin = [
-      toAdminPage("about", row("about", { intro: "", visible: false })),
-      toAdminPage("privacy", row("privacy", { intro: "", metaDescription: "Desc" })),
-      toAdminPage("terms", row("terms")),
-    ];
-    expect(pagesMetaDescriptionRule(admin).passed).toBe(true);
+  it("[PGS-102] each public, indexed page without an effective description is its own warning row with its own fix link", async () => {
+    register({
+      about: row("about", { intro: "" }),
+      privacy: row("privacy", { intro: "", indexed: false }),
+      terms: row("terms", { intro: "", metaDescription: null }),
+    });
+    const result = await evaluateSeoRules(defaultSiteSettings());
+    const pageIssues = result.issues.filter((issue) =>
+      issue.id.startsWith("pages-meta-description"),
+    );
+    expect(pageIssues).toEqual([
+      {
+        id: "pages-meta-description:about",
+        severity: "warning",
+        title: "About has no meta description",
+        detail: "Search results show other text from the page instead.",
+        fixHref: "/admin/pages/about",
+        fixLabel: "Edit page",
+      },
+      {
+        id: "pages-meta-description:terms",
+        severity: "warning",
+        title: "Terms has no meta description",
+        detail: "Search results show other text from the page instead.",
+        fixHref: "/admin/pages/terms",
+        fixLabel: "Edit page",
+      },
+    ]);
   });
 
-  it("[PGS-102] the registered rule reports passing and logs when the pages cannot be read", async () => {
+  it("[PGS-102] a hidden page, a page without a row, an intro, a meta description or the site-wide indexing off passes", () => {
+    const on = { indexingEnabled: true };
+    const hidden = toAdminPage("about", row("about", { intro: "", visible: false }));
+    expect(pageMetaDescriptionRule("about", hidden, on).passed).toBe(true);
+    expect(pageMetaDescriptionRule("terms", undefined, on).passed).toBe(true);
+    const described = toAdminPage(
+      "privacy",
+      row("privacy", { intro: "", metaDescription: "Desc" }),
+    );
+    expect(pageMetaDescriptionRule("privacy", described, on).passed).toBe(true);
+    expect(pageMetaDescriptionRule("terms", toAdminPage("terms", row("terms")), on).passed).toBe(
+      true,
+    );
+    const empty = toAdminPage("terms", row("terms", { intro: "" }));
+    expect(pageMetaDescriptionRule("terms", empty, on).passed).toBe(false);
+    expect(pageMetaDescriptionRule("terms", empty, { indexingEnabled: false }).passed).toBe(true);
+  });
+
+  it("[PGS-102] the registered rules report passing and log when the pages cannot be read", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    register({ about: row("about", { intro: "" }) });
     adminReadFails = true;
     const result = await evaluateSeoRules(defaultSiteSettings());
-    expect(result.issues.map((issue) => issue.id)).not.toContain("pages-meta-description");
+    expect(result.issues.some((issue) => issue.id.startsWith("pages-meta-description"))).toBe(
+      false,
+    );
     expect(log).toHaveBeenCalledWith(
       "pages meta description rule could not read pages:",
       expect.any(Error),
     );
     log.mockRestore();
-  });
-
-  it("[PGS-102] the registered rule names the pages it finds", async () => {
-    register({ about: row("about", { intro: "" }) });
-    const result = await evaluateSeoRules(defaultSiteSettings());
-    expect(result.issues).toContainEqual(
-      expect.objectContaining({
-        id: "pages-meta-description",
-        title: "About has no meta description",
-      }),
-    );
   });
 
   it("[PGS-064] without a registered provider the contact href is null", async () => {

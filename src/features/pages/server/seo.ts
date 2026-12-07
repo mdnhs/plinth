@@ -4,7 +4,6 @@ import { isPagePublic } from "../lib/visibility";
 import {
   CONTENT_PAGE_KEYS,
   PAGE_PATHS,
-  isContentPageKey,
   type AdminPage,
   type ContentPageKey,
   type PublicPage,
@@ -17,7 +16,10 @@ export const PAGE_SEO_LABELS: Record<ContentPageKey, string> = {
   terms: "Terms",
 };
 
-export const PAGES_META_DESCRIPTION_RULE_ID = "pages-meta-description";
+/** One SEO rule id per content page (PGS-102): one warning row per page in the SEO dashboard. */
+export function pagesMetaDescriptionRuleId(key: ContentPageKey): string {
+  return `pages-meta-description:${key}`;
+}
 
 /**
  * The sitemap entries (PGS-100, OD-220): each public page (the cached read applies the visibility rule) that is
@@ -34,9 +36,14 @@ export function pagesSitemapEntries(pages: readonly (PublicPage | null)[]): Site
 
 /**
  * The SEO Pages card rows after Home (PGS-101): About, Privacy policy and Terms while each page has a row (hidden pages
- * included, so the owner can find them). Meter values from `metaTitle ?? title` and `metaDescription ?? intro`.
+ * included, so the owner can find them). Meter values from `metaTitle ?? title` and `metaDescription ?? intro`. The
+ * status is "hidden" while the page is not public, its "In Google" is off or the site-wide indexing is off (as the
+ * Home row). Each row carries its editor link and its "In Google" switch endpoint with the page version.
  */
-export function pagesSeoRows(pages: readonly AdminPage[]): SeoPageRow[] {
+export function pagesSeoRows(
+  pages: readonly AdminPage[],
+  site: { indexingEnabled: boolean },
+): SeoPageRow[] {
   return CONTENT_PAGE_KEYS.flatMap((key) => {
     const page = pages.find((p) => p.key === key);
     if (!page || !page.exists) return [];
@@ -46,39 +53,41 @@ export function pagesSeoRows(pages: readonly AdminPage[]): SeoPageRow[] {
         label: PAGE_SEO_LABELS[key],
         metaTitle: effectiveTitle(page),
         metaDescription: effectiveDescription(page),
-        status: seoStatus({ ...page, public: isPagePublic(page) }),
+        status: site.indexingEnabled
+          ? seoStatus({ ...page, public: isPagePublic(page) })
+          : "hidden",
         indexed: page.indexed,
+        editHref: `/admin/pages/${key}`,
+        indexedSwitch: { href: `/api/admin/pages/${key}/indexed`, version: page.version },
       },
     ];
   });
 }
 
 /**
- * PGS-102: public, indexed pages whose effective description (`metaDescription ?? intro`) is empty, named in page
- * order ("About has no meta description"); the fix link opens the first one's editor. Severity `warning`.
+ * PGS-102: one warning per content page. It fails while the page is public, "In Google" is on, the site-wide
+ * indexing is on and its effective description (`metaDescription ?? intro`) is empty: "<Page> has no meta
+ * description", fixed in that page's editor. A missing page passes.
  */
-export function pagesMetaDescriptionRule(pages: readonly AdminPage[]): SeoRuleOutcome {
-  const missing = pages.filter(
-    (page) =>
-      isContentPageKey(page.key) &&
-      isPagePublic(page) &&
-      page.indexed &&
-      effectiveDescription(page) === "",
+export function pageMetaDescriptionRule(
+  key: ContentPageKey,
+  page: AdminPage | undefined,
+  site: { indexingEnabled: boolean },
+): SeoRuleOutcome {
+  const missing = Boolean(
+    page &&
+    site.indexingEnabled &&
+    isPagePublic(page) &&
+    page.indexed &&
+    effectiveDescription(page) === "",
   );
-  const names = missing.map((page) => PAGE_SEO_LABELS[page.key as ContentPageKey]);
-  const title =
-    names.length === 0
-      ? "Every page has a meta description"
-      : `${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`} ${
-          names.length === 1 ? "has" : "have"
-        } no meta description`;
   return {
-    id: PAGES_META_DESCRIPTION_RULE_ID,
-    passed: missing.length === 0,
+    id: pagesMetaDescriptionRuleId(key),
+    passed: !missing,
     severity: "warning",
-    title,
+    title: `${PAGE_SEO_LABELS[key]} has no meta description`,
     detail: "Search results show other text from the page instead.",
-    fixHref: missing[0] ? `/admin/pages/${missing[0].key}` : "/admin/pages",
+    fixHref: `/admin/pages/${key}`,
     fixLabel: "Edit page",
   };
 }

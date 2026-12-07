@@ -335,6 +335,23 @@ describe.skipIf(Boolean(notReady))("pages data and service", { timeout: 60_000 }
     );
   });
 
+  it("[PGS-004] an About save without options keeps the stored section switches", async () => {
+    const options = { showExperience: true, showEducation: false, showStack: false };
+    await save("about", { ...legal({ title: "About" }), options }, 0);
+    await save("about", legal({ title: "About me" }), 1);
+    expect((await readPageRow(db, "about"))!.options).toEqual(options);
+    expect((await service.getPublicPage("about"))!.options).toEqual(options);
+    // A first save without options stores the defaults (all on).
+    await save("privacy", legal(), 0);
+    await db.delete(sitePages).where(eq(sitePages.key, "about"));
+    await save("about", legal({ title: "About" }), 0);
+    expect((await readPageRow(db, "about"))!.options).toEqual({
+      showExperience: true,
+      showEducation: true,
+      showStack: true,
+    });
+  });
+
   it("[PGS-004] a hidden page that stays hidden revalidates nothing; hiding a public page revalidates", async () => {
     await save("about", legal({ title: "About", visible: false }), 0);
     await save("about", legal({ title: "About me", visible: false }), 1);

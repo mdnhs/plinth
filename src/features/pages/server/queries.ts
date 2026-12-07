@@ -232,7 +232,11 @@ export async function writePage(
         body,
         bodyText: body ? toPlainText(body, RICH_TEXT_MAX_CHARS) : "",
         visible: content.visible,
-        options: key === "about" ? { ...ABOUT_OPTIONS_DEFAULTS, ...(content.options ?? {}) } : null,
+        // An About save without options keeps the stored switches (the defaults on first save).
+        options:
+          key === "about"
+            ? { ...ABOUT_OPTIONS_DEFAULTS, ...(current.options ?? {}), ...(content.options ?? {}) }
+            : null,
         metaTitle: content.metaTitle,
         metaDescription: content.metaDescription,
         indexed: content.indexed,

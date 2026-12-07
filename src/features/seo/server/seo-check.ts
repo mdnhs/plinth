@@ -170,6 +170,10 @@ export type SeoPageRow = {
   metaDescription: string;
   status: "good" | "no_description" | "title_too_long" | "hidden";
   indexed: boolean;
+  /** Where the row's edit button goes (a slice's own editor); the Home row has none. */
+  editHref?: string;
+  /** The row's "In Google" switch: `PUT href` with `{ indexed, version }` (PGS-101); the Home row has none. */
+  indexedSwitch?: { href: string; version: number };
 };
 
 /** Rows a slice adds to the SEO Pages card (SEO-026, PGS-101), e.g. About, Privacy policy and Terms. */
@@ -194,7 +198,7 @@ function homeSeoPage(settings: SiteSettings): SeoPageRow {
     ? "hidden"
     : desc.length === 0
       ? "no_description"
-      : effectiveTitle.length > 60
+      : [...effectiveTitle].length > 60
         ? "title_too_long"
         : "good";
   return {
@@ -260,4 +264,3 @@ export async function runSeoCheck(db: Db): Promise<SeoDashboardData> {
     pages: await buildSeoPages(settings),
   };
 }
-

@@ -207,7 +207,16 @@ describe("pages API (no database)", () => {
       options: { showExperience: true, showEducation: true, showStack: true },
       version: 0,
     });
-    expect(await issuePaths(options)).toEqual([""]);
+    // An unknown field is reported at its own name, so the form can point at it.
+    expect(await issuePaths(options)).toEqual(["options"]);
+    const extra = await put("/not_found", {
+      title: "",
+      intro: "",
+      body: null,
+      visible: true,
+      version: 0,
+    });
+    expect((await issuePaths(extra))?.sort()).toEqual(["body", "visible"]);
 
     const notFound = await put("/not_found", { title: "a".repeat(81), intro: "", version: -1 });
     expect((await issuePaths(notFound))?.sort()).toEqual(["title", "version"]);

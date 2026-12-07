@@ -24,7 +24,7 @@ import {
   type PageKey,
   type PublicPage,
 } from "../schemas/pages";
-import type { PagesFailure } from "../server/errors";
+import { issuesFromZod, type PagesFailure } from "../server/errors";
 import { processPagesMedia } from "../server/media";
 import { toPagePayload } from "../server/public-view";
 import {
@@ -207,10 +207,7 @@ export function adminPagesRoutes(resolveAuth: () => Auth, deps: PagesDeps = {}) 
           return failure(c, {
             ok: false,
             code: "validation_failed",
-            issues: parsed.error.issues.map((i) => ({
-              path: i.path.map((p) => (typeof p === "number" ? p : String(p))),
-              message: i.message,
-            })),
+            issues: issuesFromZod(parsed.error.issues),
           });
         }
         const { version, ...page } = parsed.data;

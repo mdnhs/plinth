@@ -23,6 +23,7 @@ import {
 } from "../schemas/pages";
 import { getContactHref } from "./contact-link";
 import {
+  issuesFromZod,
   notFound,
   versionConflict,
   type NotFound,
@@ -67,10 +68,7 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): { ok: true; input: T } 
   return {
     ok: false,
     code: "validation_failed",
-    issues: result.error.issues.map((issue) => ({
-      path: issue.path.map((p) => (typeof p === "number" ? p : String(p))),
-      message: issue.message,
-    })),
+    issues: issuesFromZod(result.error.issues),
   };
 }
 

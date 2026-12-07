@@ -72,4 +72,17 @@ describe("pages format", () => {
     expect(effectiveTitle({ title: "About", metaTitle: " " })).toBe("About");
     expect(effectiveDescription({ intro: " Intro ", metaDescription: null })).toBe("Intro");
   });
+
+  it("[PGS-009] the title length counts code points: 60 Bengali letters or 31 emoji are not too long", () => {
+    const page = {
+      intro: "Intro",
+      metaTitle: null,
+      metaDescription: null,
+      indexed: true,
+      public: true,
+    };
+    expect(seoStatus({ ...page, title: "ক".repeat(60) })).toBe("good");
+    expect(seoStatus({ ...page, title: "😀".repeat(31) })).toBe("good");
+    expect(seoStatus({ ...page, title: "😀".repeat(61) })).toBe("title_too_long");
+  });
 });
