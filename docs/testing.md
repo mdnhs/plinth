@@ -263,6 +263,16 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Sections row (`91:1469`, "14 tools · 3 missing logos") | `iconBudget` 24 | within | code icon, alert-circle 14, the switch and arrow |
 | Sidebar item (`89:971`, count 14) | `iconBudget` 16 | within | code icon at 18px |
 
+## Tech stack admin mobile (Tech stack plan Task 5, 2026-12-08)
+
+`e2e/admin/tech-stack-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop spec. Only the mobile Content row `108:4961` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-tech-stack.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The page is undrawn (OD-183): the compact banner, the group cards and tiles at 358, the hint, Add group, the Display card, the actions sheet (the `108:5278` values of `mobile-experience.figma.ts`), the bottom-sheet editor and the group dialogs as bottom sheets are strict only, in Light and Dark (values in `mobile-tech-stack.figma.ts`). Touch is CDP `Input.dispatchTouchEvent`; the keyboard is emulated by shrinking the test page's own viewport. The Content row test saves the unchanged group order once first: the fixture rows are written straight to the database, so the cached nav count is revalidated through the API.
+
+| Subject (node) | Option | Why |
+|---|---|---|
+| Content row (`108:4961`, "3 logos missing", 14) | `iconBudget` 44, no mask | the code and arrow-right-02 icons; the line matches Figma's text |
+| Content row count | width not pinned | Figma's "14" box is 29, Chrome sets it 28 |
+| Group dialog buttons (bottom-sheet form) | height and radius only | the two buttons share the row by their labels |
+
 ## Education admin mobile (Education plan Task 5, 2026-12-07)
 
 `e2e/admin/education-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`). Only the mobile Content row `108:4952` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-education.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The cards, the bottom-sheet editor and its Mobile Action Bar are undrawn (OD-166, OD-172): strict layer only, in Light and Dark, against the nearest looks (`108:5173`, `116:809`, `109:4940`, `109:4927`; values in `mobile-education.figma.ts`). The on-screen keyboard is emulated by shrinking the test page's own viewport (Android `resizes-content`); touch is CDP `Input.dispatchTouchEvent`, as the Experience and Projects mobile specs.

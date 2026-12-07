@@ -1556,14 +1556,30 @@ test("[TEC-035] a failed tile order save reverts only its group; another group's
     .poll(() => tileNames(page, "Frontend"))
     .toEqual(["Next.js", "React", "TypeScript", "Tailwind CSS", "shadcn/ui"]);
   expect(await tileNames(page, "AI")).toEqual(["OpenAI", "Claude", "Gemini", "MCP"]);
-  // The queued Frontend save was dropped with the failed one.
-  await expect.poll(() => frontendCalls.length).toBe(1);
+  // The queued Frontend save was dropped with the failed one: the next Frontend move is the next request on that
+  // list (a queued save that still ran would reach the network before it, with React one place further).
+  expect(frontendCalls.length).toBe(1);
   await page.unroute(frontend);
+  const sent: string[][] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(`/api/admin/tech-stack/groups/${groupIds.get("Frontend")}/order`))
+      sent.push((r.postDataJSON() as { ids: string[] }).ids);
+  });
+  const nextSave = page.waitForResponse((r) =>
+    r.url().endsWith(`/api/admin/tech-stack/groups/${groupIds.get("Frontend")}/order`),
+  );
+  await tile(page, "Next.js").focus();
+  await page.keyboard.press("Alt+ArrowRight");
+  expect((await nextSave).status()).toBe(200);
+  await page.waitForTimeout(300);
+  expect(sent).toEqual([
+    ["React", "Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui"].map((n) => techIds.get(n)),
+  ]);
   await page.reload();
   await ready(page);
   expect(await tileNames(page, "Frontend")).toEqual([
-    "Next.js",
     "React",
+    "Next.js",
     "TypeScript",
     "Tailwind CSS",
     "shadcn/ui",
@@ -1690,6 +1706,50 @@ test("[TEC-041] a save from a stale second tab answers 409: the inline alert's R
   await dialog.getByLabel("Initials").fill("GH");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
+  await context.close();
+});
+
+test("[TEC-041] a save after a second tab moved the technology to another group: Reload reads the page again and the tile is in its new group", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/stack");
+  await ready(page);
+  await tile(page, "GitHub").click();
+  await fromSecondTab(context, "put", `/technologies/${techIds.get("GitHub")}`, {
+    version: await techVersion("GitHub"),
+    technology: {
+      name: "GitHub",
+      groupId: groupIds.get("AI"),
+      monogram: "",
+      logoKey: logoKey("github"),
+      visible: true,
+    },
+  });
+  const dialog = page.getByRole("dialog", { name: "Edit technology" });
+  await dialog.getByLabel("Initials").fill("GH");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toHaveText(/This technology changed in another tab/);
+  const read = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/api/admin/tech-stack" && r.request().method() === "GET",
+  );
+  await alert.getByRole("button", { name: "Reload" }).click();
+  await leaveDialog(page).getByRole("button", { name: "Discard changes" }).click();
+  // The whole page was read again (both groups' order versions changed), not only this technology.
+  expect((await read).status()).toBe(200);
+  await expect.poll(() => tileNames(page, "Tools")).toEqual(["Figma", "VS Code"]);
+  await expect
+    .poll(() => tileNames(page, "AI"))
+    .toEqual(["Claude", "OpenAI", "Gemini", "MCP", "GitHub"]);
+  await expect(dialog.getByLabel("Group")).toHaveValue(groupIds.get("AI")!);
+  // The fresh group versions are taken: a tile move in AI saves.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  const res = page.waitForResponse((r) =>
+    r.url().endsWith(`/api/admin/tech-stack/groups/${groupIds.get("AI")}/order`),
+  );
+  await tile(page, "GitHub").focus();
+  await page.keyboard.press("Alt+ArrowLeft");
+  expect((await res).status()).toBe(200);
   await context.close();
 });
 

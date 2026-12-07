@@ -1079,6 +1079,11 @@
     "project": "mobile-390"
   },
   {
+    "name": "content-row-tech-stack",
+    "nodeId": "108:4961",
+    "project": "mobile-390"
+  },
+  {
     "name": "projects-home-section",
     "nodeId": "2062:5743",
     "project": "desktop-1920",
