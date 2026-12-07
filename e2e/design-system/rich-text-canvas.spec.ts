@@ -210,3 +210,24 @@ test("[BLG-038] Mod-K on a selection opens the Link popover and applies the link
   await open(page);
   await linkFirstWord(page, () => page.keyboard.press(`${MOD}+k`), "/blog/other-post");
 });
+
+test("[BLG-038] Mod-K with only a caret is left to the page (⌘K search); no link popover", async ({
+  page,
+}) => {
+  await open(page);
+  await doc(page)
+    .locator("p")
+    .first()
+    .click({ position: { x: 1, y: 14 } });
+  await expect(toolbar(page)).toHaveCount(0);
+  await page.evaluate(() => {
+    (window as unknown as { pageK: number }).pageK = 0;
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")
+        (window as unknown as { pageK: number }).pageK++;
+    });
+  });
+  await page.keyboard.press(`${MOD}+k`);
+  expect(await page.evaluate(() => (window as unknown as { pageK: number }).pageK)).toBe(1);
+  await expect(page.getByRole("dialog", { name: "Link" })).toHaveCount(0);
+});

@@ -113,6 +113,8 @@ export function SlashMenu({
             const choice = next.current;
             next.current = "none";
             // The menu can close while the editor unmounts (leaving the page).
+            // A chosen item never types the "/": Image hands over to its popover, and dismissing that
+            // popover leaves the line empty (only a menu closed with no choice calls onCancel).
             if (choice === "image" || editor.isDestroyed) return;
             if (choice === "none") onCancel();
             else editor.commands.focus();

@@ -115,7 +115,9 @@ export function RichTextEditor({
       tools.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
       return true;
     }
-    if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && tools?.isConnected) {
+    const modK = event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey);
+    // Only over a selection with the floating toolbar shown; with a caret ⌘K stays the page's (admin search).
+    if (modK && !view.state.selection.empty && tools?.isConnected) {
       const link = tools.querySelector<HTMLButtonElement>('[aria-label="Link"]');
       // Ours, not the page's: a global ⌘K / Ctrl K (the admin search) must not take it.
       event.stopPropagation();

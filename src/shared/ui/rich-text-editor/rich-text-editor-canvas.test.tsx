@@ -305,6 +305,24 @@ describe("RichTextEditor canvas variant", () => {
     expect(editor.getAttributes("link").href).toBe("/blog/other-post");
   });
 
+  it("[BLG-038] Mod-K with only a caret is left to the page (the admin ⌘K search); no link popover", async () => {
+    setup();
+    const { box, editor } = await editorOf();
+    // The toolbar has been shown once, then the selection collapses to a caret.
+    await selectRange(editor, 7, 12);
+    act(() => {
+      editor.chain().focus().setTextSelection(3).run();
+    });
+    const pageShortcut = vi.fn();
+    window.addEventListener("keydown", pageShortcut);
+    fireEvent.keyDown(box, { key: "k", ctrlKey: true });
+    fireEvent.keyDown(box, { key: "k", metaKey: true });
+    window.removeEventListener("keydown", pageShortcut);
+    expect(pageShortcut).toHaveBeenCalledTimes(2);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.queryByRole("dialog", { name: "Link" })).toBeNull();
+  });
+
   it('[BLG-038] Escape in the block menu closes it and types the "/" so a line can start with one', async () => {
     setup({ value: emptyDoc });
     const { box, editor } = await editorOf();
