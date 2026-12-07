@@ -2,6 +2,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { selectDirtyTotal, useUnsavedChanges } from "@/features/admin-shell/client";
 import { useId } from "react";
 import { LogoField, SelectField } from "@/features/content-editor/client";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -49,6 +51,7 @@ export function TechnologyForm({
   logo,
 }: TechnologyFormProps) {
   const id = useId();
+  const router = useRouter();
   const groupMessage = `${id}-group-message`;
   const showHelperId = `${id}-show-helper`;
   const derived = monogramFor({ name: value.name, monogram: "" });
@@ -107,6 +110,17 @@ export function TechnologyForm({
             </span>
             <Link
               href="/admin/settings#storage"
+              onClick={(event) => {
+                // Navigating away from a dirty sheet asks the leave dialog first (TEC-043).
+                if (selectDirtyTotal(useUnsavedChanges.getState()) === 0) return;
+                event.preventDefault();
+                void useUnsavedChanges
+                  .getState()
+                  .confirmLeave()
+                  .then((discard) => {
+                    if (discard) router.push("/admin/settings#storage");
+                  });
+              }}
               className="rounded-xs font-semibold underline underline-offset-4 outline-none focus-visible:ring-focus"
             >
               Configure Storage

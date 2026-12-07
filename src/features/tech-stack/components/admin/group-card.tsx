@@ -38,6 +38,8 @@ export type GroupCardProps = {
   onDelete: (opener: HTMLElement) => void;
   onTilesPreview: (next: AdminTechnology[]) => void;
   onTilesCommit: (next: AdminTechnology[], previous: AdminTechnology[]) => void;
+  /** Offline: the tiles cannot be reordered (as the group handle). */
+  tilesDisabled: boolean;
 };
 
 /**
@@ -65,6 +67,7 @@ export function GroupCard({
   onDelete,
   onTilesPreview,
   onTilesCommit,
+  tilesDisabled,
 }: GroupCardProps) {
   const hintId = useId();
   const titleId = useId();
@@ -80,6 +83,7 @@ export function GroupCard({
     group,
     onPreview: onTilesPreview,
     onCommit: onTilesCommit,
+    disabled: tilesDisabled,
   });
   // The ⋯ trigger, the opener of the menu's dialogs (Radix returns focus to it when the menu closes).
   const moreRef = useRef<HTMLButtonElement>(null);

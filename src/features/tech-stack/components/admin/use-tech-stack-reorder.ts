@@ -98,6 +98,8 @@ export function useTileReorder({ group, onPreview, onCommit, disabled }: TileReo
   });
 
   const onTileKeyDown = (id: string, event: KeyboardEvent<HTMLElement>) => {
+    // Offline (as the group handles): no move, the arrows keep their meaning.
+    if (disabled) return;
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const list = group.technologies;
     const index = list.findIndex((t) => t.id === id);

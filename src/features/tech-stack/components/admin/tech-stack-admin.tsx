@@ -14,7 +14,7 @@ import {
   type AdminFetchResult,
 } from "@/features/admin-shell/client";
 import type { UploadDeps } from "@/features/content-editor/client";
-import { useSerialSaves } from "@/shared/lib/use-serial-saves";
+import { createSerialSaves, useSerialSaves, type SerialSaves } from "@/shared/lib/use-serial-saves";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { toast } from "@/shared/ui/toast";
@@ -210,16 +210,20 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
 
   // ----- Order saves (TEC-034, TEC-035) -----
 
-  const enqueueOrder = useSerialSaves();
-  const queue = useCallback(
-    (save: () => Promise<boolean>) => {
-      pendingSaves.current += 1;
-      void enqueueOrder(save).finally(() => {
-        pendingSaves.current -= 1;
-      });
-    },
-    [enqueueOrder],
-  );
+  // One queue per list (TEC-034, TEC-035): the group order and each group's tile order. A failed save drops only the
+  // saves queued behind it in the same list, which it has reverted; another list's queued moves still save.
+  const orderQueues = useRef(new Map<string, SerialSaves>());
+  const queue = useCallback((list: string, save: () => Promise<boolean>) => {
+    let enqueue = orderQueues.current.get(list);
+    if (!enqueue) {
+      enqueue = createSerialSaves();
+      orderQueues.current.set(list, enqueue);
+    }
+    pendingSaves.current += 1;
+    void enqueue(save).finally(() => {
+      pendingSaves.current -= 1;
+    });
+  }, []);
 
   const failedOrder = useCallback(
     async (res: Failure, revert: () => void, subject: string) => {
@@ -239,7 +243,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
     (next: AdminGroup[], previous: AdminGroup[]) => {
       const ids = next.map((g) => g.id);
       const before = previous.map((g) => g.id);
-      queue(async () => {
+      queue("groups", async () => {
         const res = await adminFetch<{ groupsVersion: number }>(
           "/api/admin/tech-stack/groups/order",
           { method: "PUT", json: { ids, version: groupsVersion.current } },
@@ -276,7 +280,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
     (groupId: string) => (next: AdminTechnology[], previous: AdminTechnology[]) => {
       const ids = next.map((t) => t.id);
       const before = previous.map((t) => t.id);
-      queue(async () => {
+      queue(groupId, async () => {
         const res = await adminFetch<{ groupVersion: number }>(
           `/api/admin/tech-stack/groups/${groupId}/order`,
           { method: "PUT", json: { ids, version: groupVersions.current.get(groupId) ?? 1 } },
@@ -488,6 +492,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
                 }
                 onTilesPreview={(next) => setTechnologies(group.id, () => next)}
                 onTilesCommit={commitTiles(group.id)}
+                tilesDisabled={!online}
               />
             ))}
           </div>
@@ -617,14 +622,20 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
             closeSheet();
             router.refresh();
           }}
-          onTechnologyReloaded={(fresh) =>
+          onTechnologyReloaded={(fresh) => {
+            const was = groupsRef.current.find((g) =>
+              g.technologies.some((t) => t.id === fresh.id),
+            );
+            // Moved to another group elsewhere: both groups' order versions changed too, so the whole page is
+            // read again (the tile lands in its new group card at its stored position).
+            if (was?.id !== fresh.groupId) return void reloadAll();
             setGroups((current) =>
               current.map((g) => ({
                 ...g,
                 technologies: g.technologies.map((t) => (t.id === fresh.id ? fresh : t)),
               })),
-            )
-          }
+            );
+          }}
           onReloadAll={async () => {
             await reloadAll();
           }}

@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useSerialSaves } from "./use-serial-saves";
+import { createSerialSaves, useSerialSaves } from "./use-serial-saves";
 
 /** A save whose answer the test decides; records when it starts. */
 function deferred(log: string[], name: string) {
@@ -55,5 +55,26 @@ describe("useSerialSaves", () => {
     expect(log).toEqual(["start a", "start c"]);
     c.answer(true);
     await third;
+  });
+});
+
+describe("createSerialSaves", () => {
+  it("[TEC-034] two lists' queues are independent: a failure in one drops nothing queued in the other", async () => {
+    const log: string[] = [];
+    const groups = createSerialSaves();
+    const tiles = createSerialSaves();
+    const a = deferred(log, "groups 1");
+    const b = deferred(log, "groups 2");
+    const c = deferred(log, "tiles 1");
+    void groups(a.save);
+    const dropped = groups(b.save);
+    const other = tiles(c.save);
+    await tick();
+    expect(log).toEqual(["start groups 1", "start tiles 1"]);
+    a.answer(false);
+    c.answer(true);
+    await Promise.all([dropped, other]);
+    // The failed list drops its queued save; the other list's save ran on its own.
+    expect(log).toEqual(["start groups 1", "start tiles 1"]);
   });
 });
