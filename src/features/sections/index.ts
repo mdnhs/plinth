@@ -8,7 +8,7 @@ export {
   type SectionSummary,
   type SectionType,
 } from "./schemas/sections";
-export { SECTION_META, navLabelOf, type SectionMeta } from "./lib/section-meta";
+export { SECTION_META, listIntroOf, navLabelOf, type SectionMeta } from "./lib/section-meta";
 export { readHomepageLayout, defaultHomepageLayout } from "./server/queries";
 export {
   getHomepageLayout,

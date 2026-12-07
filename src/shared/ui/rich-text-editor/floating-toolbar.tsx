@@ -1,0 +1,165 @@
+// client: the floating toolbar follows the live Tiptap selection (BubbleMenu) and keeps a roving tab stop
+"use client";
+
+import type { Editor } from "@tiptap/react";
+import { useEditorState } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
+import { useState, type ComponentProps, type KeyboardEvent, type Ref } from "react";
+import { LinkPopover } from "./link-popover";
+
+/*
+ * The tools carry the node widths (Chrome's text boxes are fractional, Figma's whole pixels).
+ * Figma Floating toolbar 98:3506 (214x34): `primary` fill, radius md, Shadow/md, padding 4, gap 2. Tools
+ * (Tool / H2, I, Link, Code, “ ”): padding 4/8, radius sm, Label/Small 13 Medium `primary-foreground` on an
+ * 18px line (26 high); Tool / B is Label/Badge 12 Bold on 16 (24x24). Pressed (B in the node) = a 15% white
+ * fill, the node's `background` binding resolved over `primary` (rgba(255,255,255,0.15)), drawn here as 15% of
+ * `primary-foreground` so it also reads in Dark. Hover and focus are not drawn: hover the pressed fill, focus
+ * the project accent glow (a shadow, so nothing moves) plus the forced-colors outline.
+ *
+ * Tiptap's BubbleMenu is a UI plugin (registered on the view, not an extension of the schema set, RTE-001): it
+ * shows the toolbar above a non-empty text selection while the editor (or the toolbar) has focus.
+ */
+const TOOL =
+  "inline-flex shrink-0 cursor-pointer items-center rounded-sm px-space-2 py-space-1 text-primary-foreground outline-none select-none hover:bg-primary-foreground/15 aria-pressed:bg-primary-foreground/15 aria-expanded:bg-primary-foreground/15 data-active:bg-primary-foreground/15 focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced";
+const TEXT = "justify-center text-label-small leading-[18px] whitespace-nowrap";
+const STRONG = "w-6 justify-center text-label-badge leading-4";
+
+type FloatToolProps = ComponentProps<"button"> & { ref?: Ref<HTMLButtonElement> };
+
+function FloatTool({ className, ...props }: FloatToolProps) {
+  return (
+    <button
+      type="button"
+      data-slot="rich-text-float-tool"
+      className={`${TOOL} ${className ?? TEXT}`}
+      {...props}
+    />
+  );
+}
+
+type FloatingToolbarProps = {
+  editor: Editor;
+  /** The toolbar element, so the editor can move focus into it (Alt+F10, Mod-K). */
+  toolbarRef: Ref<HTMLDivElement>;
+};
+
+export function FloatingToolbar({ editor, toolbarRef }: FloatingToolbarProps) {
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      h2: e.isActive("heading", { level: 2 }),
+      bold: e.isActive("bold"),
+      italic: e.isActive("italic"),
+      link: e.isActive("link"),
+      code: e.isActive("code"),
+      quote: e.isActive("blockquote"),
+    }),
+  });
+  const [stop, setStop] = useState(0);
+
+  const tools = (root: HTMLElement) => [
+    ...root.querySelectorAll<HTMLButtonElement>('[data-slot="rich-text-float-tool"]'),
+  ];
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      editor.commands.focus();
+      return;
+    }
+    const list = tools(event.currentTarget);
+    const current = list.indexOf(document.activeElement as HTMLButtonElement);
+    if (current === -1) return;
+    let next: number;
+    if (event.key === "ArrowRight") next = (current + 1) % list.length;
+    else if (event.key === "ArrowLeft") next = (current - 1 + list.length) % list.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = list.length - 1;
+    else return;
+    event.preventDefault();
+    setStop(next);
+    list[next]!.focus();
+  };
+
+  const roving = (index: number) => ({
+    tabIndex: stop === index ? 0 : -1,
+    onFocus: () => setStop(index),
+  });
+
+  const run = (fn: (c: ReturnType<Editor["chain"]>) => ReturnType<Editor["chain"]>) => () => {
+    fn(editor.chain().focus()).run();
+  };
+
+  return (
+    <BubbleMenu editor={editor} tabIndex={-1} options={{ placement: "top", offset: 8 }}>
+      <div
+        ref={toolbarRef}
+        role="toolbar"
+        aria-label="Formatting"
+        aria-orientation="horizontal"
+        data-slot="rich-text-floating-toolbar"
+        onKeyDown={onKeyDown}
+        className="flex items-center gap-space-0-5 rounded-md bg-primary p-space-1 shadow-md"
+      >
+        <FloatTool
+          aria-label="Heading"
+          className={`${TEXT} w-[33px]`}
+          aria-pressed={state.h2}
+          onClick={run((c) => c.toggleHeading({ level: 2 }))}
+          {...roving(0)}
+        >
+          {/* "H2" is drawn by CSS so the accessible name "Heading" contains all visible text (axe). */}
+          <span data-slot="rich-text-float-h2" className="before:content-['H2']" />
+        </FloatTool>
+        <FloatTool
+          aria-label="Bold"
+          className={STRONG}
+          aria-pressed={state.bold}
+          onClick={run((c) => c.toggleBold())}
+          {...roving(1)}
+        >
+          B
+        </FloatTool>
+        <FloatTool
+          aria-label="Italic"
+          className={`${TEXT} w-5`}
+          aria-pressed={state.italic}
+          onClick={run((c) => c.toggleItalic())}
+          {...roving(2)}
+        >
+          I
+        </FloatTool>
+        <LinkPopover
+          editor={editor}
+          active={state.link}
+          trigger={
+            <FloatTool
+              aria-label="Link"
+              className={`${TEXT} w-[41px]`}
+              data-active={state.link || undefined} {...roving(3)}>
+              Link
+            </FloatTool>
+          }
+        />
+        <FloatTool
+          aria-label="Code"
+          className={`${TEXT} w-[49px]`}
+          aria-pressed={state.code}
+          onClick={run((c) => c.toggleCode())}
+          {...roving(4)}
+        >
+          Code
+        </FloatTool>
+        <FloatTool
+          aria-label="Quote"
+          className={`${TEXT} w-[29px]`}
+          aria-pressed={state.quote}
+          onClick={run((c) => c.toggleBlockquote())}
+          {...roving(5)}
+        >
+          “ ”
+        </FloatTool>
+      </div>
+    </BubbleMenu>
+  );
+}

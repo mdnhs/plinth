@@ -59,5 +59,20 @@ describe("sections layout schema", () => {
       }).success,
     ).toBe(false);
   });
-});
 
+  it("[BLG-064] the blog entry may store a listIntro (the /blog lead, OD-206); other sections may not", () => {
+    const withListIntro = (type: string) =>
+      homepageLayoutUpdateSchema.safeParse({
+        sections: base.map((item) =>
+          item.type === type ? { ...item, listIntro: "Notes on frontend architecture." } : item,
+        ),
+        version: 1,
+      });
+    const parsed = withListIntro("blog");
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.sections.find((item) => item.type === "blog")?.listIntro).toBe(
+      "Notes on frontend architecture.",
+    );
+    expect(withListIntro("projects").success).toBe(false);
+  });
+});

@@ -47,6 +47,18 @@ export function BlogPostRowEntry() {
           href={href}
         />
       </div>
+      {/* The 390 row 65:2238 (350x161): title and excerpt on two lines each, then an ellipsis. */}
+      <div data-figma="blog-post-row-stacked" className="w-[350px] bg-background">
+        <BlogPostRow
+          variant="stacked"
+          title="Building a design system with shadcn/ui and Tailwind"
+          date="Nov 12, 2026"
+          readTime="6 min read"
+          href={href}
+          excerpt="Tokens, variants, and the small decisions that keep a component library consistent as it grows."
+          thumbnail={thumbnail}
+        />
+      </div>
       <div data-figma="blog-post-row-long" className="w-[832px]">
         <BlogPostRow
           title="A very long blog post title that keeps going to show how the row truncates instead of wrapping onto a second line"

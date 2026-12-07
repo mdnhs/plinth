@@ -92,3 +92,8 @@ export function formatSavedTimestamp(date: Date | string | null): string {
 export function navLabelOf(meta: Pick<SectionMeta, "navLabel" | "shortLabel">): string {
   return meta.navLabel ?? meta.shortLabel;
 }
+
+/** The lead of a section's list page (`/blog`): the entry's `listIntro`, else its home `intro` (OD-206). */
+export function listIntroOf(entry: { intro?: string; listIntro?: string }): string | undefined {
+  return entry.listIntro ?? entry.intro;
+}

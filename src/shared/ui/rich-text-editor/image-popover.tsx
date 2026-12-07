@@ -14,8 +14,16 @@ export type UploadImage = (file: File) => Promise<{ key: string; width: number; 
 type ImagePopoverProps = {
   editor: Editor;
   onUploadImage: UploadImage;
-  trigger: ReactNode;
-};
+} & (
+  | { /** The toolbar button (a Popover trigger). */ trigger: ReactNode; anchor?: never }
+  | {
+      trigger?: never;
+      /** Opened by the caller (the canvas "/" menu): the element the popover is placed against. */
+      anchor: ReactNode;
+      open: boolean;
+      onOpenChange(open: boolean): void;
+    }
+);
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 
@@ -23,8 +31,12 @@ const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
  * RTE-014: the Image tool. The file goes through `onUploadImage` (the caller's presign + process flow) and the
  * image is inserted with the alt text asked here; an image without alt text must be marked decorative (RTE-004).
  */
-export function ImagePopover({ editor, onUploadImage, trigger }: ImagePopoverProps) {
-  const [open, setOpen] = useState(false);
+export function ImagePopover(props: ImagePopoverProps) {
+  const { editor, onUploadImage } = props;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = props.anchor !== undefined;
+  const open = controlled ? props.open : ownOpen;
+  const setOpen = controlled ? props.onOpenChange : setOwnOpen;
   const [file, setFile] = useState<File | null>(null);
   const [alt, setAlt] = useState("");
   const [decorative, setDecorative] = useState(false);
@@ -78,7 +90,11 @@ export function ImagePopover({ editor, onUploadImage, trigger }: ImagePopoverPro
         setOpen(next);
       }}
     >
-      <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+      {controlled ? (
+        <Popover.Anchor asChild>{props.anchor}</Popover.Anchor>
+      ) : (
+        <Popover.Trigger asChild>{props.trigger}</Popover.Trigger>
+      )}
       <ToolPopoverContent aria-label="Image">
         <form noValidate onSubmit={submit} className="flex flex-col gap-space-3">
           <div className="flex flex-col gap-space-1-5">

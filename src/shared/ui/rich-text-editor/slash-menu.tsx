@@ -1,0 +1,160 @@
+// client: the "+" and "/" block menu follow the live Tiptap caret and run editor commands
+"use client";
+
+import type { EditorState } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
+import { useEditorState } from "@tiptap/react";
+import { useRef, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+import { Icon } from "@/shared/ui/icon/icon";
+import { ImagePopover, type UploadImage } from "./image-popover";
+
+/** The caret is on an empty top-level paragraph (the line the "+" and "/" act on). */
+export function isEmptyLine(state: EditorState): boolean {
+  const { selection } = state;
+  const { $from } = selection;
+  return (
+    selection.empty &&
+    $from.depth === 1 &&
+    $from.parent.type.name === "paragraph" &&
+    $from.parent.content.size === 0
+  );
+}
+
+type Chain = ReturnType<Editor["chain"]>;
+
+const BLOCKS: { label: string; run: (c: Chain) => Chain }[] = [
+  { label: "Heading", run: (c) => c.setHeading({ level: 2 }) },
+  { label: "Subheading", run: (c) => c.setHeading({ level: 3 }) },
+  { label: "Bullet list", run: (c) => c.toggleBulletList() },
+  { label: "Numbered list", run: (c) => c.toggleOrderedList() },
+  { label: "Quote", run: (c) => c.toggleBlockquote() },
+  { label: "Code block", run: (c) => c.toggleCodeBlock() },
+];
+
+type SlashMenuProps = {
+  editor: Editor;
+  /** The hint after the "+" (drawn copy supplied by the caller, so no product copy lives in `shared`). */
+  hint?: string;
+  onUploadImage?: UploadImage;
+  /** True while focus is inside the canvas (the "+" shows only then). */
+  active: boolean;
+  open: boolean;
+  onOpenChange(open: boolean): void;
+};
+
+/*
+ * Figma Slash menu hint 98:3522 (384x24), on an empty line: Plus 98:3523 (24x24, 1px `border`, radius sm,
+ * padding 4, a 14px plus-sign) then, 8 apart, the hint in Body/Small (14 / 22) `foreground-secondary`. The row
+ * is laid over the empty line, centred on its 28px Body/Large line. The "+" (or typing "/" there) opens the
+ * block menu in the shared Dropdown Menu look (OD-191): Heading, Subheading, Bullet list, Numbered list,
+ * Quote, Code block, Image (RTE-014 upload, disabled without `onUploadImage`). A choice and Escape put the
+ * caret back in the text.
+ */
+export function SlashMenu({
+  editor,
+  hint,
+  onUploadImage,
+  active,
+  open,
+  onOpenChange,
+}: SlashMenuProps) {
+  // The empty line under the caret and where its row sits: the row (24) centred on the paragraph's line box
+  // (28 for Body/Large). Measured when the editor state changes, after the view has updated the DOM.
+  const line = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      if (!isEmptyLine(e.state)) return null;
+      const node = e.view.nodeDOM(e.state.selection.$from.before());
+      const top =
+        node instanceof HTMLElement
+          ? Math.round(node.offsetTop + e.view.dom.offsetTop + (node.offsetHeight - 24) / 2)
+          : 0;
+      return { top };
+    },
+  });
+  const [imageOpen, setImageOpen] = useState(false);
+  const next = useRef<"text" | "image">("text");
+
+  const shown = line !== null && (active || open || imageOpen);
+
+  if (!shown) return null;
+
+  const row = (
+    <div
+      data-slot="rich-text-slash-hint"
+      style={{ top: line.top }}
+      className="pointer-events-none absolute left-0 flex items-center gap-space-2"
+    >
+      <DropdownMenu open={open} onOpenChange={onOpenChange}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Insert block"
+            data-slot="rich-text-slash-plus"
+            className="pointer-events-auto inline-flex size-6 shrink-0 p-space-1 cursor-pointer items-center justify-center rounded-sm border border-border text-foreground outline-none hover:bg-accent focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced"
+          >
+            <Icon name="plus-sign" size={14} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (next.current === "image") {
+              next.current = "text";
+              return;
+            }
+            // The menu can close while the editor unmounts (leaving the page).
+            if (!editor.isDestroyed) editor.commands.focus();
+          }}
+        >
+          {BLOCKS.map((block) => (
+            <DropdownMenuItem
+              key={block.label}
+              onSelect={() => {
+                block.run(editor.chain().focus()).run();
+              }}
+            >
+              {block.label}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem
+            disabled={!onUploadImage}
+            onSelect={() => {
+              next.current = "image";
+              setImageOpen(true);
+            }}
+          >
+            Image
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {hint ? (
+        <span
+          data-slot="rich-text-slash-hint-text"
+          className="text-body-small whitespace-nowrap text-foreground-secondary"
+        >
+          {hint}
+        </span>
+      ) : null}
+    </div>
+  );
+
+  return onUploadImage ? (
+    <ImagePopover
+      editor={editor}
+      onUploadImage={onUploadImage}
+      anchor={row}
+      open={imageOpen}
+      onOpenChange={setImageOpen}
+    />
+  ) : (
+    row
+  );
+}

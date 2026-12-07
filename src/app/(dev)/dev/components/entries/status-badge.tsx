@@ -8,6 +8,8 @@ const frames = {
   draft: "[&_[data-slot=status-badge]]:min-w-[59px]",
   hidden: "[&_[data-slot=status-badge]]:min-w-[70px]",
   new: "[&_[data-slot=status-badge]]:min-w-[55px]",
+  // Undrawn (OD-197): no node width to pin.
+  scheduled: "",
 } as const;
 
 export function StatusBadgeEntry() {

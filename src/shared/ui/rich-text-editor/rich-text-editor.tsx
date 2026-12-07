@@ -1,14 +1,17 @@
 // client: Tiptap edits a contenteditable document with browser selection, keyboard and clipboard events
 "use client";
 
+import type { EditorView } from "@tiptap/pm/view";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent } from "react";
 import { sameJson } from "@/shared/lib/rich-text/equal";
 import { richTextExtensions } from "@/shared/lib/rich-text/extensions";
 import { normalizeRichText } from "@/shared/lib/rich-text/normalize";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
 import { richTextClassName } from "@/shared/ui/rich-text-content/rich-text-classes";
+import { FloatingToolbar } from "./floating-toolbar";
 import type { UploadImage } from "./image-popover";
+import { isEmptyLine, SlashMenu } from "./slash-menu";
 import { Toolbar } from "./toolbar";
 
 export type RichTextEditorProps = {
@@ -26,6 +29,15 @@ export type RichTextEditorProps = {
   hint?: string;
   /** Public base URL of the media bucket, to show inserted images. */
   mediaBaseUrl?: string | null;
+  /**
+   * `field` (default): the labelled form field with the fixed toolbar (RTE-011). `canvas`: the writing canvas
+   * (OD-191, `98:3498`): no box and no fixed toolbar; a floating toolbar over a selection, and on an empty
+   * line a "+" with `emptyLineHint` that, like typing "/", opens the block menu. The label is kept for
+   * assistive technology only. Same extension set (RTE-001).
+   */
+  variant?: "field" | "canvas";
+  /** Canvas only: the hint shown after the "+" on an empty line. */
+  emptyLineHint?: string;
 };
 
 /*
@@ -44,7 +56,10 @@ export function RichTextEditor({
   onUploadImage,
   hint,
   mediaBaseUrl,
+  variant = "field",
+  emptyLineHint,
 }: RichTextEditorProps) {
+  const canvas = variant === "canvas";
   const id = useId();
   const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
@@ -61,23 +76,54 @@ export function RichTextEditor({
     ...(describedByIds ? { "aria-describedby": describedByIds } : {}),
     ...(placeholder ? { "aria-placeholder": placeholder } : {}),
     "data-slot": "rich-text-document",
-    class: `${richTextClassName("card")} min-h-[139px] px-space-4 pt-space-3-5 pb-space-4 outline-none`,
+    class: canvas
+      ? `${richTextClassName("canvas")} min-h-[56px] outline-none`
+      : `${richTextClassName("card")} min-h-[139px] px-space-4 pt-space-3-5 pb-space-4 outline-none`,
   };
+
+  // Canvas keys: "/" on an empty line opens the block menu, Alt+F10 enters the floating toolbar, Mod-K opens
+  // its Link tool. Created once (it reads only the view, a ref and a state setter).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const floating = useRef<HTMLDivElement>(null);
+  const [handleKeyDown] = useState(() => (view: EditorView, event: KeyboardEvent): boolean => {
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+    if (event.key === "/" && plain && isEmptyLine(view.state)) {
+      setMenuOpen(true);
+      return true;
+    }
+    const tools = floating.current;
+    if (event.key === "F10" && event.altKey && tools?.isConnected) {
+      tools.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+      return true;
+    }
+    if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && tools?.isConnected) {
+      const link = tools.querySelector<HTMLButtonElement>('[aria-label="Link"]');
+      link?.focus();
+      link?.click();
+      return true;
+    }
+    return false;
+  });
+  const editorProps = canvas ? { attributes, handleKeyDown } : { attributes };
 
   const editor = useEditor({
     extensions: richTextExtensions({ mediaBaseUrl }),
     // A stored document that needs repair (old or hostile JSON) is loaded normalized, never shown empty.
     content: normalizeRichText(value),
     immediatelyRender: true,
-    editorProps: { attributes },
+    editorProps,
     onUpdate: ({ editor: e }) => onChangeRef.current(normalizeRichText(e.getJSON())),
   });
 
   // Label, description and placeholder can change after mount.
   const attributesKey = JSON.stringify(attributes);
   useEffect(() => {
-    editor.setOptions({ editorProps: { attributes: JSON.parse(attributesKey) } });
-  }, [editor, attributesKey]);
+    const next = JSON.parse(attributesKey);
+    editor.setOptions({
+      editorProps: canvas ? { attributes: next, handleKeyDown } : { attributes: next },
+    });
+  }, [editor, attributesKey, canvas, handleKeyDown]);
 
   // A new value from the caller (reset, load) replaces the document; our own echo does not.
   useEffect(() => {
@@ -88,6 +134,50 @@ export function RichTextEditor({
   }, [editor, value]);
 
   const empty = useEditorState({ editor, selector: ({ editor: e }) => e.isEmpty });
+
+  if (canvas) {
+    const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
+    };
+    return (
+      <div
+        data-slot="rich-text-canvas"
+        className="relative flex w-full flex-col"
+        onFocus={() => setFocusWithin(true)}
+        onBlur={onBlur}
+      >
+        <span id={labelId} data-slot="rich-text-label" className="sr-only">
+          {label}
+        </span>
+        {hint ? (
+          <span id={hintId} className="sr-only">
+            {hint}
+          </span>
+        ) : null}
+        <div className="relative">
+          {empty && placeholder ? (
+            <p
+              aria-hidden="true"
+              data-slot="rich-text-placeholder"
+              className="pointer-events-none absolute top-0 left-0 text-body-large text-muted-foreground"
+            >
+              {placeholder}
+            </p>
+          ) : null}
+          <EditorContent editor={editor} />
+          <SlashMenu
+            editor={editor}
+            hint={emptyLineHint}
+            onUploadImage={onUploadImage}
+            active={focusWithin}
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+          />
+        </div>
+        <FloatingToolbar editor={editor} toolbarRef={floating} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex w-full flex-col gap-space-1-5" data-slot="rich-text-field">

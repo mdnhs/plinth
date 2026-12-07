@@ -25,6 +25,24 @@ describe("StatusBadge", () => {
     });
   }
 
+  it("[BLG-031] scheduled: label \"Scheduled\" in the info tone (warning-subtle fill, warning dot and text)", () => {
+    render(<StatusBadge status="scheduled" />);
+    const badge = screen.getByText("Scheduled").closest("[data-slot=status-badge]") as HTMLElement;
+    expect(badge.dataset.status).toBe("scheduled");
+    for (const c of [
+      "rounded-full",
+      "bg-warning-subtle",
+      "text-warning-foreground",
+      "pl-space-2",
+      "pr-space-2-5",
+      "gap-space-1-5",
+    ])
+      expect(badge.className).toContain(c);
+    const dotEl = badge.querySelector("[data-slot=status-dot]") as HTMLElement;
+    expect(dotEl.className).toContain("bg-warning");
+    expect(dotEl.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("[DSN-092] the status is carried by the visible text, not by colour alone; axe clean", async () => {
     const { container } = render(
       <>
