@@ -58,16 +58,13 @@ export function EducationForm({
   now,
 }: EducationFormProps) {
   const id = useId();
-  const typeLabelId = `${id}-type`;
   const startMessage = `${id}-start-message`;
   const endMessage = `${id}-end-message`;
   const showHelperId = `${id}-show-helper`;
   return (
     <>
       <div data-slot="education-field-type" className="flex flex-col gap-space-1-5">
-        <span id={typeLabelId} className="text-label-small leading-[18px] text-foreground">
-          Type
-        </span>
+        <span className="text-label-small leading-[18px] text-foreground">Type</span>
         <SegmentedControl
           label="Type"
           options={TYPE_OPTIONS}

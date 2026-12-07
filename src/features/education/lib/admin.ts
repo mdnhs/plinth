@@ -1,4 +1,5 @@
 import type { SelectOption } from "@/features/content-editor/client";
+import { LOGO_MAX_BYTES } from "@/shared/lib/r2-image-loader";
 import {
   EDUCATION_LIMITS,
   currentYear,
@@ -131,7 +132,7 @@ export function validateEducationForm(value: EducationForm): EducationValidation
 
 /** The institution logo upload rule (EDU-010, OD-94): raster up to 5 MB, an SVG is rasterised first. */
 export const EDUCATION_LOGO_RULE = {
-  maxBytes: 5 * 1024 * 1024,
+  maxBytes: LOGO_MAX_BYTES,
   svg: true,
   typeMessage: "Use an SVG, PNG, JPG or WebP logo",
 } as const;

@@ -104,18 +104,19 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
     void setEdit(null, { history: "replace" });
   }, [unknown, setEdit]);
 
-  // Back on a dirty sheet: its URL is put back and the leave dialog asked; Discard changes closes it.
+  // Back on a dirty sheet: the sheet stays open and the leave dialog asks. Keep editing steps forward again to the
+  // sheet's own history entry (nothing new is pushed); Discard changes closes it, so one more Back leaves the page.
   const heldOpen = edit === null && openKey !== null;
   useEffect(() => {
-    if (!heldOpen || openKey === null) return;
-    void setEdit(openKey, { history: "push" });
+    if (!heldOpen) return;
     void useUnsavedChanges
       .getState()
       .confirmLeave()
       .then((discard) => {
         if (discard) closeSheet();
+        else window.history.forward();
       });
-  }, [heldOpen, openKey, setEdit, closeSheet]);
+  }, [heldOpen, closeSheet]);
 
   const open = (key: string, opener: HTMLElement) => {
     openerRef.current = opener;
@@ -134,6 +135,8 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
         return true;
       }
       if (res.kind === "version_conflict") {
+        // Back to the saved order first, so a failed reload never leaves an order that was not saved.
+        setItems(previous);
         await reloadList();
         showApiErrorToast(res, { subject: "The list order" });
         return false;
@@ -174,9 +177,10 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
       const down = event.key === "ArrowDown" || event.key === "ArrowRight";
       if ((up && index === 0) || (down && index === items.length - 1)) {
         event.preventDefault();
-        setEdgeNote(
-          `${entryLabel(items[index]!)} is already ${up ? "first" : "last"}, position ${index + 1} of ${items.length}.`,
-        );
+        const note = `${entryLabel(items[index]!)} is already ${up ? "first" : "last"}, position ${index + 1} of ${items.length}.`;
+        // The same refusal twice must be read twice: a live region only speaks when its text changes, so a
+        // zero-width space is toggled at the end.
+        setEdgeNote((prev) => (prev === note ? `${note}\u200b` : note));
         return;
       }
     }
@@ -194,11 +198,20 @@ export function EducationAdmin({ initial, uploadDeps }: EducationAdminProps) {
         addRef={addRef}
         onAdd={(opener) => open("new", opener)}
       >
-        {items.map((item) => (
+        {items.map((item, index) => (
           <EducationRow
             key={item.id}
             entry={item}
             reorderDisabled={!reorderable}
+            moveHint={
+              !reorderable
+                ? null
+                : index === 0
+                  ? "Can move down only"
+                  : index === items.length - 1
+                    ? "Can move up only"
+                    : null
+            }
             moving={reorder.movingId === item.id}
             pickedUp={reorder.keyboardId === item.id}
             rowRef={reorder.register(item.id)}

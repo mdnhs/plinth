@@ -1,4 +1,4 @@
-import { LOGO_WIDTHS } from "@/shared/lib/r2-image-loader";
+import { LOGO_MAX_BYTES, LOGO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import type { ImageVariantSpec } from "./image-pipeline";
 
 /**
@@ -13,5 +13,5 @@ export const LOGO_VARIANTS: readonly ImageVariantSpec[] = LOGO_WIDTHS.map((width
   fit: "contain" as const,
 }));
 
-/** The largest logo upload (EXP-010), a rasterised SVG logo included. */
-export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+/** The largest logo upload (EXP-010), a rasterised SVG logo included; defined once in `shared` for the browser too. */
+export { LOGO_MAX_BYTES };

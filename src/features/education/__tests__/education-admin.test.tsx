@@ -198,6 +198,41 @@ describe("EducationAdmin (/admin/education)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("[EDU-031] a refused move pressed twice is announced twice (the live region text changes)", () => {
+    setup();
+    const first = handle("BSc in Computer Science and Engineering");
+    fireEvent.keyDown(first, { key: " " });
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    const once = liveRegion().textContent;
+    fireEvent.keyDown(first, { key: "ArrowUp" });
+    const twice = liveRegion().textContent;
+    expect(once).toContain("is already first");
+    expect(twice).toContain("is already first");
+    expect(twice).not.toBe(once);
+  });
+
+  it("[EDU-031] the end handles say which move is possible (per OD-171)", () => {
+    setup();
+    expect(handle("BSc in Computer Science and Engineering")).toHaveAccessibleDescription(
+      "Can move down only",
+    );
+    expect(handle("AWS Cloud Practitioner")).toHaveAccessibleDescription("Can move up only");
+    expect(handle("Advanced React")).toHaveAccessibleDescription("");
+  });
+
+  it("[EDU-031] a 409 on the order reverts to the saved order before reloading, so a failed reload shows no unsaved order", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockResolvedValueOnce(json(500, { error: { code: "internal", message: "boom" } }));
+    setup();
+    fireEvent.keyDown(handle("Advanced React"), { key: " " });
+    fireEvent.keyDown(handle("Advanced React"), { key: "ArrowUp" });
+    fireEvent.keyDown(handle("Advanced React"), { key: " " });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(rows()[1]).toHaveTextContent("Advanced React"));
+    expect(rows()[0]).toHaveTextContent("BSc in Computer Science and Engineering");
+  });
+
   it("[EDU-031] with one entry the handle is aria-disabled and does nothing", () => {
     setup(list([entry(0)]));
     const only = handle("BSc in Computer Science and Engineering");
@@ -397,24 +432,48 @@ describe("EducationAdmin (/admin/education)", () => {
     expect(end).toHaveAccessibleDescription("The end year can't be before the start year");
   });
 
-  it("[EDU-036] a 409 on save keeps the sheet open with the conflict toast and Reload", async () => {
+  it("[EDU-036] a 409 on save shows an inline conflict alert whose Reload takes focus and works from the keyboard", async () => {
     const user = userEvent.setup();
+    const fresh = entry(0, { degree: "Changed elsewhere", version: 4 });
     fetchSpy
       .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
-      .mockResolvedValueOnce(json(200, entry(0, { degree: "Changed elsewhere", version: 4 })));
+      // A new Response per call: a body can be read once.
+      .mockImplementation(async () => json(200, fresh));
     setup(list(), `?edit=${ids[0]}`);
     const sheet = await screen.findByRole("dialog");
     await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
-    expect(
-      await screen.findByText("This entry changed in another tab. Reload to see the latest."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "Edit education" })).toBeInTheDocument();
-    // The toast sits outside the modal sheet (jsdom keeps Radix's body pointer-events: none on it).
-    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    const alert = await within(sheet).findByRole("alert");
+    expect(alert).toHaveTextContent("This entry changed in another tab. Reload to see the latest.");
+    const reload = within(alert).getByRole("button", { name: "Reload" });
+    await waitFor(() => expect(reload).toHaveFocus());
+    await user.keyboard("{Enter}");
     await waitFor(() =>
       expect(within(sheet).getByLabelText("Degree")).toHaveValue("Changed elsewhere"),
     );
+    expect(within(sheet).queryByRole("alert")).toBeNull();
     expect(rows()[0]).toHaveTextContent("Changed elsewhere");
+  });
+
+  it("[EDU-036] a 409 on save refreshes the list entry, so the reopened sheet sends the current version", async () => {
+    const user = userEvent.setup();
+    const fresh = entry(0, { degree: "Changed elsewhere", version: 4 });
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockResolvedValueOnce(json(200, fresh))
+      .mockResolvedValueOnce(json(200, { entry: { ...fresh, version: 5 } }));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    await within(sheet).findByRole("alert");
+    await waitFor(() => expect(rows()[0]).toHaveTextContent("Changed elsewhere"));
+    await user.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Edit Changed elsewhere" }));
+    const reopened = await screen.findByRole("dialog");
+    expect(within(reopened).getByLabelText("Degree")).toHaveValue("Changed elsewhere");
+    await user.click(within(reopened).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(3));
+    expect(JSON.parse(String((fetchSpy.mock.calls[2]![1] as RequestInit).body)).version).toBe(4);
   });
 
   it("[EDU-036] while offline Save is disabled", async () => {
@@ -477,6 +536,38 @@ describe("EducationAdmin (/admin/education)", () => {
     await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
     expect(fetchSpy.mock.calls[1]![0]).toBe("/api/admin/education");
     expect(rows()).toHaveLength(3);
+  });
+
+  it("[EDU-037] after a 409 on delete, Save still sends the version the form was loaded at (no silent overwrite)", async () => {
+    const user = userEvent.setup();
+    const conflict = () => json(409, { error: { code: "version_conflict", message: "stale" } });
+    fetchSpy
+      .mockResolvedValueOnce(conflict())
+      .mockResolvedValueOnce(
+        json(200, list([entry(0, { degree: "Renamed", version: 9 }), entry(1), entry(2)])),
+      )
+      .mockResolvedValueOnce(conflict())
+      .mockImplementation(async () => json(200, entry(0, { degree: "Renamed", version: 9 })));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Delete" }));
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Delete this entry?" })).getByRole(
+        "button",
+        { name: "Delete" },
+      ),
+    );
+    await within(sheet).findByRole("alert");
+    await waitFor(() => expect(rows()[0]).toHaveTextContent("Renamed"));
+    // The form still shows the data it was loaded with: saving it must not overwrite version 9.
+    expect(within(sheet).getByLabelText("Degree")).toHaveValue(
+      "BSc in Computer Science and Engineering",
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(fetchSpy.mock.calls.length).toBeGreaterThanOrEqual(3));
+    const [url, init] = fetchSpy.mock.calls[2]!;
+    expect([url, (init as RequestInit).method]).toEqual([`/api/admin/education/${ids[0]}`, "PUT"]);
+    expect(JSON.parse(String((init as RequestInit).body)).version).toBe(3);
   });
 
   it("[EDU-038] a dirty sheet asks the leave dialog on Cancel; Keep editing keeps the edits", async () => {

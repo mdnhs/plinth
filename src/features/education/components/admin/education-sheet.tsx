@@ -1,7 +1,7 @@
 // client: the side-sheet editor of one entry: form state, validation, logo upload, save and delete (EDU-033..EDU-038)
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   OfflineBanner,
   adminFetch,
@@ -18,6 +18,7 @@ import {
   type UploadDeps,
 } from "@/features/content-editor/client";
 import { Button } from "@/shared/ui/button";
+import { Icon } from "@/shared/ui/icon/icon";
 import {
   Dialog,
   DialogContent,
@@ -102,6 +103,15 @@ export function EducationSheet({
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // The version the form's values were read at: set on open and by an explicit Reload only, and sent with every save
+  // and delete, so a list refresh underneath (after a 409) can never turn a stale form into an overwrite.
+  const [baseVersion, setBaseVersion] = useState(entry?.version ?? 0);
+  // A 409 on save or delete: the inline alert with Reload (reachable by keyboard inside the modal).
+  const [conflict, setConflict] = useState(false);
+  const reloadRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (conflict) reloadRef.current?.focus();
+  }, [conflict]);
   const [storageMissing, setStorageMissing] = useState(!storageConfigured);
   const [logo, setLogo] = useState<{
     uploading: boolean;
@@ -165,6 +175,8 @@ export function EducationSheet({
     const fresh = formFromEntry(res.data);
     setValue(fresh);
     setBaseline(fresh);
+    setBaseVersion(res.data.version);
+    setConflict(false);
     setErrors({});
     setLogo({ uploading: false, error: null, fileName: null });
     onEntryReloaded(res.data);
@@ -182,7 +194,13 @@ export function EducationSheet({
       return;
     }
     if (res.kind === "version_conflict") {
-      showApiErrorToast(res, { subject: "This entry", onReload: () => void reloadEntry() });
+      setConflict(true);
+      // The list takes the current entry, so a sheet reopened later starts from it; this form keeps its values
+      // and its version until Reload.
+      if (entry) {
+        const latest = await adminFetch<AdminEducation>(`/api/admin/education/${entry.id}`);
+        if (latest.ok) onEntryReloaded(latest.data);
+      }
       return;
     }
     showApiErrorToast(res, { onRetry: retry });
@@ -210,7 +228,7 @@ export function EducationSheet({
       }
       const res = await adminFetch<{ entry: AdminEducation }>(`/api/admin/education/${entry.id}`, {
         method: "PUT",
-        json: { education: checked.input, version: entry.version },
+        json: { education: checked.input, version: baseVersion },
       });
       if (!res.ok) return void (await handleFailure(res, () => void save()));
       toast({ type: "success", title: "Education saved" });
@@ -228,7 +246,7 @@ export function EducationSheet({
     try {
       const res = await adminFetch<{ ok: true; orderVersion: number }>(
         `/api/admin/education/${entry.id}`,
-        { method: "DELETE", json: { version: entry.version } },
+        { method: "DELETE", json: { version: baseVersion } },
       );
       setConfirmDelete(false);
       if (res.ok) {
@@ -237,8 +255,8 @@ export function EducationSheet({
         return;
       }
       if (res.kind === "version_conflict") {
-        // EDU-037: the conflict toast, and the list (with this entry's new version) is read again.
-        showApiErrorToast(res, { subject: "This entry" });
+        // EDU-037: the conflict alert, and the list (with this entry's new version) is read again.
+        setConflict(true);
         await onReloadList();
         return;
       }
@@ -339,6 +357,21 @@ export function EducationSheet({
       }
     >
       <div ref={bodyRef} className="contents">
+        {conflict ? (
+          <div
+            role="alert"
+            data-slot="education-conflict"
+            className="flex items-center gap-space-3 rounded-lg border border-destructive-border bg-destructive-subtle px-space-3-5 py-space-2-5 text-caption leading-4 text-destructive-strong"
+          >
+            <Icon name="alert-circle" size={16} className="shrink-0" />
+            <span className="min-w-px flex-1">
+              This entry changed in another tab. Reload to see the latest.
+            </span>
+            <Button ref={reloadRef} variant="outline" onClick={() => void reloadEntry()}>
+              Reload
+            </Button>
+          </div>
+        ) : null}
         <OfflineBanner />
         <EducationForm
           value={value}

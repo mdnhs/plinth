@@ -41,7 +41,8 @@ type SheetContentProps = ComponentProps<typeof SheetPrimitive.Content> & {
   container?: HTMLElement | null;
   /**
    * A press on the scrim, handled directly: Radix's outside-press detection can miss it after a nested dialog (the
-   * leave dialog) opened and closed over the sheet.
+   * leave dialog) opened and closed over the sheet. Only a primary mouse or pen press counts at once; a touch counts
+   * on its click (a touch that scrolls makes none); a right or middle click never does.
    */
   onOverlayPointerDown?: () => void;
 };
@@ -58,7 +59,13 @@ export function SheetContent({
     <SheetPrimitive.Portal container={container}>
       <SheetPrimitive.Overlay
         data-slot="sheet-overlay"
-        onPointerDown={onOverlayPointerDown}
+        onPointerDown={(event) => {
+          if (event.button === 0 && event.pointerType !== "touch") onOverlayPointerDown?.();
+        }}
+        onClick={(event) => {
+          // A touch tap ends in a click (pointerType is on the PointerEvent click in Chrome).
+          if ((event.nativeEvent as PointerEvent).pointerType === "touch") onOverlayPointerDown?.();
+        }}
         className="fixed inset-0 z-50 bg-overlay opacity-45"
       />
       <SheetPrimitive.Content

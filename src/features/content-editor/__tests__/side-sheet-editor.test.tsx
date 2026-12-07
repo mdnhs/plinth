@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -45,6 +45,16 @@ describe("SideSheetEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("[EDU-038] the scrim closes on a primary press only (not a right click or a touch that may scroll)", () => {
+    const onClose = renderSheet(0);
+    const scrim = document.querySelector<HTMLElement>('[data-slot="sheet-overlay"]')!;
+    fireEvent.pointerDown(scrim, { button: 2, pointerType: "mouse" });
+    fireEvent.pointerDown(scrim, { button: 0, pointerType: "touch" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(scrim, { button: 0, pointerType: "mouse" });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("[EDU-038] a dirty sheet asks the leave dialog with the field count before closing", async () => {

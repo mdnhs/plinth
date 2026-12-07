@@ -1,7 +1,7 @@
 // client: a list row bound to the list's reorder state and the sheet opener (EDU-030, EDU-031)
 "use client";
 
-import type { KeyboardEvent, PointerEvent } from "react";
+import { useId, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { StatusBadge } from "@/shared/ui/status-badge";
@@ -13,6 +13,8 @@ export type EducationRowProps = {
   entry: AdminEducation;
   /** No move can happen (one entry): the handle is `aria-disabled` (OD-151, OD-164), drawn as `97:3153` (not dimmed). */
   reorderDisabled: boolean;
+  /** At a list end, the one move that is possible ("Can move down only"), read as the handle's description (OD-171). */
+  moveHint: string | null;
   moving: boolean;
   pickedUp: boolean;
   rowRef: (el: HTMLElement | null) => void;
@@ -30,6 +32,7 @@ export type EducationRowProps = {
 export function EducationRow({
   entry,
   reorderDisabled,
+  moveHint,
   moving,
   pickedUp,
   rowRef,
@@ -38,6 +41,7 @@ export function EducationRow({
   onEdit,
 }: EducationRowProps) {
   const label = entryLabel(entry);
+  const hintId = useId();
   return (
     <li
       ref={rowRef}
@@ -50,6 +54,7 @@ export function EducationRow({
         aria-label={`Reorder ${label}`}
         aria-pressed={pickedUp}
         aria-disabled={reorderDisabled || undefined}
+        aria-describedby={moveHint ? hintId : undefined}
         data-slot="education-row-handle"
         onPointerDown={(e) => {
           if (!reorderDisabled) onHandlePointerDown(e);
@@ -61,6 +66,11 @@ export function EducationRow({
       >
         <Icon name="drag-drop-vertical" size={18} />
       </button>
+      {moveHint ? (
+        <span id={hintId} className="sr-only">
+          {moveHint}
+        </span>
+      ) : null}
       <span
         data-slot="education-row-icon"
         className="flex shrink-0 rounded-md bg-muted p-space-2-5 text-foreground"

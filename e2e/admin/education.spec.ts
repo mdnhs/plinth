@@ -681,7 +681,7 @@ async function saveFromSecondTab(context: BrowserContext, degree: string) {
   expect(res.status()).toBe(200);
 }
 
-test("[EDU-036] a save from a stale second tab answers 409: conflict toast, Reload shows the latest", async ({
+test("[EDU-036] a save from a stale second tab answers 409: recovered with the keyboard only through the inline alert", async ({
   browser,
 }, testInfo) => {
   only1440(testInfo);
@@ -691,25 +691,33 @@ test("[EDU-036] a save from a stale second tab answers 409: conflict toast, Relo
   await saveFromSecondTab(context, "Changed in another tab");
   const dialog = page.getByRole("dialog", { name: "Edit education" });
   await dialog.getByLabel("Location").fill("Braga, Portugal");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
-  await expect(
-    page.getByText("This entry changed in another tab. Reload to see the latest."),
-  ).toBeVisible();
-  await expect(dialog).toBeVisible();
-  await page.getByRole("button", { name: "Reload" }).click();
-  // The unsaved edit is lost only after the leave confirm.
-  await leaveDialog(page).getByRole("button", { name: "Discard changes" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).focus();
+  await page.keyboard.press("Enter");
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toHaveText(/This entry changed in another tab\. Reload to see the latest\./);
+  const reload = alert.getByRole("button", { name: "Reload" });
+  await expect(reload).toBeFocused();
+  // The list row already shows the other tab's save.
+  await expect(rows(page).first()).toContainText("Changed in another tab");
+  await page.keyboard.press("Enter");
+  // The unsaved edit is lost only after the leave confirm (Keep editing has focus; Tab, Enter discards).
+  await expect(leaveDialog(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(leaveDialog(page).getByRole("button", { name: "Discard changes" })).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(dialog.getByLabel("Degree")).toHaveValue("Changed in another tab");
   await expect(dialog.getByLabel("Location")).toHaveValue("Lisbon, Portugal");
+  await expect(alert).toHaveCount(0);
   await dialog.getByLabel("Location").fill("Braga, Portugal");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).focus();
+  await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
   await expect(rows(page).first()).toContainText("Changed in another tab");
   await expect(rows(page).first()).toContainText("Braga, Portugal");
   await context.close();
 });
 
-test("[EDU-037] a delete from a stale second tab answers 409: conflict toast and the list reloads", async ({
+test("[EDU-037] a delete from a stale second tab answers 409: the inline alert, the list reloads, no silent overwrite", async ({
   browser,
 }, testInfo) => {
   only1440(testInfo);
@@ -721,11 +729,19 @@ test("[EDU-037] a delete from a stale second tab answers 409: conflict toast and
   await dialog.getByRole("button", { name: "Delete" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete this entry?" });
   await confirm.getByRole("button", { name: "Delete" }).click();
-  await expect(
-    page.getByText("This entry changed in another tab. Reload to see the latest."),
-  ).toBeVisible();
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toContainText("This entry changed in another tab.");
   await expect(rows(page).first()).toContainText("Renamed in another tab");
-  // The reloaded version is the one a second Delete sends: it succeeds.
+  // The stale form cannot overwrite the other tab: Save answers 409 again.
+  const put = page.waitForResponse(
+    (r) => r.request().method() === "PUT" && r.url().endsWith(`/api/admin/education/${ids[0]}`),
+  );
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  expect((await put).status()).toBe(409);
+  await expect(rows(page).first()).toContainText("Renamed in another tab");
+  // After Reload the form holds the current entry and a Delete succeeds.
+  await alert.getByRole("button", { name: "Reload" }).click();
+  await expect(dialog.getByLabel("Degree")).toHaveValue("Renamed in another tab");
   await dialog.getByRole("button", { name: "Delete" }).click();
   await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Entry deleted")).toBeVisible();
@@ -830,6 +846,11 @@ test("[EDU-038] closing a dirty sheet by ×, Esc, the scrim or Back asks the lea
   await leaveDialog(page).getByRole("button", { name: "Discard changes" }).click();
   await expect(sheet(page)).toBeHidden();
   await expect(page).toHaveURL(/\/admin\/education$/);
+  // Back on the dirty sheet added no history entry: one more Back leaves the list (to the blank start page).
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+  await page.goto(`${prodOrigin}/admin/education`);
+  await ready(page);
   // A clean sheet closes at once.
   await openSample(page);
   await page.keyboard.press("Escape");

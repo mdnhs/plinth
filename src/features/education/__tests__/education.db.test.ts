@@ -680,7 +680,7 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
       },
     });
     log.mockRestore();
-    expect(deleted).toMatchObject({ ok: true });
+    expect(deleted).toEqual({ ok: true, orderVersion: expect.any(Number) });
     expect(await service.readAdminEducation(again.id)).toBeNull();
     expect(await storage.get(own.key)).not.toBeNull();
   });

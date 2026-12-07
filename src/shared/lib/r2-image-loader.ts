@@ -6,6 +6,8 @@ export const PROFILE_AVATAR_WIDTHS = [128, 256, 512] as const;
 export const GALLERY_PHOTO_WIDTHS = [480, 960, 1600] as const;
 /** Experience company logo variants (`EXP-011`). */
 export const LOGO_WIDTHS = [128, 256] as const;
+/** The largest logo upload (EXP-010, EDU-010), a rasterised SVG logo included: checked in the browser and on the server. */
+export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
 const VARIANT_KEY_RE = /^(.*)-w\d+\.webp$/i;
 

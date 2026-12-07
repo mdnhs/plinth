@@ -75,8 +75,7 @@ function ToasterItem({ item, paused, onRemove }: ItemProps) {
  * of the Toast frame, 24px from the viewport edges (the frame's padding); on narrow screens they span the
  * width with 16px margins. Each offset adds the iOS safe-area inset of its edge (env(), 0 on desktop; the root
  * layout sets viewport-fit=cover). It shares the bottom-right corner with Back to Top (z-40): a toast (z-50)
- * covers the button while shown (component guide, "Layering and fixed positioning"). Toasts sit at z-60, above the
- * z-50 modal sheets and dialogs, so a toast about a side-sheet save (its Reload action) is not hidden under the sheet. The region is always in the DOM so screen readers register the live region
+ * covers the button while shown (component guide, "Layering and fixed positioning"). The region is always in the DOM so screen readers register the live region
  * before the first toast arrives. Hovering or focusing any toast pauses every timer (the remaining time
  * is kept). Entry animation only without reduced motion (motion-safe).
  * A removed node sends no blur or pointerleave, so after every change of the list the pause state is
@@ -145,7 +144,7 @@ export function Toaster() {
       aria-relevant="additions text"
       data-slot="toaster"
       style={clearance > 0 ? { bottom: `${clearance}px` } : undefined}
-      className="pointer-events-none fixed right-[calc(var(--spacing-space-6)_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--spacing-space-6)_+_env(safe-area-inset-bottom,0px))] z-60 max-sm:right-[calc(var(--spacing-space-4)_+_env(safe-area-inset-right,0px))] max-sm:bottom-[calc(var(--spacing-space-4)_+_env(safe-area-inset-bottom,0px))] max-sm:left-[calc(var(--spacing-space-4)_+_env(safe-area-inset-left,0px))]"
+      className="pointer-events-none fixed right-[calc(var(--spacing-space-6)_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--spacing-space-6)_+_env(safe-area-inset-bottom,0px))] z-50 max-sm:right-[calc(var(--spacing-space-4)_+_env(safe-area-inset-right,0px))] max-sm:bottom-[calc(var(--spacing-space-4)_+_env(safe-area-inset-bottom,0px))] max-sm:left-[calc(var(--spacing-space-4)_+_env(safe-area-inset-left,0px))]"
       onPointerEnter={(e) => {
         track(e);
         setHovered(true);
