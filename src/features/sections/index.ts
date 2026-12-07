@@ -16,6 +16,13 @@ export {
   type SectionsServiceDeps,
 } from "./server/service";
 export { readSectionSummaries, registerSectionSummary } from "./server/summary-registry";
+export {
+  getRenderedSections,
+  registerSectionPresence,
+  type RenderedSection,
+  type RenderedSectionsDeps,
+  type SectionPresenceProvider,
+} from "./server/presence-registry";
 export { adminSectionsRoutes, type SectionsDeps } from "./api/sections-routes";
 export { SectionsEditor, type SectionsEditorProps } from "./components/sections-editor";
 export { MobileSiteSections } from "./components/mobile-site-sections";

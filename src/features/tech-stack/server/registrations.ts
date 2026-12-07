@@ -1,14 +1,21 @@
 import { registerAdminNavCount, type AdminNavCount } from "@/features/admin-shell";
-import { registerSectionSummary, type SectionSummary } from "@/features/sections";
+import {
+  registerSectionPresence,
+  registerSectionSummary,
+  type SectionSummary,
+} from "@/features/sections";
 import { countLabel, missingLogos } from "../lib/format";
 import { visibleTechStack } from "../lib/visibility";
-import type { AdminGroup, AdminTechStack } from "../schemas/tech-stack";
+import type { AdminGroup, AdminTechStack, PublicTechStack } from "../schemas/tech-stack";
+import { getTechStackHome } from "./home";
 import { registerTechStackOverview, type TechStackOverviewDeps } from "./overview";
 import { readAdminTechStack } from "./service";
 
 export type TechStackHookDeps = {
   /** Every group and technology (default: the uncached admin read; the counts need each logo key). */
   readAdmin?: () => Promise<AdminTechStack>;
+  /** The home section data (default: the cached, `tech-stack`-tagged `getTechStackHome`, visible items only). */
+  readHome?: () => Promise<PublicTechStack>;
   /** The admin Overview source's reads (TEC-077). */
   overview?: TechStackOverviewDeps;
 };
@@ -54,8 +61,12 @@ export function techStackNavCount(groups: readonly AdminGroup[]): AdminNavCount 
  */
 export function registerTechStackHooks(deps: TechStackHookDeps = {}): void {
   const readAdmin = deps.readAdmin ?? (() => readAdminTechStack());
+  const readHome = deps.readHome ?? getTechStackHome;
 
   registerSectionSummary("stack", async () => techStackSummary((await readAdmin()).groups));
+  // The home navbar, the footer menu and About list the section only while it renders (PGS-063, TEC-008): a
+  // non-empty visible group, the same read and rule as the home section.
+  registerSectionPresence("stack", async () => (await readHome()).groups.length > 0);
   registerAdminNavCount("/admin/stack", async () => techStackNavCount((await readAdmin()).groups));
   // Published items, drafts, the missing-logo attention row and activity on /admin (TEC-077).
   registerTechStackOverview(deps.overview);

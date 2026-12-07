@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import {
   readSeoCheckRecord,
   readSiteSettings,
@@ -171,7 +172,22 @@ export type SeoPageRow = {
   indexed: boolean;
 };
 
-export function buildSeoPages(settings: SiteSettings): SeoPageRow[] {
+/** Rows a slice adds to the SEO Pages card (SEO-026, PGS-101), e.g. About, Privacy policy and Terms. */
+export type SeoPageSource = (settings: SiteSettings) => Promise<SeoPageRow[]> | SeoPageRow[];
+
+const pageSources: SeoPageSource[] = [];
+
+/** Adds a slice's rows to the SEO Pages card after Home, in registration order (PGS-101). */
+export function registerSeoPageSource(source: SeoPageSource): void {
+  pageSources.push(source);
+}
+
+/** Test-only: forget registered page sources. */
+export function clearSeoPageSourcesForTests(): void {
+  pageSources.length = 0;
+}
+
+function homeSeoPage(settings: SiteSettings): SeoPageRow {
   const effectiveTitle = settings.seo.metaTitle || settings.title;
   const desc = settings.description.trim();
   const status: SeoPageRow["status"] = !settings.seo.indexingEnabled
@@ -181,16 +197,31 @@ export function buildSeoPages(settings: SiteSettings): SeoPageRow[] {
       : effectiveTitle.length > 60
         ? "title_too_long"
         : "good";
-  return [
-    {
-      path: "/",
-      label: "Home",
-      metaTitle: effectiveTitle,
-      metaDescription: desc,
-      status,
-      indexed: settings.seo.indexingEnabled,
-    },
-  ];
+  return {
+    path: "/",
+    label: "Home",
+    metaTitle: effectiveTitle,
+    metaDescription: desc,
+    status,
+    indexed: settings.seo.indexingEnabled,
+  };
+}
+
+/**
+ * The SEO Pages card rows (SEO-026, PGS-101): Home first, then every registered source's rows. A failing source is
+ * logged and left out, so one broken slice never takes down the dashboard; a Next prerender abort propagates (SEO-032).
+ */
+export async function buildSeoPages(settings: SiteSettings): Promise<SeoPageRow[]> {
+  const results = await Promise.allSettled(pageSources.map(async (source) => source(settings)));
+  const rows: SeoPageRow[] = [homeSeoPage(settings)];
+  for (const result of results) {
+    if (result.status === "fulfilled") rows.push(...result.value);
+    else {
+      unstable_rethrow(result.reason);
+      console.error("SEO page source failed, its rows are left out:", result.reason);
+    }
+  }
+  return rows;
 }
 
 export type SeoDashboardData = {
@@ -213,7 +244,7 @@ export async function getSeoDashboardData(db: Db): Promise<SeoDashboardData> {
     totalChecks: live.totalChecks,
     issues: live.issues,
     checkedAt: stored.checkedAt ? stored.checkedAt.toISOString() : null,
-    pages: buildSeoPages(settings),
+    pages: await buildSeoPages(settings),
   };
 }
 
@@ -226,7 +257,7 @@ export async function runSeoCheck(db: Db): Promise<SeoDashboardData> {
     settings,
     ...result,
     checkedAt: checkedAt.toISOString(),
-    pages: buildSeoPages(settings),
+    pages: await buildSeoPages(settings),
   };
 }
 

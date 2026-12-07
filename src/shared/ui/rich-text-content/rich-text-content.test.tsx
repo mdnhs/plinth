@@ -57,6 +57,25 @@ describe("RichTextContent", () => {
     expect(article.className).toContain("text-body-default");
   });
 
+  it("[PGS-092] the page variant: Body/Default foreground-secondary, blocks 16 apart, H3 headings, breaks anywhere", () => {
+    const page = render(<RichTextContent doc={doc} variant="page" />).container.firstElementChild!;
+    expect(page.getAttribute("data-variant")).toBe("page");
+    const classes = page.className.split(" ");
+    for (const name of [
+      "gap-space-4",
+      "text-body-default",
+      "text-foreground-secondary",
+      "[overflow-wrap:anywhere]",
+      "[&_h2]:text-heading-h3",
+      "[&_h2]:text-foreground",
+      "[&_h3]:text-heading-h4",
+      "[&_ul]:pl-[22.5px]",
+    ])
+      expect(classes).toContain(name);
+    expect(classes).not.toContain("text-muted-foreground");
+    expect(classes).not.toContain("gap-space-3");
+  });
+
   it("[RTE-020] is a server component: no client directive and no editor or React client imports", () => {
     for (const file of ["rich-text-content.tsx", "rich-text-classes.ts", "index.ts"]) {
       const source = readFileSync(`src/shared/ui/rich-text-content/${file}`, "utf8");

@@ -20,6 +20,10 @@
  * `I65:1643;27:43`; OD-130): Body/Small `muted-foreground` lines 22 high with no space between blocks, h2 = Manrope
  * SemiBold 15 / 22 `foreground`, ul / ol markers outside with a 1.5 em (21px) indent. Figma's mixed-size text box is
  * 1px taller than its lines (177 for eight 22px lines), so the block carries 1px of bottom padding.
+ *
+ * Page (the About, Privacy and Terms bodies, `2022:2085` / `2022:2167`, PGS-092): the article headings, but
+ * paragraphs and lists Body/Default `foreground-secondary` and blocks 16 apart (article: `muted-foreground`, 12);
+ * long words and URLs break anywhere inside the 830 column.
  */
 const shared = [
   "flex min-w-0 flex-col break-words",
@@ -57,6 +61,13 @@ const variants = {
     "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
     "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
     "[&_li+li]:mt-space-1",
+    "[&_blockquote]:text-body-large",
+  ].join(" "),
+  page: [
+    "gap-space-4 text-body-default text-foreground-secondary [overflow-wrap:anywhere]",
+    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
+    "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
     "[&_blockquote]:text-body-large",
   ].join(" "),
   timeline: [

@@ -715,6 +715,11 @@
     "crop": [206, 607, 658, 240]
   },
   {
+    "name": "rich-text-content-page",
+    "nodeId": "2022:2085",
+    "project": "design-system"
+  },
+  {
     "name": "experience-list-card",
     "nodeId": "92:1645",
     "project": "desktop-1440",

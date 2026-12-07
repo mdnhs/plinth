@@ -405,6 +405,42 @@ for (const [name, pick] of elements) {
   });
 }
 
+// The page variant (About, Privacy, Terms bodies), Figma 2022:2085: the drawn Privacy body at 830 wide (PGS-092).
+const pageBody = (page: Page) =>
+  page.locator('[data-figma="rich-text-content-page"] [data-slot="rich-text"]');
+
+for (const theme of themes) {
+  test(`[PGS-092] the page variant matches Figma 2022:2085 in ${theme.mode}/${theme.accent}`, async ({
+    page,
+  }) => {
+    await page.goto("/dev/components#rich-text-content");
+    const body = pageBody(page);
+    await expectMatchesFigma(body, fc.page, theme);
+    for (const h2 of await body.locator("h2").all()) await expectMatchesFigma(h2, fc.pageH2, theme);
+    const paragraphs = body.locator(":scope > p");
+    await expectMatchesFigma(paragraphs.nth(0), fc.pageP, theme);
+    await expectMatchesFigma(paragraphs.nth(1), fc.pagePTwoLines, theme);
+    await expectMatchesFigma(paragraphs.nth(2), fc.pageP, theme);
+    await expectMatchesFigma(body.locator("ul"), fc.pageUl, theme);
+    for (const li of await body.locator("li").all()) {
+      await expectMatchesFigma(
+        li,
+        { height: 24, font: "body-default", color: "foreground-secondary" },
+        theme,
+      );
+    }
+  });
+}
+
+test("[PGS-092] the page variant matches the Figma baseline outside its text", async ({ page }) => {
+  await page.goto("/dev/components#rich-text-content");
+  const body = pageBody(page);
+  // As the article lists: Figma draws the markers as text, Chrome as ::marker boxes the text mask cannot reach.
+  await expectScreenshotMatchesFigma(body, "rich-text-content-page", {
+    maskElements: [body.locator("ul")],
+  });
+});
+
 test("[RTE-021] lists use disc and decimal markers in the 22.5px gutter", async ({ page }) => {
   await page.goto("/dev/components#rich-text-content");
   expect(

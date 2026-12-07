@@ -8,7 +8,8 @@ import { RichTextContent } from "@/shared/ui/rich-text-content";
  * variant, one document per row). The image row uses the gallery image under public/design-system/rich-text.
  * The figcaption under the Figma image is not an RTE-001 node (the image has no caption attribute): the row
  * keeps its 8 + 16 px as an empty box that the visual test masks (docs/figma-issues.md). A second, card
- * variant instance shows the Experience Card typography.
+ * variant instance shows the Experience Card typography. A third, page variant instance is the drawn Privacy
+ * body (`2022:2085`, 830 wide, PGS-092).
  */
 const MEDIA_BASE = "/design-system/rich-text";
 const KEY = "uploads/2026/6f1c2a7e-4b3d-4c8e-9a1f-2d5e8b7c9a10.webp";
@@ -126,6 +127,34 @@ const cardDoc = doc(
   },
 );
 
+const h2 = (text: string): RichTextBlock => ({
+  type: "heading",
+  attrs: { level: 2 },
+  content: [t(text)],
+});
+const p = (text: string): RichTextBlock => ({ type: "paragraph", content: [t(text)] });
+const pageDoc = doc(
+  h2("What this page covers"),
+  p(
+    "Placeholder text — replace it with your own policy before publishing. This is not legal advice.",
+  ),
+  h2("Information I collect"),
+  {
+    type: "bulletList",
+    content: list(
+      "Messages you send through the contact form (name, email, message)",
+      "Anonymous usage analytics (pages visited, device type)",
+      "No cookies for advertising",
+    ),
+  },
+  h2("How it’s used"),
+  p(
+    "Your message is only used to reply to you. Analytics help me understand which pages are useful. Nothing is sold or shared with third parties.",
+  ),
+  h2("Your choices"),
+  p("Email hello@alexrivera.dev to see, correct or delete anything you’ve sent."),
+);
+
 export function RichTextContentEntry() {
   return (
     <div className="flex flex-col items-start gap-space-6">
@@ -155,6 +184,9 @@ export function RichTextContentEntry() {
       </div>
       <div data-figma="rich-text-content-card" className="w-[718px]">
         <RichTextContent doc={cardDoc} variant="card" />
+      </div>
+      <div data-figma="rich-text-content-page" className="w-[830px] bg-background">
+        <RichTextContent doc={pageDoc} variant="page" />
       </div>
     </div>
   );
