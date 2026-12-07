@@ -132,6 +132,7 @@ Vibrant fills use 400–500; text uses 800.
 | destructive-muted | `#FEE2E2` | Error icon container |
 | destructive-border | `#FECACA` | Border for destructive-subtle, danger zones |
 | destructive-strong | `#B91C1C` | Error text on destructive tints |
+| tint-blue | `#DBEAFE` | Messages inbox Avatar fill (`116:5621`, a literal; OD-256). Dark `#062042` PROPOSED (tokens-extra.md) |
 
 Spacing frames also reference `brand-muted` (`#DCFCE7`) and `brand-border` (`#BBF7D0`).
 

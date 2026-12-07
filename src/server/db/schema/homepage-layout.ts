@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, integer, jsonb, pgTable, smallint, timestamp } from "drizzle-orm/pg-core";
 
 export type HomepageSectionRow = {
-  type: "experience" | "github" | "projects" | "stack" | "education" | "blog";
+  type: "experience" | "github" | "projects" | "stack" | "education" | "blog" | "contact";
   visible: boolean;
   title?: string;
   intro?: string;

@@ -15,7 +15,11 @@ export type HomeNavbarProps = {
   revealAfterId?: string;
   /** The published resume PDF for the top row's Resume button (PRO-048); disabled without one. */
   resumeHref?: string | null;
-  /** The top row's Contact Me target. */
+  /**
+   * The contact target (MSG-043): the top row's Contact Me, the sticky bar's Contact, the 390 mail button and the
+   * mobile menu's last row "Let’s Talk". Without it none of them is rendered (OD-91: no Contact until there is a
+   * target).
+   */
   contactHref?: string;
 };
 
@@ -31,7 +35,7 @@ export function HomeNavbar({
   profile,
   revealAfterId = "hero",
   resumeHref,
-  contactHref = "#contact",
+  contactHref,
 }: HomeNavbarProps) {
   const ids = useMemo(() => sections.map((s) => s.id), [sections]);
   const { activeId, progress } = useScrollSpy(ids);
@@ -49,6 +53,10 @@ export function HomeNavbar({
   }, [revealAfterId]);
 
   const visible = revealed || menuOpen;
+  const contact = useMemo(
+    () => (contactHref ? { href: contactHref, label: "Contact", menuLabel: "Let’s Talk" } : undefined),
+    [contactHref],
+  );
 
   return (
     <>
@@ -75,6 +83,7 @@ export function HomeNavbar({
             progress={progress}
             profile={profile}
             label="Page sections"
+            contact={contact}
           />
         </div>
         <div className="md:hidden">
@@ -85,6 +94,7 @@ export function HomeNavbar({
             activeId={activeId}
             progress={progress}
             profile={profile}
+            contact={contact}
           />
         </div>
       </div>

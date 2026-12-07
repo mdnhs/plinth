@@ -45,6 +45,7 @@
   --color-chart-heat-2: var(--chart-heat-2);
   --color-chart-heat-3: var(--chart-heat-3);
   --color-chart-heat-4: var(--chart-heat-4);
+  --color-tint-blue: var(--tint-blue);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-card-foreground: var(--card-foreground);
@@ -192,6 +193,7 @@
   --chart-heat-2: var(--accent-400);
   --chart-heat-3: var(--accent-500);
   --chart-heat-4: var(--accent-700);
+  --tint-blue: #dbeafe;
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --card-foreground: var(--foreground);
@@ -252,4 +254,5 @@
   --chart-heat-2: var(--accent-700);
   --chart-heat-3: var(--accent-500);
   --chart-heat-4: var(--accent-400);
+  --tint-blue: #062042;
 }

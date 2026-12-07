@@ -279,7 +279,10 @@ test("[SEC-010] [SEC-020] [SEC-021] [SEC-022] [SEC-024] desktop /admin/sections 
     "Always shown",
   );
 
-  // Keyboard reorder: pick up Experience (index 0 of 6), move down once, drop -> saves automatically.
+  // Keyboard reorder: pick up Experience (index 0 of N, N = the configurable rows listed), move down once, drop
+  // -> saves automatically.
+  const configurableRows = page.locator('[data-slot="section-row"]:not([data-section="hero"])');
+  await expect(configurableRows).toHaveCount(HOMEPAGE_LAYOUT_DEFAULTS.length);
   const handle = page.getByRole("button", { name: "Reorder Experience" });
   await handle.focus();
   await page.keyboard.press("Space");

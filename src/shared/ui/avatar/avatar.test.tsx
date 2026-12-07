@@ -55,6 +55,29 @@ describe("Avatar", () => {
     expect(el.className).not.toContain("bg-brand-muted");
   });
 
+  it("[MSG-009] tint fills: brand-muted by default, tint-blue, muted and warning-subtle; a picture has none", () => {
+    const tints = [
+      [undefined, "bg-brand-muted"],
+      ["brand", "bg-brand-muted"],
+      ["blue", "bg-tint-blue"],
+      ["muted", "bg-muted"],
+      ["warning", "bg-warning-subtle"],
+    ] as const;
+    const fills = ["bg-brand-muted", "bg-tint-blue", "bg-muted", "bg-warning-subtle"];
+    for (const [tint, fill] of tints) {
+      const { unmount } = render(<Avatar name="Sample sender" size={36} tint={tint} />);
+      const el = screen.getByRole("img", { name: "Sample sender" });
+      const classes = el.className.split(/\s+/);
+      expect(classes).toContain(fill);
+      for (const other of fills) if (other !== fill) expect(classes).not.toContain(other);
+      expect(classes).toContain("text-foreground");
+      expect(el.textContent).toBe("SS");
+      unmount();
+    }
+    render(<Avatar name="Sample sender" size={36} tint="blue" src={src} />);
+    expect(screen.getByRole("img", { name: "Sample sender" }).className).not.toContain("bg-tint-blue");
+  });
+
   it("[DSN-104] an empty or blank name falls back to ? initials and the name Avatar", () => {
     for (const name of ["", "   "]) {
       const { unmount } = render(<Avatar name={name} size={32} />);

@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import { AdminContentList } from "../components/admin-content-list";
-import { AdminShellSidebar } from "../components/admin-shell-chrome";
+import { AdminShellMobileTabBar, AdminShellSidebar } from "../components/admin-shell-chrome";
 import { ADMIN_CONTENT_ROUTES } from "../lib/admin-nav";
 
 vi.mock("next/navigation", () => ({
@@ -38,5 +38,51 @@ describe("admin nav counts", () => {
     const projects = screen.getByRole("link", { name: "Projects" });
     expect(projects.querySelector('[data-slot="content-count"]')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("[MSG-059] an unread-variant count renders the drawn unread badge in the sidebar and the Inbox tab, and nothing at zero", () => {
+    const unread = { "/admin/messages": { count: 2, variant: "unread" as const } };
+    const { unmount } = render(
+      <>
+        <AdminShellSidebar
+          ownerName="Plinth"
+          siteDomain="example.test"
+          siteUrl="https://example.test"
+          navCounts={unread}
+        />
+        <AdminShellMobileTabBar navCounts={unread} />
+      </>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Admin" });
+    const messages = within(nav).getByRole("link", { name: "Messages, 2 unread" });
+    const badge = messages.querySelector('[data-slot="nav-unread"]');
+    expect(badge?.className).toContain("bg-success-strong");
+    expect(badge?.className).toContain("rounded-full");
+    expect(messages.querySelector('[data-slot="nav-count"]')).toBeNull();
+    const tabs = screen.getByRole("navigation", { name: "Mobile admin" });
+    const inbox = within(tabs).getByRole("link", { name: "Inbox, 2 unread" });
+    expect(inbox.querySelector('[data-slot="mobile-tab-unread"]')?.textContent).toContain("2");
+    unmount();
+
+    const zero = { "/admin/messages": { count: 0, variant: "unread" as const } };
+    render(
+      <>
+        <AdminShellSidebar
+          ownerName="Plinth"
+          siteDomain="example.test"
+          siteUrl="https://example.test"
+          navCounts={zero}
+        />
+        <AdminShellMobileTabBar navCounts={zero} />
+      </>,
+    );
+    const quiet = within(screen.getByRole("navigation", { name: "Admin" })).getByRole("link", {
+      name: "Messages",
+    });
+    expect(quiet.querySelector('[data-slot="nav-unread"]')).toBeNull();
+    expect(quiet.querySelector('[data-slot="nav-count"]')).toBeNull();
+    const quietTabs = screen.getByRole("navigation", { name: "Mobile admin" });
+    expect(within(quietTabs).getByRole("link", { name: "Inbox" })).toBeTruthy();
+    expect(quietTabs.querySelector('[data-slot="mobile-tab-unread"]')).toBeNull();
   });
 });

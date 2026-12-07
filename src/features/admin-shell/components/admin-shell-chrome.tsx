@@ -18,6 +18,8 @@ import {
   ADMIN_MOBILE_TABS,
   ADMIN_NAV_GROUPS,
   withNavCounts,
+  withTabCounts,
+  type NavCountStat,
   ADMIN_PRIMARY_ITEM,
   breadcrumbForPath,
   hidesMobileTabBar,
@@ -94,8 +96,11 @@ export function AdminShellSidebar({
   ownerAvatar?: ImageSource;
   siteDomain: string;
   siteUrl: string;
-  /** Counts registered by content slices, by href (EXP-078); items without one show no count (ADM-012). */
-  navCounts?: Record<string, { count: number }>;
+  /**
+   * Counts registered by content slices, by href (EXP-078); items without one show no count (ADM-012); an
+   * `unread` count is the unread badge (MSG-059).
+   */
+  navCounts?: Record<string, NavCountStat>;
   className?: string;
 }) {
   const pathname = usePathname();
@@ -300,8 +305,16 @@ export function AdminShellMobileHeader({
 }
 
 /** Mobile bottom tab bar wired to pathname and the dirty-form navigation guard (`ADM-015..018`). */
-export function AdminShellMobileTabBar({ className }: { className?: string }) {
+export function AdminShellMobileTabBar({
+  navCounts,
+  className,
+}: {
+  /** The registered nav counts: an `unread` one puts its badge on the matching tab (ADM-022, MSG-059). */
+  navCounts?: Record<string, NavCountStat>;
+  className?: string;
+}) {
   const pathname = usePathname();
+  const tabs = useMemo(() => withTabCounts(ADMIN_MOBILE_TABS, navCounts), [navCounts]);
   const router = useRouter();
   const activeId = mobileTabIdForPath(pathname);
   const hidden = hidesMobileTabBar(pathname);
@@ -327,7 +340,7 @@ export function AdminShellMobileTabBar({ className }: { className?: string }) {
   if (hidden) return null;
   return (
     <div className={["sticky bottom-0 z-40", className].filter(Boolean).join(" ")}>
-      <MobileTabBar items={ADMIN_MOBILE_TABS} activeId={activeId} onSelect={handleSelect} />
+      <MobileTabBar items={tabs} activeId={activeId} onSelect={handleSelect} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Fixed owner-scoped configurable section types (`SEC-001`, OD-75). Hero is locked first and never stored. */
+/** Fixed owner-scoped configurable section types (`SEC-001`, OD-75; `contact` is Let's Talk, MSG-040). Hero is locked first and never stored. */
 export const sectionTypes = [
   "experience",
   "github",
@@ -8,6 +8,7 @@ export const sectionTypes = [
   "stack",
   "education",
   "blog",
+  "contact",
 ] as const;
 
 export type SectionType = (typeof sectionTypes)[number];

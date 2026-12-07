@@ -42,6 +42,7 @@ vi.mock("@/features/sections", async (importOriginal) => {
     // The real labels (a plain constant) and label helper, so the section title and navbar label are the shipped ones.
     SECTION_META: real.SECTION_META,
     navLabelOf: real.navLabelOf,
+    navbarSectionsOf: real.navbarSectionsOf,
   };
 });
 
@@ -90,7 +91,15 @@ const settings = (description = "", structuredDataEnabled = true) => ({
   seo: { structuredDataEnabled },
 });
 
-const allTypes = ["experience", "github", "projects", "stack", "education", "blog"] as const;
+const allTypes = [
+  "experience",
+  "github",
+  "projects",
+  "stack",
+  "education",
+  "blog",
+  "contact",
+] as const;
 const layout = (over: Record<string, object> = {}) => ({
   version: 1,
   updatedAt: null,

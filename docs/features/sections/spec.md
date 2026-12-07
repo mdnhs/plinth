@@ -15,16 +15,16 @@ Scope: which homepage sections are visible and in what order. Section content is
 
 ## Section types
 
-- **SEC-001** The section types are a fixed list in code: `experience`, `github`, `projects`, `stack`, `education`, `blog` (owner scope; Figma also shows Let's Talk and Testimonials: OD-75). No type can be added or deleted from the admin.
+- **SEC-001** The section types are a fixed list in code: `experience`, `github`, `projects`, `stack`, `education`, `blog`, `contact` (OD-75 (b): Testimonials added by TST-025; Let's Talk as `contact` by MSG-040). No type can be added or deleted from the admin.
 - **SEC-002** Hero is not a stored section: it is always first and always shown; the admin shows it as a locked row ("Always shown", lock icon, no drag handle, no switch).
-- **SEC-003** Default layout (seed and missing row): Figma desktop order Experience, GitHub, Projects, Tech stack, Education, Blog, all visible.
+- **SEC-003** Default layout (seed and missing row): Figma desktop order Experience, GitHub, Projects, Tech stack, Education, Blog, Let's Talk, all visible (Let's Talk last, as on the 1920 home).
 
 ## Desktop screen (`91:1178`, 1440)
 
 - **SEC-010** Page header "Sections & layout" / "Choose which sections appear on your homepage and in what order. Changes save automatically.", the save status "Saved automatically · <relative time>" (check icon) and "Preview homepage" (eye icon, outline) that opens `/` in a new tab (OD-77).
-- **SEC-011** List card: header row (instruction text / "Visible"), rows numbered `01..` (mono): drag handle, icon tile, name, one-line summary, Switch, "Edit →" link. Row icons and names as drawn (Hero user, Experience briefcase, GitHub github, Projects code-folder, Tech stack code, Education graduation cap, Blog note). Strict and visual layers Light, Dark and one non-green accent.
+- **SEC-011** List card: header row (instruction text / "Visible"), rows numbered `01..` (mono): drag handle, icon tile, name, one-line summary, Switch, "Edit →" link. Row icons and names as drawn (Hero user, Experience briefcase, GitHub github, Projects code-folder, Tech stack code, Education graduation cap, Blog note, Let's Talk mail-01). Strict and visual layers Light, Dark and one non-green accent.
 - **SEC-012** Row summaries ("3 roles · 1 current", "Synced from @… · 2 hours ago", "14 tools · 3 missing logos" in the error colour) are provided by the content slices; Phase 3 renders no summary line for a type whose feature is not built (OD-77).
-- **SEC-013** "Edit →" links to the section's admin route (placeholder until its slice, ADM-012): Experience `/admin/experience`, GitHub `/admin/settings` (OD-77), Projects `/admin/projects`, Tech stack `/admin/stack`, Education `/admin/education`, Blog `/admin/blog`; Hero to `/admin/profile`.
+- **SEC-013** "Edit →" links to the section's admin route (placeholder until its slice, ADM-012): Experience `/admin/experience`, GitHub `/admin/settings` (OD-77), Projects `/admin/projects`, Tech stack `/admin/stack`, Education `/admin/education`, Blog `/admin/blog`, Let's Talk `/admin/settings#contact`; Hero to `/admin/profile`.
 - **SEC-014** Side panel "How your homepage reads" / "Top to bottom, as visitors scroll. Updates while you drag.": a mini page with numbered rows in the current order (hidden sections are not listed), the row being moved highlighted with the "Moving" tag, and the last line "Footer · menu lists visible sections only". It updates live during a drag.
 - **SEC-015** Info note under the panel (18px alert icon, `success-subtle` fill, 1px `success-border`, Caption `brand-foreground`): "Hidden sections are also removed from the footer menu, so visitors never land on an empty page."
 

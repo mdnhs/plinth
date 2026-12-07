@@ -20,6 +20,8 @@ export const HOMEPAGE_LAYOUT_DEFAULTS: readonly HomepageSectionRow[] = [
   { type: "stack", visible: true },
   { type: "education", visible: true },
   { type: "blog", visible: true },
+  // Let's Talk, last as on the 1920 home (MSG-041).
+  { type: "contact", visible: true },
 ];
 
 /**

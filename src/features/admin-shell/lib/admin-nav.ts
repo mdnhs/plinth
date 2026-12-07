@@ -42,18 +42,37 @@ export const ADMIN_MOBILE_TABS: readonly MobileTabBarItem[] = [
   { id: "site", label: "Site", icon: "settings-01", href: "/admin/site" },
 ];
 
-/** The nav groups with each registered count on its item (EXP-078); other items keep no count (ADM-012). */
+/** A registered nav count as the chrome reads it (`AdminNavCount` without the summary line). */
+export type NavCountStat = { count: number; variant?: "count" | "unread" };
+
+/**
+ * The nav groups with each registered count on its item (EXP-078); other items keep no count (ADM-012). An
+ * `unread` count becomes the item's unread badge, only while it is above zero (MSG-059).
+ */
 export function withNavCounts(
   groups: readonly AdminSidebarGroup[],
-  counts: Record<string, { count: number }> = {},
+  counts: Record<string, NavCountStat> = {},
 ): AdminSidebarGroup[] {
   return groups.map((group) => ({
     ...group,
     items: group.items.map((item) => {
       const stat = counts[item.href];
-      return stat ? { ...item, count: stat.count } : item;
+      if (!stat) return item;
+      if (stat.variant === "unread") return stat.count > 0 ? { ...item, unread: stat.count } : item;
+      return { ...item, count: stat.count };
     }),
   }));
+}
+
+/** The mobile tabs with the unread badge of an `unread` count on its tab (ADM-022, MSG-059); plain counts are not shown. */
+export function withTabCounts(
+  tabs: readonly MobileTabBarItem[],
+  counts: Record<string, NavCountStat> = {},
+): MobileTabBarItem[] {
+  return tabs.map((tab) => {
+    const stat = counts[tab.href];
+    return stat?.variant === "unread" && stat.count > 0 ? { ...tab, unread: stat.count } : tab;
+  });
 }
 
 export const ADMIN_CONTENT_ROUTES = ADMIN_NAV_GROUPS[0]!.items;

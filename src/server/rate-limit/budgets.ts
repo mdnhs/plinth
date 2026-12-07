@@ -7,6 +7,10 @@ export const budgets = {
   /** Second-factor changes and password re-entry in Account & security, per owner (AUTH-050..055). */
   security: { limit: 10, windowSeconds: 15 * 60 },
   contact: { limit: 5, windowSeconds: 60 * 60 },
+  /** Contact submissions site-wide, key `"site"` (MSG-022, OD-246). */
+  contactGlobal: { limit: 50, windowSeconds: 60 * 60 },
+  /** One use per signed contact form token: its nonce, for the token's whole two-hour life (MSG-024). */
+  contactNonce: { limit: 1, windowSeconds: 2 * 60 * 60 },
   /** One presign per uploaded file, per owner (MED-004, EXP-012). */
   upload: { limit: 30, windowSeconds: 60 * 60 },
   /**
