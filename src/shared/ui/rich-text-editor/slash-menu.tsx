@@ -46,6 +46,8 @@ type SlashMenuProps = {
   active: boolean;
   open: boolean;
   onOpenChange(open: boolean): void;
+  /** The menu closed without a choice (Escape, outside click); the caret is to go back to the text. */
+  onCancel(): void;
 };
 
 /*
@@ -53,8 +55,9 @@ type SlashMenuProps = {
  * padding 4, a 14px plus-sign) then, 8 apart, the hint in Body/Small (14 / 22) `foreground-secondary`. The row
  * is laid over the empty line, centred on its 28px Body/Large line. The "+" (or typing "/" there) opens the
  * block menu in the shared Dropdown Menu look (OD-191): Heading, Subheading, Bullet list, Numbered list,
- * Quote, Code block, Image (RTE-014 upload, disabled without `onUploadImage`). A choice and Escape put the
- * caret back in the text.
+ * Quote, Code block, Image (RTE-014 upload, disabled without `onUploadImage`). A choice puts the caret back
+ * in the text; closing without one calls `onCancel` (the editor types the "/" that opened it). The visible
+ * hint is aria-hidden: the editor describes the textbox with the same text at all times.
  */
 export function SlashMenu({
   editor,
@@ -63,6 +66,7 @@ export function SlashMenu({
   active,
   open,
   onOpenChange,
+  onCancel,
 }: SlashMenuProps) {
   // The empty line under the caret and where its row sits: the row (24) centred on the paragraph's line box
   // (28 for Body/Large). Measured when the editor state changes, after the view has updated the DOM.
@@ -79,7 +83,7 @@ export function SlashMenu({
     },
   });
   const [imageOpen, setImageOpen] = useState(false);
-  const next = useRef<"text" | "image">("text");
+  const next = useRef<"none" | "text" | "image">("none");
 
   const shown = line !== null && (active || open || imageOpen);
 
@@ -106,18 +110,19 @@ export function SlashMenu({
           align="start"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (next.current === "image") {
-              next.current = "text";
-              return;
-            }
+            const choice = next.current;
+            next.current = "none";
             // The menu can close while the editor unmounts (leaving the page).
-            if (!editor.isDestroyed) editor.commands.focus();
+            if (choice === "image" || editor.isDestroyed) return;
+            if (choice === "none") onCancel();
+            else editor.commands.focus();
           }}
         >
           {BLOCKS.map((block) => (
             <DropdownMenuItem
               key={block.label}
               onSelect={() => {
+                next.current = "text";
                 block.run(editor.chain().focus()).run();
               }}
             >
@@ -137,6 +142,7 @@ export function SlashMenu({
       </DropdownMenu>
       {hint ? (
         <span
+          aria-hidden="true"
           data-slot="rich-text-slash-hint-text"
           className="text-body-small whitespace-nowrap text-foreground-secondary"
         >

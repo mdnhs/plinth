@@ -68,7 +68,14 @@ export function RichTextEditor({
     onChangeRef.current = onChange;
   }, [onChange]);
 
-  const describedByIds = [describedBy, hint ? hintId : undefined].filter(Boolean).join(" ");
+  const slashHintId = `${id}-slash-hint`;
+  const describedByIds = [
+    describedBy,
+    hint ? hintId : undefined,
+    canvas && emptyLineHint ? slashHintId : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const attributes = {
     role: "textbox",
     "aria-multiline": "true",
@@ -82,16 +89,27 @@ export function RichTextEditor({
   };
 
   // Canvas keys: "/" on an empty line opens the block menu, Alt+F10 enters the floating toolbar, Mod-K opens
-  // its Link tool. Created once (it reads only the view, a ref and a state setter).
+  // its Link tool. Created once (they read only the view, refs and a state setter). "/" is caught as a key
+  // and as text input (Android keyboards send key "Unidentified"); a menu opened by "/" and closed without a
+  // choice types the "/" after all, so a line can start with one.
   const [menuOpen, setMenuOpen] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
   const floating = useRef<HTMLDivElement>(null);
+  const openedBySlash = useRef(false);
+  const [openBySlash] = useState(() => (view: EditorView): boolean => {
+    if (!isEmptyLine(view.state)) return false;
+    openedBySlash.current = true;
+    setMenuOpen(true);
+    return true;
+  });
+  const [handleTextInput] = useState(
+    () =>
+      (view: EditorView, _from: number, _to: number, text: string): boolean =>
+        text === "/" && openBySlash(view),
+  );
   const [handleKeyDown] = useState(() => (view: EditorView, event: KeyboardEvent): boolean => {
     const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
-    if (event.key === "/" && plain && isEmptyLine(view.state)) {
-      setMenuOpen(true);
-      return true;
-    }
+    if (event.key === "/" && plain && openBySlash(view)) return true;
     const tools = floating.current;
     if (event.key === "F10" && event.altKey && tools?.isConnected) {
       tools.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
@@ -99,13 +117,15 @@ export function RichTextEditor({
     }
     if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey) && tools?.isConnected) {
       const link = tools.querySelector<HTMLButtonElement>('[aria-label="Link"]');
+      // Ours, not the page's: a global ⌘K / Ctrl K (the admin search) must not take it.
+      event.stopPropagation();
       link?.focus();
       link?.click();
       return true;
     }
     return false;
   });
-  const editorProps = canvas ? { attributes, handleKeyDown } : { attributes };
+  const editorProps = canvas ? { attributes, handleKeyDown, handleTextInput } : { attributes };
 
   const editor = useEditor({
     extensions: richTextExtensions({ mediaBaseUrl }),
@@ -121,9 +141,11 @@ export function RichTextEditor({
   useEffect(() => {
     const next = JSON.parse(attributesKey);
     editor.setOptions({
-      editorProps: canvas ? { attributes: next, handleKeyDown } : { attributes: next },
+      editorProps: canvas
+        ? { attributes: next, handleKeyDown, handleTextInput }
+        : { attributes: next },
     });
-  }, [editor, attributesKey, canvas, handleKeyDown]);
+  }, [editor, attributesKey, canvas, handleKeyDown, handleTextInput]);
 
   // A new value from the caller (reset, load) replaces the document; our own echo does not.
   useEffect(() => {
@@ -154,6 +176,12 @@ export function RichTextEditor({
             {hint}
           </span>
         ) : null}
+        {/* Describes the textbox at all times; the visible hint row on an empty line repeats it. */}
+        {emptyLineHint ? (
+          <span id={slashHintId} className="sr-only">
+            {emptyLineHint}
+          </span>
+        ) : null}
         <div className="relative">
           {empty && placeholder ? (
             <p
@@ -171,7 +199,17 @@ export function RichTextEditor({
             onUploadImage={onUploadImage}
             active={focusWithin}
             open={menuOpen}
-            onOpenChange={setMenuOpen}
+            onOpenChange={(open) => {
+              // Opened by the "+": closing it types nothing.
+              if (open) openedBySlash.current = false;
+              setMenuOpen(open);
+            }}
+            onCancel={() => {
+              const typed = openedBySlash.current;
+              openedBySlash.current = false;
+              const chain = editor.chain().focus();
+              (typed ? chain.insertContent("/") : chain).run();
+            }}
           />
         </div>
         <FloatingToolbar editor={editor} toolbarRef={floating} />

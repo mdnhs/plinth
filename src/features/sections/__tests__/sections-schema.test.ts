@@ -21,9 +21,9 @@ describe("sections layout schema", () => {
   });
 
   it("[SEC-001] [SEC-037] rejects duplicates, missing types, unknown types (hero/testimonials), and extra fields", () => {
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: base.slice(0, 5), version: 1 }).success).toBe(
-      false,
-    );
+    expect(
+      homepageLayoutUpdateSchema.safeParse({ sections: base.slice(0, 5), version: 1 }).success,
+    ).toBe(false);
     expect(
       homepageLayoutUpdateSchema.safeParse({
         sections: [...base.slice(0, 5), { type: "experience", visible: false }],
@@ -45,7 +45,9 @@ describe("sections layout schema", () => {
   });
 
   it("[SEC-036] validates version bounds and title/intro limits", () => {
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: base, version: -1 }).success).toBe(false);
+    expect(homepageLayoutUpdateSchema.safeParse({ sections: base, version: -1 }).success).toBe(
+      false,
+    );
     expect(
       homepageLayoutUpdateSchema.safeParse({
         sections: [{ type: "experience", visible: true, title: "x".repeat(81) }, ...base.slice(1)],

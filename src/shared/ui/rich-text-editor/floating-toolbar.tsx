@@ -1,10 +1,11 @@
 // client: the floating toolbar follows the live Tiptap selection (BubbleMenu) and keeps a roving tab stop
 "use client";
 
+import { isTextSelection } from "@tiptap/core";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useState, type ComponentProps, type KeyboardEvent, type Ref } from "react";
+import { useRef, useState, type ComponentProps, type KeyboardEvent, type Ref } from "react";
 import { LinkPopover } from "./link-popover";
 
 /*
@@ -37,6 +38,8 @@ function FloatTool({ className, ...props }: FloatToolProps) {
   );
 }
 
+type ShouldShowProps = Parameters<NonNullable<ComponentProps<typeof BubbleMenu>["shouldShow"]>>[0];
+
 type FloatingToolbarProps = {
   editor: Editor;
   /** The toolbar element, so the editor can move focus into it (Alt+F10, Mod-K). */
@@ -56,6 +59,20 @@ export function FloatingToolbar({ editor, toolbarRef }: FloatingToolbarProps) {
     }),
   });
   const [stop, setStop] = useState(0);
+  // While the Link popover is open, focus is in the popover, not in the editor or the toolbar: the toolbar
+  // (the popover's trigger) stays. The popover is portalled next to the toolbar, inside the element BubbleMenu
+  // treats as its own, so moving focus there is not an editor blur that hides the menu.
+  const linkOpen = useRef(false);
+  const [shouldShow] = useState(
+    () =>
+      ({ editor: e, element, view, state, from, to }: ShouldShowProps): boolean => {
+        if (linkOpen.current) return true;
+        const { selection, doc } = state;
+        if (selection.empty || !e.isEditable) return false;
+        if (!doc.textBetween(from, to).length && isTextSelection(selection)) return false;
+        return view.hasFocus() || element.contains(document.activeElement);
+      },
+  );
 
   const tools = (root: HTMLElement) => [
     ...root.querySelectorAll<HTMLButtonElement>('[data-slot="rich-text-float-tool"]'),
@@ -91,7 +108,12 @@ export function FloatingToolbar({ editor, toolbarRef }: FloatingToolbarProps) {
   };
 
   return (
-    <BubbleMenu editor={editor} tabIndex={-1} options={{ placement: "top", offset: 8 }}>
+    <BubbleMenu
+      editor={editor}
+      tabIndex={-1}
+      shouldShow={shouldShow}
+      options={{ placement: "top", offset: 8 }}
+    >
       <div
         ref={toolbarRef}
         role="toolbar"
@@ -132,11 +154,17 @@ export function FloatingToolbar({ editor, toolbarRef }: FloatingToolbarProps) {
         <LinkPopover
           editor={editor}
           active={state.link}
+          container={editor.view.dom.parentElement}
+          onOpenChange={(open) => {
+            linkOpen.current = open;
+          }}
           trigger={
             <FloatTool
               aria-label="Link"
               className={`${TEXT} w-[41px]`}
-              data-active={state.link || undefined} {...roving(3)}>
+              data-active={state.link || undefined}
+              {...roving(3)}
+            >
               Link
             </FloatTool>
           }

@@ -14,7 +14,8 @@ type BlogPostRowProps = {
   thumbnail?: ImageSource;
   /**
    * `stacked`: the 390 row (`65:2238`, 350x161): the same parts, title and excerpt wrap to two lines each and
-   * then end with an ellipsis; the arrow stays centred on the right. Default: one line each (830 / 704).
+   * then end with an ellipsis; the arrow stays centred on the right; no hover thumbnail (none fits). Default:
+   * one line each (830 / 704).
    */
   variant?: "default" | "stacked";
   /** The title's heading level in the page outline (BLG-086); default 3. */
@@ -40,6 +41,8 @@ export function BlogPostRow({
   headingLevel = 3,
 }: BlogPostRowProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
+  // The 390 row draws no hover preview room (350 wide): no thumbnail, no reserved padding.
+  const preview = variant === "stacked" ? undefined : thumbnail;
   const clamp = variant === "stacked" ? "line-clamp-2 break-words" : "truncate";
   return (
     <Link
@@ -52,7 +55,7 @@ export function BlogPostRow({
       <div
         className={
           "flex min-w-0 flex-1 flex-col gap-space-1-5 overflow-hidden" +
-          (thumbnail ? " group-hover/row:pr-[228px] group-focus-visible/row:pr-[228px]" : "")
+          (preview ? " group-hover/row:pr-[228px] group-focus-visible/row:pr-[228px]" : "")
         }
       >
         <p className="text-mono-small whitespace-pre text-muted-foreground">
@@ -72,16 +75,16 @@ export function BlogPostRow({
         size={20}
         className="text-muted-foreground group-hover/row:text-foreground group-focus-visible/row:text-foreground"
       />
-      {thumbnail ? (
+      {preview ? (
         <div
           data-slot="thumbnail"
           aria-hidden="true"
           className="pointer-events-none absolute top-[calc(50%+0.5px)] right-[64px] h-[139px] w-[208px] -translate-y-1/2 rounded-xl border border-border opacity-0 shadow-lg group-hover/row:top-[calc(50%+6.35px)] group-hover/row:right-[67.79px] group-hover/row:rotate-3 group-hover/row:opacity-100 group-focus-visible/row:top-[calc(50%+6.35px)] group-focus-visible/row:right-[67.79px] group-focus-visible/row:rotate-3 group-focus-visible/row:opacity-100 [@media(hover:none)]:hidden"
         >
           <Image
-            src={thumbnail.src}
-            width={thumbnail.width}
-            height={thumbnail.height}
+            src={preview.src}
+            width={preview.width}
+            height={preview.height}
             alt=""
             sizes="208px"
             className="size-full rounded-xl object-cover"

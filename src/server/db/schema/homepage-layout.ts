@@ -24,4 +24,3 @@ export const homepageLayout = pgTable(
   },
   (table) => [check("homepage_layout_single_row", sql`${table.id} = 1`)],
 );
-

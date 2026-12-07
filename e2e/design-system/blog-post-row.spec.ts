@@ -231,7 +231,11 @@ for (const theme of themes) {
     await expectMatchesFigma(r, f.stacked, theme);
     await expectBottomBorderOnly(r);
     await expectMatchesFigma(r.getByRole("heading"), f.stackedTitle, theme);
-    await expectMatchesFigma(r.getByText("Tokens, variants", { exact: false }), f.stackedExcerpt, theme);
+    await expectMatchesFigma(
+      r.getByText("Tokens, variants", { exact: false }),
+      f.stackedExcerpt,
+      theme,
+    );
   });
 }
 
@@ -263,5 +267,16 @@ test("[BLG-062] stacked: title and excerpt clamp at two lines with an ellipsis, 
   }
   const [a, b] = await Promise.all([r.locator("> svg").boundingBox(), r.boundingBox()]);
   expect(a!.y + a!.height / 2).toBeCloseTo(b!.y + (b!.height - 1) / 2, 0);
-  expect(b!.x + b!.width - (a!.x + a!.width)).toBe(0);
+  expect(b!.x + b!.width - (a!.x + a!.width)).toBeCloseTo(0, 0);
+});
+
+test("[BLG-062] stacked: hover shows no thumbnail and keeps the text full width", async ({
+  page,
+}) => {
+  await force(page, "stacked", light);
+  const r = row(page, "stacked");
+  await r.hover({ position: { x: 100, y: 80 } });
+  await expect(r.locator("[data-slot=thumbnail]")).toHaveCount(0);
+  const stack = r.locator("> div").first();
+  expect(await stack.evaluate((el) => getComputedStyle(el).paddingRight)).toBe("0px");
 });

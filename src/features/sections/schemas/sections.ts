@@ -53,4 +53,3 @@ export type SectionSummary = {
   text: string;
   tone?: "default" | "error";
 };
-

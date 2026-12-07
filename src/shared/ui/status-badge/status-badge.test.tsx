@@ -25,7 +25,7 @@ describe("StatusBadge", () => {
     });
   }
 
-  it("[BLG-031] scheduled: label \"Scheduled\" in the info tone (warning-subtle fill, warning dot and text)", () => {
+  it('[BLG-031] scheduled: label "Scheduled" in the info tone (warning-subtle fill, warning dot and text)', () => {
     render(<StatusBadge status="scheduled" />);
     const badge = screen.getByText("Scheduled").closest("[data-slot=status-badge]") as HTMLElement;
     expect(badge.dataset.status).toBe("scheduled");

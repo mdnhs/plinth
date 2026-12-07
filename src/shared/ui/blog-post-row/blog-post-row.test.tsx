@@ -54,7 +54,6 @@ describe("BlogPostRow", () => {
     render(<BlogPostRow {...base} excerpt="Excerpt" variant="stacked" />);
     const link = screen.getByRole("link");
     expect(link.dataset.variant).toBe("stacked");
-    expect(link.className).toContain("items-center");
     const title = screen.getByRole("heading");
     const excerpt = screen.getByText("Excerpt");
     for (const el of [title, excerpt]) {
@@ -68,5 +67,13 @@ describe("BlogPostRow", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Post title" })).toBeTruthy();
     rerender(<BlogPostRow {...base} headingLevel={2} />);
     expect(screen.getByRole("heading", { level: 2, name: "Post title" })).toBeTruthy();
+  });
+
+  it("[BLG-062] the stacked row has no hover thumbnail and reserves no space for one", () => {
+    const { container } = render(
+      <BlogPostRow {...base} excerpt="Excerpt" thumbnail={thumbnail} variant="stacked" />,
+    );
+    expect(container.querySelector("[data-slot=thumbnail]")).toBeNull();
+    expect(container.innerHTML).not.toContain("pr-[228px]");
   });
 });

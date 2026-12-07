@@ -36,6 +36,8 @@ async function drawnSelection(page: Page) {
   for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowRight");
   await page.keyboard.press(`${MOD}+b`);
   await expect(floatTool(page, "Bold")).toHaveAttribute("aria-pressed", "true");
+  // No tool is hovered in the node.
+  await page.mouse.move(0, 0);
 }
 
 /** The caret on the empty line under the drawn paragraph. */
@@ -60,7 +62,8 @@ for (const theme of themes) {
     // Pressed B: 15% `primary-foreground` (Tailwind mixes in oklab) over the toolbar (the node's rgba(255,255,255,0.15) in Light).
     const fill = await floatTool(page, "Bold").evaluate((el) => {
       const probe = document.createElement("i");
-      probe.style.backgroundColor = "color-mix(in oklab, var(--primary-foreground) 15%, transparent)";
+      probe.style.backgroundColor =
+        "color-mix(in oklab, var(--primary-foreground) 15%, transparent)";
       document.body.append(probe);
       const expected = getComputedStyle(probe).backgroundColor;
       probe.remove();
@@ -118,7 +121,10 @@ test("[BLG-038] the floating toolbar shows over a selection only and is reached 
   page,
 }) => {
   await open(page);
-  await doc(page).locator("p").first().click({ position: { x: 1, y: 14 } });
+  await doc(page)
+    .locator("p")
+    .first()
+    .click({ position: { x: 1, y: 14 } });
   await expect(toolbar(page)).toHaveCount(0);
   await page.keyboard.press("Home");
   await page.keyboard.press("Shift+ArrowRight");
@@ -151,21 +157,56 @@ test('[BLG-038] "/" on the empty line opens the block menu; a choice makes the b
     "Code block",
     "Image",
   ]);
+  // Escape closes the menu and types the "/" after all (a line may start with one).
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(doc(page)).toBeFocused();
-  await expect(doc(page).locator("p").last()).toHaveText("");
+  await expect(doc(page).locator("p").last()).toHaveText("/");
+  await page.keyboard.press("Backspace");
+  await expect(hint(page)).toBeVisible();
   await page.keyboard.press("/");
   await page.getByRole("menuitem", { name: "Code block" }).click();
   await expect(doc(page).locator("pre")).toHaveCount(1);
   await expect(doc(page)).toBeFocused();
 });
 
-test("[BLG-038] the canvas with its hint and toolbar has no axe violations", async ({ page }) => {
+test("[BLG-085] the canvas with its hint and toolbar has no axe violations", async ({ page }) => {
   await open(page);
   await drawnSelection(page);
   const { violations } = await new AxeBuilder({ page })
     .include('[data-figma="rich-text-canvas"]')
     .analyze();
   expect(violations).toEqual([]);
+});
+
+/** Selects the first word, opens Link (toolbar click or Mod-K), applies a URL; the toolbar stays meanwhile. */
+async function linkFirstWord(page: Page, open: () => Promise<void>, href: string) {
+  const first = doc(page).locator("p").first();
+  await first.click({ position: { x: 1, y: 14 } });
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Shift+ArrowRight");
+  await expect(toolbar(page)).toBeVisible();
+  await open();
+  const dialog = page.getByRole("dialog", { name: "Link" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("textbox", { name: "Link URL" }).fill(href);
+  await expect(toolbar(page)).toBeVisible();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(first.locator("a").first()).toHaveAttribute("href", href);
+  await expect(first.locator("a").first()).toHaveText("When");
+}
+
+test("[BLG-038] the toolbar's Link tool keeps its popover open over the selection and applies the link", async ({
+  page,
+}) => {
+  await open(page);
+  await linkFirstWord(page, () => floatTool(page, "Link").click(), "https://example.com/a");
+});
+
+test("[BLG-038] Mod-K on a selection opens the Link popover and applies the link", async ({
+  page,
+}) => {
+  await open(page);
+  await linkFirstWord(page, () => page.keyboard.press(`${MOD}+k`), "/blog/other-post");
 });

@@ -18,7 +18,11 @@ beforeAll(() => {
   const box = () => new DOMRect(0, 0, 0, 0);
   Range.prototype.getBoundingClientRect = box;
   Range.prototype.getClientRects = () =>
-    ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList;
+    ({
+      length: 0,
+      item: () => null,
+      [Symbol.iterator]: [][Symbol.iterator],
+    }) as unknown as DOMRectList;
   document.elementFromPoint = () => null;
 });
 
@@ -42,6 +46,14 @@ async function editorOf(name = "Post body") {
   const editor = (box as HTMLElement & { editor: Editor }).editor;
   return { box, editor };
 }
+
+/** The visible hint row on the empty line (the textbox's description copy is always in the DOM). */
+const hintRow = () => document.querySelector<HTMLElement>('[data-slot="rich-text-slash-hint"]');
+const findHintRow = () =>
+  waitFor(() => {
+    expect(hintRow()).not.toBeNull();
+    return hintRow()!;
+  });
 
 const floatingToolbar = () => screen.queryByRole("toolbar", { name: "Formatting" });
 
@@ -124,27 +136,31 @@ describe("RichTextEditor canvas variant", () => {
     act(() => {
       editor.commands.focus();
     });
-    expect(await screen.findByText(HINT)).toBeTruthy();
+    expect((await findHintRow()).textContent).toBe(HINT);
     expect(screen.getByRole("button", { name: "Insert block" }).getAttribute("aria-haspopup")).toBe(
       "menu",
     );
     act(() => {
       editor.commands.insertContent("Words");
     });
-    await waitFor(() => expect(screen.queryByText(HINT)).toBeNull());
+    await waitFor(() => expect(hintRow()).toBeNull());
     expect(screen.queryByRole("button", { name: "Insert block" })).toBeNull();
   });
 
-  it("[BLG-038] \"/\" on an empty line opens the block menu instead of typing a slash", async () => {
+  it('[BLG-038] "/" on an empty line opens the block menu instead of typing a slash', async () => {
     setup({ value: emptyDoc, onUploadImage: vi.fn() });
     const { box, editor } = await editorOf();
     act(() => {
       editor.commands.focus();
     });
-    await screen.findByText(HINT);
+    await findHintRow();
     fireEvent.keyDown(box, { key: "/" });
     const menu = await screen.findByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual([
       "Heading",
       "Subheading",
       "Bullet list",
@@ -162,7 +178,7 @@ describe("RichTextEditor canvas variant", () => {
     act(() => {
       editor.commands.focus();
     });
-    await screen.findByText(HINT);
+    await findHintRow();
     fireEvent.keyDown(box, { key: "/" });
     const menu = await screen.findByRole("menu");
     fireEvent.keyDown(menu, { key: "Escape" });
@@ -176,7 +192,7 @@ describe("RichTextEditor canvas variant", () => {
     act(() => {
       editor.commands.focus();
     });
-    await screen.findByText(HINT);
+    await findHintRow();
     fireEvent.keyDown(box, { key: "/" });
     const menu = await screen.findByRole("menu");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Heading" }));
@@ -190,7 +206,7 @@ describe("RichTextEditor canvas variant", () => {
     act(() => {
       editor.commands.focus();
     });
-    await screen.findByText(HINT);
+    await findHintRow();
     fireEvent.keyDown(box, { key: "/" });
     const menu = await screen.findByRole("menu");
     expect(
@@ -198,7 +214,7 @@ describe("RichTextEditor canvas variant", () => {
     ).toBe("true");
   });
 
-  it("[BLG-038] \"/\" inside a line with text types a slash", async () => {
+  it('[BLG-038] "/" inside a line with text types a slash', async () => {
     setup();
     const { box, editor } = await editorOf();
     act(() => {
@@ -240,13 +256,106 @@ describe("RichTextEditor canvas variant", () => {
     ]);
   });
 
-  it("[BLG-038] has no axe violations with the hint showing", async () => {
+  it("[BLG-085] has no axe violations with the hint showing", async () => {
     const { container } = setup({ value: emptyDoc });
     const { editor } = await editorOf();
     act(() => {
       editor.commands.focus();
     });
-    await screen.findByText(HINT);
+    await findHintRow();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  async function applyLink(url: string) {
+    const dialog = await screen.findByRole("dialog", { name: "Link" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Link URL" }), {
+      target: { value: url },
+    });
+    // The toolbar (and the popover's trigger in it) stays while the popover holds focus.
+    expect(floatingToolbar()).not.toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+  }
+
+  it("[BLG-038] the Link tool opens the link popover over the selection and applies the link", async () => {
+    setup();
+    const { editor } = await editorOf();
+    const toolbar = await selectRange(editor, 1, 6);
+    fireEvent.click(within(toolbar).getByRole("button", { name: "Link" }));
+    // Let the editor blur and BubbleMenu's debounced update run while focus sits in the popover.
+    await new Promise((r) => setTimeout(r, 300));
+    await applyLink("https://example.com/post");
+    await waitFor(() => expect(editor.isActive("link")).toBe(true));
+    expect(editor.getAttributes("link").href).toBe("https://example.com/post");
+    expect(editor.state.doc.textBetween(1, 6)).toBe("Hello");
+  });
+
+  it("[BLG-038] Mod-K on a selection opens the same link popover and applies the link", async () => {
+    setup();
+    const { box, editor } = await editorOf();
+    await selectRange(editor, 7, 12);
+    const pageShortcut = vi.fn();
+    window.addEventListener("keydown", pageShortcut);
+    fireEvent.keyDown(box, { key: "k", ctrlKey: true });
+    window.removeEventListener("keydown", pageShortcut);
+    // A page-wide ⌘K (the admin search) does not see the editor's Mod-K.
+    expect(pageShortcut).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 300));
+    await applyLink("/blog/other-post");
+    await waitFor(() => expect(editor.isActive("link")).toBe(true));
+    expect(editor.getAttributes("link").href).toBe("/blog/other-post");
+  });
+
+  it('[BLG-038] Escape in the block menu closes it and types the "/" so a line can start with one', async () => {
+    setup({ value: emptyDoc });
+    const { box, editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    await findHintRow();
+    fireEvent.keyDown(box, { key: "/" });
+    const menu = await screen.findByRole("menu");
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(editor.getText()).toBe("/"));
+  });
+
+  it('[BLG-038] a "/" typed as text input (Android keyboards send no key) opens the block menu', async () => {
+    setup({ value: emptyDoc });
+    const { editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    await findHintRow();
+    const { from, to } = editor.state.selection;
+    let handled = false;
+    act(() => {
+      handled = editor.view.someProp("handleTextInput", (f) =>
+        f(editor.view, from, to, "/", () => editor.state.tr),
+      ) as boolean;
+    });
+    expect(handled).toBe(true);
+    expect(await screen.findByRole("menu")).toBeTruthy();
+    expect(editor.getText()).toBe("");
+  });
+
+  it("[BLG-038] the textbox is described by the empty-line hint", async () => {
+    setup({ value: emptyDoc });
+    const { box } = await editorOf();
+    expect(box).toHaveAccessibleDescription(HINT);
+  });
+
+  it('[BLG-038] a block menu opened with the "+" and closed with Escape types nothing', async () => {
+    setup({ value: emptyDoc });
+    const { box, editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    await findHintRow();
+    const plus = screen.getByRole("button", { name: "Insert block" });
+    fireEvent.pointerDown(plus, { button: 0, ctrlKey: false, pointerType: "mouse" });
+    const menu = await screen.findByRole("menu");
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    expect(editor.getText()).toBe("");
   });
 });
