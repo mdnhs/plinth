@@ -20,6 +20,7 @@ import {
   projectOrder,
   projectSlugRedirect,
   siteSettings,
+  techStackGroups,
   user,
   type ExperienceSnapshotRow,
 } from "../../src/server/db/schema";
@@ -354,6 +355,8 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await db.delete(projectOrder);
   // The sample education entry would add an Education section: these specs compare their own section only.
   await db.delete(education);
+  // The sample tech stack would add a Tech Stack section (its technologies cascade with the groups).
+  await db.delete(techStackGroups);
   const now = new Date();
   for (const [position, role] of roles.entries()) {
     await db.insert(experience).values({

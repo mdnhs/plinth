@@ -10,6 +10,7 @@ import {
   experience,
   project,
   projectSlugRedirect,
+  techStackGroups,
   user,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
@@ -62,6 +63,9 @@ test.beforeAll(async ({}, testInfo) => {
   await db.delete(projectSlugRedirect);
   await db.delete(project);
   await db.delete(education);
+  // The sample tech stack would add 18 published items and a missing-logo attention row (TEC-077); deleting the
+  // groups cascades to their technologies.
+  await db.delete(techStackGroups);
   const auth = createAuth({
     db,
     secret: e2eAuthSecret,

@@ -43,7 +43,13 @@ export function AdminContentList({
             {stat?.summary ? (
               <span className="flex min-w-px flex-1 flex-col gap-space-0-5">
                 <span className="truncate leading-[19px]">{item.label}</span>
-                <span className="truncate text-caption leading-4 text-muted-foreground">
+                <span
+                  data-slot="content-summary"
+                  className={[
+                    "truncate text-caption leading-4",
+                    stat.tone === "error" ? "text-destructive" : "text-muted-foreground",
+                  ].join(" ")}
+                >
                   {stat.summary}
                 </span>
               </span>

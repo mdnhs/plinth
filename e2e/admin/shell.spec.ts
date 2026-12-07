@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { user } from "../../src/server/db/schema";
+import { techStackGroups, user } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { prodOrigin, e2eAuthSecret } from "../support/servers";
 import { e2eDbLock } from "../support/db-lock";
@@ -72,6 +72,9 @@ test.beforeEach(async ({ playwright }, testInfo) => {
   });
   await clearExperienceThroughApi(request);
   await request.dispose();
+  // The sample tech stack (left by specs that seed the sample) would add a Tech stack count (TEC-076); that count is
+  // an uncached admin read, so deleting the groups (their technologies cascade) is enough.
+  await db?.delete(techStackGroups);
 });
 
 async function signInContext(context: BrowserContext) {

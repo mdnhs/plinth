@@ -1,8 +1,31 @@
 import { registerUploadKeyReferenceSource } from "@/features/storage";
 import { techStackReferencesUploadKey } from "./server/key-references";
+import { registerTechStackHooks } from "./server/registrations";
 
 // TEC-015: other features' cleanups never delete a logo a technology holds.
 registerUploadKeyReferenceSource("tech-stack", techStackReferencesUploadKey);
+// Sections summary, admin nav count and Overview (TEC-076, TEC-077). No sitemap source, no SEO rule (OD-184).
+registerTechStackHooks();
+
+export {
+  PUBLIC_TECH_STACK_CACHE_CONTROL,
+  TECH_STACK_MAX_BODY_BYTES,
+  adminTechStackRoutes,
+  publicTechStackRoutes,
+  type TechStackDeps,
+} from "./api/tech-stack-routes";
+export {
+  registerTechStackHooks,
+  techStackNavCount,
+  techStackSummary,
+  type TechStackHookDeps,
+} from "./server/registrations";
+export {
+  registerTechStackOverview,
+  techStackOverviewSource,
+  type TechStackOverviewDeps,
+} from "./server/overview";
+export { techStackPayload } from "./server/public-view";
 
 export {
   DISPLAY_DEFAULTS,

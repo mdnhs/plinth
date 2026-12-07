@@ -1,6 +1,11 @@
 import { unstable_rethrow } from "next/navigation";
 /** A Content item's count (sidebar and mobile Content rows) and its optional summary line (EXP-078, ADM-013). */
-export type AdminNavCount = { count: number; summary?: string };
+export type AdminNavCount = {
+  count: number;
+  summary?: string;
+  /** `error` shows the summary line in the destructive colour (e.g. "3 logos missing", TEC-076). */
+  tone?: "default" | "error";
+};
 
 type NavCountProvider = () => Promise<AdminNavCount | null>;
 

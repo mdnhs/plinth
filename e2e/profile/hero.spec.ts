@@ -5,7 +5,14 @@ import { expect, test, type Page } from "@playwright/test";
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp } from "../../src/features/auth/testing/owner";
 import { createDb } from "../../src/server/db/client";
-import { education, profile, project, projectSlugRedirect, user } from "../../src/server/db/schema";
+import {
+  education,
+  profile,
+  project,
+  projectSlugRedirect,
+  techStackGroups,
+  user,
+} from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { SAMPLE_PROFILE, seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -52,6 +59,8 @@ test.beforeAll(async ({ playwright }) => {
     await db.delete(education);
     await db.delete(projectSlugRedirect);
     await db.delete(project);
+    // The sample tech stack would add a Tech Stack section: this spec expects Experience only.
+    await db.delete(techStackGroups);
     // `/` is prerendered at build time from whatever the branch held then: publish through the admin API so the
     // profile cache tag is revalidated and `/` shows the seeded profile.
     const auth = createAuth({

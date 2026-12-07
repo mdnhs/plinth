@@ -10,6 +10,7 @@ import {
   projectOrder,
   projectSlugRedirect,
   siteSettings,
+  techStackGroups,
   type ProjectSnapshotRow,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
@@ -260,6 +261,8 @@ export async function seedPublicProjects(
   await db.delete(projectOrder);
   // The sample education entry would add an Education section: these specs compare their own section only.
   await db.delete(education);
+  // The sample tech stack would add a Tech Stack section (its technologies cascade with the groups).
+  await db.delete(techStackGroups);
   const now = new Date();
   for (const [position, row] of projects.entries()) {
     await db.insert(project).values({

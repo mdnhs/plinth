@@ -10,6 +10,7 @@ import {
   projectOrder,
   projectSlugRedirect,
   siteSettings,
+  techStackGroups,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
@@ -123,6 +124,8 @@ export async function seedPublicEducation(
   await db.delete(experience);
   await db.delete(project);
   await db.delete(education);
+  // The sample tech stack would add a Tech Stack section (its technologies cascade with the groups).
+  await db.delete(techStackGroups);
   for (const [position, row] of rows.entries()) {
     await db.insert(education).values({ ...structuredClone(row), position });
   }
