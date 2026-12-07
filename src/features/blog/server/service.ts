@@ -29,6 +29,7 @@ import {
   readAdminPostList,
   readAdminPostRow,
   readPostItems,
+  readStorageMeta,
   readPostSlug,
   readPublicHeads,
   readPublicPosts,
@@ -189,6 +190,20 @@ export async function readPublicPostHeads(
   deps: BlogServiceDeps = {},
 ): Promise<PublicPostHead[]> {
   return readPublicHeads(db(deps), now);
+}
+
+/**
+ * What the empty editor of `/admin/blog/new` needs (BLG-037, BLG-039): the storage state and the currently pinned
+ * post (for "Replaces “<title>” as the pinned post.").
+ */
+export async function readBlogEditorContext(deps: BlogServiceDeps = {}): Promise<{
+  storage: { configured: boolean; publicBaseUrl: string | null };
+  pinnedOther: { id: string; title: string } | null;
+}> {
+  const database = db(deps);
+  const [storage, items] = await Promise.all([readStorageMeta(database), readPostItems(database)]);
+  const pinned = items.find((item) => item.pinned);
+  return { storage, pinnedOther: pinned ? { id: pinned.id, title: pinned.title } : null };
 }
 
 /** Tags in use, most used first (BLG-039 suggestions). */

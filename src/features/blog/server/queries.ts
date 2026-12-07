@@ -127,7 +127,7 @@ function snapshotToColumns(input: BlogPostSnapshotRow) {
 const everPublic = (row: Pick<Row, "status" | "firstPublishedAt">) =>
   row.status === "published" || row.firstPublishedAt !== null;
 
-async function readStorageMeta(
+export async function readStorageMeta(
   db: Executor,
 ): Promise<{ publicBaseUrl: string | null; configured: boolean }> {
   const [settings] = await db

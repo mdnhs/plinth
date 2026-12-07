@@ -33,5 +33,10 @@ export {
   PUBLIC_SETTINGS_CACHE_CONTROL,
   type SettingsDeps,
 } from "./api/settings-routes";
-export { adoptSiteTimeZone, getSiteTimeZone, readSiteTimeZone } from "./server/time-zone";
+export {
+  adoptSiteTimeZone,
+  getSiteTimeZone,
+  readSiteTimeZone,
+  readStoredSiteTimeZone,
+} from "./server/time-zone";
 export { VersionConflictError } from "@/server/errors";

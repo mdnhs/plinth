@@ -16,6 +16,16 @@ export async function readSiteTimeZone(db: Db): Promise<string> {
   return (row?.timeZone && canonicalTimeZone(row.timeZone)) || DEFAULT_TIME_ZONE;
 }
 
+/** The stored site time zone in its canonical spelling, or null while none is stored (OD-189: the blog editor then
+ * uses the browser's zone, which its first save stores). */
+export async function readStoredSiteTimeZone(db: Db): Promise<string | null> {
+  const [row] = await db
+    .select({ timeZone: siteSettings.timeZone })
+    .from(siteSettings)
+    .where(eq(siteSettings.id, ROW_ID));
+  return (row?.timeZone && canonicalTimeZone(row.timeZone)) || null;
+}
+
 /** Cached read of the site time zone, tagged `site-settings` (public dates are shown in it). */
 export async function getSiteTimeZone(): Promise<string> {
   "use cache";

@@ -1,2 +1,6 @@
-// The page reads uncached, per-request data: its own boundary keeps sibling navigations instant (ADM-009).
-export { default } from "../loading";
+import { AdminSkeletonList } from "@/features/admin-shell";
+
+/** Loading for the Blog list and editor (BLG-034): steady skeleton rows, no spinner. */
+export default function AdminBlogLoading() {
+  return <AdminSkeletonList rows={4} />;
+}
