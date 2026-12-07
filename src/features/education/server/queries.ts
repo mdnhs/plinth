@@ -184,7 +184,10 @@ export async function insertEducation(
 ): Promise<{ id: string; orderVersion: number }> {
   return db.transaction(async (tx) => {
     const orderVersion = await bumpOrderVersion(tx);
-    await tx.update(education).set({ position: sql`${education.position} + 1` });
+    // Position-only writes keep `updated_at` (the last save, EDU-077): `$onUpdate` would stamp every row.
+    await tx
+      .update(education)
+      .set({ position: sql`${education.position} + 1`, updatedAt: sql`${education.updatedAt}` });
     const [row] = await tx
       .insert(education)
       .values({ ...inputToColumns(input), position: 0, version: 1 })
@@ -252,7 +255,7 @@ export async function removeEducation(
     if (!row) return missOrConflict(tx, id);
     await tx
       .update(education)
-      .set({ position: sql`${education.position} - 1` })
+      .set({ position: sql`${education.position} - 1`, updatedAt: sql`${education.updatedAt}` })
       .where(sql`${education.position} > ${row.position}`);
     return { visible: row.visible, keys: educationEntryKeys(row), orderVersion };
   });
@@ -287,7 +290,10 @@ export async function writeEducationOrder(db: Db, ids: string[], version: number
       throw new VersionConflictError("The entries changed; reload and try again");
     }
     for (const [position, id] of ids.entries()) {
-      await tx.update(education).set({ position }).where(eq(education.id, id));
+      await tx
+        .update(education)
+        .set({ position, updatedAt: sql`${education.updatedAt}` })
+        .where(eq(education.id, id));
     }
     return bumped.version;
   });

@@ -485,6 +485,53 @@ describe.skipIf(Boolean(notReady))("education data and service", { timeout: 60_0
     expect((await service.getVisibleEducation()).map((e) => e.degree)).toEqual(["C", "A", "B"]);
   });
 
+  it("[EDU-077] only a save moves an entry's updatedAt: create, reorder and delete leave the other entries' as they were", async () => {
+    const stamps = async () =>
+      new Map(
+        (await db.select({ id: education.id, at: education.updatedAt }).from(education)).map(
+          (r) => [r.id, r.at.getTime()],
+        ),
+      );
+    const a = await create({ degree: "A" });
+    const b = await create({ degree: "B" });
+    const c = await create({ degree: "C" });
+    const created = await stamps();
+
+    // A save moves the saved entry only.
+    const saved = await service.saveEducation(b.id, entry({ degree: "B2" }), b.version);
+    expect(saved.ok).toBe(true);
+    const afterSave = await stamps();
+    expect(afterSave.get(b.id)!).toBeGreaterThan(created.get(b.id)!);
+    expect([afterSave.get(a.id), afterSave.get(c.id)]).toEqual([
+      created.get(a.id),
+      created.get(c.id),
+    ]);
+
+    // A reorder rewrites every position but saves no entry.
+    const list = await service.readAdminEducationList();
+    const reordered = await service.reorderEducation([a.id, b.id, c.id], list.orderVersion);
+    expect(reordered.ok).toBe(true);
+    expect(await stamps()).toEqual(afterSave);
+
+    // A create shifts the others down; a delete closes the gap: neither saves them.
+    const d = await create({ degree: "D" });
+    const afterCreate = await stamps();
+    afterCreate.delete(d.id);
+    expect(afterCreate).toEqual(afterSave);
+    const removed = await service.deleteEducation(a.id, a.version);
+    expect(removed.ok).toBe(true);
+    const afterDelete = await stamps();
+    expect([afterDelete.get(b.id), afterDelete.get(c.id)]).toEqual([
+      afterSave.get(b.id),
+      afterSave.get(c.id),
+    ]);
+
+    // The Overview activity therefore lists the real writes, newest first: D created, B saved, C created.
+    const { educationOverviewSource } = await import("../server/overview");
+    const activity = await educationOverviewSource().activity!();
+    expect(activity.map((i) => i.subject)).toEqual(["D", "B2", "C"]);
+  });
+
   it("[EDU-007] a stale order version or a mismatched id set answers version_conflict and changes nothing", async () => {
     const b = await create({ degree: "B" });
     const a = await create({ degree: "A" });

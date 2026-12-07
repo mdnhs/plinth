@@ -400,7 +400,10 @@ export async function insertExperience(
         position = later.position;
         await tx
           .update(experience)
-          .set({ position: sql`${experience.position} + 1` })
+          .set({
+            position: sql`${experience.position} + 1`,
+            updatedAt: sql`${experience.updatedAt}`,
+          })
           .where(sql`${experience.position} >= ${position}`);
       }
     }
@@ -540,7 +543,7 @@ export async function insertDuplicate(db: Db, id: string): Promise<AdminExperien
     const slug = slugFromCompany(editing.company || editing.slug, await takenSlugs(tx));
     await tx
       .update(experience)
-      .set({ position: sql`${experience.position} + 1` })
+      .set({ position: sql`${experience.position} + 1`, updatedAt: sql`${experience.updatedAt}` })
       .where(sql`${experience.position} > ${source.position}`);
     const row = await insertRow(tx, {
       ...snapshotToColumns({ ...editing, slug }),
@@ -643,7 +646,11 @@ export async function writeOrder(db: Db, ids: string[], version: number): Promis
       throw new VersionConflictError("The roles changed; reload and try again");
     }
     for (const [position, id] of ids.entries()) {
-      await tx.update(experience).set({ position }).where(eq(experience.id, id));
+      // Position-only writes keep `updated_at` (the last save): `$onUpdate` would stamp every row.
+      await tx
+        .update(experience)
+        .set({ position, updatedAt: sql`${experience.updatedAt}` })
+        .where(eq(experience.id, id));
     }
     return bumped.version;
   });

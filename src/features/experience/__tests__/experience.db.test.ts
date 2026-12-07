@@ -597,6 +597,29 @@ describe.skipIf(Boolean(notReady))("experience data and service", { timeout: 60_
     expect(order!.version).toBe(after.orderVersion);
   });
 
+  it("[EXP-080] reorder, a timeline-ordered create and duplicate leave the other roles' updatedAt (the Saved time) as it was", async () => {
+    const stamps = async () =>
+      new Map(
+        (await db.select({ id: experience.id, at: experience.updatedAt }).from(experience)).map(
+          (r) => [r.id, r.at.getTime()],
+        ),
+      );
+    const a = await create({ company: "A", startMonth: "2024-01" });
+    const b = await create({ company: "B", startMonth: "2023-01" });
+    const c = await create({ company: "C", startMonth: "2022-01" });
+    const before = await stamps();
+    const list = await service.readAdminExperienceList();
+    await service.reorderExperience([c.id, a.id, b.id], list.orderVersion);
+    expect(await stamps()).toEqual(before);
+    // Created between A and B in the timeline: B and C move down a place.
+    const d = await create({ company: "D", startMonth: "2023-06" });
+    const copy = await service.duplicateExperience(a.id);
+    const after = await stamps();
+    after.delete(d.id);
+    after.delete(copy.id);
+    expect(after).toEqual(before);
+  });
+
   it("[EXP-008] a stale order version or a mismatched id set is a conflict and changes nothing", async () => {
     const a = await create({ company: "A", startMonth: "2024-01" });
     const b = await create({ company: "B", startMonth: "2023-01" });

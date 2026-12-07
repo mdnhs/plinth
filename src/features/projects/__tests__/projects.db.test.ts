@@ -519,6 +519,28 @@ describe.skipIf(Boolean(notReady))("projects data and service", { timeout: 60_00
     ).rejects.toBeInstanceOf(ProjectSlugTakenError);
   });
 
+  it("[PRJ-081] reorder and duplicate leave the other projects' updatedAt (the Saved time) as it was", async () => {
+    const stamps = async () =>
+      new Map(
+        (await db.select({ id: project.id, at: project.updatedAt }).from(project)).map((r) => [
+          r.id,
+          r.at.getTime(),
+        ]),
+      );
+    const a = await create({ name: "A" });
+    const b = await create({ name: "B" });
+    const c = await create({ name: "C" });
+    const before = await stamps();
+    const list = await service.readAdminProjectList();
+    await service.reorderProjects([c.id, a.id, b.id], list.orderVersion);
+    expect(await stamps()).toEqual(before);
+    // The copy goes right below its source: the projects after it move down a place.
+    const copy = await service.duplicateProject(c.id);
+    const after = await stamps();
+    after.delete(copy.id);
+    expect(after).toEqual(before);
+  });
+
   it("[PRJ-009] reorder rewrites positions, bumps the order version and revalidates", async () => {
     const a = await create({ name: "A" });
     const b = await create({ name: "B" });

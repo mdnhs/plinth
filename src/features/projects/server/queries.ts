@@ -510,7 +510,7 @@ export async function insertDuplicate(db: Db, id: string): Promise<AdminProject>
     const slug = slugFromName(editing.name || editing.slug, await takenSlugs(tx));
     await tx
       .update(project)
-      .set({ position: sql`${project.position} + 1` })
+      .set({ position: sql`${project.position} + 1`, updatedAt: sql`${project.updatedAt}` })
       .where(sql`${project.position} > ${source.position}`);
     const row = await insertRow(tx, {
       ...snapshotToColumns({ ...editing, slug, name: copyName(editing.name) }),
@@ -568,7 +568,11 @@ export async function writeOrder(db: Db, ids: string[], version: number): Promis
       throw new VersionConflictError("The projects changed; reload and try again");
     }
     for (const [position, id] of ids.entries()) {
-      await tx.update(project).set({ position }).where(eq(project.id, id));
+      // Position-only writes keep `updated_at` (the last save): `$onUpdate` would stamp every row.
+      await tx
+        .update(project)
+        .set({ position, updatedAt: sql`${project.updatedAt}` })
+        .where(eq(project.id, id));
     }
     return bumped.version;
   });
