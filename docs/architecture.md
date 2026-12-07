@@ -227,6 +227,19 @@ generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
 | Pages `/projects`, `/projects/[slug]`, `opengraph-image` of both | public, static (detail: static shell) | `src/app/(site)/projects` |
 | `GET|POST /api/admin/projects`, `GET|DELETE /:id`, `PUT /:id/draft`, `POST /:id/publish|discard|unpublish|duplicate`, `POST /bulk`, `PUT /order`, `POST /media/process` | owner, 1 MB body | `src/features/projects` |
 
+## Education slice map (2026-12-07 plan)
+
+**Side-sheet editor kit (`src/features/content-editor`).** Short-entry features edit in a side panel instead of a page: `SideSheetEditor` (Figma `Sheet / Edit education` `97:3186`) is a labelled modal dialog docked right, 480 wide from `lg`, and below `lg` the same dialog as a full-height bottom sheet with the shared grabber and a `mobileFooter` (the `MobileActionBar`; its bottom edge follows the on-screen keyboard through the visual viewport, OD-172). `useSideSheetClose` routes ×, Esc, the scrim, Cancel and Back through the shared leave dialog when the form is dirty. The open sheet is URL state (`?edit=<id>` / `?edit=new`, nuqs). The kit also holds `LogoField` / `LogoTile` (the Experience logo row, used by Education with its own label and helper; its `testId` doubles as the data slot, which the `education-logo-row` naming fits, so no separate `slot` prop) and `SelectField` (the year selects). Tech stack can reuse the frame.
+
+**Organisation logo (`src/shared/ui/org-logo`).** `OrgLogo` renders a public organisation logo from the `-w128|256` logo variants: the plain 40/56 tiles of Experience (logo fills the bordered tile) and the padded `institution` frames of Education (a `background` frame with the logo inset: 56/40 from 768, 48/35 at 390; `institution-small` 40/28 for a Course or Certificate, OD-162). Without a logo it shows `orgInitials(name)`, the first grapheme (not code point) of up to two words, so non-Latin names give a sensible tile (OD-95, OD-173). Decorative (`alt=""`, the name is printed).
+
+**Education (`src/server/db/schema/education.ts`, `src/features/education`).** No draft, no slug, no detail or list page: Save publishes (OD-158). One tag `education`; every public surface (cached `getVisibleEducation()`, `GET /api/education`, the home section and its navbar link, the JSON-LD, the Sections summary, the nav count, the Overview) goes through `lib/visibility.ts`. The home section (`EducationSection` / `EducationItem`, server components with no client island) reads `getEducationHome()`, a cached read (tags `education`, `site-settings`; daily expiry because the program line depends on the current year) that formats the visible entries with the same `educationListPayload` as the API, so page and API cannot drift (EDU-022), plus the `ItemList` JSON-LD (`educationJsonLd`) rendered through the SEO `JsonLd` helper while the Structured data switch is on. `/` stays static. **No routes:** `/education` and `/education/<anything>` are Next's 404 (OD-166); Education adds no proxy matcher, no route-status read, no `opengraph-image`, no sitemap source and no SEO rule (OD-168).
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/education` | public (`s-maxage=60`) | `src/features/education` |
+| `GET|POST /api/admin/education`, `GET|PUT|DELETE /:id`, `PUT /order`, `POST /media/process` | owner, 64 KB body | `src/features/education` |
+
 ## Known gaps
 
 - **Orphaned uploads (Experience).** A photo, logo or share image is uploaded to R2 and processed as soon as it is picked, before the role is saved. If the owner then removes the tile, discards the edits, leaves without saving or the save fails, the uploaded original and its WebP variants stay in the bucket with no row referencing them. Delete (EXP-005) only removes keys a saved draft or published snapshot references. There is no sweep yet; a later cleanup job can list `uploads/` keys older than a day that no profile, role or settings row references and delete them.

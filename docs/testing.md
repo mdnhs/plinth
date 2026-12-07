@@ -271,6 +271,17 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Detail page | navbar actions, rich text lists and stripes masked, `iconBudget` 40, `cornerCap` 28 | as Experience detail |
 | Lightbox | the meta line masked at 160px | the frame is an Experience one ("Aug 2026  ·  Kestrel Labs" is longer than "2025  ·  Skyvoya") |
 
+## Education public (Education plan Task 6, 2026-12-07)
+
+`e2e/education/{section,seo}.spec.ts` (the four viewport projects; production server, test branch, `e2eDbLock`; fixtures in `e2e/support/education-public.ts`: the Figma entry with its logo stored as processed `-w128|256` variants answered by `serveE2eMedia`, an empty result; roles and projects removed so only the Education section follows the hero). Baselines `e2e/figma-baseline/<project>/education-home-section.png` are hosted-MCP 1x exports of the whole home frames (`2062:5743`, `2062:5744`, `65:2569`, `2062:6940`) cut by hand to the manifest `crop` (divider + header + content rows: from the `Row / Divider 5` y, 327 tall from 768, 392 at 390). Strict layer at every width in Light, plus Dark and violet at 1440 and 390 (EDU-087); visual layer in Light. Undrawn (strict only, Light and Dark at 1440 and 390): the Course and Certificate items (OD-162), the initials tile and the ongoing badge (OD-173). Data rules (layout position, visibility, page vs API, publish-then-fetch, 404s, JSON-LD) run once at 1440. Each test seeds after its own width check: seeding in `beforeEach` for tests that then skip spent the API's in-memory per-client budget (120 requests a minute) and answered 429.
+
+| Subject (node) | Option | Why |
+|---|---|---|
+| Home section (all widths) | images masked, the years pill masked, stripes masked; default budget | the e2e logo is a flat grey image, Figma's the drawn emblem (the strict layer checks the logo frame and inset); the pill hugs its text, which Chrome sets 79.2 wide against Figma's rounded 80, so its left edge lands on a sub-pixel (21 and 24 pixels on its left corners, over the 16 corner budget); the strict layer checks the pill's height, padding, radius, border, fill and its position within 1px |
+| Years pill (strict) | no `width` | it follows the text width (as the Projects tags) |
+| Program line (strict) | `lineHeight` 16 | Figma rounds the 12px Caption line box to 16; Chrome's `normal` gives 17, so the component pins `leading-4` |
+| Page stripes | checked only when the page is at least the viewport tall | with only the hero and this section the 1920 page (1027) is shorter than the 1080 viewport; the other home specs check the stripes |
+
 ## Projects SEO and the Task 7 sweep (2026-12-07)
 
 `e2e/projects/seo.spec.ts` (desktop-1440 only: data rules; production server, test branch, `e2eDbLock`, the public fixtures): page metadata and canonical URLs (PRJ-075), the generated share images (`image/png`) and the uploaded one as `og:image`, 404 share images for slugs without a public page, the `CreativeWork` JSON-LD (PRJ-076), sitemap entries and their absence (PRJ-077), the `/admin/seo` issue row (PRJ-078, signed in with the fixture's owner session through `storageState`) and the hero proof stat on `/` (PRJ-080). No Figma layer: these are data assertions. The uploaded share image's bytes cannot be proven end to end (the e2e media host `https://e2e-media.example.test` is answered in the browser by `page.route`, not reachable from the server), so the route that serves them has a unit test (`src/app/(site)/projects/[slug]/opengraph-image.test.tsx`).
