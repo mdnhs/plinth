@@ -17,6 +17,18 @@ describe("Switch", () => {
     expect(sw.getAttribute("aria-checked")).toBe("false");
   });
 
+  it("[DSN-053] describedBy wires a helper line to the switch's description", () => {
+    render(
+      <>
+        <Switch checked onCheckedChange={() => {}} label="Show on site" describedBy="helper" />
+        <p id="helper">Hidden entries stay here as drafts.</p>
+      </>,
+    );
+    expect(screen.getByRole("switch", { name: "Show on site" })).toHaveAccessibleDescription(
+      "Hidden entries stay here as drafts.",
+    );
+  });
+
   it("[DSN-051] reports the new value on click and on the label, and follows `checked`", async () => {
     const onCheckedChange = vi.fn();
     const user = userEvent.setup();
@@ -74,7 +86,9 @@ describe("Switch", () => {
     const field = container.querySelector('[data-slot="switch-field"]')!;
     expect(field.className).toContain("flex-row-reverse");
     expect(field.className).toContain("gap-space-2-5");
-    expect(container.querySelector('[data-slot="switch-label"]')!.className).toContain("text-label-small");
+    expect(container.querySelector('[data-slot="switch-label"]')!.className).toContain(
+      "text-label-small",
+    );
     expect(screen.getByRole("switch", { name: "Show badge" })).toBeInTheDocument();
   });
 

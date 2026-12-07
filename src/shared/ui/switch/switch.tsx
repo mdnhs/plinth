@@ -18,6 +18,8 @@ type SwitchProps = {
    * `96:2755` / `96:2759`); default: after it in Body/Small, gap 8.
    */
   labelStart?: boolean;
+  /** The id of a helper line that describes the switch (e.g. a row's caption). */
+  describedBy?: string;
 };
 
 /*
@@ -37,6 +39,7 @@ export function Switch({
   expandedTouchTarget,
   disabled,
   labelStart,
+  describedBy,
 }: SwitchProps) {
   const id = useId();
   return (
@@ -50,6 +53,7 @@ export function Switch({
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
+        aria-describedby={describedBy}
         className={[
           "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full bg-muted outline-none focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-brand data-[state=checked]:focus-visible:[&>span]:top-px data-[state=checked]:focus-visible:[&>span]:left-[17px] data-[state=unchecked]:border data-[state=unchecked]:border-input forced-colors:forced-color-adjust-none forced-colors:border forced-colors:border-[CanvasText] forced-colors:bg-[Canvas] forced-colors:data-[state=checked]:bg-[Highlight] forced-colors:data-[state=checked]:[&>span]:top-px forced-colors:data-[state=checked]:[&>span]:left-[17px]",
           expandedTouchTarget ? "after:absolute after:-inset-x-1 after:-inset-y-3" : "",

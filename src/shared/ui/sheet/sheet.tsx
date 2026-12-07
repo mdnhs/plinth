@@ -15,7 +15,10 @@ import { Dialog as SheetPrimitive } from "radix-ui";
  *   `background`, radius 3xl (28) on the top corners, Shadow/top, padding 8 top, 12 sides, 34 bottom (the
  *   home-indicator area; no spacing token). Forced colors drop the shadow, so the bottom side gets a 1px
  *   CanvasText top edge there, taken out of the top padding (8 -> 7) so nothing moves. BottomSheet (src/shared/ui/bottom-sheet) adds its grabber and title.
- * Figma has no motion for either, so nothing slides. Radix gives the modal behaviour: focus moves in and is
+ * - side "panel": the side-panel editor of Figma `Sheet / Edit education` 97:3186: 480 wide, full height, docked
+ *   right from lg up, `background`, Shadow/sheet, no edge stroke (none drawn); below lg it fills the screen (the
+ *   admin mobile editor, OD-166). The header, body and footer inside carry their own padding.
+ * Figma has no motion for any of them, so nothing slides. Radix gives the modal behaviour: focus moves in and is
  * trapped, Escape and the scrim close it, focus returns to the trigger, page scroll is locked. The content
  * is portalled to <body>, under <html>, so it takes the theme classes there.
  */
@@ -27,6 +30,7 @@ export const SheetClose = SheetPrimitive.Close;
 const sides = {
   right:
     "inset-y-0 right-0 h-full w-[312px] max-w-full overflow-hidden border-l border-border shadow-sheet",
+  panel: "inset-0 h-dvh w-full overflow-hidden shadow-sheet lg:left-auto lg:w-[480px]",
   bottom:
     "inset-x-0 bottom-0 max-h-dvh overflow-y-auto rounded-t-3xl px-space-3 pt-space-2 pb-[34px] shadow-top forced-colors:border-t forced-colors:border-[CanvasText] forced-colors:pt-[7px]",
 } as const;

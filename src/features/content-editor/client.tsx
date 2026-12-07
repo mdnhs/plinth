@@ -14,6 +14,11 @@ export { LogoField, type LogoFieldProps } from "./components/logo-field";
 export { LogoTile, logoVariantKey } from "./components/logo-tile";
 export { MobileGallery, type MobileGalleryProps } from "./components/mobile-gallery";
 export { SelectField, type SelectFieldProps, type SelectOption } from "./components/select-field";
+export {
+  SideSheetEditor,
+  useSideSheetClose,
+  type SideSheetEditorProps,
+} from "./components/side-sheet-editor";
 export { SharingCard, type SharingCardProps, type SharingField } from "./components/sharing-card";
 export { VisibilityCard, type VisibilityItem } from "./components/visibility-card";
 export { mediaUrl, thumbKey } from "./lib/media";

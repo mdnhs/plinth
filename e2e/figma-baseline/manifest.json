@@ -1155,5 +1155,56 @@
     "name": "projects-lightbox",
     "nodeId": "2062:13849",
     "project": "desktop-1440"
+  },
+  {
+    "name": "education-list-header",
+    "nodeId": "97:3147",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "education-list-card",
+    "nodeId": "97:3152",
+    "project": "desktop-1440",
+    "crop": [16, 8, 1104, 78]
+  },
+  {
+    "name": "education-list-tip",
+    "nodeId": "97:3179",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "education-sheet-header",
+    "nodeId": "97:3187",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "education-sheet-body",
+    "nodeId": "97:3195",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "education-sheet-footer",
+    "nodeId": "97:3292",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "education-sheet-header",
+    "nodeId": "97:3187",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "education-sheet-footer",
+    "nodeId": "97:3292",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "sections-row-education",
+    "nodeId": "91:1502",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "sidebar-nav-education",
+    "nodeId": "89:958",
+    "project": "desktop-1440"
   }
 ]
