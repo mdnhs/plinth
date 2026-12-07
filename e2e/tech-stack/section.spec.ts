@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import {
-  TECH_ROWS,
   techPillFigma,
   techUndrawnFigma,
   type Width,
 } from "../../src/features/tech-stack/components/public/tech-stack-public.figma";
+import { education } from "../../src/server/db/schema";
 import { seedSample } from "../../src/server/db/seed-sample";
+import { figmaEducation } from "../support/education-public";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { revalidateProjects } from "../support/projects-public";
 import type { FixtureGroup } from "../fixtures/tech-stack/admin";
@@ -27,6 +28,7 @@ import { prodOrigin } from "../support/servers";
 import {
   adminStack,
   clearPublicStack,
+  expectGroupFocusOutline,
   openHome,
   pill,
   seedPublicStack,
@@ -112,6 +114,9 @@ test("[TEC-061] the home Tech Stack section matches the Figma rows at this width
   if (tall) await expectPageStripes(page, w);
 });
 
+/** Extra pixels of the section baseline per width: measured 109 / 109 / 258 / 278 (2026-12-08). */
+const PIXEL_EXTRA: Record<Width, number> = { 1920: 125, 1440: 125, 768: 295, 390: 320 };
+
 /** The pills that are not the first of their row (their left edge is not the list's). */
 async function laterPills(page: Page) {
   const all = await page.locator('#stack [data-slot="tech-pill"]').all();
@@ -141,10 +146,9 @@ test("[TEC-061] the whole home Tech Stack section (divider, header, content) mat
       // layer's (TEC-061). The first pill of each row starts on a whole pixel and is compared.
       ...(await laterPills(page)),
     ],
-    // Each row keeps two sub-pixel vertical edges: the compared first pill's right edge (its width hugs its label)
-    // and the last masked pill's right edge just past the 1px mask: one 38px column each per row (measured 109 at
-    // 1440 with its 4 rows; docs/testing.md).
-    extraBudget: 2 * 38 * TECH_ROWS[w].flat().length,
+    // Each row keeps sub-pixel vertical edges (the compared first pill's right edge, the last masked pill's right
+    // edge past the 1px mask): measured per width with no extra budget (docs/testing.md), allowed about 15% above.
+    extraBudget: PIXEL_EXTRA[w],
   });
 });
 
@@ -341,21 +345,43 @@ test("[TEC-008] a hidden technology and an all-hidden group never reach the home
     expect(html, hidden).not.toContain(hidden);
 });
 
-test("[TEC-008] the navbar link counts only visible technologies (hidden ones alone add no link)", async ({
+test("[TEC-008] the navbar Stack link follows the visible technologies: it goes when the last visible one is hidden", async ({
   page,
 }, info) => {
   once(info);
   await seedPublicStack(fx!, [
-    {
-      name: "Frontend",
-      technologies: [
-        { name: "Hidden A", logo: null, visible: false },
-        { name: "Hidden B", logo: null, visible: false },
-      ],
-    },
+    { name: "Frontend", technologies: [{ name: "Hidden A", logo: null, visible: false }] },
+    { name: "Backend & data", technologies: [{ name: "Node.js", logo: null, monogram: "Nd" }] },
   ]);
+  const link = page.locator('[data-slot="home-navbar"] a[href="#stack"]');
   await openHome(page);
-  await expect(page.locator('[data-slot="home-navbar"] a[href="#stack"]')).toHaveCount(0);
+  // A group of hidden technologies does not count; the one visible technology keeps the link.
+  await expect(link.first()).toHaveText("Stack");
+  // Hide that last visible technology through the admin API: the link goes (the page was loaded first).
+  const state = await adminStack(fx!.api);
+  const node = state.groups.flatMap((g) => g.technologies).find((t) => t.name === "Node.js")!;
+  const hidden = await fx!.api.put(`${prodOrigin}/api/admin/tech-stack/technologies/${node.id}`, {
+    data: {
+      technology: {
+        name: node.name,
+        groupId: node.groupId,
+        monogram: node.monogram,
+        logoKey: node.logoKey,
+        visible: false,
+      },
+      version: node.version,
+    },
+  });
+  expect(hidden.status()).toBe(200);
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        return link.count();
+      },
+      { timeout: 15_000, intervals: [250, 500, 1000] },
+    )
+    .toBe(0);
 });
 
 test("[TEC-022] the rendered groups and pills equal GET /api/tech-stack (a hidden technology and an all-hidden group in the fixture)", async ({
@@ -452,10 +478,8 @@ test("[TEC-063] Grayscale until hover: logos only, lifted while the group is hov
   await expect.poll(filter).toBe("grayscale(0)");
   await page.mouse.move(0, 0);
   await expect.poll(filter).toBe("grayscale(1)");
-  // Focus: the group's list takes focus from the keyboard.
-  const list = page.getByRole("list", { name: "Frontend" });
-  await list.focus();
-  await expect(list).toBeFocused();
+  // Focus: the group's list takes focus from the keyboard, with the row's outline and no layout shift.
+  await expectGroupFocusOutline(page, 0, "Frontend");
   await expect.poll(filter).toBe("grayscale(0)");
   // Another group's logos stay grey.
   expect(
@@ -544,14 +568,26 @@ test("[TEC-066] /stack and /stack/<anything> are not routes (404)", async ({ req
 test("[TEC-075] the home page's JSON-LD carries no technology name", async ({ page }, info) => {
   once(info);
   await seedPublicStack(fx!);
-  await openHome(page);
-  await expect(page.locator("#stack")).toBeVisible();
-  const blocks = await page
-    .locator('script[type="application/ld+json"]')
-    .evaluateAll((els) => els.map((e) => e.textContent ?? ""));
-  const names = PUBLIC_STACK.flatMap((g) => [g.name, ...g.technologies.map((t) => t.name)]);
-  for (const block of blocks)
-    for (const name of names) expect(block, `JSON-LD mentions ${name}`).not.toContain(name);
+  // One visible education entry, so `/` carries a JSON-LD block (Education's credentials, the only one on `/`):
+  // without it the check below would have nothing to look at.
+  await fx!.db.insert(education).values({ ...figmaEducation(), position: 0 });
+  await revalidateEducationOrder(fx!.api);
+  try {
+    await openHome(page);
+    await expect(page.locator("#stack")).toBeVisible();
+    await expect(page.locator("#education")).toBeVisible();
+    const blocks = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((els) => els.map((e) => e.textContent ?? ""));
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.join("\n")).toContain(figmaEducation().institution);
+    const names = PUBLIC_STACK.flatMap((g) => [g.name, ...g.technologies.map((t) => t.name)]);
+    for (const block of blocks)
+      for (const name of names) expect(block, `JSON-LD mentions ${name}`).not.toContain(name);
+  } finally {
+    await fx!.db.delete(education);
+    await revalidateEducationOrder(fx!.api);
+  }
 });
 
 test("[TEC-086] the home page with the Tech Stack section passes axe in Light and Dark", async ({

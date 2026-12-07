@@ -7,6 +7,7 @@ import {
   groupDeleteDescription,
   missingLogosBanner,
   preselectedGroup,
+  sheetUrlChange,
   tileLabel,
   validateGroupName,
   validateTechnologyForm,
@@ -155,5 +156,28 @@ describe("labels", () => {
     expect(preselectedGroup(groups, "00000000-0000-4000-8000-0000000000ff")).toBe(G1);
     expect(preselectedGroup(groups, null)).toBe(G1);
     expect(preselectedGroup([], null)).toBeNull();
+  });
+});
+
+describe("sheet URL sync", () => {
+  const base = {
+    lastWritten: "tech-1" as string | null,
+    written: new Set<string | null>([null, "tech-1"]),
+    popped: false,
+    sinceRefreshMs: 500,
+  };
+
+  it("[TEC-038] a stale ?edit change from a refresh that started before the latest open is ignored and our URL restored", () => {
+    // Save #1 closed the sheet (null), the owner reopened at once (tech-1); the refresh of save #1 lands with null.
+    expect(sheetUrlChange({ ...base, incoming: null })).toBe("restore");
+    // And the other way: the sheet was closed (null) and a refresh re-applies the id it started with.
+    expect(sheetUrlChange({ ...base, lastWritten: null, incoming: "tech-1" })).toBe("restore");
+  });
+
+  it("[TEC-038] Back and Forward (popstate), our own writes, new values and old refreshes are applied", () => {
+    expect(sheetUrlChange({ ...base, incoming: "tech-1" })).toBe("none");
+    expect(sheetUrlChange({ ...base, incoming: null, popped: true })).toBe("apply");
+    expect(sheetUrlChange({ ...base, incoming: "tech-2" })).toBe("apply");
+    expect(sheetUrlChange({ ...base, incoming: null, sinceRefreshMs: 60_000 })).toBe("apply");
   });
 });

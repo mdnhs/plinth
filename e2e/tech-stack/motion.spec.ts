@@ -10,6 +10,7 @@ import { openFixture, setPageTheme, type PublicFixture } from "../support/experi
 import { expectMatchesFigma } from "../support/figma-expect";
 import {
   clearPublicStack,
+  expectGroupFocusOutline,
   groups,
   openHome,
   seedPublicStack,
@@ -116,6 +117,8 @@ test("[TEC-064] with Auto-scroll on each group's line runs the loop at the speed
   // One line of pills, 8 apart, the copy after them (the track holds the pills twice).
   const line = groups(page).nth(0).locator('[data-slot="tech-group-list"]');
   await expectMatchesFigma(line, techUndrawnFigma.marqueeLine, light);
+  await setPageTheme(page, "dark", "green");
+  await expectMatchesFigma(line, techUndrawnFigma.marqueeLine, dark);
   await expect(groups(page).nth(0).locator('[data-slot="tech-pill"]')).toHaveCount(14);
 });
 
@@ -142,9 +145,7 @@ test("[TEC-064] the line pauses while its group is hovered and while it holds fo
   }
   // A touch screen has no hover (Tailwind's hover variants need `(hover: hover)`): focus is its pause.
   // Keyboard: the labelled list takes focus (WCAG 2.2.2) and the line stops.
-  const list = page.getByRole("list", { name: "Frontend" });
-  await list.focus();
-  await expect(list).toBeFocused();
+  await expectGroupFocusOutline(page, 0, "Frontend");
   await expect.poll(async () => (await animation(page)).state).toBe("paused");
 });
 

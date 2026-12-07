@@ -196,6 +196,8 @@ All Bricolage text uses `font-variation-settings: "opsz" 14, "wdth" 100`.
 | Mono/Small Strong | Medium | 12 | +1.2 px tracking |
 | Mono/Eyebrow | Medium | 11 | +1.32 px tracking |
 | Mono/XSmall | Regular | 11 | |
+| Mono/Micro | Medium | 9 | used by the public Tech Stack monogram tile (`2019:2429`); read with `get_variable_defs` 2026-12-08 |
+| Mono/Nano | Medium | 7 | three-character monogram tile (`2019:2479`); read with `get_variable_defs` 2026-12-08 |
 
 ### Spacing (4 px grid, gap and padding tokens)
 

@@ -311,7 +311,8 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 
 | Subject (node) | Option | Why |
 |---|---|---|
-| Home section (all widths) | stripes masked; the pills after the first of each row masked; `extraBudget` 2 × 38 per row | a pill hugs its label, which Chrome sets within a pixel of Figma, so every later pill in a row lands on a sub-pixel x (as the Projects skill pills); the first pill of each row (a monogram or the Figma logo) is compared; each row keeps two sub-pixel vertical edges, the first pill's right edge and the last masked pill's right edge past the 1px mask (measured 109 at 1440 with 4 rows) |
+| Home section (all widths) | stripes masked; the pills after the first of each row masked; `extraBudget` per width (`PIXEL_EXTRA`): measured / allowed 109 / 125 at 1920 and 1440, 258 / 295 at 768, 278 / 320 at 390 (measured 2026-12-08 with no extra budget) | a pill hugs its label, which Chrome sets within a pixel of Figma, so every later pill in a row lands on a sub-pixel x (as the Projects skill pills); the first pill of each row (a monogram or the Figma logo) is compared; each row keeps sub-pixel vertical edges, the first pill's right edge and the last masked pill's right edge past the 1px mask |
+| Focused group list (strict) | outline on the group row | the 2px `ring` outline (offset 4) is on the row, not the list, so the moving line's clip and end masks cannot cut it; the check also proves the row box and every pill's top and size do not move on focus |
 | Pills (strict) | no `width` | it follows the label width; the rows the pills wrap into (`TECH_ROWS`) and the logo / tile and label offsets (11, 9) / (39, 10) are pinned instead |
 | Bengali monogram (strict) | no `width` | two wide graphemes widen the tile past 20 so they are not clipped (OD-188) |
 | Group label (strict) | height 14 | Geist Mono `normal` gives Figma's 14 |

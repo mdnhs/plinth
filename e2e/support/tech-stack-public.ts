@@ -339,3 +339,48 @@ export async function strictSection(page: Page, w: Width, theme: E2eTheme) {
   for (const [i, rows] of TECH_ROWS[w].entries())
     expect(await rowsOf(groups(page).nth(i)), `group ${i} rows`).toEqual(rows);
 }
+
+/**
+ * The focused group list shows the 2px `ring` outline on its group row (offset 4) and nothing moves: the pills keep
+ * their tops and sizes and the row its box (TEC-063, TEC-064; an outline takes no space, unlike the 1px border of `ring-focus`).
+ */
+export async function expectGroupFocusOutline(page: Page, index: number, listName: string) {
+  const group = groups(page).nth(index);
+  const pills = group.locator('[data-slot="tech-group-list"] > [data-slot="tech-pill"]');
+  // The group box and every pill's top and size (a moving line's pills change x on their own).
+  const boxes = async () => {
+    const row = (await group.boundingBox())!;
+    const items = await pills.evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return [r.y, r.width, r.height].map((v) => Math.round(v * 100) / 100);
+      }),
+    );
+    return { row: [row.x, row.y, row.width, row.height], items };
+  };
+  const list = page.getByRole("list", { name: listName });
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const before = await boxes();
+  await list.focus();
+  await expect(list).toBeFocused();
+  const style = await group.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const probe = document.createElement("div");
+    probe.className = "text-ring";
+    document.body.append(probe);
+    const ring = getComputedStyle(probe).color;
+    probe.remove();
+    return {
+      style: s.outlineStyle,
+      width: s.outlineWidth,
+      offset: s.outlineOffset,
+      color: s.outlineColor,
+      ring,
+    };
+  });
+  expect(style.style).toBe("solid");
+  expect(style.width).toBe("2px");
+  expect(style.offset).toBe("4px");
+  expect(style.color).toBe(style.ring);
+  expect(await boxes()).toEqual(before);
+}

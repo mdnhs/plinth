@@ -132,3 +132,28 @@ export const TECH_STACK_LOGO_RULE = {
   svg: true,
   typeMessage: "Use an SVG, PNG, JPG or WebP logo",
 } as const;
+
+/** How long after a `router.refresh()` the page treats a URL rewrite as possibly that refresh's stale URL. */
+export const STALE_REFRESH_MS = 10_000;
+
+/**
+ * What the sheet does with a new `?edit` value (TEC-038). A `router.refresh()` re-applies the URL it started with
+ * when it lands, so a refresh fired by a save can rewrite the URL after the owner has already reopened (or closed)
+ * the sheet: `edit` jumps back to a value the page itself wrote earlier. Such a change, not from Back or Forward
+ * (popstate) and soon after a refresh, is ignored and the page's own URL put back (`restore`). Back and Forward,
+ * values the page never wrote (a direct link) and changes long after a refresh are applied; the page's own write
+ * needs nothing (`none`).
+ */
+export function sheetUrlChange(input: {
+  incoming: string | null;
+  lastWritten: string | null;
+  written: ReadonlySet<string | null>;
+  popped: boolean;
+  sinceRefreshMs: number;
+}): "none" | "apply" | "restore" {
+  if (input.incoming === input.lastWritten) return "none";
+  if (input.popped) return "apply";
+  if (input.sinceRefreshMs < STALE_REFRESH_MS && input.written.has(input.incoming))
+    return "restore";
+  return "apply";
+}

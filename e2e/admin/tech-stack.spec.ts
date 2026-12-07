@@ -775,13 +775,31 @@ test("[TEC-037] a failed read shows the admin error boundary (with Retry) inside
   browser,
 }) => {
   // The settings table is renamed on the test branch for this test only, so the uncached admin read throws (it has
-  // no missing-table fallback, unlike the public read); it is renamed back in `finally`.
+  // no missing-table fallback, unlike the public read). Risk: while it is renamed, a background regeneration of `/`
+  // would cache the public read's missing-table fallback (no stack). `e2eDbLock` keeps other specs off the branch,
+  // and `restore` (also run by `finally` when an assertion fails) renames it back and saves the group order through
+  // the API, which revalidates `tech-stack`.
   await db!.execute(sql`alter table tech_stack_settings rename to tech_stack_settings_e2e_off`);
   let restored = false;
   const restore = async () => {
     if (restored) return;
     restored = true;
     await db!.execute(sql`alter table tech_stack_settings_e2e_off rename to tech_stack_settings`);
+    const api = await browser.newContext();
+    try {
+      await signIn(api);
+      const state = await (await api.request.get(`${prodOrigin}/api/admin/tech-stack`)).json();
+      const saved = await api.request.put(`${prodOrigin}/api/admin/tech-stack/groups/order`, {
+        headers: { origin: prodOrigin },
+        data: {
+          ids: (state.groups as { id: string }[]).map((g) => g.id),
+          version: state.groupsVersion,
+        },
+      });
+      expect(saved.ok(), `revalidate tech-stack: ${saved.status()}`).toBe(true);
+    } finally {
+      await api.close();
+    }
   };
   try {
     const { context, page } = await openPage(browser, "/admin/stack");
@@ -1177,6 +1195,8 @@ test("[TEC-041] edit and move to another group: the tile is updated and lands at
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Technology saved")).toBeVisible();
   await expect(dialog).toBeHidden();
+  // The close has reached the URL before the reopen below.
+  await expect(page).toHaveURL(`${prodOrigin}/admin/stack`);
   expect(await tileNames(page, "Frontend")).toEqual([
     "Next.js",
     "React 19",
@@ -1187,7 +1207,17 @@ test("[TEC-041] edit and move to another group: the tile is updated and lands at
   await expect(tile(page, "React 19")).toBeFocused();
   await tile(page, "React 19").click();
   await dialog.getByLabel("Group").selectOption({ label: "Tools" });
+  const moved = page.waitForResponse(
+    (r) =>
+      r.url().endsWith(`/api/admin/tech-stack/technologies/${techIds.get("React")}`) &&
+      r.request().method() === "PUT",
+  );
   await dialog.getByRole("button", { name: "Save changes" }).click();
+  const response = await moved;
+  expect(response.status()).toBe(200);
+  expect(((await response.json()) as { technology: { groupId: string } }).technology.groupId).toBe(
+    groupIds.get("Tools"),
+  );
   await expect(dialog).toBeHidden();
   expect(await tileNames(page, "Tools")).toEqual(["Figma", "GitHub", "VS Code", "React 19"]);
   expect(await tileNames(page, "Frontend")).not.toContain("React 19");

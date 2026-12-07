@@ -19,7 +19,7 @@ import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { toast } from "@/shared/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import { missingLogosBanner, preselectedGroup } from "../../lib/admin";
+import { missingLogosBanner, preselectedGroup, sheetUrlChange } from "../../lib/admin";
 import type {
   AdminGroup,
   AdminTechStack,
@@ -136,15 +136,35 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
     knownKey(edit, initial.groups) ? edit : null,
   );
   const [focusUpload, setFocusUpload] = useState(false);
-  const [seenEdit, setSeenEdit] = useState(edit);
-  if (seenEdit !== edit) {
-    setSeenEdit(edit);
-    if (edit !== null) {
-      if (knownKey(edit, groups)) setOpenKey(edit);
-    } else if (openKey !== null && selectDirtyTotal(useUnsavedChanges.getState()) === 0) {
-      setOpenKey(null);
-    }
-  }
+  // URL sync (TEC-038): what the page last wrote, every value it wrote, whether the change came from Back / Forward
+  // and when it last refreshed, so a refresh that lands late cannot rewrite the sheet state (`sheetUrlChange`).
+  const lastUrl = useRef<string | null>(edit);
+  const writtenUrls = useRef(new Set<string | null>([edit]));
+  const popped = useRef(false);
+  const refreshedAt = useRef(0);
+  const openKeyRef = useRef(openKey);
+  useEffect(() => {
+    openKeyRef.current = openKey;
+  }, [openKey]);
+  useEffect(() => {
+    const onPop = () => {
+      popped.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  const writeUrl = useCallback(
+    (value: { edit: string | null; group: string | null }, history?: "replace") => {
+      lastUrl.current = value.edit;
+      writtenUrls.current.add(value.edit);
+      return setUrl(value, history ? { history } : undefined);
+    },
+    [setUrl],
+  );
+  const refresh = useCallback(() => {
+    refreshedAt.current = Date.now();
+    router.refresh();
+  }, [router]);
   const openerRef = useRef<HTMLElement | null>(null);
   const addGroupRef = useRef<HTMLButtonElement>(null);
   const addTechRef = useRef<HTMLButtonElement>(null);
@@ -152,7 +172,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
   const closeSheet = useCallback(() => {
     setOpenKey(null);
     setFocusUpload(false);
-    void setUrl({ edit: null, group: null }, { history: "replace" });
+    void writeUrl({ edit: null, group: null }, "replace");
     const opener = openerRef.current;
     openerRef.current = null;
     requestAnimationFrame(() => {
@@ -160,7 +180,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
       if (visible(addTechRef.current)) return addTechRef.current.focus();
       document.querySelector<HTMLElement>('[data-slot="mobile-app-bar-trailing"]')?.focus();
     });
-  }, [setUrl]);
+  }, [writeUrl]);
 
   // An unknown id toasts and closes (TEC-038); `?edit=new` without a group (OD-182) only clears the URL.
   const unknown = edit !== null && !knownKey(edit, groups);
@@ -168,13 +188,38 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
   useEffect(() => {
     if (!unknown) return;
     if (!unknownIsNew) goneToast();
-    void setUrl({ edit: null, group: null }, { history: "replace" });
-  }, [unknown, unknownIsNew, setUrl]);
+    void writeUrl({ edit: null, group: null }, "replace");
+  }, [unknown, unknownIsNew, writeUrl]);
 
-  // Back on a dirty sheet: the sheet stays open and the leave dialog asks (TEC-043).
-  const heldOpen = edit === null && openKey !== null;
+  // A new `?edit` value: Back / Forward or a link opens or closes the sheet; a closing Back on a dirty sheet keeps it
+  // open and the leave dialog asks (TEC-043); a late refresh's stale URL is put back (TEC-038).
   useEffect(() => {
-    if (!heldOpen) return;
+    const fromHistory = popped.current;
+    popped.current = false;
+    const change = sheetUrlChange({
+      incoming: edit,
+      lastWritten: lastUrl.current,
+      written: writtenUrls.current,
+      popped: fromHistory,
+      sinceRefreshMs: Date.now() - refreshedAt.current,
+    });
+    if (change === "none") return;
+    if (change === "restore") {
+      void setUrl({ edit: lastUrl.current }, { history: "replace" });
+      return;
+    }
+    lastUrl.current = edit;
+    if (edit !== null) {
+      if (knownKey(edit, groupsRef.current)) setOpenKey(edit);
+      return;
+    }
+    if (openKeyRef.current === null) return;
+    if (selectDirtyTotal(useUnsavedChanges.getState()) === 0) {
+      // The URL is external state (Back / Forward): closing follows it, once per URL value.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      closeSheet();
+      return;
+    }
     void useUnsavedChanges
       .getState()
       .confirmLeave()
@@ -182,16 +227,17 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
         if (discard) closeSheet();
         else window.history.forward();
       });
-  }, [heldOpen, closeSheet]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per URL value; the rest is read from refs
+  }, [edit]);
 
   const open = useCallback(
     (key: string, opener: HTMLElement, options: { group?: string; focusUpload?: boolean } = {}) => {
       openerRef.current = opener;
       setFocusUpload(Boolean(options.focusUpload));
       setOpenKey(key);
-      void setUrl({ edit: key, group: options.group ?? null });
+      void writeUrl({ edit: key, group: options.group ?? null });
     },
-    [setUrl],
+    [writeUrl],
   );
 
   // The mobile app bar "+" opens `?edit=new` in place (keyed by this pathname, as Education).
@@ -592,7 +638,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
             setGroups((current) => [...current, group]);
             toast({ type: "success", title: "Group added" });
             closeDialog();
-            router.refresh();
+            refresh();
           }}
           onRenamed={(group) => {
             bumpGroup(group.id, group.version);
@@ -601,7 +647,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
             );
             toast({ type: "success", title: "Group renamed" });
             closeDialog();
-            router.refresh();
+            refresh();
           }}
           onReload={reloadGroup}
           onGone={() => void groupGone()}
@@ -627,7 +673,7 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
             setGroups((current) => current.filter((g) => g.id !== id));
             toast({ type: "success", title: "Group deleted" });
             closeDialog();
-            router.refresh();
+            refresh();
           }}
           onReload={reloadGroup}
           onGone={() => void groupGone()}
@@ -668,13 +714,13 @@ export function TechStackAdmin({ initial, uploadDeps }: TechStackAdminProps) {
               });
             });
             closeSheet();
-            router.refresh();
+            refresh();
           }}
           onDeleted={(id, groupId, version) => {
             bumpGroup(groupId, version);
             setTechnologies(groupId, (list) => list.filter((t) => t.id !== id));
             closeSheet();
-            router.refresh();
+            refresh();
           }}
           onTechnologyReloaded={(fresh) => {
             const was = groupsRef.current.find((g) =>

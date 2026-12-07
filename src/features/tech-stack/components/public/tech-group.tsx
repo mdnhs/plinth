@@ -22,7 +22,9 @@ export type TechGroupProps = {
  *
  * Auto-scroll (TEC-064, OD-175, undrawn): the pills slide in one line, rendered twice (the copy `aria-hidden` and
  * `inert`), masked at both ends, at 40 / 25 / 15 s per loop, paused while the group is hovered or holds focus (the
- * list is focusable then, WCAG 2.2.2). Under `prefers-reduced-motion: reduce` the animation is off, the copy is not
+ * list is focusable then, WCAG 2.2.2). The focus indicator is a 2px `ring` outline around the whole group row,
+ * drawn by the row so the moving line's clip and end masks cannot cut it and nothing shifts (an outline takes no
+ * space). Under `prefers-reduced-motion: reduce` the animation is off, the copy is not
  * laid out and the line wraps exactly as the static row. CSS only, no client island.
  */
 export function TechGroup({ group, display, headingId }: TechGroupProps) {
@@ -41,7 +43,7 @@ export function TechGroup({ group, display, headingId }: TechGroupProps) {
   return (
     <div
       data-slot="tech-group"
-      className="group/tech flex flex-col items-start gap-[10px] md:flex-row md:gap-space-6 md:border-border md:not-first:border-t md:not-first:pt-space-4"
+      className="group/tech flex flex-col items-start gap-[10px] has-[[data-slot=tech-group-list]:focus-visible]:outline-2 has-[[data-slot=tech-group-list]:focus-visible]:outline-offset-4 has-[[data-slot=tech-group-list]:focus-visible]:outline-ring md:flex-row md:gap-space-6 md:border-border md:not-first:border-t md:not-first:pt-space-4"
     >
       <h3
         id={headingId}
@@ -68,7 +70,7 @@ export function TechGroup({ group, display, headingId }: TechGroupProps) {
               aria-labelledby={headingId}
               tabIndex={0}
               data-slot="tech-group-list"
-              className={`${listClass} shrink-0 pr-space-2 outline-none focus-visible:ring-focus motion-reduce:shrink motion-reduce:grow motion-reduce:flex-wrap motion-reduce:pr-0`}
+              className={`${listClass} shrink-0 pr-space-2 outline-none focus-forced motion-reduce:shrink motion-reduce:grow motion-reduce:flex-wrap motion-reduce:pr-0`}
             >
               {pills}
             </ul>
@@ -88,7 +90,7 @@ export function TechGroup({ group, display, headingId }: TechGroupProps) {
           tabIndex={focusable ? 0 : undefined}
           data-slot="tech-group-list"
           className={`${listClass} min-w-0 flex-wrap self-stretch md:flex-1 ${
-            focusable ? "rounded-xs outline-none focus-visible:ring-focus" : ""
+            focusable ? "outline-none focus-forced" : ""
           }`}
         >
           {pills}
