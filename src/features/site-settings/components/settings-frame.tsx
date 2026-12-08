@@ -88,7 +88,7 @@ export function SettingsFrame({
                 href={`#${item.id}`}
                 aria-current={active ? "location" : undefined}
                 data-slot="settings-subnav-item"
-                data-section={item.id}
+                data-subnav={item.id}
                 // Figma `99:3558`: Sub items padding 8/12, radius md; rest Label/Nav (20 line) `muted-foreground`,
                 // current `muted` with Label/Strong `foreground` (19 line), 2 apart.
                 className={[

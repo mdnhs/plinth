@@ -155,7 +155,12 @@ test("[SET-020] settings cards match Figma 99:3409: header H4/Caption, body and 
     for (const card of await page.locator('[data-slot="settings-card"]').all()) {
       await expectMatchesFigma(card, f.card, theme);
       await expectMatchesFigma(card.locator('[data-slot="settings-card-header"]'), f.header, theme);
-      await expectMatchesFigma(card.locator("h2"), f.title, theme);
+      // The header's own title (the contact page card's rich-text field can hold headings of its own).
+      await expectMatchesFigma(
+        card.locator('[data-slot="settings-card-header"] h2'),
+        f.title,
+        theme,
+      );
       await expectMatchesFigma(
         card.locator('[data-slot="settings-card-header"] p'),
         f.description,
@@ -191,7 +196,9 @@ test("[SET-020] settings cards match Figma 99:3409: header H4/Caption, body and 
     "settings-card-footer",
   );
   // End this session so the next test sees only the sessions it creates (Account & security list).
-  await context.request.post(`${prodOrigin}/api/auth/sign-out`, { headers: { origin: prodOrigin } });
+  await context.request.post(`${prodOrigin}/api/auth/sign-out`, {
+    headers: { origin: prodOrigin },
+  });
   await context.close();
 });
 

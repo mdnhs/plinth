@@ -385,7 +385,13 @@ test("[ADM-031] [ADM-032] [SEC-030] [SEC-031] [SEC-032] mobile /admin/site shows
   await expect(page.getByRole("switch", { name: "Show Blog on the homepage" })).toBeVisible();
   await expect(page.locator('a[href="/admin/settings#seo"]')).toBeVisible();
   await expect(page.locator('a[href="/admin/settings#account"]')).toBeVisible();
-  await expect(page.locator('a[href="/admin/settings#contact"]')).toHaveCount(0);
+  // The Messages slice renders the "Contact form" row (ADM-032, MSG-062), between SEO & sharing and Account & security.
+  await expect(page.locator('a[href="/admin/settings#contact"]')).toHaveText("Contact form");
+  await expect(page.locator('a[href^="/admin/settings#"]').filter({ visible: true })).toHaveText([
+    "SEO & sharing",
+    "Contact form",
+    "Account & security",
+  ]);
 
   const handleBox = (await page.getByRole("button", { name: "Reorder Experience" }).boundingBox())!;
   expect(handleBox.width).toBeGreaterThanOrEqual(44);
