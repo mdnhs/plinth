@@ -360,6 +360,16 @@ violet at 1440 and 390; visual in Light.
 The page variant's `[overflow-wrap:anywhere]` carries `!`: without it the shared `break-words` won in Chrome
 (computed `break-word`, the Task 1 note), asserted by `[PGS-092]` at 390.
 
+## Pages admin (Pages plan Task 5, 2026-12-08)
+
+`e2e/admin/pages.spec.ts` (desktop-1440) and `e2e/admin/pages-mobile.spec.ts` (mobile-390, `hasTouch`/`isMobile`), production server, test branch, `e2eDbLock`, serial; each test reseeds with `seedPublicPages` plus the admin fixture (`e2e/fixtures/pages/admin.ts`: About and Privacy meta fields of the drawn lengths of `2089:16633` / `2089:16736`). `e2e/pages/publish-then-fetch.spec.ts` (PGS-114, once at 1440) loads `/` and `/privacy` before each write and reloads them in a bounded loop (20 s).
+| Subject | Options | Why | Covered by |
+|---|---|---|---|
+| SEO row About (`pages-seo-row-about`, `2089:16633`, 1102x62, hosted MCP 1x, no crop) | `iconBudget` 24 | the Switch knob and the 16px pencil-edit-02 (Figma's own stroke snapping) | strict (Light, Dark): row 1102x62 and bottom stroke, label and path text styles, each length 150 wide gap 5 with the 96x4 `muted` track and the `success` fill of 66 / 83, the Good pill (padding 3/8, gap 6, `success-subtle`, `success-strong`, Label/Badge Small), the 32px Edit |
+| SEO row Privacy policy (`pages-seo-row-privacy`, `2089:16736`) | `iconBudget` 24 | as above | strict: fills 35 / 38, the Hidden from Google pill (`muted`, `muted-foreground`) |
+| Undrawn screens (OD-209) | strict only | no node to compare pixels with | `pages-admin.figma.ts`: the list in the Education list look, the Footer card in the Settings card look, the editors in the Edit project look (720 and 360 columns, card headers 52 / 70, bodies 20/24/24 gap 20), the mobile cards (358, radius 14, no shadow), the Mobile Action Bar `109:4927`, the Site row; Light, Dark and violet (the SEO rows and the mobile list Light and Dark) |
+The admin sidebar's Pages item is compared with the drawn Active nav item without its width (the shell's sidebar column is 231 wide, the gallery frame 224). The skeleton (PGS-037) is caught by holding the editor's RSC answer with `page.route` after the list's prefetches settled. The keyboard check (PGS-051) shrinks the headless viewport to 390x544 and asserts the focused Meta description ends above the docked action bar.
+
 ## Projects SEO and the Task 7 sweep (2026-12-07)
 
 `e2e/projects/seo.spec.ts` (desktop-1440 only: data rules; production server, test branch, `e2eDbLock`, the public fixtures): page metadata and canonical URLs (PRJ-075), the generated share images (`image/png`) and the uploaded one as `og:image`, 404 share images for slugs without a public page, the `CreativeWork` JSON-LD (PRJ-076), sitemap entries and their absence (PRJ-077), the `/admin/seo` issue row (PRJ-078, signed in with the fixture's owner session through `storageState`) and the hero proof stat on `/` (PRJ-080). No Figma layer: these are data assertions. The uploaded share image's bytes cannot be proven end to end (the e2e media host `https://e2e-media.example.test` is answered in the browser by `page.route`, not reachable from the server), so the route that serves them has a unit test (`src/app/(site)/projects/[slug]/opengraph-image.test.tsx`).

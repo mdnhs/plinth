@@ -25,7 +25,6 @@ import { Input } from "@/shared/ui/input";
 import { SearchField } from "@/shared/ui/search-field";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { StatCard } from "@/shared/ui/stat-card";
-import { StatusBadge } from "@/shared/ui/status-badge";
 import { Switch } from "@/shared/ui/switch";
 import { Tab, Tabs } from "@/shared/ui/tab";
 import { Textarea } from "@/shared/ui/textarea";
@@ -73,6 +72,70 @@ function MeterBar({
   );
 }
 
+/** A length cell of the Pages table (2089:16638): "41 / 60" (Mono/Small) over a 96x4 `muted` track, gap 5. */
+function LengthMeter({ value, max }: { value: number; max: number }) {
+  const fill = Math.round(Math.min(1, value / max) * 96);
+  return (
+    <div data-slot="seo-length" className="flex flex-col items-start gap-[5px]">
+      <span className="text-mono-small leading-[normal] whitespace-nowrap text-muted-foreground">
+        {value} / {max}
+      </span>
+      <span aria-hidden="true" className="relative h-1 w-24 overflow-hidden rounded-full bg-muted">
+        <span
+          className={`absolute top-0 left-0 h-1 rounded-full ${value > max ? "bg-warning" : "bg-success"}`}
+          style={{ width: `${fill}px` }}
+        />
+      </span>
+    </div>
+  );
+}
+
+const STATUS_PILLS: Record<
+  SeoDashboardData["pages"][number]["status"],
+  { label: string; pill: string; dot: string; text: string }
+> = {
+  // Each pill keeps its drawn width (Chrome sets these labels up to a pixel narrower than Figma).
+  good: {
+    label: "Good",
+    pill: "min-w-[57px] bg-success-subtle",
+    dot: "bg-success",
+    text: "text-success-strong",
+  },
+  no_description: {
+    label: "No description",
+    pill: "min-w-[107px] bg-destructive-subtle",
+    dot: "bg-destructive",
+    text: "text-destructive-strong",
+  },
+  title_too_long: {
+    label: "Title too long",
+    pill: "min-w-[99px] bg-warning-subtle",
+    dot: "bg-warning",
+    text: "text-foreground",
+  },
+  hidden: {
+    label: "Hidden from Google",
+    pill: "min-w-[134px] bg-muted",
+    dot: "bg-muted-foreground",
+    text: "text-muted-foreground",
+  },
+};
+
+/** The status pill of the Pages table (2089:16648): padding 3/8, gap 6, a 6px dot, Label/Badge Small. */
+function SeoStatusPill({ status }: { status: SeoDashboardData["pages"][number]["status"] }) {
+  const s = STATUS_PILLS[status];
+  return (
+    <span
+      data-slot="seo-status"
+      data-status={status}
+      className={`inline-flex items-center gap-space-1-5 rounded-full px-space-2 py-[3px] text-label-badge-small whitespace-nowrap forced-colors:outline forced-colors:outline-1 ${s.pill} ${s.text}`}
+    >
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${s.dot}`} />
+      {s.label}
+    </span>
+  );
+}
+
 /**
  * `/admin/seo` screen (`SEO-020..031`, Figma `2088:16351`): stats, live SEO rules check,
  * Desktop/Mobile Google preview, indexed pages table, default template/image card, and
@@ -95,6 +158,9 @@ export function SeoDashboard({
   const [pageTab, setPageTab] = useState("all");
   const [pageQuery, setPageQuery] = useState("");
   const [confirmNoIndex, setConfirmNoIndex] = useState(false);
+  // A page row's "In Google" while its save runs (PGS-101): shown at once, put back when the save fails.
+  const [pageIndexed, setPageIndexed] = useState<Record<string, boolean>>({});
+  const [savingPath, setSavingPath] = useState<string | null>(null);
 
   const [savedTemplate, setSavedTemplate] = useState(
     initialData.settings.seo.titleTemplate ?? `%s | ${initialData.settings.title}`,
@@ -155,6 +221,50 @@ export function SeoDashboard({
       setData((prev) => ({ ...prev, settings: res.data }));
     }
     toast({ type: "success", title: successTitle });
+  };
+
+  /**
+   * A registered page row's "In Google" switch (PGS-101): saves the page at once with its version; on success the card
+   * reloads (statuses follow); a 409 reloads the card with the latest page; another failure puts the switch back and
+   * says so.
+   */
+  const togglePageIndexed = async (page: SeoDashboardData["pages"][number], indexed: boolean) => {
+    const target = page.indexedSwitch;
+    if (!target || savingPath) return;
+    setPageIndexed((prev) => ({ ...prev, [page.path]: indexed }));
+    setSavingPath(page.path);
+    const res = await adminFetch(target.href, {
+      method: "PUT",
+      json: { indexed, version: target.version },
+    });
+    const clear = () =>
+      setPageIndexed((prev) => {
+        const next = { ...prev };
+        delete next[page.path];
+        return next;
+      });
+    if (!res.ok && res.kind !== "version_conflict") {
+      setSavingPath(null);
+      clear();
+      if (res.kind !== "unauthorized") showApiErrorToast(res, { subject: page.label });
+      return;
+    }
+    const fresh = await adminFetch<SeoDashboardData>("/api/admin/seo");
+    if (fresh.ok) setData(fresh.data);
+    clear();
+    setSavingPath(null);
+    if (res.ok) {
+      toast({
+        type: "success",
+        title: indexed ? `${page.label} shown in Google` : `${page.label} hidden from Google`,
+      });
+    } else {
+      toast({
+        type: "info",
+        title: `${page.label} changed elsewhere`,
+        description: "The table now shows the latest version.",
+      });
+    }
   };
 
   const handleSaveDefaults = async (event: FormEvent) => {
@@ -483,31 +593,55 @@ export function SeoDashboard({
 
         <div role="tabpanel" aria-label="Filtered pages" className="w-full min-w-0">
           <div className="w-full overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            {/* Pages table 2089:16544 (1102 wide at 1440): Head 2089:16593 (`surface-subtle`, padding 10/24, Label/Group)
+                and rows 2089:16633 (padding 12/24, gap 16): Page (flex), Meta title and Description 150 (Mono/Small
+                count over a 96x4 track), Status 170, In Google 84 (right), Action 40 (32px outline Edit). Cells carry
+                the 16px gaps as 8px side paddings, the row's 24px sides on the first and last cell. */}
+            <table className="w-full border-collapse text-left md:min-w-[720px] md:table-fixed">
+              <colgroup>
+                <col />
+                <col className="hidden md:table-column md:w-[166px]" />
+                <col className="hidden md:table-column md:w-[166px]" />
+                <col className="md:w-[186px]" />
+                <col className="md:w-[100px]" />
+                <col className="hidden md:table-column md:w-[72px]" />
+              </colgroup>
               <thead>
-                <tr className="border-b border-border text-label-group text-muted-foreground uppercase">
-                  <th scope="col" className="px-space-4 py-space-3 sm:px-space-6">
+                <tr
+                  data-slot="seo-pages-head"
+                  className="border-b border-border bg-surface-subtle text-label-group text-muted-foreground uppercase"
+                >
+                  <th scope="col" className="py-[10px] pr-space-2 pl-space-6 font-semibold">
                     Page
                   </th>
-                  <th scope="col" className="hidden px-space-4 py-space-3 md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden px-space-2 md:table-cell py-[10px] font-semibold"
+                  >
                     Meta title
                   </th>
-                  <th scope="col" className="hidden px-space-4 py-space-3 md:table-cell">
+                  <th
+                    scope="col"
+                    className="hidden px-space-2 md:table-cell py-[10px] font-semibold"
+                  >
                     Description
                   </th>
-                  <th scope="col" className="px-space-3 py-space-3 sm:px-space-4">
+                  <th scope="col" className="px-space-2 py-[10px] font-semibold">
                     Status
                   </th>
-                  <th scope="col" className="px-space-4 py-space-3 text-right sm:px-space-6">
+                  <th scope="col" className="px-space-2 py-[10px] text-right font-semibold">
                     In Google
+                  </th>
+                  <th scope="col" className="hidden py-[10px] md:table-cell pr-space-6 pl-space-2">
+                    <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {filteredPages.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="px-space-6 py-space-6 text-center text-caption text-muted-foreground"
                     >
                       No pages match this filter.
@@ -515,44 +649,77 @@ export function SeoDashboard({
                   </tr>
                 ) : (
                   filteredPages.map((page) => (
-                    <tr key={page.path}>
-                      <td className="px-space-4 py-space-4 sm:px-space-6">
-                        <p className="text-label-strong text-foreground">{page.label}</p>
-                        <p className="text-mono-xsmall text-muted-foreground">
-                          {siteDomain}
-                          {page.path === "/" ? "" : page.path}
-                        </p>
+                    <tr
+                      key={page.path}
+                      data-slot="seo-page-row"
+                      data-path={page.path}
+                      className="border-b border-border"
+                    >
+                      <td className="py-space-3 pr-space-2 pl-space-6">
+                        <div className="flex min-w-px flex-col gap-0.5">
+                          <span className="truncate text-label-strong leading-[normal] text-foreground">
+                            {page.label}
+                          </span>
+                          <span className="truncate text-mono-small leading-[normal] text-muted-foreground">
+                            {siteDomain}
+                            {page.path === "/" ? "" : page.path}
+                          </span>
+                        </div>
                       </td>
-                      <td className="hidden px-space-4 py-space-4 text-caption text-muted-foreground md:table-cell">
-                        {page.metaTitle.length} / 60
+                      <td className="hidden px-space-2 md:table-cell py-space-3">
+                        <LengthMeter value={[...page.metaTitle].length} max={60} />
                       </td>
-                      <td className="hidden px-space-4 py-space-4 text-caption text-muted-foreground md:table-cell">
-                        {page.metaDescription.length === 0
-                          ? "Missing"
-                          : `${page.metaDescription.length} / 160`}
+                      <td className="hidden px-space-2 md:table-cell py-space-3">
+                        <LengthMeter value={[...page.metaDescription].length} max={160} />
                       </td>
-                      <td className="px-space-3 py-space-4 sm:px-space-4">
-                        {page.status === "hidden" ? (
-                          <StatusBadge status="hidden" />
-                        ) : page.status === "good" ? (
-                          <StatusBadge status="published" />
-                        ) : (
-                          <StatusBadge status="draft" />
-                        )}
+                      <td className="px-space-2 py-space-3">
+                        {/* Flex boxes, not inline content: a line box would set them on its baseline. */}
+                        <div className="flex">
+                          <SeoStatusPill status={page.status} />
+                        </div>
                       </td>
-                      <td className="px-space-4 py-space-4 text-right sm:px-space-6">
-                        <Switch
-                          checked={page.indexed}
-                          onCheckedChange={(checked) => {
-                            if (!checked) {
-                              setConfirmNoIndex(true);
-                            } else {
-                              void patchSeoSetting({ indexingEnabled: true }, "Indexing enabled");
-                            }
-                          }}
-                          label={`Allow search engines on ${page.label}`}
-                          labelHidden
-                        />
+                      <td className="px-space-2 py-space-3 text-right">
+                        <div className="flex justify-end">
+                          {page.indexedSwitch ? (
+                            <Switch
+                              checked={pageIndexed[page.path] ?? page.indexed}
+                              disabled={!online || savingPath === page.path}
+                              onCheckedChange={(checked) => void togglePageIndexed(page, checked)}
+                              label={`Show ${page.label} in Google`}
+                              labelHidden
+                            />
+                          ) : (
+                            <Switch
+                              checked={page.indexed}
+                              onCheckedChange={(checked) => {
+                                if (!checked) {
+                                  setConfirmNoIndex(true);
+                                } else {
+                                  void patchSeoSetting(
+                                    { indexingEnabled: true },
+                                    "Indexing enabled",
+                                  );
+                                }
+                              }}
+                              label={`Allow search engines on ${page.label}`}
+                              labelHidden
+                            />
+                          )}
+                        </div>
+                      </td>
+                      <td className="hidden py-space-3 md:table-cell pr-space-6 pl-space-2 text-right">
+                        <div className="flex justify-end">
+                          {page.editHref ? (
+                            <Link
+                              href={page.editHref}
+                              aria-label={`Edit ${page.label}`}
+                              data-slot="seo-page-edit"
+                              className="relative inline-flex size-8 items-center justify-center rounded-md border border-input bg-background text-foreground outline-none after:absolute after:-inset-[7px] hover:bg-surface-subtle focus-visible:ring-focus"
+                            >
+                              <Icon name="pencil-edit-02" size={16} />
+                            </Link>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   ))

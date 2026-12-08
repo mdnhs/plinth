@@ -9,6 +9,8 @@ import type { IconName } from "@/shared/ui/icon/icons";
 const MOBILE_SITE_LINKS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/admin/settings#seo", label: "SEO & sharing", icon: "globe-02" },
   { href: "/admin/settings#account", label: "Account & security", icon: "lock" },
+  // PGS-050 (OD-209): the Pages row, in the `109:5477` row look.
+  { href: "/admin/pages", label: "Pages", icon: "file-01" },
   { href: "/admin/seo", label: "SEO", icon: "search-01" },
   { href: "/admin/settings", label: "All settings", icon: "settings-01" },
 ];

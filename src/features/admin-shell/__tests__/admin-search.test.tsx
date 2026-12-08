@@ -41,7 +41,7 @@ describe("AdminSearch", () => {
       expect(screen.getByRole("button", { name: `Remove ${group}` })).toBeInTheDocument();
     }
     await user.type(input, "site");
-    expect(options()).toEqual(["Sections & layout", "SEO", "Settings"]);
+    expect(options()).toEqual(["Sections & layout", "Pages", "SEO", "Settings"]);
     await user.clear(input);
     await user.type(input, "e");
     expect(options()).toContain("Overview");

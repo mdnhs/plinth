@@ -14,6 +14,8 @@ export const ADMIN_PAGE_ROUTES = [
   "/admin/experience/new",
   "/admin/experience/[id]",
   "/admin/messages",
+  "/admin/pages",
+  "/admin/pages/[key]",
   "/admin/profile",
   "/admin/projects",
   "/admin/projects/new",
@@ -25,9 +27,19 @@ export const ADMIN_PAGE_ROUTES = [
   "/admin/stack",
 ] as const;
 
-const PATTERNS = ADMIN_PAGE_ROUTES.map(
-  (route) => new RegExp(`^${route.replace(/\[[^\]/]+\]/g, "[^/]+")}$`),
-);
+/** The page keys of `/admin/pages/[key]` (PGS-037): `/admin/pages/contact` is the admin 404. Equals `PAGE_KEYS`. */
+export const ADMIN_PAGE_KEYS = ["about", "privacy", "terms", "not_found"] as const;
+
+/** Dynamic segments that take only fixed values; every other `[param]` is any one segment. */
+const ROUTE_PARAM_VALUES: Partial<Record<(typeof ADMIN_PAGE_ROUTES)[number], readonly string[]>> = {
+  "/admin/pages/[key]": ADMIN_PAGE_KEYS,
+};
+
+const PATTERNS = ADMIN_PAGE_ROUTES.map((route) => {
+  const values = ROUTE_PARAM_VALUES[route];
+  const segment = values ? `(?:${values.join("|")})` : "[^/]+";
+  return new RegExp(`^${route.replace(/\[[^\]/]+\]/g, segment)}$`);
+});
 
 /** Whether an admin pathname (no query, an optional trailing slash) is one of the admin pages. */
 export function isAdminPagePath(pathname: string): boolean {

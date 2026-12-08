@@ -17,6 +17,11 @@ export type AdminSaveBarProps = {
   onPublish?: () => void;
   /** Saving is impossible right now (offline, ADM-064): Save draft and Publish are disabled. */
   disabled?: boolean;
+  /**
+   * One primary button (calling `onPublish`) instead of Save draft + Publish, for a form whose Save publishes
+   * (PGS-033, OD-158, OD-210): enabled only while there is something to save. Undrawn: the Publish button of `87:730`.
+   */
+  single?: { label: string; busyLabel: string };
   className?: string;
 };
 
@@ -35,6 +40,7 @@ export function AdminSaveBar({
   onSaveDraft,
   onPublish,
   disabled = false,
+  single,
   className,
 }: AdminSaveBarProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -119,12 +125,20 @@ export function AdminSaveBar({
       <Button variant="ghost" disabled={!isDirty} onClick={onDiscard}>
         Discard
       </Button>
-      <Button variant="outline" disabled={!isDirty || disabled} onClick={onSaveDraft}>
-        Save draft
-      </Button>
-      <Button variant="primary" disabled={isSaving || disabled} onClick={onPublish}>
-        {isSaving ? "Publishing…" : "Publish"}
-      </Button>
+      {single ? (
+        <Button variant="primary" disabled={!isDirty || disabled} onClick={onPublish}>
+          {isSaving ? single.busyLabel : single.label}
+        </Button>
+      ) : (
+        <>
+          <Button variant="outline" disabled={!isDirty || disabled} onClick={onSaveDraft}>
+            Save draft
+          </Button>
+          <Button variant="primary" disabled={isSaving || disabled} onClick={onPublish}>
+            {isSaving ? "Publishing…" : "Publish"}
+          </Button>
+        </>
+      )}
     </div>
   );
 }

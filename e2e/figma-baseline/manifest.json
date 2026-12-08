@@ -1622,5 +1622,15 @@
     "name": "pages-footer-bottom",
     "nodeId": "65:4974",
     "project": "mobile-390"
+  },
+  {
+    "name": "pages-seo-row-about",
+    "nodeId": "2089:16633",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "pages-seo-row-privacy",
+    "nodeId": "2089:16736",
+    "project": "desktop-1440"
   }
 ]

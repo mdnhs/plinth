@@ -199,9 +199,10 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   await page.reload();
   await expect(page.getByText(/last checked/i)).toBeVisible();
 
-  // Save Defaults fixes empty description -> Run SEO check improves score to 88 / 100 (7 of 8 checks: the six
-  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, and the Projects
-  // projects-meta-description rule, PRJ-078, which both pass with no roles or projects).
+  // Save Defaults fixes empty description -> Run SEO check improves score to 91 / 100 (10 of 11 checks: the six
+  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, the Projects
+  // projects-meta-description rule, PRJ-078, and the three pages-meta-description rules, PGS-102, which all pass
+  // with no roles, projects or pages).
   await page.getByLabel("Title template").fill("%s — Plinth Studio");
   await page
     .getByLabel("Default description")
@@ -214,8 +215,8 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Run SEO check" }).click();
-  await expect(page.getByText("7 of 8 checks passed")).toBeVisible();
-  await expect(page.getByText("88 / 100")).toBeVisible();
+  await expect(page.getByText("10 of 11 checks passed")).toBeVisible();
+  await expect(page.getByText("91 / 100")).toBeVisible();
 
   // Disable indexing via confirmation dialog -> live GET /robots.txt returns Disallow: / and GET / contains noindex (SEO-030).
   await page.getByRole("switch", { name: "Let search engines index the site" }).click();
