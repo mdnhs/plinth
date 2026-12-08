@@ -10,6 +10,7 @@ import {
   toNavbarProfile,
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
+import { contactHref, getLetsTalkHome, LetsTalkSection } from "@/features/messages";
 import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
 import {
   getHomepageLayout,
@@ -49,12 +50,13 @@ async function homeSections(
   education: EducationHomeView,
 ): Promise<HomeSection[]> {
   const has = (type: SectionType) => rendered.some((section) => section.id === type);
-  const [timeline, projects, stack, blog, testimonials] = await Promise.all([
+  const [timeline, projects, stack, blog, testimonials, letsTalk] = await Promise.all([
     has("experience") ? getExperienceTimeline() : null,
     has("projects") ? getHomeProjects() : null,
     has("stack") ? getTechStackHome() : null,
     has("blog") ? getBlogHome() : null,
     has("testimonials") ? getTestimonialsHome() : null,
+    has("contact") ? getLetsTalkHome() : null,
   ]);
   const sections: HomeSection[] = [];
   for (const { id } of rendered) {
@@ -113,6 +115,14 @@ async function homeSections(
         node: <BlogSection key={id} posts={blog.posts} title={title} intro={intro} />,
       });
     }
+    if (id === "contact" && letsTalk?.visible) {
+      // MSG-070: the Let's Talk block when MSG-011 has content; present by the Messages presence provider (MSG-044).
+      // Not in the navbar's section links (`inNav: false`): Contact Me points here instead (MSG-043).
+      sections.push({
+        id,
+        node: <LetsTalkSection key={id} content={letsTalk.content} title={title} intro={intro} />,
+      });
+    }
   }
   return sections;
 }
@@ -136,8 +146,18 @@ export default async function HomePage() {
     );
   }
   // The layout read above is the one the presence registry uses, so both see the same section list.
-  const rendered = await getRenderedSections({ readLayout: async () => layout });
+  const [rendered, provided] = await Promise.all([
+    getRenderedSections({ readLayout: async () => layout }),
+    contactHref(),
+  ]);
   const sections = await homeSections(rendered, layout.sections, education);
+  // MSG-043: Contact Me, the 390 mail button, the menu's "Let’s Talk" and the hero CTA go to the section on this page
+  // while it renders, else to the contact link (the Contact page), else they are left out.
+  const contactTarget = sections.some((s) => s.id === "contact")
+    ? "#contact"
+    : provided === "/contact"
+      ? "/contact"
+      : undefined;
   // EDU-075: the credentials of the rendered section only (off with the SEO "Structured data" switch, OD-81).
   const educationJsonLd =
     settings.seo.structuredDataEnabled && sections.some((s) => s.id === "education")
@@ -151,6 +171,7 @@ export default async function HomePage() {
         sections={navbarSectionsOf(rendered)}
         profile={toNavbarProfile(profile)}
         resumeHref={profile.resumeUrl}
+        contactHref={contactTarget}
       />
       {educationJsonLd ? <JsonLd data={educationJsonLd} /> : null}
       <main>
@@ -158,6 +179,7 @@ export default async function HomePage() {
           profile={profile}
           accent={settings.accent as ThemeAccent}
           proofStats={proofStats}
+          contactHref={contactTarget}
         />
         {sections.map((s) => s.node)}
       </main>

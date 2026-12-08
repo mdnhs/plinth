@@ -24,6 +24,44 @@ describe("toast() and Toaster", () => {
     expect(within(region()).getByRole("status").textContent).toContain("Experience published");
   });
 
+  it("[MSG-056] an action marked offlineDisabled is disabled while the browser is offline and enabled again online", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(<Toaster />);
+    act(() => {
+      toast({
+        type: "success",
+        title: "Message deleted",
+        description: "From Sample sender A.",
+        action: { label: "Undo", onClick: () => {}, offlineDisabled: true },
+      });
+    });
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    online.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+    online.mockRestore();
+  });
+
+  it("[MSG-090] a description can hold markup (the inbox isolates a sender's name in <bdi>)", () => {
+    render(<Toaster />);
+    act(() => {
+      toast({
+        type: "success",
+        title: "Message deleted",
+        description: (
+          <>
+            From <bdi>Sample sender A</bdi>.
+          </>
+        ),
+      });
+    });
+    expect(document.querySelector('[data-slot="toast-description"] bdi')?.textContent).toBe(
+      "Sample sender A",
+    );
+  });
+
   it("[DSN-068] an error toast is an alert", () => {
     render(<Toaster />);
     act(() => void toast({ type: "error", title: "Could not save" }));

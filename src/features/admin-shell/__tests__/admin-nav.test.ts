@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADMIN_JUMP_TARGETS,
   ADMIN_MOBILE_TABS,
   ADMIN_NAV_GROUPS,
   ADMIN_PRIMARY_ITEM,
   breadcrumbForPath,
+  isRootMobilePath,
   mobileTabIdForPath,
+  mobileTitleForPath,
   mobileTrailingForPath,
 } from "../lib/admin-nav";
 
@@ -66,5 +69,16 @@ describe("admin navigation config", () => {
       icon: "plus-sign",
       href: "/admin/testimonials?edit=new",
     });
+  });
+
+  it("[MSG-086] the admin search lists the Messages page once and no message content", () => {
+    const hits = ADMIN_JUMP_TARGETS.filter((t) => t.href.startsWith("/admin/messages"));
+    expect(hits).toEqual([expect.objectContaining({ label: "Messages", href: "/admin/messages" })]);
+  });
+
+  it("[MSG-065] the Inbox root app bar on /admin/messages is titled Messages", () => {
+    expect(isRootMobilePath("/admin/messages")).toBe(true);
+    expect(breadcrumbForPath("/admin/messages").page).toBe("Messages");
+    expect(mobileTitleForPath("/admin/messages")).toBe("Messages");
   });
 });

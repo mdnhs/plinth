@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Fixed owner-scoped configurable section types (`SEC-001`, OD-75). Hero is locked first and never stored. New types are
+ * Fixed owner-scoped configurable section types (`SEC-001`, OD-75; `contact` is Let's Talk, MSG-040). Hero is locked first and never stored. New types are
  * appended (TST-025): a stored layout without one reads it appended at the end, visible (`normalizeSections`).
  */
 export const sectionTypes = [
@@ -12,6 +12,7 @@ export const sectionTypes = [
   "education",
   "blog",
   "testimonials",
+  "contact",
 ] as const;
 
 export type SectionType = (typeof sectionTypes)[number];

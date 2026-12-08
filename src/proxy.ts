@@ -3,6 +3,7 @@ import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/feature
 import { blogRouteDecision } from "@/features/blog/proxy";
 import { experienceRouteDecision } from "@/features/experience";
 import { pageRouteDecision } from "@/features/pages/proxy";
+import { contactRouteDecision } from "@/features/messages/proxy";
 import { projectRouteDecision } from "@/features/projects/proxy";
 import { isProduction } from "@/server/env";
 
@@ -27,8 +28,10 @@ import { isProduction } from "@/server/env";
  * 6. Blog post URLs (/blog/<slug>; BLG-071): the same, from `blogRouteDecision` with the visibility module's time rule
  *    (an unknown, draft or not-yet-due slug is a real 404; an old slug of a public post a 308). `/blog` itself is not
  *    checked: with no public post it answers 200 with the empty state (BLG-066).
- * The matcher covers only /dev, /admin, the experience, the projects, the three page URLs and the blog post URLs; the
- * pages keep their cached HTML (SET-010).
+ * 7. The Contact page (/contact, MSG-080, OD-252): the same, from `contactRouteDecision` (switched off or no Let's Talk
+ *    content is a real 404; anything below /contact is a 404 without a read).
+ * The matcher covers only /dev, /admin, the experience, the projects, the three page URLs, the blog post URLs and the
+ * contact URLs; the pages keep their cached HTML (SET-010).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -54,6 +57,8 @@ export async function proxy(request: NextRequest) {
   if (page) return answer(request, page, "/", "/_pages-not-found");
   const blog = await blogRouteDecision(pathname);
   if (blog) return answer(request, blog, "/blog", "/_blog-not-found");
+  const contact = await contactRouteDecision(pathname);
+  if (contact) return answer(request, contact, "/contact", "/_contact-not-found");
   return NextResponse.next();
 }
 
@@ -91,5 +96,7 @@ export const config = {
     "/privacy",
     "/terms",
     "/blog/:slug",
+    "/contact",
+    "/contact/:path*",
   ],
 };

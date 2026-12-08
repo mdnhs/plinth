@@ -46,7 +46,8 @@ export type TokenName =
   | "chart-heat-1"
   | "chart-heat-2"
   | "chart-heat-3"
-  | "chart-heat-4";
+  | "chart-heat-4"
+  | "tint-blue";
 
 /** The Figma text styles, as `text-<name>` utilities. */
 export type TextStyleName =

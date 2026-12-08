@@ -32,7 +32,7 @@ describe("section inNav", () => {
   it("[TST-027] testimonials is not in the navbar; every other section type is", () => {
     expect(SECTION_META.testimonials.inNav).toBe(false);
     expect(isInNav(SECTION_META.testimonials)).toBe(false);
-    for (const type of sectionTypes.filter((t) => t !== "testimonials")) {
+    for (const type of sectionTypes.filter((t) => t !== "testimonials" && t !== "contact")) {
       expect(SECTION_META[type].inNav).toBeUndefined();
       expect(isInNav(SECTION_META[type])).toBe(true);
     }
@@ -48,6 +48,40 @@ describe("section inNav", () => {
     expect(navbarSectionsOf(rendered)).toEqual([
       { id: "experience", label: "Experience" },
       { id: "projects", label: "Projects" },
+      { id: "stack", label: "Stack" },
+    ]);
+  });
+});
+
+describe("the contact section type", () => {
+  it("[MSG-040] SECTION_META.contact: Let's Talk, nav label Contact, mail-01, /admin/settings#contact, not in the navbar", () => {
+    expect(SECTION_META.contact).toEqual({
+      type: "contact",
+      label: "Let's Talk",
+      shortLabel: "Let's Talk",
+      navLabel: "Contact",
+      icon: "mail-01",
+      editHref: "/admin/settings#contact",
+      inNav: false,
+    });
+  });
+
+  it("[MSG-040] isInNav is false for contact and true for the existing section types", () => {
+    expect(isInNav(SECTION_META.contact)).toBe(false);
+    for (const type of ["experience", "github", "projects", "stack", "education", "blog"] as const) {
+      expect(isInNav(SECTION_META[type])).toBe(true);
+    }
+    expect(sectionTypes.filter((type) => !isInNav(SECTION_META[type]))).toContain("contact");
+  });
+
+  it("[MSG-040] the navbar list builder leaves contact out and keeps the page order", () => {
+    const rendered = [
+      { type: "experience", id: "experience", label: "Experience" },
+      { type: "stack", id: "stack", label: "Stack" },
+      { type: "contact", id: "contact", label: "Contact" },
+    ] as const;
+    expect(navbarSectionsOf(rendered)).toEqual([
+      { id: "experience", label: "Experience" },
       { id: "stack", label: "Stack" },
     ]);
   });

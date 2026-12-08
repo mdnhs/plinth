@@ -31,7 +31,20 @@ type ItemProps = {
   onRemove: (id: string, hadFocus: boolean) => void;
 };
 
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+const readOnline = () => navigator.onLine;
+const serverOnline = () => true;
+
 function ToasterItem({ item, paused, onRemove }: ItemProps) {
+  // An action that needs the server (offlineDisabled) is disabled while the browser is offline.
+  const online = useSyncExternalStore(subscribeOnline, readOnline, serverOnline);
   const remaining = useRef(TOAST_DURATION);
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -65,6 +78,7 @@ function ToasterItem({ item, paused, onRemove }: ItemProps) {
             : undefined
         }
         onDismiss={remove}
+        actionDisabled={Boolean(action?.offlineDisabled) && !online}
       />
     </li>
   );

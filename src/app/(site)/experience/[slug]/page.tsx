@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { ExperienceDetail, getExperienceDetail } from "@/features/experience";
+import { contactHref } from "@/features/messages";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { buildMetadata } from "@/features/seo";
 
@@ -46,6 +47,8 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
       {profile ? (
         <HomeTopBar
           profile={toNavbarProfile(profile)}
+          // MSG-043: Contact Me follows the contact link (the Contact page, or the home section).
+          contactHref={(await contactHref()) ?? undefined}
           resumeHref={profile.resumeUrl}
           hideMissingResume
           tabletPadding={24}

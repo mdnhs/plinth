@@ -72,6 +72,16 @@ export const SECTION_META: Record<SectionType, SectionMeta> = {
     editHref: "/admin/testimonials",
     inNav: false,
   },
+  contact: {
+    type: "contact",
+    label: "Let's Talk",
+    shortLabel: "Let's Talk",
+    navLabel: "Contact",
+    icon: "mail-01",
+    editHref: "/admin/settings#contact",
+    // The navbar has its own Contact Me button and the mobile menu its own Let’s Talk row (MSG-040, MSG-043).
+    inNav: false,
+  },
 };
 
 export function moveSection<T>(list: readonly T[], from: number, to: number): T[] {

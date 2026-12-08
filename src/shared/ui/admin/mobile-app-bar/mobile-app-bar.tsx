@@ -10,6 +10,8 @@ import type { IconName } from "@/shared/ui/icon/icons";
 
 /** The Detail bar's one action (Figma "Trailing"): a link, an external link (new tab) or a disabled button. */
 export type MobileTrailingAction = {
+  /** An id for the button (a page returns the focus to it, MSG-096). */
+  id?: string;
   label: string;
   icon: IconName;
   href?: string;
@@ -208,6 +210,7 @@ function TrailingAction({
   return (
     <button
       type="button"
+      id={action.id}
       aria-label={action.label}
       aria-expanded={action.expanded}
       aria-controls={action.controls}

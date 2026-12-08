@@ -305,8 +305,11 @@ test("[EDU-060] the Education section renders at its layout position and the nav
   await revalidateTestimonials(api);
   await deleteBlogPosts(db, api);
   await openHome(page);
+  // Let's Talk renders last whenever the sample contact content exists (MSG-070, e2e/contact): not this spec's subject.
   const order = () =>
-    page.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.id));
+    page.evaluate(() =>
+      [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
+    );
   // Default layout: experience, github, projects, stack, education, blog (sections without content are skipped).
   expect(await order()).toEqual(["hero", "experience", "projects", "education"]);
   await expect(page.locator("#education")).toHaveClass(/scroll-mt-14/);

@@ -5,6 +5,7 @@ import {
   getExperienceTimeline,
   PageRow,
 } from "@/features/experience";
+import { contactHref } from "@/features/messages";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { getHomepageLayout, SECTION_META } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
@@ -40,6 +41,8 @@ export default async function ExperiencePage() {
       {profile ? (
         <HomeTopBar
           profile={toNavbarProfile(profile)}
+          // MSG-043: Contact Me follows the contact link (the Contact page, or the home section).
+          contactHref={(await contactHref()) ?? undefined}
           resumeHref={profile.resumeUrl}
           hideMissingResume
           tabletPadding={24}

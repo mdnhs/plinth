@@ -147,7 +147,7 @@ export function GeneralCard({ settings, siteDomain, onSaved }: GeneralCardProps)
             type="email"
             leadingIcon="mail-01"
             placeholder="hello@example.com"
-            helper="Shown in Let's Talk and the footer."
+            helper="Shown in Let’s Talk."
             value={contactEmail}
             error={errors.contactEmail}
             disabled={saving}

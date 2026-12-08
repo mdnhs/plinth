@@ -52,6 +52,15 @@ import {
   publicTestimonialRoutes,
   type TestimonialDeps,
 } from "@/features/testimonials";
+// Importing the feature also registers its slice hooks: the unread nav badge, the Sections summary, the sitemap entry
+// and the Overview source (MSG-059, MSG-082, MSG-085, MSG-087).
+import {
+  adminContactSettingsRoutes,
+  adminMessageRoutes,
+  messagesAdminNoStore,
+  publicContactRoutes,
+  type MessagesDeps,
+} from "@/features/messages";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -103,6 +112,8 @@ type AppDeps = {
   blog?: BlogDeps;
   /** Testimonials collaborators; tests bind them to the test database / fake storage. */
   testimonials?: TestimonialDeps;
+  /** Messages and contact collaborators; tests bind them to fakes or the test database. */
+  messages?: MessagesDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -122,6 +133,7 @@ export function createApp({
   pages = {},
   blog = {},
   testimonials = {},
+  messages = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -141,6 +153,8 @@ export function createApp({
     new Hono<AppEnv>({ strict: false })
       .basePath("/api")
       .use(requestId())
+      // Every messages admin answer is private, no-store: the guard's refusals and the limiter's 429 too (MSG-030).
+      .use(messagesAdminNoStore())
       .use(memoryRateLimit({ exempt: ["/api/health"] }))
       .get("/health", async (c) => {
         const up = await checkDb();
@@ -160,6 +174,7 @@ export function createApp({
       .route("/footer", publicFooterRoutes(pages))
       .route("/blog", publicBlogRoutes(blog))
       .route("/testimonials", publicTestimonialRoutes(testimonials))
+      .route("/contact", publicContactRoutes(messages))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -177,6 +192,8 @@ export function createApp({
       .route("/admin/pages", adminPagesRoutes(auth, pages))
       .route("/admin/blog", adminBlogRoutes(auth, blog))
       .route("/admin/testimonials", adminTestimonialRoutes(auth, testimonials))
+      .route("/admin/messages", adminMessageRoutes(auth, messages))
+      .route("/admin/contact-settings", adminContactSettingsRoutes(auth, messages))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

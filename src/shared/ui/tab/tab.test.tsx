@@ -67,6 +67,38 @@ describe("Tab", () => {
     expect(tab.querySelector("[data-slot=tab-count]")!.className).toContain("text-foreground");
   });
 
+  it("[MSG-050] the Messages toolbar tabs sit 24 apart (95:2325); the default row keeps 20", () => {
+    const { unmount } = render(
+      <Tabs value="a" onValueChange={() => {}} label="Inbox" gap={24}>
+        <Tab value="a">A</Tab>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tablist").className.split(/\s+/)).toContain("gap-space-6");
+    unmount();
+    render(
+      <Tabs value="a" onValueChange={() => {}} label="Inbox">
+        <Tab value="a">A</Tab>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tablist").className.split(/\s+/)).toContain("gap-space-5");
+  });
+
+  it("[MSG-096] countLabel adds visually hidden words after the count, so the tab's text is 'New,' + '2 messages'", () => {
+    render(
+      <Tabs value="new" onValueChange={() => {}} label="Message status">
+        <Tab value="new" count={2} countLabel="messages">
+          New<span className="sr-only">,</span>
+        </Tab>
+      </Tabs>,
+    );
+    // Chrome reads "New, 2 messages" (the flex items are separate words; the e2e asserts the name there); jsdom
+    // joins the parts without spaces, so the structure is checked here.
+    const tab = screen.getByRole("tab");
+    expect(tab.textContent).toBe("New,2 messages");
+    expect(tab.querySelector('[data-slot="tab-count"]')?.textContent).toBe("2 messages");
+    expect(tab.querySelector('[data-slot="tab-count"] .sr-only')?.textContent).toBe(" messages");
+  });
+
   it("[DSN-098] tablist: one tab in the tab order (roving tabindex), selected tab is tabbable", () => {
     render(<Live />);
     expect(screen.getByRole("tablist", { name: "Messages" })).toBeTruthy();

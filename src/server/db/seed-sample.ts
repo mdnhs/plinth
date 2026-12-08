@@ -1,11 +1,12 @@
 import { toPlainText } from "../../shared/lib/rich-text/plain-text";
 import { RICH_TEXT_MAX_CHARS } from "../../shared/lib/rich-text/schema";
 import type { Db } from "./client";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { RichTextBlock, RichTextDoc } from "../../shared/lib/rich-text/types";
 import {
   blogPost,
   type BlogPostSnapshotRow,
+  contactSettings,
   education,
   experience,
   type ExperienceGalleryItemRow,
@@ -16,6 +17,7 @@ import {
   project,
   type ProjectSnapshotRow,
   sitePages,
+  siteSettings,
   techStackGroups,
   techStackSettings,
   technologies,
@@ -715,6 +717,47 @@ export const SAMPLE_TESTIMONIALS_SECTION = {
   intro: "What teammates and clients say about working with me.",
 } as const;
 
+/** The sample contact email (MSG-002, OD-241), as drawn in the Direct inbox (`36:238`); stored in site settings. */
+export const SAMPLE_CONTACT_EMAIL = "hello@alexrivera.dev";
+
+/** The sample "Good to know" body of the Contact page, as drawn (`2022:1629`). */
+const SAMPLE_CONTACT_PAGE_BODY: RichTextDoc = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Good to know" }] },
+    {
+      type: "bulletList",
+      content: [
+        "Open to full-time roles and freelance projects",
+        "Based in Lisbon (WET), happy to overlap with US and EU hours",
+        "Most freelance projects run 4–12 weeks",
+      ].map((text) => ({ type: "listItem" as const, content: [paragraph(text)] })),
+    },
+  ],
+};
+
+/**
+ * The sample contact settings (MSG-002, OD-241): the drawn Let's Talk availability line and Book a call link
+ * (`125:1297`, a `.test` URL), the drawn topics and quick replies (`99:3684`, `95:2307`) and the drawn Contact page
+ * (`2022:1616`, `2022:1627`). Everything else keeps the defaults.
+ */
+export const SAMPLE_CONTACT_SETTINGS = {
+  replyTimeLabel: "Usually replies within 24 hours",
+  bookCallLabel: "Book a 15-min call",
+  bookCallUrl: "https://cal.example.test/alex/15min",
+  topics: ["Job", "Freelance", "Collaboration", "Speaking", "Just saying hi"],
+  quickReplies: ["Thanks, will reply soon", "Let’s schedule a call"],
+  pageTitle: "Let’s talk",
+  pageIntro: "Tell me about your project, role or idea. I usually reply within 24 hours.",
+  pageBody: SAMPLE_CONTACT_PAGE_BODY,
+} as const;
+
+/** The sample title and intro of the home Let's Talk section (MSG-070, OD-104), as drawn (`55:335`). */
+export const SAMPLE_CONTACT_SECTION = {
+  title: "Let's Talk",
+  intro: "Have a role or project in mind? I usually reply within 24 hours.",
+} as const;
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -803,10 +846,47 @@ async function seedSampleTechStack(db: Db): Promise<void> {
   });
 }
 
-/** The sample title and intro each layout entry gets (TEC-060, TST-060), by section type. */
+/**
+ * Inserts the sample contact settings row when there is none and sets the sample contact email when none is set (the
+ * layout's `contact` entry gets its sample title and intro in `seedSampleSections`). Idempotent: an owner-set or
+ * test-set value is never overwritten. A database without the contact settings table is skipped with a warning.
+ */
+async function seedSampleContact(db: Db): Promise<void> {
+  try {
+    await db.select({ id: contactSettings.id }).from(contactSettings).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample contact skipped: the contact settings table is missing (run the migrations)",
+    );
+    return;
+  }
+  const { pageBody, topics, quickReplies, ...rest } = SAMPLE_CONTACT_SETTINGS;
+  const now = new Date();
+  await db
+    .insert(contactSettings)
+    .values({
+      id: 1,
+      ...rest,
+      topics: [...topics],
+      quickReplies: [...quickReplies],
+      pageBody: structuredClone(pageBody),
+      pageBodyText: toPlainText(pageBody, RICH_TEXT_MAX_CHARS),
+      pageContentUpdatedAt: now,
+      version: 1,
+    })
+    .onConflictDoNothing();
+  await db
+    .update(siteSettings)
+    .set({ contactEmail: SAMPLE_CONTACT_EMAIL })
+    .where(and(eq(siteSettings.id, 1), isNull(siteSettings.contactEmail)));
+}
+
+/** The sample title and intro each layout entry gets (TEC-060, TST-060, MSG-070), by section type. */
 const SAMPLE_SECTION_TEXTS = {
   stack: SAMPLE_TECH_STACK_SECTION,
   testimonials: SAMPLE_TESTIMONIALS_SECTION,
+  contact: SAMPLE_CONTACT_SECTION,
 } as const;
 
 /**
@@ -859,19 +939,24 @@ async function seedSampleBlog(db: Db): Promise<void> {
 }
 
 /**
- * Gives the layout's `stack` and `testimonials` entries their sample title and intro when an entry has neither
- * (TEC-060, TST-060) and its `blog` entry the sample intro and `/blog` lead when it has neither (OD-206), so an
- * owner-set or test-set value is never overwritten. A layout stored before the `testimonials` type existed gets the
- * entry appended (visible, last), as the layout read does (TST-026). One layout write (the version moves by one at
+ * Gives the layout's `stack`, `testimonials` and `contact` entries their sample title and intro when an entry has
+ * neither (TEC-060, TST-060, MSG-070) and its `blog` entry the sample intro and `/blog` lead when it has neither (OD-206), so an
+ * owner-set or test-set value is never overwritten. A layout stored before the `testimonials` or `contact` type
+ * existed gets the entry appended (visible, last), as the layout read does (TST-026, MSG-041). One layout write (the version moves by one at
  * most). Idempotent; does nothing without a layout row (the default seed creates it).
  */
 async function seedSampleSections(db: Db): Promise<void> {
   const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
   if (!layout) return;
   type Entry = (typeof layout.sections)[number];
-  const sections: Entry[] = layout.sections.some((section) => section.type === "testimonials")
-    ? layout.sections
-    : [...layout.sections, { type: "testimonials", visible: true }];
+  // Types a layout stored before their slice lacks, appended visible in type order (TST-026, MSG-041).
+  const missing = (["testimonials", "contact"] as const).filter(
+    (type) => !layout.sections.some((section) => section.type === type),
+  );
+  const sections: Entry[] = [
+    ...layout.sections,
+    ...missing.map((type) => ({ type, visible: true })),
+  ];
   const sampleText = (section: Entry) => {
     if (section.type === "blog") {
       return section.intro === undefined && section.listIntro === undefined
@@ -977,7 +1062,9 @@ export async function seedSample(db: Db): Promise<void> {
   await seedSampleBlog(db);
   // After the blog, so a database without the testimonials table still gets everything else.
   await seedSampleTestimonials(db);
-  // The sample Tech stack, Testimonials and Blog section titles and intros on the homepage layout.
+  // Before the section texts; a database without the contact settings table still gets everything else.
+  await seedSampleContact(db);
+  // The sample Tech stack, Testimonials, Let's Talk and Blog section titles and intros on the homepage layout.
   await seedSampleSections(db);
   // Last, so a database without the Pages tables still gets everything else.
   await seedSamplePages(db);

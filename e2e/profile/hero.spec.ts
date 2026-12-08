@@ -328,10 +328,10 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
   // The bar slides in (reveal transition): wait for it to settle before reading its box.
   await expect.poll(async () => (await visibleBar.boundingBox())!.y).toBe(0);
   expect((await visibleBar.boundingBox())!.height).toBe(56);
-  // The sample seed publishes three shown roles: Experience is the only section after the hero (EXP-060), and the
-  // navbar links exactly it.
+  // The sample seed publishes three shown roles and the sample contact content: Experience and Let's Talk follow the
+  // hero (EXP-060, MSG-070), and the navbar links only Experience (the contact section is `inNav: false`, MSG-043).
   expect(await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id))).toEqual(
-    ["hero", "experience"],
+    ["hero", "experience", "contact"],
   );
   if (!mobile)
     expect(

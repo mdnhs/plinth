@@ -38,10 +38,13 @@ export function roleLine(t: { authorRole: string; company: string }): string {
   return [t.authorRole.trim(), t.company.trim()].filter(Boolean).join(" · ");
 }
 
-const TINTS: readonly AvatarTint[] = ["brand", "warning", "muted"];
+/** The three Testimonials fills (TST-009); `blue` is the Messages inbox fill only. */
+export type TestimonialTint = Exclude<AvatarTint, "blue">;
+
+const TINTS: readonly TestimonialTint[] = ["brand", "warning", "muted"];
 
 /** The initials fill by display index, as drawn left to right: brand, warning, muted, then again (TST-009). */
-export function avatarTint(index: number): AvatarTint {
+export function avatarTint(index: number): TestimonialTint {
   return TINTS[((index % TINTS.length) + TINTS.length) % TINTS.length]!;
 }
 

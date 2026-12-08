@@ -1,17 +1,25 @@
+import type { ReactNode } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
 
 export type ToastType = "success" | "error" | "info";
-export type ToastAction = { label: string; onClick: () => void };
+export type ToastAction = {
+  label: string;
+  onClick: () => void;
+  /** Disabled while the browser is offline (an action that needs the server, such as Undo, MSG-056). */
+  offlineDisabled?: boolean;
+};
 
 export type ToastProps = {
   type: ToastType;
   title: string;
-  description?: string;
+  description?: ReactNode;
   /** Figma "Action" (shown in every Type, "include Undo for destructive actions"). */
   action?: ToastAction;
   /** Shows the Figma Close (16px cancel-01) as a "Dismiss notification" button. */
   onDismiss?: () => void;
+  /** Renders the action disabled (the Toaster sets it from `offlineDisabled` and the connection). */
+  actionDisabled?: boolean;
 };
 
 // Figma icons and colours per Type (get_variable_defs on 87:839, 87:850, 87:862).
@@ -34,7 +42,7 @@ const focus =
  * heights; Chrome's `normal` is fractional, so both are pinned); "Undo" in Label/Strong (19px line);
  * a 16px `muted-foreground` Close. Errors are alerts, the other types status messages.
  */
-export function Toast({ type, title, description, action, onDismiss }: ToastProps) {
+export function Toast({ type, title, description, action, onDismiss, actionDisabled }: ToastProps) {
   const { icon, className } = types[type];
   return (
     <div
@@ -64,7 +72,8 @@ export function Toast({ type, title, description, action, onDismiss }: ToastProp
           type="button"
           data-slot="toast-action"
           onClick={action.onClick}
-          className={`shrink-0 cursor-pointer text-label-strong leading-[19px] whitespace-nowrap text-foreground ${focus}`}
+          disabled={actionDisabled}
+          className={`shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 text-label-strong leading-[19px] whitespace-nowrap text-foreground ${focus}`}
         >
           {action.label}
         </button>

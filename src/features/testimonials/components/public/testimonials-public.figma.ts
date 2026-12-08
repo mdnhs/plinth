@@ -89,7 +89,10 @@ export const DRAWN_CARDS: Record<Width, { width: number; height: number; quote: 
 export const roleLinesOf = (w: Width, index: number) => (w >= 1440 && index === 1 ? 2 : 1);
 
 /** The tint fill of the initials Avatar by display index (TST-009): `brand-muted`, `warning-subtle`, `muted`. */
-export const TINT_FILL: Record<AvatarTint, "brand-muted" | "warning-subtle" | "muted"> = {
+export const TINT_FILL: Record<
+  Exclude<AvatarTint, "blue">,
+  "brand-muted" | "warning-subtle" | "muted"
+> = {
   brand: "brand-muted",
   warning: "warning-subtle",
   muted: "muted",

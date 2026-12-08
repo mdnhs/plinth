@@ -51,7 +51,7 @@ for (const file of files(appDir)) {
 // renders per request from the tagged cached read (partial prerendering). PRJ-070: the same for Projects. BLG-071: the
 // same for the Blog (`/blog` static, a post page a prerendered shell).
 // PGS-113: the global 404 (`src/app/global-not-found.tsx`, built as `/_not-found`) and the About, Privacy and Terms
-// pages are prerendered too.
+// pages are prerendered too. MSG-076: the Contact page is static too (its form reads ?step in the browser only).
 const STATIC_SHELL_ROUTES = [
   "/",
   "/experience",
@@ -61,6 +61,7 @@ const STATIC_SHELL_ROUTES = [
   "/about",
   "/privacy",
   "/terms",
+  "/contact",
 ];
 const PARTIAL_SHELL_ROUTES = ["/experience/[slug]", "/projects/[slug]", "/blog/[slug]"];
 for (const route of STATIC_SHELL_ROUTES) {

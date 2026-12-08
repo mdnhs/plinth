@@ -118,6 +118,7 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
       { type: "education", visible: false },
       { type: "blog", visible: true },
       { type: "testimonials", visible: false },
+      { type: "contact", visible: false },
     ] as const;
 
     const firstPut = await app.request("/api/admin/sections", {
@@ -134,7 +135,7 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
     const invalidPut = await app.request("/api/admin/sections", {
       method: "PUT",
       headers,
-      body: JSON.stringify({ sections: reordered.slice(0, 5), version: 1 }),
+      body: JSON.stringify({ sections: reordered.slice(0, reordered.length - 1), version: 1 }),
     });
     expect(invalidPut.status).toBe(400);
     expect((await invalidPut.json()).error.code).toBe("validation_failed");
@@ -164,7 +165,7 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
     expect([a.status, b.status].sort()).toEqual([200, 409]);
   });
 
-  it("[TST-026] a stored six-type layout reads seven with testimonials last and visible, and saves back as seven", async () => {
+  it("[TST-026] a stored six-type layout reads testimonials and contact appended visible, and saves them back", async () => {
     const cookie = await ownerCookie();
     const stored = [
       { type: "blog", visible: false },
@@ -183,7 +184,11 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
     expect(res.status).toBe(200);
     const read = await res.json();
     expect(read.version).toBe(3);
-    expect(read.sections).toEqual([...stored, { type: "testimonials", visible: true }]);
+    expect(read.sections).toEqual([
+      ...stored,
+      { type: "testimonials", visible: true },
+      { type: "contact", visible: true },
+    ]);
 
     const put = await app.request("/api/admin/sections", {
       method: "PUT",
@@ -192,9 +197,40 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
     });
     expect(put.status).toBe(200);
     const [row] = await db.select().from(homepageLayout);
-    expect(row!.sections).toHaveLength(7);
-    expect(row!.sections).toEqual([...stored, { type: "testimonials", visible: true }]);
+    expect(row!.sections).toHaveLength(8);
+    expect(row!.sections).toEqual(read.sections);
+    expect(row!.version).toBe(4);
+  });
+
+  it("[MSG-041] a stored layout without contact reads it last and visible, and saves it back", async () => {
+    const cookie = await ownerCookie();
+    const stored = [
+      { type: "blog", visible: false },
+      { type: "experience", visible: true },
+      { type: "github", visible: true },
+      { type: "projects", visible: true, title: "Work" },
+      { type: "stack", visible: false },
+      { type: "education", visible: true },
+    ] as const;
+    // Raw JSONB as every install written before the Messages slice holds it.
+    await db.insert(homepageLayout).values({ id: 1, sections: stored.map((s) => ({ ...s })), version: 3 });
+
+    const res = await app.request("/api/admin/sections", { headers: { cookie } });
+    expect(res.status).toBe(200);
+    const read = await res.json();
+    expect(read.version).toBe(3);
+    expect(read.sections.at(-1)).toEqual({ type: "contact", visible: true });
+    expect(read.sections.slice(0, stored.length)).toEqual(stored);
+
+    const put = await app.request("/api/admin/sections", {
+      method: "PUT",
+      headers: { "content-type": "application/json", origin: ORIGIN, cookie },
+      body: JSON.stringify({ sections: read.sections, version: 3 }),
+    });
+    expect(put.status).toBe(200);
+    const [row] = await db.select().from(homepageLayout);
+    expect(row!.sections).toEqual(read.sections);
+    expect(row!.sections.at(-1)).toEqual({ type: "contact", visible: true });
     expect(row!.version).toBe(4);
   });
 });
-

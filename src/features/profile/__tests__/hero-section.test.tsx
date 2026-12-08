@@ -114,4 +114,17 @@ describe("HeroSection", () => {
     expect(container.innerHTML).not.toMatch(/(bg|text|border)-\[#/);
     expect(slot(container, "hero-cover")!.className).toContain("bg-accent-950");
   });
+
+  it("[MSG-043] without a contact href the hero has no primary CTA; with one it links there", () => {
+    const { container, unmount } = render(<HeroSection profile={base} />);
+    const ctas = slot(container, "hero-ctas") as HTMLElement;
+    expect(within(ctas).queryByRole("link", { name: "Contact" })).toBeNull();
+    // The secondary (Resume) button stays.
+    expect(within(ctas).getByRole("button", { name: "Resume" })).toBeDisabled();
+    unmount();
+
+    const linked = render(<HeroSection profile={base} contactHref="#contact" />);
+    const linkedCtas = slot(linked.container, "hero-ctas") as HTMLElement;
+    expect(within(linkedCtas).getByRole("link", { name: "Contact" })).toHaveAttribute("href", "#contact");
+  });
 });

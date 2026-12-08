@@ -14,7 +14,7 @@ export type HeroSectionProps = {
   accent?: ThemeAccent;
   /** Proof stats from the registered slice sources (`OD-84`); the row is hidden while there are none. */
   proofStats?: HeroProofStat[];
-  /** Primary CTA destination. */
+  /** Primary CTA destination; without it the primary CTA is not rendered (MSG-043). */
   contactHref?: string;
 };
 
@@ -44,7 +44,7 @@ export function HeroSection({
   profile,
   accent,
   proofStats = [],
-  contactHref = "#contact",
+  contactHref,
 }: HeroSectionProps) {
   const enabledSocials = profile.socialLinks.filter((link) => link.enabled);
 
@@ -194,12 +194,14 @@ export function HeroSection({
           ) : null}
 
           <div data-slot="hero-ctas" className="flex flex-wrap items-center gap-space-3">
-            <Button asChild>
-              <a href={contactHref}>
-                <Icon name="mail-01" size={16} />
-                <span>{profile.primaryCtaLabel}</span>
-              </a>
-            </Button>
+            {contactHref ? (
+              <Button asChild>
+                <a href={contactHref}>
+                  <Icon name="mail-01" size={16} />
+                  <span>{profile.primaryCtaLabel}</span>
+                </a>
+              </Button>
+            ) : null}
 
             {profile.resumeUrl ? (
               <Button asChild variant="outline">

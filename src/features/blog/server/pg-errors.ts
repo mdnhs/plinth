@@ -10,7 +10,7 @@ function hasPgCode(error: unknown, code: string): boolean {
   );
 }
 
-/** `relation does not exist` (42P01): migration `0013` has not run on this database yet. */
+/** `relation does not exist` (42P01): migration `0014` has not run on this database yet. */
 export function isUndefinedTable(error: unknown): boolean {
   return hasPgCode(error, "42P01");
 }

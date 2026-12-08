@@ -117,6 +117,42 @@ describe("SettingsFrame and cards", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("[SET-030] the Contact email helper reads 'Shown in Let’s Talk.' (OD-216)", () => {
+    render(
+      <AdminProviders>
+        <SettingsFrame initialSettings={makeSettings()} {...baseProps} />
+      </AdminProviders>,
+    );
+    expect(screen.getByLabelText("Contact email")).toHaveAccessibleDescription(
+      "Shown in Let’s Talk.",
+    );
+  });
+
+  it("[MSG-062] with the contact slot the sub-nav lists Contact form (#contact) between SEO & sharing and Account & security", () => {
+    render(
+      <AdminProviders>
+        <SettingsFrame
+          initialSettings={makeSettings()}
+          {...baseProps}
+          contact={<section id="contact">Contact cards</section>}
+        />
+      </AdminProviders>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => [
+      a.textContent,
+      a.getAttribute("href"),
+    ]);
+    expect(links).toEqual([
+      ["General", "#general"],
+      ["SEO & sharing", "#seo"],
+      ["Contact form", "#contact"],
+      ["Account & security", "#account"],
+      ["Storage", "#storage"],
+    ]);
+    expect(screen.getByText("Contact cards")).toBeInTheDocument();
+  });
+
   it("[SET-023] [SET-024] [SET-030] [SET-031] [SET-032] [SET-035] [SET-036] [SET-038] [SET-049] saves General, increments shared version for SEO save, and updates unsaved guard", async () => {
     const initial = makeSettings();
     const afterGeneral: SiteSettings = {
@@ -127,7 +163,8 @@ describe("SettingsFrame and cards", () => {
     };
     const afterSeo: SiteSettings = {
       ...afterGeneral,
-      description: "Staff product engineer building reliable design systems and modern web tooling.",
+      description:
+        "Staff product engineer building reliable design systems and modern web tooling.",
       seo: {
         ...afterGeneral.seo,
         metaTitle: "Alex Rivera — Systems",
@@ -189,7 +226,8 @@ describe("SettingsFrame and cards", () => {
     });
     expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
       version: 2,
-      description: "Staff product engineer building reliable design systems and modern web tooling.",
+      description:
+        "Staff product engineer building reliable design systems and modern web tooling.",
       seo: {
         metaTitle: "Alex Rivera — Systems",
         ogImageKey: null,
@@ -348,7 +386,9 @@ describe("SettingsFrame and cards", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change password" }));
     expect(screen.getByRole("dialog")).toBeVisible();
 
-    fireEvent.change(screen.getByLabelText("Current password"), { target: { value: "wrong-pass" } });
+    fireEvent.change(screen.getByLabelText("Current password"), {
+      target: { value: "wrong-pass" },
+    });
     fireEvent.change(screen.getByLabelText("New password"), {
       target: { value: "brand-new-passphrase-99" },
     });

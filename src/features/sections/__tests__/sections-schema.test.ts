@@ -6,24 +6,19 @@ import { homepageLayoutUpdateSchema, sectionTypes } from "../schemas/sections";
 const base = sectionTypes.map((type) => ({ type, visible: true }));
 
 describe("sections layout schema", () => {
-  it("[SEC-001] [SEC-035] accepts a complete unique permutation of all seven section types", () => {
-    const parsed = homepageLayoutUpdateSchema.parse({
-      sections: [
-        { type: "blog", visible: false, title: "Writing" },
-        { type: "experience", visible: true },
-        { type: "projects", visible: true, intro: "Selected builds." },
-        { type: "github", visible: true },
-        { type: "stack", visible: false },
-        { type: "education", visible: true },
-        { type: "testimonials", visible: true },
-      ],
-      version: 2,
-    });
-    expect(parsed.sections).toHaveLength(7);
+  it("[SEC-001] [SEC-035] accepts a complete unique permutation of all section types", () => {
+    const sections = [...sectionTypes].reverse().map((type, index) => ({
+      type,
+      visible: index % 2 === 0,
+      ...(type === "blog" ? { title: "Writing" } : {}),
+      ...(type === "projects" ? { intro: "Selected builds." } : {}),
+    }));
+    const parsed = homepageLayoutUpdateSchema.parse({ sections, version: 2 });
+    expect(parsed.sections).toHaveLength(sectionTypes.length);
     expect(parsed.version).toBe(2);
   });
 
-  it("[SEC-001] [SEC-037] rejects duplicates, missing types, unknown types (hero), and extra fields", () => {
+  it("[SEC-001] [SEC-037] rejects duplicates, missing types, unknown types (hero, lets-talk), and extra fields", () => {
     expect(homepageLayoutUpdateSchema.safeParse({ sections: base.slice(0, base.length - 1), version: 1 }).success).toBe(
       false,
     );
@@ -83,7 +78,7 @@ describe("sections layout schema", () => {
 });
 
 describe("the testimonials section type", () => {
-  it("[TST-025] the layout schema accepts the seven-type permutation and refuses six or an unknown type", () => {
+  it("[TST-025] the layout schema accepts the full permutation and refuses one without testimonials or an unknown type", () => {
     expect([...sectionTypes]).toEqual([
       "experience",
       "github",
@@ -92,15 +87,16 @@ describe("the testimonials section type", () => {
       "education",
       "blog",
       "testimonials",
+      "contact",
     ]);
-    const seven = [...base].reverse();
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: seven, version: 0 }).success).toBe(true);
-    const six = base.filter((item) => item.type !== "testimonials");
-    expect(six).toHaveLength(6);
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: six, version: 0 }).success).toBe(false);
+    const all = [...base].reverse();
+    expect(homepageLayoutUpdateSchema.safeParse({ sections: all, version: 0 }).success).toBe(true);
+    const without = base.filter((item) => item.type !== "testimonials");
+    expect(without).toHaveLength(sectionTypes.length - 1);
+    expect(homepageLayoutUpdateSchema.safeParse({ sections: without, version: 0 }).success).toBe(false);
     expect(
       homepageLayoutUpdateSchema.safeParse({
-        sections: [...six, { type: "lets-talk", visible: true }],
+        sections: [...without, { type: "lets-talk", visible: true }],
         version: 0,
       }).success,
     ).toBe(false);
@@ -126,7 +122,27 @@ describe("the testimonials section type", () => {
       "stack",
       "education",
       "blog",
+      "contact",
     ]);
     expect(HOMEPAGE_LAYOUT_DEFAULTS.every((item) => item.visible)).toBe(true);
+  });
+});
+
+describe("the contact section type", () => {
+  it("[MSG-040] the layout schema accepts the permutation with contact and refuses one without it", () => {
+    expect(sectionTypes).toContain("contact");
+    expect(sectionTypes.indexOf("contact")).toBeGreaterThan(sectionTypes.indexOf("blog"));
+    const all = [...base].reverse();
+    expect(homepageLayoutUpdateSchema.safeParse({ sections: all, version: 0 }).success).toBe(true);
+    const withoutContact = base.filter((item) => item.type !== "contact");
+    expect(withoutContact).toHaveLength(sectionTypes.length - 1);
+    expect(homepageLayoutUpdateSchema.safeParse({ sections: withoutContact, version: 0 }).success).toBe(
+      false,
+    );
+  });
+
+  it("[MSG-041] the default layout ends with contact, visible", () => {
+    expect(HOMEPAGE_LAYOUT_DEFAULTS.at(-1)).toEqual({ type: "contact", visible: true });
+    expect(HOMEPAGE_LAYOUT_DEFAULTS.map((item) => item.type).sort()).toEqual([...sectionTypes].sort());
   });
 });

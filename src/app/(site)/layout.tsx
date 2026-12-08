@@ -5,6 +5,10 @@ import "@/features/experience";
 import "@/features/projects";
 import "@/features/education";
 import "@/features/tech-stack";
+import "@/features/blog";
+import "@/features/testimonials";
+// The contact link provider (MSG-042, PGS-064) registers with `@/features/messages`.
+import "@/features/messages";
 import { SiteFooter } from "@/features/pages";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
