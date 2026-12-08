@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
+import { blogRouteDecision } from "@/features/blog/proxy";
 import { experienceRouteDecision } from "@/features/experience";
 import { pageRouteDecision } from "@/features/pages/proxy";
 import { projectRouteDecision } from "@/features/projects/proxy";
@@ -23,8 +24,11 @@ import { isProduction } from "@/server/env";
  *    (an unknown, draft or case-study-off slug and a list with no shown project are a real 404).
  * 5. About, Privacy and Terms (/about, /privacy, /terms; PGS-072): prerendered pages whose status cannot flip after a
  *    hide, so `pageRouteDecision` answers a real 404 while the page is not public (PGS-008), from a direct read.
- * The matcher covers only /dev, /admin, the experience, the projects and the three page URLs; the pages keep their
- * cached HTML (SET-010).
+ * 6. Blog post URLs (/blog/<slug>; BLG-071): the same, from `blogRouteDecision` with the visibility module's time rule
+ *    (an unknown, draft or not-yet-due slug is a real 404; an old slug of a public post a 308). `/blog` itself is not
+ *    checked: with no public post it answers 200 with the empty state (BLG-066).
+ * The matcher covers only /dev, /admin, the experience, the projects, the three page URLs and the blog post URLs; the
+ * pages keep their cached HTML (SET-010).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -48,6 +52,8 @@ export async function proxy(request: NextRequest) {
   if (projects) return answer(request, projects, "/projects", "/_projects-not-found");
   const page = await pageRouteDecision(pathname);
   if (page) return answer(request, page, "/", "/_pages-not-found");
+  const blog = await blogRouteDecision(pathname);
+  if (blog) return answer(request, blog, "/blog", "/_blog-not-found");
   return NextResponse.next();
 }
 
@@ -84,5 +90,6 @@ export const config = {
     "/about",
     "/privacy",
     "/terms",
+    "/blog/:slug",
   ],
 };

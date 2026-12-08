@@ -48,19 +48,21 @@ for (const file of files(appDir)) {
 // SET-010: routes that must keep a prerendered static shell. A request-bound root layout (cookies(), headers()
 // with `instant = false`) turns them into dynamic routes, which are not in the prerender manifest.
 // EXP-068: the Experience list is static; a detail page is a prerendered static shell (layout, navbar) whose role
-// renders per request from the tagged cached read (partial prerendering). PRJ-070: the same for Projects.
+// renders per request from the tagged cached read (partial prerendering). PRJ-070: the same for Projects. BLG-071: the
+// same for the Blog (`/blog` static, a post page a prerendered shell).
 // PGS-113: the global 404 (`src/app/global-not-found.tsx`, built as `/_not-found`) and the About, Privacy and Terms
 // pages are prerendered too.
 const STATIC_SHELL_ROUTES = [
   "/",
   "/experience",
   "/projects",
+  "/blog",
   "/_not-found",
   "/about",
   "/privacy",
   "/terms",
 ];
-const PARTIAL_SHELL_ROUTES = ["/experience/[slug]", "/projects/[slug]"];
+const PARTIAL_SHELL_ROUTES = ["/experience/[slug]", "/projects/[slug]", "/blog/[slug]"];
 for (const route of STATIC_SHELL_ROUTES) {
   const info = prerender.routes?.[route];
   if (!info) shellProblems.push(`${route} is not prerendered (dynamic, no static shell)`);

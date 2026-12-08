@@ -21,6 +21,10 @@ export const statusBadgeFigma = {
   draft: { ...base, width: 59, background: "muted", color: "muted-foreground" },
   hidden: { ...base, width: 70, background: "muted", color: "muted-foreground" },
   new: { ...base, width: 55, background: "success-subtle", color: "brand-foreground" },
+  // Undrawn (OD-197): the nearest drawn look (the Draft pill: same box, padding, font) in the info tone,
+  // which has no Figma colour: the amber status tokens. No width (the label is not drawn).
+  scheduled: { ...base, background: "warning-subtle", color: "warning-foreground" },
   dotSuccess: { width: 6, height: 6, radius: 9999, background: "success" },
   dotMuted: { width: 6, height: 6, radius: 9999, background: "muted-foreground" },
+  dotWarning: { width: 6, height: 6, radius: 9999, background: "warning" },
 } satisfies ComponentFigma;

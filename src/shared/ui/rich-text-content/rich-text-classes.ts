@@ -71,6 +71,15 @@ const variants = {
     "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
     "[&_blockquote]:text-body-large",
   ].join(" "),
+  // The blog writing canvas (`98:3498`, OD-191): p = Body/Large `foreground` (17 / 28), h2 = Heading/H3 (24
+  // line), blocks 20 apart (the drawn paragraph, H2 and paragraph sit 20 apart). Undrawn parts follow the
+  // article look: h3 = Heading/H4, lists with outside markers, the shared quote, code and image rules.
+  canvas: [
+    "gap-space-5 text-body-large text-foreground",
+    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
+    "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[1.5em] [&_ol]:pl-[1.5em]",
+  ].join(" "),
   timeline: [
     "pb-px text-body-small text-muted-foreground",
     "[&_h2]:text-[15px] [&_h2]:leading-[22px] [&_h2]:font-semibold [&_h2]:text-foreground",

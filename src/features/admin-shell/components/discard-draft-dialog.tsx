@@ -20,16 +20,19 @@ export function DiscardDraftDialog({
   onOpenChange,
   onConfirm,
   withUnsavedEdits = false,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   /** The editor also has unsaved edits, which are lost as well. */
   withUnsavedEdits?: boolean;
+  /** Opened from state (no trigger): the caller puts focus back where it belongs. */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader icon="delete-02">
           <DialogTitle>Discard the saved draft?</DialogTitle>
           <DialogDescription>

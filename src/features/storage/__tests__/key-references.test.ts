@@ -13,13 +13,25 @@ afterEach(() => {
   for (const name of REQUIRED_UPLOAD_KEY_SOURCES) registerUploadKeyReferenceSource(name, null);
 });
 
-function registerAll(overrides: Partial<Record<string, (db: Db, key: string) => Promise<boolean>>> = {}) {
-  for (const name of REQUIRED_UPLOAD_KEY_SOURCES) registerUploadKeyReferenceSource(name, overrides[name] ?? no);
+function registerAll(
+  overrides: Partial<Record<string, (db: Db, key: string) => Promise<boolean>>> = {},
+) {
+  for (const name of REQUIRED_UPLOAD_KEY_SOURCES)
+    registerUploadKeyReferenceSource(name, overrides[name] ?? no);
 }
 
 describe("upload key reference registry", () => {
   it("[EXP-005] a key is free only when every required source answers no", async () => {
-    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual(["education", "experience", "pages", "profile", "projects", "site-settings", "tech-stack"]);
+    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual([
+      "blog",
+      "education",
+      "experience",
+      "pages",
+      "profile",
+      "projects",
+      "site-settings",
+      "tech-stack",
+    ]);
     registerAll();
     expect(await isUploadKeyReferencedAnywhere(db, "k")).toBe(false);
     registerAll({ experience: async (_db, key) => key === "k" });

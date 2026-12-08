@@ -9,6 +9,7 @@ const getHomepageLayout = vi.fn();
 const getHomeProjects = vi.fn();
 const getEducationHome = vi.fn();
 const getTechStackHome = vi.fn();
+const getBlogHome = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
@@ -35,6 +36,12 @@ vi.mock("@/features/projects", () => ({
     <section data-testid="projects" data-props={JSON.stringify(props)} />
   ),
 }));
+vi.mock("@/features/blog", () => ({
+  getBlogHome: () => getBlogHome(),
+  BlogSection: (props: { title: string; intro?: string; posts: unknown[] }) => (
+    <section data-testid="blog" data-props={JSON.stringify(props)} />
+  ),
+}));
 vi.mock("@/features/sections", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/features/sections")>();
   // The real presence registry (PGS-063) over the mocked layout. The providers stand in for the slices' registrations
@@ -49,6 +56,7 @@ vi.mock("@/features/sections", async (importOriginal) => {
     async () => (await getEducationHome()).items.length > 0,
   );
   real.registerSectionPresence("stack", async () => (await getTechStackHome()).groups.length > 0);
+  real.registerSectionPresence("blog", async () => (await getBlogHome()).posts.length > 0);
   return {
     getHomepageLayout: () => getHomepageLayout(),
     // The page passes its own layout read (`readLayout`); without one the mocked layout is read.
@@ -134,6 +142,8 @@ describe("public home page", () => {
     getEducationHome.mockResolvedValue({ items: [], jsonLd: null });
     getTechStackHome.mockReset();
     getTechStackHome.mockResolvedValue({ groups: [], display: DISPLAY });
+    getBlogHome.mockReset();
+    getBlogHome.mockResolvedValue({ posts: [] });
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -455,5 +465,39 @@ describe("public home page", () => {
     getHomepageLayout.mockResolvedValueOnce(layout()).mockResolvedValue(reversed);
     render(await HomePage());
     expect(getHomepageLayout).toHaveBeenCalledTimes(1);
+  });
+
+  it("[BLG-060] renders the Blog section at its layout position with the layout intro and a navbar link", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getBlogHome.mockResolvedValue({ posts: [{ slug: "post" }] });
+    getHomepageLayout.mockResolvedValue(layout({ blog: { intro: "Notes." } }));
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("blog").dataset.props!)).toEqual({
+      posts: [{ slug: "post" }],
+      title: "Blog",
+      intro: "Notes.",
+    });
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+      { id: "blog", label: "Blog" },
+    ]);
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(screen.getByTestId("blog"));
+  });
+
+  it("[BLG-060] no section and no navbar link when the layout hides it or no post is on the home page", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getBlogHome.mockResolvedValue({ posts: [{ slug: "post" }] });
+    getHomepageLayout.mockResolvedValue(layout({ blog: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("blog")).toBeNull();
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([]);
+    hidden.unmount();
+    getHomepageLayout.mockResolvedValue(layout());
+    getBlogHome.mockResolvedValue({ posts: [] });
+    render(await HomePage());
+    expect(screen.queryByTestId("blog")).toBeNull();
   });
 });

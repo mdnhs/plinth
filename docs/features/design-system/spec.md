@@ -21,7 +21,7 @@ Every component case means: implemented from the Figma node, using tokens and sh
 
 ## Foundations · Icons (section `67:1500`)
 
-- **DSN-011** The 45 icon components of Figma node `64:919` exist in the `Icon` wrapper with the same names: mail-01, file-01, github, linkedin, facebook-01, copy-01, arrow-up-right-01, arrow-right-02, location-01, globe-02, refresh, arrow-down-01, arrow-up-01, dashboard-square-01, layers-01, user, briefcase-01, code-folder, mortarboard-01, code, note-edit, inbox, settings-01, logout-01, search-01, drag-drop-vertical, view, more-horizontal, plus-sign, calendar-03, upload-04, checkmark-circle-02, alert-circle, delete-02, pencil-edit-02, laptop, smartphone, cancel-01, lock, sent, link-01, image-01, menu-01, tick-02, arrow-left-01.
+- **DSN-011** The 45 icon components of Figma node `64:919` exist in the `Icon` wrapper with the same names: mail-01, file-01, github, linkedin, facebook-01, copy-01, arrow-up-right-01, arrow-right-02, location-01, globe-02, refresh, arrow-down-01, arrow-up-01, dashboard-square-01, layers-01, user, briefcase-01, code-folder, mortarboard-01, code, note-edit, inbox, settings-01, logout-01, search-01, drag-drop-vertical, view, more-horizontal, plus-sign, calendar-03, upload-04, checkmark-circle-02, alert-circle, delete-02, pencil-edit-02, laptop, smartphone, cancel-01, lock, sent, link-01, image-01, menu-01, tick-02, arrow-left-01. Slices may add a drawn icon the library frame lacks: note-01 (the Blog empty state badge `56:768`, 2026-12-08), 46 names in all.
 
 ## Navigation & layout (section `67:1501`)
 

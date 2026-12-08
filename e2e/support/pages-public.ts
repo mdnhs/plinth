@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import {
+  blogPost,
+  blogPostSlugRedirect,
   education,
   experience,
   experienceOrder,
@@ -24,6 +26,7 @@ import {
   type PublicPageKey,
 } from "../../src/features/pages/components/public/page-public.figma";
 import type { Width } from "../../src/features/pages/components/public/site-footer.figma";
+import { revalidateBlog } from "../fixtures/blog/public";
 import { PUBLIC_FOOTER, PUBLIC_RESUME } from "../fixtures/pages/public";
 import { expectMatchesFigma } from "./figma-expect";
 import type { E2eTheme } from "./theme";
@@ -134,6 +137,10 @@ export async function seedPublicPages(fx: PublicFixture) {
   await db.delete(sitePages);
   await db.delete(siteFooter);
   await seedSample(db);
+  // Integration (2026-12-08): the sample seed also writes the Blog posts; the Pages fixture keeps the four sections it
+  // was drawn and measured with, so the posts go (the Blog section, its navbar and footer links with them).
+  await db.delete(blogPostSlugRedirect);
+  await db.delete(blogPost);
   await db
     .update(siteSettings)
     .set({
@@ -150,6 +157,7 @@ export async function seedPublicPages(fx: PublicFixture) {
   await revalidateProjects(api);
   await revalidateEducationOrder(api);
   await revalidateTechStack(api);
+  await revalidateBlog(api);
   await saveFooter(api, PUBLIC_FOOTER);
   await revalidatePages(api);
 }

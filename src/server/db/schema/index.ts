@@ -10,3 +10,4 @@ export * from "./project";
 export * from "./education";
 export * from "./tech-stack";
 export * from "./pages";
+export * from "./blog";

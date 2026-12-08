@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BlogSection, getBlogHome } from "@/features/blog";
 import { EducationSection, getEducationHome, type EducationHomeView } from "@/features/education";
 import { ExperienceSection, getExperienceTimeline } from "@/features/experience";
 import {
@@ -46,10 +47,11 @@ async function homeSections(
   education: EducationHomeView,
 ): Promise<HomeSection[]> {
   const has = (type: SectionType) => rendered.some((section) => section.id === type);
-  const [timeline, projects, stack] = await Promise.all([
+  const [timeline, projects, stack, blog] = await Promise.all([
     has("experience") ? getExperienceTimeline() : null,
     has("projects") ? getHomeProjects() : null,
     has("stack") ? getTechStackHome() : null,
+    has("blog") ? getBlogHome() : null,
   ]);
   const sections: HomeSection[] = [];
   for (const { id } of rendered) {
@@ -91,6 +93,13 @@ async function homeSections(
       sections.push({
         id,
         node: <EducationSection key={id} entries={education.items} title={title} intro={intro} />,
+      });
+    }
+    if (id === "blog" && blog) {
+      // BLG-060: up to three public posts with Show on homepage (BLG-012); present by the Blog presence provider.
+      sections.push({
+        id,
+        node: <BlogSection key={id} posts={blog.posts} title={title} intro={intro} />,
       });
     }
   }

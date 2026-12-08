@@ -84,6 +84,24 @@ describe("Overview registry and OverviewDashboard", () => {
     expect(partial.failedSources.attention).toEqual(["broken-source"]);
   });
 
+  it("[BLG-080] the quick action Write a post and the mobile quick add Post open the writing editor", async () => {
+    const snapshot = await collectOverviewData();
+    render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Alex Rivera"
+          siteUrl="https://alexrivera.dev"
+          snapshot={snapshot}
+        />
+      </AdminProviders>,
+    );
+    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
+      "href",
+      "/admin/blog/new",
+    );
+    expect(screen.getByRole("link", { name: "Post" })).toHaveAttribute("href", "/admin/blog/new");
+  });
+
   it("[ADM-040] [ADM-042] [ADM-043] [ADM-045] [ADM-046] [ADM-050] renders zero state without fake numbers, copies link, and passes axe", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
@@ -118,7 +136,7 @@ describe("Overview registry and OverviewDashboard", () => {
     );
     expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
       "href",
-      "/admin/blog",
+      "/admin/blog/new",
     );
     expect(screen.getByRole("link", { name: "Edit hero" })).toHaveAttribute(
       "href",

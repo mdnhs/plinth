@@ -12,12 +12,19 @@ export const sectionTypes = [
 
 export type SectionType = (typeof sectionTypes)[number];
 
-export const sectionEntrySchema = z.strictObject({
-  type: z.enum(sectionTypes),
-  visible: z.boolean(),
-  title: z.string().trim().min(1).max(80).optional(),
-  intro: z.string().trim().min(1).max(200).optional(),
-});
+export const sectionEntrySchema = z
+  .strictObject({
+    type: z.enum(sectionTypes),
+    visible: z.boolean(),
+    title: z.string().trim().min(1).max(80).optional(),
+    intro: z.string().trim().min(1).max(200).optional(),
+    /** The lead of the section's own list page when it differs from the home `intro` (OD-206); Blog only. */
+    listIntro: z.string().trim().min(1).max(200).optional(),
+  })
+  .refine((entry) => entry.listIntro === undefined || entry.type === "blog", {
+    message: "Only the blog section has a list intro",
+    path: ["listIntro"],
+  });
 
 export type SectionConfig = z.infer<typeof sectionEntrySchema>;
 
@@ -46,4 +53,3 @@ export type SectionSummary = {
   text: string;
   tone?: "default" | "error";
 };
-

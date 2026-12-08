@@ -16,8 +16,15 @@ export type MobileTrailingAction = {
   /** Opens `href` in a new tab (View on site). */
   external?: boolean;
   disabled?: boolean;
-  /** Runs on press before the link navigates; `preventDefault()` keeps the page (EDU-050 opens its sheet in place). */
+  /**
+   * Runs on press before the link navigates; `preventDefault()` keeps the page (EDU-050 opens its sheet in place).
+   * Without `href` the action is a button that runs it (BLG-052 Preview, BLG-050 search).
+   */
   onClick?: (event: MouseEvent<HTMLElement>) => void;
+  /** A button that opens something in the page (the search row): its `aria-expanded`. */
+  expanded?: boolean;
+  /** The id of what it opened (`aria-controls`), given only while that is in the page. */
+  controls?: string;
 };
 
 export type MobileAppBarProps =
@@ -39,6 +46,11 @@ export type MobileAppBarProps =
       onTrailing?: () => void;
       /** Replaces the overflow button with a page action (EXP-050 "+", EXP-052 eye). */
       trailing?: MobileTrailingAction | null;
+      /**
+       * A second action left of `trailing` (BLG-050 search, OD-198), 4px further apart than the gap so the 44px hit
+       * areas do not overlap; a 44px spacer after Back keeps the title centred.
+       */
+      secondary?: MobileTrailingAction | null;
       className?: string;
     };
 
@@ -128,12 +140,19 @@ export function MobileAppBar(props: MobileAppBarProps) {
           <Icon name="arrow-left-01" size={22} />
         </button>
       )}
+      {props.secondary ? <span aria-hidden="true" className="h-10 w-11 shrink-0" /> : null}
       <span
         data-slot="mobile-app-bar-title"
         className="min-w-px flex-1 truncate text-center text-heading-h4 leading-[19px] text-foreground"
       >
         {props.title}
       </span>
+      {props.secondary ? (
+        // 4px more apart than the bar's gap, so the two 44px hit areas never overlap; the spacer after Back is 44.
+        <span className="mr-space-1 flex shrink-0">
+          <TrailingAction action={props.secondary} slot="mobile-app-bar-secondary" />
+        </span>
+      ) : null}
       {props.trailing ? (
         <TrailingAction action={props.trailing} />
       ) : props.onTrailing ? (
@@ -153,7 +172,13 @@ export function MobileAppBar(props: MobileAppBarProps) {
   );
 }
 
-function TrailingAction({ action }: { action: MobileTrailingAction }) {
+function TrailingAction({
+  action,
+  slot = "mobile-app-bar-trailing",
+}: {
+  action: MobileTrailingAction;
+  slot?: string;
+}) {
   const className = `${actionBtnClasses} ${hit44} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent`;
   const icon = <Icon name={action.icon} size={22} />;
   if (action.href && !action.disabled) {
@@ -163,7 +188,7 @@ function TrailingAction({ action }: { action: MobileTrailingAction }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={action.label}
-        data-slot="mobile-app-bar-trailing"
+        data-slot={slot}
         className={className}
       >
         {icon}
@@ -172,7 +197,7 @@ function TrailingAction({ action }: { action: MobileTrailingAction }) {
       <Link
         href={action.href}
         aria-label={action.label}
-        data-slot="mobile-app-bar-trailing"
+        data-slot={slot}
         onClick={action.onClick}
         className={className}
       >
@@ -184,8 +209,11 @@ function TrailingAction({ action }: { action: MobileTrailingAction }) {
     <button
       type="button"
       aria-label={action.label}
+      aria-expanded={action.expanded}
+      aria-controls={action.controls}
       disabled={action.disabled}
-      data-slot="mobile-app-bar-trailing"
+      data-slot={slot}
+      onClick={action.onClick}
       className={className}
     >
       {icon}

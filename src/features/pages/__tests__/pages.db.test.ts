@@ -77,6 +77,7 @@ await import("@/features/experience");
 await import("@/features/projects");
 await import("@/features/education");
 await import("@/features/tech-stack");
+await import("@/features/blog");
 await import("../index");
 const service = await import("../server/service");
 const { readPageRow, readNotFoundCopy, readFooterRow } = await import("../server/queries");

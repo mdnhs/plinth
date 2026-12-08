@@ -14,10 +14,15 @@ import { Input } from "@/shared/ui/input";
  */
 export function ToolPopoverContent({
   children,
+  container,
   ...props
-}: ComponentProps<typeof Popover.Content> & { children: ReactNode }) {
+}: ComponentProps<typeof Popover.Content> & {
+  children: ReactNode;
+  /** Portal target (default: document.body). */
+  container?: HTMLElement | null;
+}) {
   return (
-    <Popover.Portal>
+    <Popover.Portal container={container}>
       <Popover.Content
         data-slot="rich-text-popover"
         sideOffset={4}
@@ -37,12 +42,22 @@ type LinkPopoverProps = {
   active: boolean;
   /** The toolbar button (a Popover trigger). */
   trigger: ReactNode;
+  /** Portal target of the popover (default: document.body). */
+  container?: HTMLElement | null;
+  /** Told when the popover opens and closes. */
+  onOpenChange?(open: boolean): void;
 };
 
 const INVALID = "Enter a full URL (https://…), an email link (mailto:…) or a site path (/…).";
 
 /** RTE-013: the Link tool. Apply sets or replaces the link; an invalid URL shows the error and applies nothing. */
-export function LinkPopover({ editor, active, trigger }: LinkPopoverProps) {
+export function LinkPopover({
+  editor,
+  active,
+  trigger,
+  container,
+  onOpenChange: notify,
+}: LinkPopoverProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | undefined>();
@@ -53,6 +68,7 @@ export function LinkPopover({ editor, active, trigger }: LinkPopoverProps) {
       setError(undefined);
     }
     setOpen(next);
+    notify?.(next);
   };
 
   const apply = (event: FormEvent) => {
@@ -70,18 +86,18 @@ export function LinkPopover({ editor, active, trigger }: LinkPopoverProps) {
     } else {
       chain.extendMarkRange("link").setLink({ href }).run();
     }
-    setOpen(false);
+    onOpenChange(false);
   };
 
   const remove = () => {
     editor.chain().focus().extendMarkRange("link").unsetLink().run();
-    setOpen(false);
+    onOpenChange(false);
   };
 
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>{trigger}</Popover.Trigger>
-      <ToolPopoverContent aria-label="Link">
+      <ToolPopoverContent aria-label="Link" container={container}>
         <form noValidate onSubmit={apply} className="flex flex-col gap-space-3">
           <Input
             label="Link URL"

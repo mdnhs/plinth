@@ -1,4 +1,4 @@
-type Status = "published" | "draft" | "hidden" | "new" | "empty";
+type Status = "published" | "draft" | "hidden" | "new" | "empty" | "scheduled";
 
 type StatusBadgeProps = { status: Status };
 
@@ -34,6 +34,15 @@ const styles: Record<Status, { label: string; pill: string; dot: string; text: s
     pill: "bg-success-subtle",
     dot: "bg-success",
     text: "text-brand-foreground",
+  },
+  // Undrawn (OD-197): the `info` tone. The Figma variables have no info colour, so the tone is the existing
+  // amber status set (`warning-subtle` / `warning-foreground` / `warning`), the only drawn tone that is
+  // neither Published (success) nor Draft (muted) in every accent.
+  scheduled: {
+    label: "Scheduled",
+    pill: "bg-warning-subtle",
+    dot: "bg-warning",
+    text: "text-warning-foreground",
   },
 };
 

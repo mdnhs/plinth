@@ -42,6 +42,9 @@ import {
   publicPagesRoutes,
   type PagesDeps,
 } from "@/features/pages";
+// Importing the feature also registers the `blog` upload key reference source, which every media cleanup requires
+// (BLG-015), and its slice hooks (BLG-077..BLG-080).
+import { adminBlogRoutes, publicBlogRoutes, type BlogDeps } from "@/features/blog";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -89,6 +92,8 @@ type AppDeps = {
   techStack?: TechStackDeps;
   /** Pages and footer collaborators; tests bind them to the test database / fake storage. */
   pages?: PagesDeps;
+  /** Blog collaborators; tests bind them to the test database / fake storage / a clock. */
+  blog?: BlogDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -106,6 +111,7 @@ export function createApp({
   education = {},
   techStack = {},
   pages = {},
+  blog = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -142,6 +148,7 @@ export function createApp({
       .route("/tech-stack", publicTechStackRoutes(techStack))
       .route("/pages", publicPagesRoutes(pages))
       .route("/footer", publicFooterRoutes(pages))
+      .route("/blog", publicBlogRoutes(blog))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -157,6 +164,7 @@ export function createApp({
       .route("/admin/education", adminEducationRoutes(auth, education))
       .route("/admin/tech-stack", adminTechStackRoutes(auth, techStack))
       .route("/admin/pages", adminPagesRoutes(auth, pages))
+      .route("/admin/blog", adminBlogRoutes(auth, blog))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

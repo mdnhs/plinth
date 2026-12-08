@@ -112,6 +112,8 @@ const PAGE_EDITOR_TITLES: Record<(typeof ADMIN_PAGE_KEYS)[number], string> = {
   terms: "Terms",
   not_found: "Not found page",
 };
+/** `/admin/blog/new` and `/admin/blog/<id>`: the writing editor (BLG-052, OD-198); not `/admin/blog/<id>/preview`. */
+const BLOG_EDITOR = /^\/admin\/blog\/[^/]+$/;
 
 export type { MobileTrailingAction };
 
@@ -121,6 +123,8 @@ export function mobileTitleForPath(pathname: string): string {
   if (EXPERIENCE_EDITOR.test(pathname)) return "Edit experience";
   if (pathname === "/admin/projects/new") return "New project";
   if (PROJECT_EDITOR.test(pathname)) return "Edit project";
+  if (pathname === "/admin/blog/new") return "New post";
+  if (BLOG_EDITOR.test(pathname)) return "Edit post";
   return breadcrumbForPath(pathname).page;
 }
 
@@ -137,6 +141,9 @@ export function mobileTrailingForPath(pathname: string): MobileTrailingAction | 
   if (pathname === "/admin/projects") {
     return { label: "Add project", icon: "plus-sign", href: "/admin/projects/new" };
   }
+  if (pathname === "/admin/blog") {
+    return { label: "Write a post", icon: "plus-sign", href: "/admin/blog/new" };
+  }
   if (pathname === "/admin/education") {
     // The editor is a sheet on the list (EDU-050, OD-166): the list's override opens it in place.
     return { label: "Add education", icon: "plus-sign", href: "/admin/education?edit=new" };
@@ -148,13 +155,29 @@ export function mobileTrailingForPath(pathname: string): MobileTrailingAction | 
   if (EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname)) {
     return { label: "View on site", icon: "view", disabled: true };
   }
+  if (BLOG_EDITOR.test(pathname)) {
+    // The eye is Preview (BLG-052): the editor saves first and opens the preview, so it enables it with its handler.
+    return { label: "Preview", icon: "view", disabled: true };
+  }
+  return null;
+}
+
+/**
+ * A search icon left of the Detail bar's action (BLG-050, OD-198: "search behind the app bar search icon"); the page
+ * supplies what it does through the store's `setSearch`.
+ */
+export function mobileSearchForPath(pathname: string): MobileTrailingAction | null {
+  if (pathname === "/admin/blog") return { label: "Search posts", icon: "search-01" };
   return null;
 }
 
 /** Editor screens dock the Mobile Action Bar where the tab bar was (`109:4940` draws no tab bar, EXP-052). */
 export function hidesMobileTabBar(pathname: string): boolean {
   return (
-    EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname) || PAGE_EDITOR.test(pathname)
+    EXPERIENCE_EDITOR.test(pathname) ||
+    PROJECT_EDITOR.test(pathname) ||
+    PAGE_EDITOR.test(pathname) ||
+    BLOG_EDITOR.test(pathname)
   );
 }
 
@@ -162,6 +185,7 @@ export function mobileBackHrefForPath(pathname: string): string {
   if (EXPERIENCE_EDITOR.test(pathname)) return "/admin/experience";
   if (PROJECT_EDITOR.test(pathname)) return "/admin/projects";
   if (PAGE_EDITOR.test(pathname)) return "/admin/pages";
+  if (BLOG_EDITOR.test(pathname)) return "/admin/blog";
   const tab = mobileTabIdForPath(pathname);
   if (tab === "content") return "/admin/content";
   if (tab === "site") return "/admin/site";
