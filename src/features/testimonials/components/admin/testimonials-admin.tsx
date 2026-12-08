@@ -214,11 +214,17 @@ export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProp
         savedOrder.current = next.map((i) => i.id);
         return true;
       }
-      if (res.kind === "version_conflict") {
+      // A stale order version, or an id set another tab changed by a create or delete (`order_mismatch`): both
+      // mean the list is out of date, so reload it (as Tech stack); otherwise every later reorder fails too.
+      const mismatch = res.kind === "error" && res.code === "order_mismatch";
+      if (res.kind === "version_conflict" || mismatch) {
         // Back to the saved order first, so a failed reload never leaves an order that was not saved.
         setItems((current) => revertOrder(current, previous));
         await reloadList();
-        showApiErrorToast(res, { subject: "The list order" });
+        showApiErrorToast(
+          mismatch ? { ok: false, kind: "version_conflict", message: res.message } : res,
+          { subject: "The list order" },
+        );
         return false;
       }
       setItems((current) => revertOrder(current, previous));

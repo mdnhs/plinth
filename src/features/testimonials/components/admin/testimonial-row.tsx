@@ -8,7 +8,7 @@ import { Icon } from "@/shared/ui/icon/icon";
 import { IconButton } from "@/shared/ui/icon-button";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { testimonialLabel } from "../../lib/admin";
-import { avatarTint, roleLine } from "../../lib/format";
+import { avatarTint, initialsFor, roleLine } from "../../lib/format";
 import type { AdminTestimonial } from "../../schemas/testimonials";
 
 /** The row's part of the list reorder (TST-031). */
@@ -83,7 +83,8 @@ export function TestimonialRow({ item, index, onOpen, reorder }: TestimonialRowP
           <Avatar
             size={40}
             name={item.authorName}
-            initials={item.initials}
+            // The site's rule (TST-009): the override, else the first and last word by grapheme.
+            initials={initialsFor(item)}
             tint={avatarTint(index)}
           />
         )}

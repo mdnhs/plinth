@@ -99,8 +99,8 @@ async function layoutSections(
     }
     if (section.type === "testimonials" && testimonials.length > 0) {
       // TST-060: only visible testimonials (TST-008); title and intro from the layout (OD-104). `inNav: false`
-      // (TST-027, OD-230): `navbarSectionsOf` leaves it out of the navbar, the mobile menu and the footer; the
-      // `#testimonials` anchor stays. No JSON-LD (TST-075, OD-234).
+      // (TST-027, OD-230): `navbarSectionsOf` leaves it out of the navbar and the mobile menu (the site has no footer
+      // menu yet; one built from the same list skips it too); the `#testimonials` anchor stays. No JSON-LD (TST-075).
       const title = section.title ?? SECTION_META.testimonials.label;
       rendered.push({
         type: "testimonials",

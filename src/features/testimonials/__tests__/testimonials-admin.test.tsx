@@ -279,6 +279,37 @@ describe("TestimonialsAdmin (/admin/testimonials)", () => {
     await waitFor(() => expect(rows()[0]).toHaveTextContent("Pablo Ortiz"));
   });
 
+  it("[TST-031] a 409 order_mismatch (a create or delete in another tab) also reloads the list", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(
+        json(409, { error: { code: "order_mismatch", message: "The testimonials changed" } }),
+      )
+      .mockResolvedValueOnce(json(200, list([item(2), item(0)], { orderVersion: 9 })));
+    setup();
+    fireEvent.keyDown(handle("Priya Desai"), { key: " " });
+    fireEvent.keyDown(handle("Priya Desai"), { key: "ArrowUp" });
+    fireEvent.keyDown(handle("Priya Desai"), { key: " " });
+    expect(
+      await screen.findByText("The list order changed in another tab. Reload to see the latest."),
+    ).toBeInTheDocument();
+    // The fresh list (the other tab deleted Priya Desai) replaces the reverted one.
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(rows()[0]).toHaveTextContent("Pablo Ortiz");
+  });
+
+  it("[TST-030] the row avatar derives initials as the site does: first and last word, whole graphemes", () => {
+    setup(
+      list([
+        item(0, { authorName: "Mary Ann Smith", initials: "" }),
+        item(1, { authorName: "রাফি করিম", initials: "" }),
+      ]),
+    );
+    const avatars = [
+      ...document.querySelectorAll('[data-slot="testimonial-row-avatar"] [data-slot="avatar"]'),
+    ];
+    expect(avatars.map((a) => a.textContent)).toEqual(["MS", "রাক"]);
+  });
+
   it("[TST-031] the client keeps the highest order version it has seen (a stale refresh is ignored)", async () => {
     fetchSpy.mockResolvedValue(json(200, { orderVersion: 7 }));
     const { rerender } = setup();
@@ -370,6 +401,15 @@ describe("TestimonialsAdmin (/admin/testimonials)", () => {
     expect(photo.querySelector('[data-slot="avatar"]')).toHaveTextContent("HS");
     expect(within(sheet).getByRole("button", { name: "Save changes" })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  });
+
+  it("[TST-034] the photo row's initials avatar equals the Initials placeholder (first and last word)", async () => {
+    setup(list([item(0, { authorName: "Mary Ann Smith", initials: "" })]), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    expect(within(sheet).getByLabelText("Initials")).toHaveAttribute("placeholder", "MS");
+    expect(
+      sheet.querySelector('[data-slot="testimonial-photo-initials"] [data-slot="avatar"]'),
+    ).toHaveTextContent("MS");
   });
 
   it("[TST-034] the quote counter follows the typed text and the limit error shows past 400", async () => {
