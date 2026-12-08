@@ -16,7 +16,13 @@ export function ShareRow({ url, disabled = false }: { url: string; disabled?: bo
     <div data-slot="share-row" className="flex flex-wrap items-start gap-space-2 pt-space-2">
       {disabled ? (
         <>
-          <Button variant="outline" trailingIcon="arrow-right-02" disabled data-slot="share-copy">
+          <Button
+            variant="outline"
+            trailingIcon="arrow-right-02"
+            disabled
+            data-slot="share-copy"
+            className="w-[114px]"
+          >
             Copy link
           </Button>
           <Button variant="ghost" trailingIcon="arrow-right-02" disabled data-slot="share-linkedin">

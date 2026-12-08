@@ -4,6 +4,7 @@ import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
 import { richTextDocSchemaWithLimit } from "@/shared/lib/rich-text/schema";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
 import { originalUploadKeySchema, processedImageKeySchema } from "@/shared/lib/upload-key";
+import { tagKey } from "../lib/tags";
 
 /** Field limits (BLG-009, OD-194), in code points. */
 export const BLOG_LIMITS = {
@@ -26,8 +27,8 @@ export const BLOG_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Code points, so a Bengali or emoji title counts as the owner sees it (BLG-009). */
 export const codePointLength = (value: string): number => [...value].length;
 
-/** The case-insensitive identity of a tag: NFC, Unicode lower case, trimmed (BLG-009). */
-export const tagKey = (tag: string): string => tag.trim().normalize("NFC").toLowerCase();
+/** The case-insensitive identity of a tag: NFC, Unicode lower case, trimmed (BLG-009); kept in `lib/tags.ts`. */
+export { tagKey };
 
 export const postSlugSchema = z
   .string()

@@ -1,6 +1,7 @@
+import { blogPost } from "../../src/server/db/schema";
 import { expect, test } from "@playwright/test";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
-import { clearPublicBlog, SAMPLE, seedPublicBlog } from "../fixtures/blog/public";
+import { clearPublicBlog, revalidateBlog, SAMPLE, seedPublicBlog } from "../fixtures/blog/public";
 import { dark, light, openHome, slot, strictHome, violet, widthOf } from "../support/blog-public";
 import { e2eDbLock } from "../support/db-lock";
 import {
@@ -77,10 +78,8 @@ test("[BLG-060] no Blog section and no navbar link with the section hidden or no
   // Visible again, but every post off the home page: still no section.
   await seedPublicBlog(fx!);
   const { db } = fx!;
-  const { blogPost } = await import("../../src/server/db/schema");
   await db.update(blogPost).set({ showOnHomepage: false });
-  const { revalidateBlog } = await import("../fixtures/blog/public");
-  await revalidateBlog(fx!.api);
+  await revalidateBlog(fx!);
   await page.goto(`${prodOrigin}/`);
   await expect(page.locator("#blog")).toHaveCount(0);
   await expect(page.locator('[data-slot="home-navbar"] a[href="#blog"]')).toHaveCount(0);
@@ -144,16 +143,17 @@ test("[BLG-062] each row shows the meta, title and excerpt and is one link named
   await expect(link.locator("h3")).toHaveText(first.title);
   await expect(link.locator("p").nth(1)).toHaveText(first.excerpt);
   // One line with an ellipsis from 768; two lines then an ellipsis at 390 (the stacked row).
-  const lines = await link.locator("h3").evaluate((el) => {
-    const s = getComputedStyle(el);
-    return Math.round(el.getBoundingClientRect().height / Number.parseFloat(s.lineHeight));
-  });
+  // Heading/H3 sets 24px lines (Bricolage 20 at its normal line height, the drawn 24 / 48 boxes of `60:377` / `65:2238`).
+  const lines = await link
+    .locator("h3")
+    .evaluate((el) => Math.round(el.getBoundingClientRect().height / 24));
   expect(lines).toBe(w === 390 ? 2 : 1);
   // A long title (`58:394` look) never wraps past the drawn lines.
-  await link.locator("h3").evaluate((el) => {
+  await page.locator(`#blog a[href="/blog/${first.slug}"] h3`).evaluate((el) => {
     el.textContent = "A very long title ".repeat(12);
   });
-  const height = (await link.boundingBox())!.height;
+  // Located by its href: the edited title no longer names the link.
+  const height = (await page.locator(`#blog a[href="/blog/${first.slug}"]`).boundingBox())!.height;
   expect(Math.round(height)).toBe(rowFigma(w).row.height);
 });
 
@@ -166,22 +166,27 @@ test("[BLG-063] hovering or focusing a row shows the tilted cover thumbnail on a
   const row = sectionRows(page).nth(1);
   const thumb = row.locator('[data-slot="thumbnail"]');
   await expect(thumb).toHaveCSS("opacity", "0");
+  // The box at rest (unrotated): the hover state rotates it 3deg, which grows its bounding box.
+  await expectMatchesFigma(
+    thumb,
+    { width: 208, height: 139, radius: 14, border: { width: 1, color: "border" }, shadow: "lg" },
+    light,
+  );
   await row.hover();
   await expect(thumb).toHaveCSS("opacity", "1");
   await expect(thumb.locator("img")).toHaveAttribute("alt", "");
   await expect(thumb).toHaveAttribute("aria-hidden", "true");
-  expect(await thumb.locator("img").getAttribute("src")).toContain("-w480.webp");
+  // The 208px thumbnail: the browser picks the `-w480` variant from the R2 `srcset` (the `src` fallback is the largest).
+  await expect
+    .poll(() => thumb.locator("img").evaluate((img: HTMLImageElement) => img.currentSrc))
+    .toContain("-w480.webp");
   const f = rowFigma(1440);
   await expectMatchesFigma(
     row,
     { ...f.row, padding: [20, 12, 20, 12], background: "muted" },
     light,
   );
-  await expectMatchesFigma(
-    thumb,
-    { width: 208, height: 139, radius: 14, border: { width: 1, color: "border" }, shadow: "lg" },
-    light,
-  );
+
   // The drawn hover frame `146:8706`, cut to its three rows (830x345), the second one hovered.
   await expectScreenshotMatchesFigma(slot(page, "blog-section-rows"), "blog-hover", {
     maskImages: true,
@@ -201,11 +206,9 @@ test("[BLG-063] touch devices never show the thumbnail and a post without a cove
   await openHome(page);
   const thumbs = page.locator('#blog [data-slot="thumbnail"]');
   for (const thumb of await thumbs.all()) await expect(thumb).toBeHidden();
-  const { db, api } = fx!;
-  const { blogPost } = await import("../../src/server/db/schema");
-  const { revalidateBlog } = await import("../fixtures/blog/public");
+  const { db } = fx!;
   await db.update(blogPost).set({ coverKey: null, coverVariants: [] });
-  await revalidateBlog(api);
+  await revalidateBlog(fx!);
   await openHome(page);
   await expect(page.locator('#blog [data-slot="thumbnail"]')).toHaveCount(0);
 });

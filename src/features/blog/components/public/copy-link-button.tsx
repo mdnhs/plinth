@@ -40,6 +40,8 @@ export function CopyLinkButton({ url }: { url: string }) {
         variant="outline"
         trailingIcon="arrow-right-02"
         data-slot="share-copy"
+        // The drawn width (`2019:3184`): Chrome sets the fixed label 0.7px narrower than Figma.
+        className="w-[114px]"
         onClick={() => void copy()}
       >
         Copy link

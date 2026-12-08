@@ -1,3 +1,5 @@
+import { ne } from "drizzle-orm";
+import { blogPost } from "../../src/server/db/schema";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { bodyOf } from "../fixtures/blog/admin";
@@ -282,11 +284,10 @@ test("[BLG-072] drafts and future posts render nowhere; a due post everywhere; S
   }
   // More posts of the first post (topic Design Systems): the due post first, never the draft or the future one.
   await page.goto(`${prodOrigin}/blog/${FIRST.slug}`);
-  const more = await page
-    .getByRole("region", { name: "More posts" })
-    .locator("h3")
-    .allTextContents();
-  expect(more[0]).toBe("A due post");
+  // The post renders per request inside a streamed Suspense boundary: wait for More posts before reading it.
+  const moreRows = page.getByRole("region", { name: "More posts" }).locator("h3");
+  await expect(moreRows.first()).toHaveText("A due post");
+  const more = await moreRows.allTextContents();
   expect(more).not.toContain("A draft post");
   expect(more).not.toContain("A future post");
   for (const slug of ["a-draft-post", "a-future-post"])
@@ -308,8 +309,6 @@ test("[BLG-008] the home section, navbar link, /blog, post page, More posts and 
   // Only one post on the home page, then it is deleted: no section and no navbar link.
   await seedPublicBlog(fx!, { noOlder: true });
   const { db, api } = fx!;
-  const { blogPost } = await import("../../src/server/db/schema");
-  const { ne } = await import("drizzle-orm");
   await db.update(blogPost).set({ showOnHomepage: false }).where(ne(blogPost.slug, FIRST.slug));
   await act(api, await idOf(SAMPLE[5]!.title), "publish");
   await page.goto(`${prodOrigin}/`);
@@ -331,7 +330,7 @@ test("[BLG-008] the home section, navbar link, /blog, post page, More posts and 
   await page.goto(`${prodOrigin}/blog`);
   expect(await listTitles(page)).not.toContain(FIRST.title);
   await page.goto(`${prodOrigin}/blog/${SAMPLE[3]!.slug}`);
-  expect(
-    await page.getByRole("region", { name: "More posts" }).locator("h3").allTextContents(),
-  ).not.toContain(FIRST.title);
+  const others = page.getByRole("region", { name: "More posts" }).locator("h3");
+  await expect(others.first()).toBeVisible();
+  expect(await others.allTextContents()).not.toContain(FIRST.title);
 });

@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { BLOG_LIST_MAX, postTags } from "../lib/list";
 import { toBlogRow, type BlogRowData } from "../lib/row";
 import type { PublicPostListItem } from "../schemas/post";
-import { BlogFilter, BlogList, BlogListView, blogListHref } from "../components/public/blog-list";
+import { BlogFilter, BlogList } from "../components/public/blog-list";
+import { BlogListContent, blogListHref } from "../components/public/blog-list-view";
 import { BlogEmptyState } from "../components/public/blog-empty-state";
 import { BlogListSkeleton } from "../components/public/blog-skeleton";
 import { BlogSection } from "../components/public/blog-section";
@@ -165,14 +166,14 @@ describe("blog list island", () => {
 
   it("[BLG-065] the pinned post leads page 1 of All only; a tag view is newest first", () => {
     const pinned = [toBlogRow(item(8, { pinned: true }), ZONE), ...rows.slice(0, 7)];
-    render(<BlogListView rows={pinned} tag={null} page={1} />);
+    render(<BlogListContent rows={pinned} tag={null} page={1} />);
     expect(titles()[0]).toBe("Post 8");
     expect(blogListHref("design-systems", 2)).toBe("/blog?tag=design-systems&page=2");
     expect(blogListHref(null, 1)).toBe("/blog");
   });
 
   it("[BLG-086] the list is article rows with h2 titles, the pagination a labelled nav with two links and text", async () => {
-    const { container } = render(<BlogListView rows={rows} tag={null} page={2} />);
+    const { container } = render(<BlogListContent rows={rows} tag={null} page={2} />);
     const list = screen.getByRole("list", { name: "Posts" });
     expect(within(list).getAllByRole("article")).toHaveLength(2);
     const nav = screen.getByRole("navigation", { name: "Pagination" });

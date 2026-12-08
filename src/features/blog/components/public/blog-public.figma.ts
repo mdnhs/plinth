@@ -219,7 +219,8 @@ export const emptyFigma = {
     border: { width: 1, color: "border" },
   },
   badge: { width: 44, height: 44, radius: 9999, background: "muted" },
-  title: { color: "foreground", font: "heading-h4" },
+  // Figma's Heading/H4 box is 19px high (the shared EmptyState pins it: Chrome's `normal` is fractional).
+  title: { color: "foreground", font: "heading-h4", lineHeight: 19 },
   description: { color: "muted-foreground", font: "body-small" },
 } satisfies ComponentFigma;
 

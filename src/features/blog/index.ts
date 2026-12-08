@@ -183,3 +183,14 @@ export { PostHeader, type PostAuthor, type PostHeaderData } from "./components/p
 export { PostBody } from "./components/public/post-body";
 export { ShareRow, linkedInShareUrl } from "./components/public/share-row";
 export { MorePosts } from "./components/public/more-posts";
+// The /blog island: its presentational parts (server-safe, the prerendered fallback) and the island itself, exported
+// here as Projects exports its filter (through `client.tsx` the /blog page also listed every admin client component).
+// Known cost (BLG-088): every page that imports this barrel lists the island among its client chunks.
+export {
+  BlogFilterView,
+  BlogListContent,
+  blogListHref,
+  type BlogFilterViewProps,
+  type BlogListContentProps,
+} from "./components/public/blog-list-view";
+export { BlogFilter, BlogList, type BlogListProps } from "./components/public/blog-list";

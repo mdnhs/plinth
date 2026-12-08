@@ -41,7 +41,7 @@ test.beforeAll(async ({ playwright }, testInfo) => {
   await fx.db.delete(blogPostSlugRedirect);
   await fx.db.delete(blogPost);
   await seedPublicExperience(fx, figmaRoles("detail"));
-  await revalidateBlog(fx.api);
+  await revalidateBlog(fx);
 });
 test.afterAll(async () => {
   if (fx) {
@@ -117,12 +117,15 @@ test("[BLG-088] the blog pages ship no editor code; the post page's own client c
   // Beyond the shared site layout, the post page loads only the copy-link island (the cover and the row thumbnails
   // use the R2 image loader, which the layout already ships).
   const postBytes = post.reduce((sum, c) => sum + c.gzip, 0);
-  expect(postBytes, post.map((c) => `${c.chunk} ${c.gzip}`).join(", ")).toBeLessThan(3 * 1024);
+  const describe = (c: { chunk: string; gzip: number; text: string }) =>
+    `${c.chunk} ${c.gzip} B (copy-link: ${c.text.includes("share-copy")}, list island: ${c.text.includes("blog-page-older")}, nuqs: ${c.text.includes("nuqs")})`;
+  // Soft, so the list figure below is reported too when this budget fails.
+  expect.soft(postBytes, post.map(describe).join(", ")).toBeLessThan(3 * 1024);
   // The list island (chips and pagination): measured and recorded in docs/testing.md.
   const listBytes = list.reduce((sum, c) => sum + c.gzip, 0);
   testInfo.annotations.push({
     type: "blog-island-gzip",
     description: `post ${postBytes} B, list ${listBytes} B`,
   });
-  expect(listBytes).toBeLessThan(20 * 1024);
+  expect(listBytes, list.map(describe).join(", ")).toBeLessThan(20 * 1024);
 });
