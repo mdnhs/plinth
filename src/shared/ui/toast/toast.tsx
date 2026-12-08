@@ -8,8 +8,6 @@ export type ToastAction = {
   onClick: () => void;
   /** Disabled while the browser is offline (an action that needs the server, such as Undo, MSG-056). */
   offlineDisabled?: boolean;
-  /** Set by the Toaster from `offlineDisabled` and the connection. */
-  disabled?: boolean;
 };
 
 export type ToastProps = {
@@ -20,6 +18,8 @@ export type ToastProps = {
   action?: ToastAction;
   /** Shows the Figma Close (16px cancel-01) as a "Dismiss notification" button. */
   onDismiss?: () => void;
+  /** Renders the action disabled (the Toaster sets it from `offlineDisabled` and the connection). */
+  actionDisabled?: boolean;
 };
 
 // Figma icons and colours per Type (get_variable_defs on 87:839, 87:850, 87:862).
@@ -42,7 +42,7 @@ const focus =
  * heights; Chrome's `normal` is fractional, so both are pinned); "Undo" in Label/Strong (19px line);
  * a 16px `muted-foreground` Close. Errors are alerts, the other types status messages.
  */
-export function Toast({ type, title, description, action, onDismiss }: ToastProps) {
+export function Toast({ type, title, description, action, onDismiss, actionDisabled }: ToastProps) {
   const { icon, className } = types[type];
   return (
     <div
@@ -72,7 +72,7 @@ export function Toast({ type, title, description, action, onDismiss }: ToastProp
           type="button"
           data-slot="toast-action"
           onClick={action.onClick}
-          disabled={action.disabled}
+          disabled={actionDisabled}
           className={`shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 text-label-strong leading-[19px] whitespace-nowrap text-foreground ${focus}`}
         >
           {action.label}

@@ -106,10 +106,21 @@ export function MessagesInbox({
 
   // Refs the async handlers read, so an answer is applied to the current list, not the one it started with. Every
   // writer updates them before its state setters: a queued write runs in a microtask, before React commits.
-  const state = useRef({ tab, q, items, counts, selected });
+  const state = useRef({ tab, q, id, items, counts, selected });
   useEffect(() => {
-    state.current = { tab, q, items, counts, selected };
-  }, [tab, q, items, counts, selected]);
+    state.current = { tab, q, id, items, counts, selected };
+  }, [tab, q, id, items, counts, selected]);
+  // `?id` moves at once (the ref too), while `selected` follows when the detail read answers.
+  const goTo = useCallback(
+    (nextId: string | null, history?: "replace") => {
+      state.current = { ...state.current, id: nextId };
+      void setUrl({ id: nextId }, history ? { history } : undefined);
+    },
+    [setUrl],
+  );
+  /** The written message is the owner's current pick: both the URL and the open detail still show it. */
+  const isCurrent = (messageId: string) =>
+    state.current.id === messageId && state.current.selected?.id === messageId;
   // The newest version the page has seen per message, from every read and every answer: each write sends it.
   const versions = useRef(new Map<string, number>());
   const see = useCallback((list: readonly { id: string; version: number }[]) => {
@@ -213,8 +224,13 @@ export function MessagesInbox({
     async (messageId: string) => {
       const res = await adminFetch<MessageAnswer>(`/api/admin/messages/${messageId}`);
       if (res.ok) {
+        // The state before: the listed row, else the open message (as patch does).
+        const listed = state.current.items.find((item) => item.id === messageId);
         const before = state.current.selected;
-        take(res.data.message, before?.id === messageId ? summaryOf(before) : undefined);
+        take(
+          res.data.message,
+          listed ?? (before?.id === messageId ? summaryOf(before) : undefined),
+        );
         if (state.current.selected?.id === messageId) setOpen(res.data.message);
       }
       return res;
@@ -247,14 +263,16 @@ export function MessagesInbox({
         if (res.ok) {
           const result = take(res.data.message, listed ?? summaryOf(message));
           see([res.data.message]);
-          const stillOpen = state.current.selected?.id === message.id;
-          if (stillOpen) setOpen(res.data.message);
+          if (state.current.selected?.id === message.id) setOpen(res.data.message);
+          // Only while the written message is still the owner's pick (URL and detail): a queued write never takes
+          // away a newer pick, even one whose detail read has not answered yet.
+          const stillOpen = isCurrent(message.id);
           // Only when the written message is still the open one: a queued write never steals the owner's newer pick.
           if (result.left && !quiet && stillOpen) {
             // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054).
             pendingFocus.current = result.next;
             setOpen(null);
-            void setUrl({ id: result.next });
+            goTo(result.next);
           }
           router.refresh();
           return;
@@ -267,7 +285,7 @@ export function MessagesInbox({
         if (res.kind === "error" && res.status === 404) {
           void readList(state.current.tab, state.current.q);
           setOpen(null);
-          void setUrl({ id: null }, { history: "replace" });
+          goTo(null, "replace");
           toast({ type: "error", title: "This message was deleted." });
           return;
         }
@@ -275,7 +293,7 @@ export function MessagesInbox({
       };
       return queued(run);
     },
-    [take, reloadMessage, readList, router, setUrl, queued, see, setOpen],
+    [take, reloadMessage, readList, router, goTo, queued, see, setOpen],
   );
 
   // ----- Selection: ?id opens the message; an unread one is marked read once (MSG-053). -----
@@ -302,7 +320,7 @@ export function MessagesInbox({
       if (res.ok) return setOpen(res.data.message);
       if (res.kind === "error" && res.status === 404) {
         setOpen(null);
-        void setUrl({ id: null }, { history: "replace" });
+        goTo(null, "replace");
         toast({ type: "error", title: "This message was deleted." });
         return;
       }
@@ -311,7 +329,7 @@ export function MessagesInbox({
     return () => {
       cancelled = true;
     };
-  }, [id, setUrl, setOpen]);
+  }, [id, goTo, setOpen]);
 
   useEffect(() => {
     const target = pendingFocus.current;
@@ -323,8 +341,8 @@ export function MessagesInbox({
   }, [selected, items]);
 
   const select = (messageId: string) => {
-    if (messageId === id) return;
-    void setUrl({ id: messageId });
+    if (messageId === state.current.id) return;
+    goTo(messageId);
   };
 
   // ----- Mark all as read (MSG-053). -----
@@ -384,12 +402,12 @@ export function MessagesInbox({
         const result = removeRow({ items: now.items, counts: now.counts }, message.id, message);
         setList(result);
         setConfirming(false);
-        // The selection moves on only when the deleted message is still the open one.
-        if (state.current.selected?.id === message.id) {
+        // The selection moves on only while the deleted message is still the owner's pick (URL and detail).
+        if (isCurrent(message.id)) {
           focusAfterClose.current = result.next;
           pendingFocus.current = result.next;
           setOpen(null);
-          void setUrl({ id: result.next });
+          goTo(result.next);
         }
         toast({
           type: "success",
@@ -463,7 +481,10 @@ export function MessagesInbox({
         <div className="flex min-w-px flex-1 [&>[role=tablist]]:flex-1">
           <Tabs
             value={tab}
-            onValueChange={(value) => void setUrl({ tab: value as InboxStatus, id: null })}
+            onValueChange={(value) => {
+              state.current = { ...state.current, id: null };
+              void setUrl({ tab: value as InboxStatus, id: null });
+            }}
             label="Message status"
             gap={24}
           >

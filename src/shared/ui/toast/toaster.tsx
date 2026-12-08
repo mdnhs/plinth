@@ -70,7 +70,6 @@ function ToasterItem({ item, paused, onRemove }: ItemProps) {
           action
             ? {
                 label: action.label,
-                disabled: Boolean(action.offlineDisabled) && !online,
                 onClick: () => {
                   action.onClick();
                   remove();
@@ -79,6 +78,7 @@ function ToasterItem({ item, paused, onRemove }: ItemProps) {
             : undefined
         }
         onDismiss={remove}
+        actionDisabled={Boolean(action?.offlineDisabled) && !online}
       />
     </li>
   );

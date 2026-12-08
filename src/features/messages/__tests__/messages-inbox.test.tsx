@@ -4,7 +4,7 @@ import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster, toast } from "@/shared/ui/toast";
 import { MessagesInbox } from "../components/admin/messages-inbox";
-import type { InboxMessage, InboxPage } from "../schemas/messages";
+import type { InboxMessage, InboxMessageSummary, InboxPage } from "../schemas/messages";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -33,7 +33,17 @@ function message(id: string, name: string, patch: Partial<InboxMessage> = {}): I
     ...patch,
   };
 }
-const summary = ({ body: _b, source: _s, readAt: _r, doneAt: _d, ...rest }: InboxMessage) => rest;
+const summary = (m: InboxMessage): InboxMessageSummary => ({
+  id: m.id,
+  name: m.name,
+  email: m.email,
+  firstLine: m.firstLine,
+  topic: m.topic,
+  status: m.status,
+  unread: m.unread,
+  createdAt: m.createdAt,
+  version: m.version,
+});
 
 /** A fetch whose answers the test gives, one call at a time. */
 type Call = {
@@ -174,5 +184,34 @@ describe("MessagesInbox queued writes", () => {
     // Without the guard the done write would select the row after A (Sample sender B).
     expect(urls.slice(before).some((event) => event.queryString.includes(B))).toBe(false);
     expect(screen.getByRole("region", { name: "Sample sender C" })).toBeInTheDocument();
+  });
+  it("[MSG-054] a Mark as done answered while the newer pick is still loading does not move the selection", async () => {
+    const user = userEvent.setup();
+    const a = message(A, "Sample sender A", { unread: false });
+    const b = message(B, "Sample sender B", { unread: false });
+    const c = message(C, "Sample sender C", { unread: false });
+    renderInbox(
+      `?tab=new&id=${A}`,
+      {
+        items: [summary(a), summary(b), summary(c)],
+        counts: { new: 3, done: 0, all: 3, unread: 0 },
+        nextCursor: null,
+      },
+      a,
+    );
+    await user.click(screen.getByRole("button", { name: "Mark as done" }));
+    const done = await call("PATCH", `/api/admin/messages/${A}`);
+    await user.click(row(C));
+    const openC = await call("GET", `/api/admin/messages/${C}`);
+    const before = urls.length;
+    // The done answer arrives first; C's detail read is still pending.
+    await answer(done, 200, {
+      message: { ...a, status: "done", doneAt: "2026-11-26T11:00:00.000Z", version: 2 },
+    });
+    await waitFor(() => expect(row(A)).toBeNull());
+    expect(urls.slice(before).some((event) => event.queryString.includes(B))).toBe(false);
+    await answer(openC, 200, { message: c });
+    await screen.findByRole("region", { name: "Sample sender C" });
+    expect(calls.some((c2) => c2.url.endsWith(`/api/admin/messages/${B}`))).toBe(false);
   });
 });
