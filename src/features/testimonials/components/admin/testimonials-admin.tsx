@@ -15,6 +15,7 @@ import type { UploadDeps } from "@/features/content-editor/client";
 import { useSerialSaves } from "@/shared/lib/use-serial-saves";
 import { avatarTint } from "../../lib/format";
 import type { AdminTestimonial, AdminTestimonials } from "../../schemas/testimonials";
+import { MobileTestimonialsList } from "./mobile-testimonials";
 import { TestimonialList } from "./testimonial-list";
 import { TestimonialRow } from "./testimonial-row";
 import { TestimonialSheet, goneToast } from "./testimonial-sheet";
@@ -60,7 +61,9 @@ export type TestimonialsAdminProps = {
  * `useSerialSaves`, keeping the highest order version seen), and the side-sheet editor whose open state is
  * `?edit=<id>` / `?edit=new` (pushed on open, so Back closes it and a reload or link reopens it). A dirty sheet asks
  * the leave dialog before Back closes it. The mobile app bar "+" opens `?edit=new` in place (a `useMobileAppBar`
- * override keyed by this pathname); the mobile cards come with TST-050.
+ * override keyed by this pathname). One list state, two layouts switched by CSS (as Education): the desktop rows from
+ * lg up and the mobile cards below it (TST-050); the hidden one is `display: none`, so it is out of reach of
+ * assistive technology.
  */
 export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProps) {
   const router = useRouter();
@@ -252,30 +255,41 @@ export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProp
 
   return (
     <>
-      <TestimonialList
-        empty={items.length === 0}
-        announcement={announcement}
-        addRef={addRef}
-        onAdd={(opener) => open("new", opener)}
-      >
-        {items.map((item, index) => (
-          <TestimonialRow
-            key={item.id}
-            item={item}
-            index={index}
-            onOpen={(opener) => open(item.id, opener)}
-            reorder={{
-              disabled: !reorderable,
-              moveHint: moveHint(index),
-              moving: reorder.movingId === item.id,
-              pickedUp: reorder.keyboardId === item.id,
-              bindRow: reorder.register(item.id),
-              onHandlePointerDown: (e) => reorder.onHandlePointerDown(item.id, e),
-              onHandleKeyDown: (e) => onHandleKeyDown(item.id, e),
-            }}
-          />
-        ))}
-      </TestimonialList>
+      <div className="lg:hidden">
+        <MobileTestimonialsList
+          items={items}
+          onPreview={preview}
+          onCommit={commit}
+          onEdit={(id, opener) => open(id, opener)}
+          onAdd={(opener) => open("new", opener)}
+        />
+      </div>
+      <div className="hidden lg:block">
+        <TestimonialList
+          empty={items.length === 0}
+          announcement={announcement}
+          addRef={addRef}
+          onAdd={(opener) => open("new", opener)}
+        >
+          {items.map((item, index) => (
+            <TestimonialRow
+              key={item.id}
+              item={item}
+              index={index}
+              onOpen={(opener) => open(item.id, opener)}
+              reorder={{
+                disabled: !reorderable,
+                moveHint: moveHint(index),
+                moving: reorder.movingId === item.id,
+                pickedUp: reorder.keyboardId === item.id,
+                bindRow: reorder.register(item.id),
+                onHandlePointerDown: (e) => reorder.onHandlePointerDown(item.id, e),
+                onHandleKeyDown: (e) => onHandleKeyDown(item.id, e),
+              }}
+            />
+          ))}
+        </TestimonialList>
+      </div>
       {openKey !== null && (openKey === "new" || entry) ? (
         <TestimonialSheet
           key={openKey}

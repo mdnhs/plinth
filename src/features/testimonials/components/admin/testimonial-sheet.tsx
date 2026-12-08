@@ -45,6 +45,17 @@ import { TestimonialForm } from "./testimonial-form";
 
 type Failure = Extract<AdminFetchResult<unknown>, { ok: false }>;
 
+/**
+ * Below lg the delete confirm is a bottom sheet (TST-051, OD-232; undrawn, the shared Bottom Sheet `116:809` look, as
+ * the Tech stack group dialogs): full width at the bottom, radius 3xl on the top corners, Shadow/top, no stroke, 34
+ * below for the home indicator, the 36x5 `border-strong` grabber 8 from the top, the content 23 from the top.
+ */
+const DELETE_SHEET_BELOW_LG =
+  "max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-t-3xl max-lg:rounded-b-none max-lg:border-0 max-lg:pt-[23px] max-lg:pb-[34px] max-lg:shadow-top";
+
+/** The confirm's buttons below lg: 44 high, sharing the width (the Mobile Action Bar's one-tap size). */
+const DELETE_SHEET_BUTTON = "max-lg:h-11 max-lg:flex-1";
+
 /** The "This testimonial no longer exists" toast of TST-033 (a removed or unknown testimonial). */
 export function goneToast() {
   toast({ type: "error", title: "This testimonial no longer exists" });
@@ -459,6 +470,8 @@ export function TestimonialSheet({
         <OfflineBanner />
         <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
           <DialogContent
+            data-testid="testimonial-delete-dialog"
+            className={DELETE_SHEET_BELOW_LG}
             // The confirm has no Radix trigger, so Radix would return focus to nothing: after a delete 409 the
             // alert's Reload keeps it; after Cancel it goes back to the Delete control that opened the confirm.
             onCloseAutoFocus={(event) => {
@@ -468,6 +481,11 @@ export function TestimonialSheet({
               else focusFirstField();
             }}
           >
+            <div
+              aria-hidden="true"
+              data-slot="testimonial-delete-dialog-grabber"
+              className="absolute top-space-2 left-1/2 h-[5px] w-9 -translate-x-1/2 rounded-[3px] bg-border-strong lg:hidden"
+            />
             <DialogHeader icon="delete-02">
               <DialogTitle>Delete this testimonial?</DialogTitle>
               <DialogDescription>
@@ -476,10 +494,19 @@ export function TestimonialSheet({
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setConfirmDelete(false)}>
+              <Button
+                variant="outline"
+                className={DELETE_SHEET_BUTTON}
+                onClick={() => setConfirmDelete(false)}
+              >
                 Cancel
               </Button>
-              <Button variant="destructive" disabled={deleting} onClick={() => void remove()}>
+              <Button
+                variant="destructive"
+                className={DELETE_SHEET_BUTTON}
+                disabled={deleting}
+                onClick={() => void remove()}
+              >
                 Delete
               </Button>
             </DialogFooter>

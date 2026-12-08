@@ -17,6 +17,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push, replace: vi.fn() }),
   usePathname: () => "/admin/testimonials",
 }));
+// jsdom applies no CSS: the mobile cards (display: none from lg in the browser) are left out here.
+vi.mock("../components/admin/mobile-testimonials", () => ({ MobileTestimonialsList: () => null }));
 
 const ids = [
   "00000000-0000-4000-8000-000000000001",
@@ -549,6 +551,28 @@ describe("TestimonialsAdmin (/admin/testimonials)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(rows()).toHaveLength(2));
     expect(fetchSpy.mock.calls[1]![0]).toBe("/api/admin/testimonials");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(goneToasts()).toHaveLength(1);
+  });
+
+  it("[TST-036] after a 404 on save the sheet closes before the list read answers, with one toast", async () => {
+    const user = userEvent.setup();
+    let answer: (res: Response) => void = () => {};
+    const listRead = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    fetchSpy.mockResolvedValueOnce(gone()).mockReturnValueOnce(listRead);
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    // The list read is still pending: the sheet is already closed and the toast shown once.
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    expect(fetchSpy.mock.calls[1]![0]).toBe("/api/admin/testimonials");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(goneToasts()).toHaveLength(1);
+    expect(rows()).toHaveLength(3);
+    await act(async () => answer(json(200, list([item(1), item(2)], { orderVersion: 6 }))));
+    await waitFor(() => expect(rows()).toHaveLength(2));
     await new Promise((r) => setTimeout(r, 30));
     expect(goneToasts()).toHaveLength(1);
   });

@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { R2Image } from "@/shared/ui/r2-image";
 
-type AvatarSize = 24 | 32 | 36 | 40 | 48;
+type AvatarSize = 24 | 32 | 36 | 40 | 44 | 48;
 
 type AvatarProps = {
   /** A picture; without it the initials of `name` are shown. Only `src`, `width` and `height` are used. */
@@ -40,6 +40,8 @@ const sizes: Record<AvatarSize, string> = {
   32: "size-8 text-label-badge",
   36: "size-9 text-label-strong",
   40: "size-10 text-label-strong",
+  // The mobile Testimonials card (TST-050, OD-232: the 44px tile of the mobile card look).
+  44: "size-11 text-label-strong",
   48: "size-12 text-label-strong",
 };
 
