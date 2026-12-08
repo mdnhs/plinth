@@ -7,6 +7,8 @@ import "@/features/experience";
 import "@/features/projects";
 import "@/features/education";
 import "@/features/tech-stack";
+// Registers the Pages rows of the SEO Pages card and the pages meta description rule (PGS-101, PGS-102).
+import "@/features/pages";
 import { AdminProviders, SkipLink } from "@/features/admin-shell";
 import { getAdminTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";

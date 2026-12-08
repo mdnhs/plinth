@@ -60,10 +60,13 @@ export function ToggleRow({
   slotPrefix,
   title,
   description,
+  descriptionId,
   children,
 }: SlotPrefix & {
   title: string;
   description: string;
+  /** The caption's id, for the control's `aria-describedby`. */
+  descriptionId?: string;
   children: ReactNode;
 }) {
   return (
@@ -72,7 +75,9 @@ export function ToggleRow({
         <span className="text-label-small leading-[18px] text-foreground" aria-hidden="true">
           {title}
         </span>
-        <span className="text-caption leading-4 text-muted-foreground">{description}</span>
+        <span id={descriptionId} className="text-caption leading-4 text-muted-foreground">
+          {description}
+        </span>
       </div>
       {children}
     </div>

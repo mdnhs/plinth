@@ -37,11 +37,25 @@ vi.mock("@/features/projects", () => ({
 }));
 vi.mock("@/features/sections", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/features/sections")>();
+  // The real presence registry (PGS-063) over the mocked layout. The providers stand in for the slices' registrations
+  // (each proven in its feature's `*-presence.test.ts`): a section is present while its home data has an item.
+  real.registerSectionPresence(
+    "experience",
+    async () => (await getExperienceTimeline()).roles.length > 0,
+  );
+  real.registerSectionPresence("projects", async () => (await getHomeProjects()).length > 0);
+  real.registerSectionPresence(
+    "education",
+    async () => (await getEducationHome()).items.length > 0,
+  );
+  real.registerSectionPresence("stack", async () => (await getTechStackHome()).groups.length > 0);
   return {
     getHomepageLayout: () => getHomepageLayout(),
+    // The page passes its own layout read (`readLayout`); without one the mocked layout is read.
+    getRenderedSections: (deps?: Parameters<typeof real.getRenderedSections>[0]) =>
+      real.getRenderedSections(deps ?? { readLayout: () => getHomepageLayout() }),
     // The real labels (a plain constant) and label helper, so the section title and navbar label are the shipped ones.
     SECTION_META: real.SECTION_META,
-    navLabelOf: real.navLabelOf,
   };
 });
 
@@ -394,5 +408,52 @@ describe("public home page", () => {
     expect(blocks).toHaveLength(1);
     expect(JSON.parse(blocks[0]!.textContent!)).toEqual(credentials);
     expect(blocks[0]!.textContent).not.toContain("React");
+  });
+
+  it("[PGS-063] the navbar lists exactly the sections the page renders, in page order", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    const cases: Array<[Record<string, object>, boolean, boolean, boolean]> = [
+      [{}, true, true, true],
+      [{}, false, true, true],
+      [{ projects: { visible: false } }, true, true, true],
+      [{ experience: { visible: false } }, true, false, true],
+      [{}, true, true, false],
+      [{}, false, false, false],
+    ];
+    for (const [over, roles, projects, entries] of cases) {
+      getExperienceTimeline.mockResolvedValue({ roles: roles ? [{ slug: "a" }] : [], stats: {} });
+      getHomeProjects.mockResolvedValue(projects ? [{ slug: "p" }] : []);
+      getEducationHome.mockResolvedValue({
+        items: entries ? [{ degree: "BSc" }] : [],
+        jsonLd: null,
+      });
+      const reordered = layout(over);
+      reordered.sections.reverse();
+      for (const order of [layout(over), reordered]) {
+        getHomepageLayout.mockResolvedValue(order);
+        const { container, unmount } = render(await HomePage());
+        const onPage = [...container.querySelectorAll("main > section")]
+          .map((el) => (el as HTMLElement).dataset.testid)
+          .filter((id) => id !== "hero");
+        const navbar = JSON.parse(screen.getByTestId("navbar").dataset.props!).sections as {
+          id: string;
+        }[];
+        expect(navbar.map((item) => item.id)).toEqual(onPage);
+        unmount();
+      }
+    }
+  });
+
+  it("[PGS-063] the page reads the homepage layout once, so the navbar and the sections come from one layout", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    // A second read would see the other order; the single read keeps the navbar and the page on the first one.
+    const reversed = layout();
+    reversed.sections.reverse();
+    getHomepageLayout.mockResolvedValueOnce(layout()).mockResolvedValue(reversed);
+    render(await HomePage());
+    expect(getHomepageLayout).toHaveBeenCalledTimes(1);
   });
 });

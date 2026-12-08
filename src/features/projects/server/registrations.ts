@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { registerAdminNavCount } from "@/features/admin-shell";
 import { registerHeroProofStat, type HeroProofStat } from "@/features/profile";
-import { registerSectionSummary } from "@/features/sections";
+import { registerSectionPresence, registerSectionSummary } from "@/features/sections";
 import { registerSeoRule, registerSitemapSource, type SitemapEntry } from "@/features/seo";
 import { hasCaseStudy, listedProjects } from "../lib/visibility";
 import type { PublicProject } from "../schemas/project";
@@ -50,6 +50,11 @@ export function featuredCaseStudiesStat(projects: readonly PublicProject[]): Her
   return count > 0 ? { value: String(count), label: "featured case studies" } : null;
 }
 
+/** The home Projects section renders (PGS-063): a published project is shown, as `homeProjects` (PRJ-014). */
+export function projectsSectionPresent(projects: readonly PublicProject[]): boolean {
+  return listedProjects(projects).length > 0;
+}
+
 /**
  * Plugs Projects into the other slices (PRJ-077..PRJ-081): sitemap, SEO audit rule, Sections summary, admin nav count,
  * the hero proof stat and the admin Overview. Every public read goes through the cached `getPublishedProjects`, so a
@@ -74,6 +79,8 @@ export function registerProjectHooks(deps: ProjectHookDeps = {}): void {
   registerSectionSummary("projects", async () => ({
     text: projectsSummaryText(await readPublished()),
   }));
+  // The home navbar, the footer menu and About list the section only while it renders (PGS-063).
+  registerSectionPresence("projects", async () => projectsSectionPresent(await readPublished()));
   registerAdminNavCount("/admin/projects", async () => {
     // Published projects only, like the summary line (OD-117: drafts are not counted by default).
     const projects = await readPublished();

@@ -1,6 +1,7 @@
 import type { MobileTrailingAction } from "@/shared/ui/admin/mobile-app-bar";
 import type { MobileTabBarItem } from "@/shared/ui/admin/mobile-tab-bar";
 import type { AdminSidebarGroup, AdminSidebarItem } from "@/shared/ui/admin/sidebar";
+import { ADMIN_PAGE_KEYS, isAdminPagePath } from "./admin-routes";
 
 export const ADMIN_PRIMARY_ITEM: AdminSidebarItem = {
   label: "Overview",
@@ -29,6 +30,8 @@ export const ADMIN_NAV_GROUPS: readonly AdminSidebarGroup[] = [
     label: "Site",
     items: [
       { label: "Sections & layout", icon: "layers-01", href: "/admin/sections" },
+      // PGS-030 (OD-209): About, legal pages and the footer; not drawn in the admin Figma.
+      { label: "Pages", icon: "file-01", href: "/admin/pages" },
       { label: "SEO", icon: "search-01", href: "/admin/seo" },
       { label: "Settings", icon: "settings-01", href: "/admin/settings" },
     ],
@@ -99,6 +102,16 @@ export function mobileTabIdForPath(pathname: string): string {
 const EXPERIENCE_EDITOR = /^\/admin\/experience\/[^/]+$/;
 /** `/admin/projects/new` and `/admin/projects/<id>`: the project editor (PRJ-052, the `109:4940` look, OD-144). */
 const PROJECT_EDITOR = /^\/admin\/projects\/[^/]+$/;
+/** `/admin/pages/<key>`: a page editor (PGS-051, the `109:4940` look); unknown keys are the admin 404. */
+const PAGE_EDITOR = new RegExp(`^/admin/pages/(${ADMIN_PAGE_KEYS.join("|")})/?$`);
+
+/** The editor names of `/admin/pages/<key>` (PGS-030, PGS-033): fixed UI labels, as the Pages list. */
+const PAGE_EDITOR_TITLES: Record<(typeof ADMIN_PAGE_KEYS)[number], string> = {
+  about: "About",
+  privacy: "Privacy Policy",
+  terms: "Terms",
+  not_found: "Not found page",
+};
 
 export type { MobileTrailingAction };
 
@@ -140,12 +153,15 @@ export function mobileTrailingForPath(pathname: string): MobileTrailingAction | 
 
 /** Editor screens dock the Mobile Action Bar where the tab bar was (`109:4940` draws no tab bar, EXP-052). */
 export function hidesMobileTabBar(pathname: string): boolean {
-  return EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname);
+  return (
+    EXPERIENCE_EDITOR.test(pathname) || PROJECT_EDITOR.test(pathname) || PAGE_EDITOR.test(pathname)
+  );
 }
 
 export function mobileBackHrefForPath(pathname: string): string {
   if (EXPERIENCE_EDITOR.test(pathname)) return "/admin/experience";
   if (PROJECT_EDITOR.test(pathname)) return "/admin/projects";
+  if (PAGE_EDITOR.test(pathname)) return "/admin/pages";
   const tab = mobileTabIdForPath(pathname);
   if (tab === "content") return "/admin/content";
   if (tab === "site") return "/admin/site";
@@ -155,6 +171,15 @@ export function mobileBackHrefForPath(pathname: string): string {
 /** Resolves the Topbar breadcrumb `{ section, page }` for an admin route (ADM-014). */
 export function breadcrumbForPath(pathname: string): { section: string; page: string } {
   if (pathname === "/admin") return { section: "Admin", page: "Overview" };
+  // PGS-075: a path outside the admin route table is the admin 404 (`/admin/pages/contact` included, PGS-037).
+  if (!isAdminPagePath(pathname)) return { section: "Admin", page: "Not found" };
+  const editor = PAGE_EDITOR.exec(pathname);
+  if (editor) {
+    return {
+      section: "Site / Pages",
+      page: PAGE_EDITOR_TITLES[editor[1] as (typeof ADMIN_PAGE_KEYS)[number]],
+    };
+  }
   const hit = ADMIN_JUMP_TARGETS.find(
     (item) =>
       item.href !== "/admin" && (pathname === item.href || pathname.startsWith(`${item.href}/`)),

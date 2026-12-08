@@ -5,7 +5,12 @@ import { ADMIN_MOBILE_TABS, ADMIN_NAV_GROUPS, ADMIN_PRIMARY_ITEM } from "../lib/
 // the tab bar `107:4777`. The pixel test of the gallery sidebar renders this same config.
 describe("admin navigation config", () => {
   it("[ADM-011] uses the Figma sidebar icons, SEO included (search-01, as in every admin frame)", () => {
-    expect([ADMIN_PRIMARY_ITEM, ...ADMIN_NAV_GROUPS.flatMap((g) => g.items)].map((i) => [i.label, i.icon])).toEqual([
+    expect(
+      [ADMIN_PRIMARY_ITEM, ...ADMIN_NAV_GROUPS.flatMap((g) => g.items)].map((i) => [
+        i.label,
+        i.icon,
+      ]),
+    ).toEqual([
       ["Overview", "dashboard-square-01"],
       ["Profile & hero", "user"],
       ["Experience", "briefcase-01"],
@@ -15,6 +20,7 @@ describe("admin navigation config", () => {
       ["Blog", "note-edit"],
       ["Messages", "inbox"],
       ["Sections & layout", "layers-01"],
+      ["Pages", "file-01"],
       ["SEO", "search-01"],
       ["Settings", "settings-01"],
     ]);

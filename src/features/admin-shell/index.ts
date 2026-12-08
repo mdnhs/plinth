@@ -7,6 +7,7 @@ export {
   resolveAdminSession,
 } from "./server/guard";
 export { adminRedirect, safeAdminNext, type AdminSessionState } from "./lib/admin-redirect";
+export { ADMIN_PAGE_ROUTES, isAdminPagePath } from "./lib/admin-routes";
 export {
   adminFetch,
   type AdminFetchDeps,

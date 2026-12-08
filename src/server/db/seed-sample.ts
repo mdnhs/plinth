@@ -12,6 +12,7 @@ import {
   homepageLayout,
   project,
   type ProjectSnapshotRow,
+  sitePages,
   techStackGroups,
   techStackSettings,
   technologies,
@@ -327,6 +328,111 @@ export const SAMPLE_TECH_STACK_SECTION = {
   intro: "Tools and technologies I use to design, build and ship products.",
 } as const;
 
+type SampleDoc = NonNullable<typeof sitePages.$inferInsert.body>;
+const h2 = (text: string) => ({
+  type: "heading" as const,
+  attrs: { level: 2 as const },
+  content: [{ type: "text" as const, text }],
+});
+const p = (text: string) => ({
+  type: "paragraph" as const,
+  content: [{ type: "text" as const, text }],
+});
+const ul = (...items: string[]) => ({
+  type: "bulletList" as const,
+  content: items.map((text) => ({ type: "listItem" as const, content: [p(text)] })),
+});
+
+/** The drawn date of the legal pages' "Last updated · Nov 24, 2026" (`2022:2072`, PGS-003). */
+export const SAMPLE_PAGES_UPDATED_AT = "2026-11-24T12:00:00.000Z";
+
+/**
+ * The sample About, Privacy Policy and Terms pages (PGS-003, OD-213), as drawn (`2022:1757` / `2022:1770`,
+ * `2022:2072` / `2022:2085`, `2022:2154` / `2022:2167`): visible, About with all three sections on, Privacy hidden
+ * from Google (the SEO row `2089:16736`). No `not_found` row and no footer row: both read as their defaults.
+ */
+export const SAMPLE_PAGES: {
+  key: "about" | "privacy" | "terms";
+  title: string;
+  intro: string;
+  body: SampleDoc;
+  indexed: boolean;
+}[] = [
+  {
+    key: "about",
+    title: "About",
+    intro:
+      "Software engineer in Lisbon building fast, accessible products for travel and commerce.",
+    body: {
+      type: "doc",
+      content: [
+        h2("Hi, I’m Alex"),
+        p(
+          "I’ve spent the last four years turning messy product ideas into calm, fast interfaces — airline booking flows, OTA platforms, editors and commerce dashboards. I care about the details users feel: speed, clarity and accessibility.",
+        ),
+        p(
+          "Outside work I write about frontend architecture, design systems and the tools that make engineering teams faster.",
+        ),
+      ],
+    },
+    indexed: true,
+  },
+  {
+    key: "privacy",
+    title: "Privacy Policy",
+    intro: "How this site handles your information.",
+    body: {
+      type: "doc",
+      content: [
+        h2("What this page covers"),
+        p(
+          "Placeholder text — replace it with your own policy before publishing. This is not legal advice.",
+        ),
+        h2("Information I collect"),
+        ul(
+          "Messages you send through the contact form (name, email, message)",
+          "Anonymous usage analytics (pages visited, device type)",
+          "No cookies for advertising",
+        ),
+        h2("How it’s used"),
+        p(
+          "Your message is only used to reply to you. Analytics help me understand which pages are useful. Nothing is sold or shared with third parties.",
+        ),
+        h2("Your choices"),
+        p("Email hello@alexrivera.dev to see, correct or delete anything you’ve sent."),
+      ],
+    },
+    indexed: false,
+  },
+  {
+    key: "terms",
+    title: "Terms",
+    intro: "The rules for using this site and its content.",
+    body: {
+      type: "doc",
+      content: [
+        h2("About these terms"),
+        p(
+          "Placeholder text — replace it with your own terms before publishing. This is not legal advice.",
+        ),
+        h2("Using this site"),
+        ul(
+          "Content is for personal, non-commercial reading",
+          "Code snippets in blog posts may be reused with credit",
+          "Don’t attempt to break or overload the site",
+        ),
+        h2("Work & projects"),
+        p(
+          "Project screenshots belong to their respective clients and are shown with permission. Freelance work is covered by a separate agreement.",
+        ),
+        h2("Changes"),
+        p("These terms may change; the date at the top shows the latest version."),
+      ],
+    },
+    indexed: true,
+  },
+];
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -434,6 +540,38 @@ async function seedSampleTechStackSection(db: Db): Promise<void> {
     .where(and(eq(homepageLayout.id, 1), eq(homepageLayout.version, layout.version)));
 }
 
+/**
+ * Inserts the sample pages (PGS-003) as visible rows with version 1, each only when that page has no row, so an
+ * owner-written or test-written page is never overwritten. Idempotent. A database without the Pages migration is
+ * skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSamplePages(db: Db): Promise<void> {
+  try {
+    await db.select({ key: sitePages.key }).from(sitePages).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn("sample pages skipped: the site_pages table is missing (run the migrations)");
+    return;
+  }
+  const updatedAt = new Date(SAMPLE_PAGES_UPDATED_AT);
+  await db
+    .insert(sitePages)
+    .values(
+      SAMPLE_PAGES.map((page) => ({
+        ...structuredClone(page),
+        bodyText: toPlainText(page.body, RICH_TEXT_MAX_CHARS),
+        visible: true,
+        options:
+          page.key === "about"
+            ? { showExperience: true, showEducation: true, showStack: true }
+            : null,
+        contentUpdatedAt: updatedAt,
+        version: 1,
+      })),
+    )
+    .onConflictDoNothing();
+}
+
 /** Inserts the sample profile as a published row (`id = 1`) when no profile exists yet. Idempotent. */
 export async function seedSample(db: Db): Promise<void> {
   const { resumeUploadedAt, coverBgConfig, socialLinks, avatarVariants, ...rest } = SAMPLE_PROFILE;
@@ -461,6 +599,8 @@ export async function seedSample(db: Db): Promise<void> {
   // Last, so a database without the tech stack tables still gets everything else.
   await seedSampleTechStack(db);
   await seedSampleTechStackSection(db);
+  // Last, so a database without the Pages tables still gets everything else.
+  await seedSamplePages(db);
 }
 
 async function seedSampleExperience(db: Db): Promise<void> {

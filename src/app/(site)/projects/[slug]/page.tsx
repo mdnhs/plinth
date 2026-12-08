@@ -6,7 +6,6 @@ import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/pro
 import { buildMetadata, canonicalUrl, JsonLd } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
-import { HatchRow } from "@/shared/ui/page-row";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -69,7 +68,6 @@ async function DetailContent({ params }: { params: Promise<{ slug: string }> }) 
       ) : null}
       <main>
         <ProjectDetail project={view.project} next={view.next} />
-        <HatchRow slot="detail-footer-divider" />
       </main>
     </>
   );

@@ -29,11 +29,14 @@ export function AdminSidebarEntry() {
         primaryItem={{ ...ADMIN_PRIMARY_ITEM, href: "#overview" }}
         groups={ADMIN_NAV_GROUPS.map((group) => ({
           ...group,
-          items: group.items.map((item) => ({
-            ...item,
-            href: `#${item.label.toLowerCase().replace(/[^a-z]+/g, "-")}`,
-            ...figmaCounts[item.label],
-          })),
+          // Figma `89:893` predates the Pages item (PGS-030, OD-209): the drawn frame is compared without it.
+          items: group.items
+            .filter((item) => item.href !== "/admin/pages")
+            .map((item) => ({
+              ...item,
+              href: `#${item.label.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+              ...figmaCounts[item.label],
+            })),
         }))}
         site={{ label: "Site is live", domain: "alexrivera.dev", href: "#site" }}
         className="h-[900px]"

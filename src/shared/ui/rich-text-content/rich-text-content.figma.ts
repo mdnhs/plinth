@@ -1,6 +1,8 @@
 // Figma `Rich text style guide (backend content)` 58:401 (hosted get_design_context + get_metadata,
 // 2026-12-05): each element 658 wide (article variant). Card variant: Experience Card details 27:42
-// (Body/Small `foreground`) and the editor Document 100:5263 (Heading/H4, blocks 8 apart).
+// (Body/Small `foreground`) and the editor Document 100:5263 (Heading/H4, blocks 8 apart). Page variant: the
+// Privacy body `2022:2085` (hosted get_design_context + get_metadata, 2026-12-07; Terms `2022:2167` is identical):
+// 830x376, blocks 16 apart, h2 Heading/H3 `foreground` (24 high), p and ul Body/Default `foreground-secondary`.
 import type { ComponentFigma } from "@/shared/lib/figma-types";
 
 const none = { radius: 0, border: { width: 0, color: "border" } } as const;
@@ -62,4 +64,44 @@ export const richTextContentFigma = {
   card: { ...none, gap: 8, font: "body-small", color: "foreground" },
   cardHeading: { ...none, height: 19, font: "heading-h4", lineHeight: 19, color: "foreground" },
   cardLine: { ...none, height: 22, font: "body-small", lineHeight: 22, color: "foreground" },
+  page: {
+    ...none,
+    width: 830,
+    height: 376,
+    gap: 16,
+    font: "body-default",
+    color: "foreground-secondary",
+  },
+  pageH2: {
+    ...none,
+    width: 830,
+    height: 24,
+    font: "heading-h3",
+    lineHeight: 24,
+    color: "foreground",
+  },
+  pageP: {
+    ...none,
+    width: 830,
+    height: 24,
+    font: "body-default",
+    lineHeight: 24,
+    color: "foreground-secondary",
+  },
+  pagePTwoLines: {
+    ...none,
+    width: 830,
+    height: 48,
+    font: "body-default",
+    lineHeight: 24,
+    color: "foreground-secondary",
+  },
+  pageUl: {
+    ...none,
+    width: 830,
+    height: 72,
+    padding: [0, 0, 0, 22.5],
+    font: "body-default",
+    color: "foreground-secondary",
+  },
 } satisfies ComponentFigma;

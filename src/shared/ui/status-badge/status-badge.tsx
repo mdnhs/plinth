@@ -1,4 +1,4 @@
-type Status = "published" | "draft" | "hidden" | "new";
+type Status = "published" | "draft" | "hidden" | "new" | "empty";
 
 type StatusBadgeProps = { status: Status };
 
@@ -17,6 +17,13 @@ const styles: Record<Status, { label: string; pill: string; dot: string; text: s
   },
   hidden: {
     label: "Hidden",
+    pill: "bg-muted",
+    dot: "bg-muted-foreground",
+    text: "text-muted-foreground",
+  },
+  // Undrawn (PGS-031, OD-209): a page without the text it needs, in the Hidden look.
+  empty: {
+    label: "Empty",
     pill: "bg-muted",
     dot: "bg-muted-foreground",
     text: "text-muted-foreground",

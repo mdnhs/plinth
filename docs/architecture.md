@@ -12,8 +12,48 @@ own `<html>`/`<body>` (fonts, `globals.css`, metadata and viewport come from `sr
 - `src/app/(admin)/layout.tsx`, the owner's admin (`/admin/...`). Theme: `getAdminTheme()`.
 
 Navigating between groups is a full page load (Next route-group caveat), which is fine: public, dev and admin never
-link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled` rewrite) use Next's built-in 404,
-which needs no root layout.
+link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled`, `/_experience-not-found`,
+`/_projects-not-found` and `/_pages-not-found` rewrites) render `src/app/global-not-found.tsx` (`experimental.globalNotFound` in
+`next.config.ts`, PGS-070) with a real HTTP 404: a full document of its own (Next renders no layout for it), with the
+public theme from the cached settings, the `#top` target, the navbar row, the 404 row (`NotFoundView`, copy from
+`getNotFoundCopy()`) and the site footer. It reads only tagged cached queries, so it is prerendered (`/_not-found` is
+`○`, checked by `scripts/check-prod-routes.mjs`). A proxy rewrite cannot carry a status; rewriting to an unmatched path
+is what yields the 404. `notFound()` inside a site page renders `src/app/(site)/not-found.tsx` (the same content in the
+site layout), a real 404 only before the shell streams.
+
+**Site footer (PGS-060).** `SiteFooter` (`src/features/pages`, a server component reading the cached `getFooter()`)
+is rendered once by the `(site)` layout after the page content, and by the global 404; no page renders its own, and
+the Experience and Projects pages no longer draw a divider above it (the footer brings its hatch divider). The footer
+menu comes from `getRenderedSections()` (the sections presence registry, the same list as the home navbar), so the
+layout and the global 404 import every presence-registering barrel for its side effects (`experience`, `projects`,
+`education`, `tech-stack`). Back to top is a plain `<a href="#top">` to the focusable first element of `body`.
+
+**About, Privacy and Terms (PGS-072, PGS-080, PGS-090, PGS-113).** `src/app/(site)/{about,privacy,terms}/page.tsx` are
+prerendered (`○`): they read only `getPublicPage(key)` (tags `pages`, `site-settings`) and the cached profile, layout,
+settings and section reads; About composes `ExperienceSection`, `EducationSection` and `TechStackSection` from their
+barrels (the `pages` feature imports no content feature) in drawn order, each only while its About switch is on and
+`getRenderedSections()` lists it. A `notFound()` gives a real 404 only before the shell streams (as for `/experience`),
+and a hide must turn a cached 200 page into a 404 on the next request, so the statuses come from
+`src/proxy.ts` (`pageRouteDecision` from the narrow entry `src/features/pages/proxy.ts`): one direct read of the
+`site_pages` row per request to the three URLs through `lib/visibility.ts` (`isPagePublic`), with the route-status
+statement timeout and deadline, a rewrite to `/_pages-not-found` (the global 404, real HTTP 404) while the page is not
+public, and fail open to the page (its `notFound()` is the backstop). Measured on the test branch (Task 4 fix round 1):
+a build with `site_pages` empty and one with the three pages hidden both succeed with `/about`, `/privacy` and `/terms`
+still `○` (Next prerenders the `notFound()` result), and with the proxy failing open (database unreachable at request
+time) those prerendered pages answer a real HTTP 404 with the drawn 404 content; with the proxy reading they answer
+404 as well. About renders one `ProfilePage` JSON-LD
+(`aboutJsonLd`) behind the Structured data switch; the legal pages and the 404 render none.
+
+**Admin 404 (PGS-075).** `src/app/(admin)/admin/(shell)/[...missing]/page.tsx` calls `notFound()`, rendered by the
+shell's `not-found.tsx` (the Empty State inside the shell; breadcrumb "Admin / Not found"). The admin page route table
+(`ADMIN_PAGE_ROUTES` in `src/features/admin-shell/lib/admin-routes.ts`, kept complete by `admin-routes.test.ts`)
+tells admin pages from unknown admin paths. A signed-out visitor is redirected to sign-in first (ADM-004). **Known
+gap:** the signed-in admin 404 answers HTTP 200. The shell layout and its `loading.tsx` stream before the page's
+`notFound()` runs, and the proxy cannot attach a status to a rewrite (`NextResponse.rewrite(url, { status: 404 })` was
+tried on Next 16.4.6 and still answered 200); a rewrite to an unmatched path would render the public 404 instead of
+the shell. Dropping `[...missing]/loading.tsx` was tried too (Pages Task 4): still 200, because the shell layout itself
+streams first, so the boundary stays. Admin responses carry `X-Robots-Tag: noindex` (SEO-007), so the page is never
+indexed.
 
 **Public theme (SET-009, SET-010).** `getPublicTheme()` (`src/server/theme.ts`) maps the owner's saved settings
 (`getSiteSettings()`, `'use cache'`, tag `site-settings`, `cacheLife("max")`) to `{ mode, accent }`. It reads no
@@ -251,9 +291,24 @@ generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
 | `GET /api/tech-stack` | public (`s-maxage=60`) | `src/features/tech-stack` |
 | `GET /api/admin/tech-stack`, `POST /groups`, `PUT /groups/order`, `PUT|DELETE /groups/:id`, `PUT /groups/:id/order`, `POST /technologies`, `GET|PUT|DELETE /technologies/:id`, `PUT /settings`, `POST /media/process` | owner, 64 KB body | `src/features/tech-stack` |
 
+## Pages slice map (2026-12-08 plan)
+
+**Pages (`src/server/db/schema/pages.ts`, `src/features/pages`).** Two tables: `site_pages` (fixed keys `about`, `privacy`, `terms`, `not_found`; a version per key) and the single-row `site_footer` (`id = 1`). A missing table or row reads as the defaults (OD-208). No draft: Save publishes (OD-210). One cache tag `pages`; every write that can change public content goes through `commitAndRevalidate([cacheTags.pages], …)` (a hidden page that stays hidden revalidates nothing), body image cleanup after the commit and the revalidation (PGS-007). One visibility module (`lib/visibility.ts`, `isPagePublic`) serves every consumer: the cached reads, the public API, the proxy decision, the footer legal links, the sitemap, the SEO Pages card rows, the SEO rules and the About JSON-LD. The footer is rendered once by the `(site)` layout and by `src/app/global-not-found.tsx` (see "Site footer" above); `/about`, `/privacy`, `/terms` and the 404 are prerendered.
+
+**Pages admin (PGS-030..PGS-037, PGS-050, PGS-051; undrawn, OD-209).** `/admin/pages` (the list in the Education list card look and the Footer card in the Settings card look) and `/admin/pages/[key]` (the page editor in the Edit project look; the Not found page has one Content card and a 50% preview of the 404 row), both uncached owner reads (`readAdminPages`) with their own `loading.tsx`. The admin route table (`ADMIN_PAGE_ROUTES`) lists `/admin/pages/[key]` with its fixed keys (`ADMIN_PAGE_KEYS`), so `/admin/pages/contact` is the admin 404, as any unknown admin path. The editor registers its dirty field count with the unsaved-changes store (`pages:<key>`, `pages:footer`) and guards the browser Back with one extra history entry of the editor while it is dirty (after a save that entry stays, so one Back press stays on the editor). The SEO Pages card (`/admin/seo`) renders the registered page rows with their edit link and their own "In Google" switch (`PUT /api/admin/pages/:key/indexed` with the row's version: at once, put back on failure, the card reloaded on 409); the Home row keeps the site-wide indexing switch with its confirm.
+
+| Route | Access | Feature |
+|---|---|---|
+| Pages `/about`, `/privacy`, `/terms` (404 while not public, proxy decision), the global 404 | public, static | `src/app/(site)`, `src/app/global-not-found.tsx` |
+| `GET /api/pages/:key`, `GET /api/footer` | public (`s-maxage=60`) | `src/features/pages` |
+| `GET /api/admin/pages`, `PUT /footer`, `POST /media/process`, `GET|PUT /:key`, `PUT /:key/indexed` | owner, 256 KB body | `src/features/pages` |
+| `/admin/pages`, `/admin/pages/[key]` (`about`, `privacy`, `terms`, `not_found`) | owner | `src/app/(admin)/admin/(shell)/pages` |
+
 ## Known gaps
 
 - **Orphaned uploads (Experience).** A photo, logo or share image is uploaded to R2 and processed as soon as it is picked, before the role is saved. If the owner then removes the tile, discards the edits, leaves without saving or the save fails, the uploaded original and its WebP variants stay in the bucket with no row referencing them. Delete (EXP-005) only removes keys a saved draft or published snapshot references. There is no sweep yet; a later cleanup job can list `uploads/` keys older than a day that no profile, role or settings row references and delete them.
 - **Orphaned uploads (Education).** An institution logo is uploaded and processed when it is picked in the sheet (EDU-010), before Save: a logo the owner then removes, replaces before saving, or leaves behind with Cancel, Discard or a failed save stays in the bucket with no row referencing it. A delete whose revalidation fails after the row is gone answers 500 and skips the logo cleanup (EDU-013 runs only after a successful revalidation), so those objects stay too, with no row to retry from. The later sweep (above) must include the `education` reference source.
 - **Orphaned uploads (Tech stack).** A technology logo is uploaded and processed when it is picked in the sheet (TEC-012), before Save: a logo the owner then removes, replaces before saving, or leaves behind with Cancel, Discard or a failed save stays in the bucket with no row referencing it. A technology or group delete whose revalidation fails after the rows are gone answers 500 and skips the logo cleanup (TEC-015 runs only after a successful revalidation), so those objects stay too, with no row to retry from. The later sweep (above) must include the `tech-stack` reference source.
+- **Orphaned uploads (Pages).** A body image of About, Privacy or Terms is uploaded and processed when it is inserted (PGS-007), before Save: an image the owner removes before saving, or leaves behind with Discard or a failed save, stays in the bucket with no row referencing it. The later sweep (above) must include the `pages` reference source.
+- **Admin 404 status (PGS-075, PGS-037).** The signed-in admin 404 (an unknown admin path, `/admin/pages/contact` included) answers HTTP 200 with the admin Empty State; see "Admin 404" above.
 - **Editor saves keep local edits (EXP-042, EXP-043).** After a save or a 409 Reload, fields the owner changed while the request was in flight keep the local value and every other field takes the server's (`keepLocalEdits`). Two tabs editing the same field still need the owner to choose (the 409 toast); there is no field-level merge UI.

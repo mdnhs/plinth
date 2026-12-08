@@ -68,4 +68,45 @@ describe("seed data", () => {
     // The default seed creates no tech stack and no section title.
     expect(JSON.stringify(seedModule)).not.toContain("Tech Stack");
   });
+
+  it("[PGS-003] the sample pages are the drawn About, Privacy Policy and Terms, canonical rich text, Privacy out of Google", async () => {
+    const { SAMPLE_PAGES, SAMPLE_PAGES_UPDATED_AT } = await import("./seed-sample");
+    const { normalizeRichText } = await import("../../shared/lib/rich-text/normalize");
+    const { toPlainText } = await import("../../shared/lib/rich-text/plain-text");
+    expect(SAMPLE_PAGES.map((page) => [page.key, page.title, page.intro, page.indexed])).toEqual([
+      [
+        "about",
+        "About",
+        "Software engineer in Lisbon building fast, accessible products for travel and commerce.",
+        true,
+      ],
+      ["privacy", "Privacy Policy", "How this site handles your information.", false],
+      ["terms", "Terms", "The rules for using this site and its content.", true],
+    ]);
+    // Stored documents are exactly what the shared pipeline produces (RTE-002).
+    for (const page of SAMPLE_PAGES)
+      expect(normalizeRichText(page.body), page.key).toEqual(page.body);
+    const headings = (key: string) =>
+      SAMPLE_PAGES.find((page) => page.key === key)!
+        .body.content.filter((block) => block.type === "heading")
+        .map((block) => toPlainText({ type: "doc", content: [block] }, 200));
+    expect(headings("about")).toEqual(["Hi, I’m Alex"]);
+    expect(headings("privacy")).toEqual([
+      "What this page covers",
+      "Information I collect",
+      "How it’s used",
+      "Your choices",
+    ]);
+    expect(headings("terms")).toEqual([
+      "About these terms",
+      "Using this site",
+      "Work & projects",
+      "Changes",
+    ]);
+    // "Last updated · Nov 24, 2026" as drawn.
+    expect(new Date(SAMPLE_PAGES_UPDATED_AT).toISOString().slice(0, 10)).toBe("2026-11-24");
+    // The default seed creates no page and no footer.
+    const source = readFileSync(join(__dirname, "seed.ts"), "utf8");
+    expect(source).not.toMatch(/sitePages|siteFooter|site_pages|site_footer/);
+  });
 });

@@ -18,6 +18,7 @@ const onlyOnce = (testInfo: TestInfo) =>
   test.skip(testInfo.project.name !== "desktop-1440", "production bundle check runs once");
 
 // The public routes built so far: home, the Experience list and a detail page (published roles are seeded).
+// /about, /privacy and /terms are checked the same way in e2e/pages/legal.spec.ts `[PGS-113]` (they need the pages fixture).
 const PUBLIC_ROUTES = ["/", "/experience", "/experience/kestrel-labs"];
 
 const testUrl = e2eTestDatabaseUrl();
