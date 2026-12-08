@@ -11,6 +11,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import type { MessageSource } from "@/server/db/schema";
 import { Icon } from "@/shared/ui/icon/icon";
 import {
   FORM_STEPS,
@@ -19,6 +20,7 @@ import {
   firstWord,
   retryMinutes,
   CONTACT_MAX_BODY_BYTES,
+  MESSAGE_TOO_LARGE,
   jsonBytes,
   stepError,
   tokenWaitMs,
@@ -26,8 +28,6 @@ import {
   type FormStep,
   type FormValues,
 } from "../../lib/form";
-import type { MessageSource } from "@/server/db/schema";
-import { MESSAGE_ERRORS } from "../../schemas/messages";
 
 export type LetsTalkFormProps = {
   source: MessageSource;
@@ -195,16 +195,20 @@ function FormBody({
   const send = async () => {
     // A double click sends once: the ref answers before React re-renders.
     if (inFlight.current) return;
-    // A body over the route's byte cap (2,000 four-byte code points pass the schema) would only answer 413.
-    if (jsonBytes(payload({ value: "x".repeat(256), at: 0 })) > CONTACT_MAX_BODY_BYTES) {
-      setError(MESSAGE_ERRORS.bodyTooLong);
-      setAttempt((n) => n + 1);
-      return;
-    }
     inFlight.current = true;
     setPhase("sending");
     setFailure(null);
-    let res = await post(await fetchToken());
+    const first = await fetchToken();
+    // The real request body over the route's byte cap (multi-byte text can pass the 2,000-character rule) would
+    // only answer 413: refuse it here, measured with the real token.
+    if (jsonBytes(payload(first)) > CONTACT_MAX_BODY_BYTES) {
+      inFlight.current = false;
+      setPhase("editing");
+      setError(MESSAGE_TOO_LARGE);
+      setAttempt((n) => n + 1);
+      return;
+    }
+    let res = await post(first);
     let body = res ? await readError(res) : null;
     if (res && res.status === 400 && body === "verification_failed") {
       // A token that aged out or was spent: one silent retry with a fresh one.
@@ -225,9 +229,9 @@ function FormBody({
     setPhase("editing");
     setAttempt((n) => n + 1);
     // A refusal of the values themselves names the field's problem instead of inviting a retry.
-    if (res?.status === 413) setError(MESSAGE_ERRORS.bodyTooLong);
-    else if (res?.status === 400 && body === "validation_failed")
-      setError((await readIssue(res)) ?? MESSAGE_ERRORS.bodyTooLong);
+    const issue = res?.status === 400 && body === "validation_failed" ? await readIssue(res) : null;
+    if (res?.status === 413) setError(MESSAGE_TOO_LARGE);
+    else if (issue) setError(issue);
     else if (res?.status === 429)
       setFailure({
         kind: body === "site_busy" ? "site_busy" : "rate_limited",
@@ -474,7 +478,7 @@ function FormBody({
   );
 }
 
-/** The error code of a refusal (the generic `{ error: { code } }` shape), or null. */
+/** The fields whose `validation_failed` issues carry the drawn copy (MSG-004). */
 const ISSUE_FIELDS = new Set(["name", "email", "body"]);
 
 /** The first field message of a `validation_failed` answer (the drawn copy, MSG-004), or null. */
@@ -490,6 +494,7 @@ async function readIssue(res: Response): Promise<string | null> {
   }
 }
 
+/** The error code of a refusal (the generic `{ error: { code } }` shape), or null. */
 async function readError(res: Response): Promise<string | null> {
   if (res.ok) return null;
   try {

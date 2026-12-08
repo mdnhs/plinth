@@ -3,6 +3,9 @@ import { messageInputSchema } from "../schemas/messages";
 /** The public POST body cap (OD-246): the route refuses a larger body with 413, the form before posting. */
 export const CONTACT_MAX_BODY_BYTES = 8 * 1024;
 
+/** The copy for a message refused by its size in bytes (it can be under 2,000 characters in a multi-byte script). */
+export const MESSAGE_TOO_LARGE = "This message is too large to send. Please shorten it.";
+
 /** The UTF-8 size of a JSON body. */
 export function jsonBytes(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;

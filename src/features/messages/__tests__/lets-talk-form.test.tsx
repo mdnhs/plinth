@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LetsTalkForm } from "../components/public/lets-talk-form";
+import { CONTACT_MAX_BODY_BYTES, MESSAGE_TOO_LARGE, jsonBytes } from "../lib/form";
 import { MESSAGE_ERRORS } from "../schemas/messages";
 
 type Answer = { status: number; body?: unknown };
@@ -25,7 +26,8 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === "/api/contact/token") return json(200, { token: `t${Math.random()}` });
+      // A real token is 75 URL-safe characters (TOKEN_PATTERN).
+      if (url === "/api/contact/token") return json(200, { token: "A".repeat(75) });
       posts.push(String(init?.body ?? ""));
       const next = answers.shift() ?? { status: 201, body: { ok: true } };
       return json(next.status, next.body);
@@ -51,9 +53,9 @@ function renderForm(search = "") {
 const field = () => screen.getByLabelText(/Step \d of 3/) as HTMLInputElement;
 const next = () => screen.getByRole("button", { name: /Next|Send message/ });
 
-async function toStep3(body = "Hello there.") {
+async function toStep3(body = "Hello there.", name = "Sample Visitor") {
   fireEvent.focus(field());
-  fireEvent.change(field(), { target: { value: "Sample Visitor" } });
+  fireEvent.change(field(), { target: { value: name } });
   fireEvent.click(next());
   await waitFor(() => expect(field()).toHaveAttribute("name", "email"));
   fireEvent.change(field(), { target: { value: "visitor@example.com" } });
@@ -119,22 +121,66 @@ describe("LetsTalkForm", () => {
     renderForm();
     await toStep3();
     await send();
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(MESSAGE_ERRORS.bodyTooLong),
-    );
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MESSAGE_TOO_LARGE));
     await send();
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(MESSAGE_ERRORS.bodyTooManyLines),
     );
   });
 
-  it("[MSG-073] a body over the 8 KB request cap (2,000 four-byte code points) is refused before posting", async () => {
+  it("[MSG-073] a validation_failed without a field issue shows the generic failure, not the body-too-long copy", async () => {
+    answers = [
+      {
+        status: 400,
+        body: {
+          error: { code: "validation_failed", issues: [{ path: ["source"], message: "x" }] },
+        },
+      },
+    ];
     renderForm();
-    await toStep3("😀".repeat(2_000));
+    await toStep3();
+    await send();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Couldn't send"));
+    expect(screen.getByRole("alert")).not.toHaveTextContent(MESSAGE_ERRORS.bodyTooLong);
+  });
+
+  /** A name of four-byte letters and ASCII that brings the real request body to exactly `bytes`. */
+  function nameFor(body: string, bytes: number): string {
+    const size = (name: string) =>
+      jsonBytes({
+        name,
+        email: "visitor@example.com",
+        body,
+        source: "section",
+        token: "A".repeat(75),
+        website: "",
+      });
+    let name = "Sa";
+    while (size(`${name}\u{20000}`) <= bytes) name += "\u{20000}";
+    while (size(`${name}a`) <= bytes) name += "a";
+    expect(size(name)).toBe(bytes);
+    expect([...name].length).toBeLessThanOrEqual(80);
+    return name;
+  }
+  const BODY = "😀".repeat(2_000);
+
+  it("[MSG-073] a request body right at the 8 KB cap (multi-byte, under 2,000 characters) is posted", async () => {
+    renderForm();
+    await toStep3(BODY, nameFor(BODY, CONTACT_MAX_BODY_BYTES));
     await send();
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(MESSAGE_ERRORS.bodyTooLong),
+      expect(screen.getByRole("heading", { name: /message sent/ })).toBeVisible(),
     );
+    expect(posts).toHaveLength(1);
+    expect(new TextEncoder().encode(posts[0]).length).toBe(CONTACT_MAX_BODY_BYTES);
+  });
+
+  it("[MSG-073] a request body one byte over the cap is refused before posting, with the size copy", async () => {
+    renderForm();
+    await toStep3(BODY, nameFor(BODY, CONTACT_MAX_BODY_BYTES + 1));
+    await send();
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(MESSAGE_TOO_LARGE));
+    expect(screen.getByRole("alert")).not.toHaveTextContent("2,000 characters");
     expect(posts).toHaveLength(0);
   });
 });

@@ -6,6 +6,7 @@ import { apiError, clientKey, type AppEnv } from "@/server/middleware";
 import { budgets, type Budget } from "@/server/rate-limit/budgets";
 import { rateLimit as postgresRateLimit, type RateLimitResult } from "@/server/rate-limit/postgres";
 import { contactClientKey } from "../lib/client-key";
+import { CONTACT_MAX_BODY_BYTES } from "../lib/form";
 import {
   hashClientKey,
   signContactToken,
@@ -19,7 +20,6 @@ import { createMessage as storeMessage } from "../server/inbox";
 import { readContactSettings } from "../server/settings";
 import { requireSiteOrigin } from "../server/site-origin";
 import { messagesErrorHandler } from "./route-errors";
-import { CONTACT_MAX_BODY_BYTES } from "../lib/form";
 
 /** A submission body is at most 8 KB (413 `payload_too_large`, checked before it is parsed; MSG-021). */
 export { CONTACT_MAX_BODY_BYTES };
