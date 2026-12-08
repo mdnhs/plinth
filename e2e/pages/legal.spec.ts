@@ -231,7 +231,7 @@ test("[PGS-072] hiding a cached legal page answers 404 on the next request, show
   await eventually(page, "/privacy", async () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy Policy");
   });
-  // A page without its text is not public either, whatever the switch says (PGS-008).
+  // A page with no stored row (the rows deleted) is not public either: a missing row is not public (PGS-008).
   await fx!.db.delete(sitePages);
   expect((await page.goto("/terms"))!.status()).toBe(404);
 });
