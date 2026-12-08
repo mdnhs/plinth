@@ -81,7 +81,8 @@ export const ADMIN_MESSAGES: FixtureMessage[] = [
     id: idWithTint("muted", 0xe000 + i * 0x100),
     name: `Sample sender ${letter}`,
     email: `sender.${letter.toLowerCase()}@example.com`,
-    body: `An older note number ${i + 1}`,
+    // The first one carries a literal "%" for the search case (MSG-057).
+    body: i === 0 ? "Budget is 100% flexible" : `An older note number ${i + 1}`,
     topic: null,
     status: "done" as const,
     unread: false,
