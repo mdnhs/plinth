@@ -46,4 +46,22 @@ describe("useKeyboardInset", () => {
     expect(el.style.getPropertyValue("--keyboard-inset")).toBe("0px");
     expect(el.dataset.keyboard).toBeUndefined();
   });
+
+  it("[MSG-066] unmounting the hook (the composer leaves) clears the inset and the keyboard flag", async () => {
+    const vv = Object.assign(new EventTarget(), { height: 544, offsetTop: 0, scale: 1 });
+    Object.defineProperty(window, "visualViewport", { configurable: true, get: () => vv });
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(844);
+    const el = document.createElement("div");
+    function Hooked() {
+      const ref = useRef<HTMLElement>(el);
+      useKeyboardInset(ref);
+      return null;
+    }
+    const view = render(<Hooked />);
+    expect(el.style.getPropertyValue("--keyboard-inset")).toBe("300px");
+    expect(el.dataset.keyboard).toBe("open");
+    view.unmount();
+    expect(el.style.getPropertyValue("--keyboard-inset")).toBe("");
+    expect(el.dataset.keyboard).toBeUndefined();
+  });
 });

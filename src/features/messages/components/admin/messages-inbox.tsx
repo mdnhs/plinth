@@ -303,7 +303,7 @@ export function MessagesInbox({
             const next = desktop.current ? result.next : null;
             pendingFocus.current = next;
             // Mobile: back on the list, the focus goes to the row after the one that left (else the list).
-            mobileReturnFocus.current = result.next ?? LIST_FOCUS;
+            if (!desktop.current) mobileReturnFocus.current = result.next ?? LIST_FOCUS;
             setOpen(null);
             goTo(next);
           }
@@ -512,7 +512,7 @@ export function MessagesInbox({
             ? (next ?? LIST_FOCUS)
             : (result.next ?? LIST_FOCUS);
           pendingFocus.current = next;
-          mobileReturnFocus.current = result.next ?? LIST_FOCUS;
+          if (!desktop.current) mobileReturnFocus.current = result.next ?? LIST_FOCUS;
           setOpen(null);
           goTo(next);
         }

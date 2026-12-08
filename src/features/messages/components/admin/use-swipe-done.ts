@@ -71,10 +71,13 @@ export function useSwipeDone({
     const dx = event.clientX - s.x;
     if (!cancelled && swipeReleases(dx, s.width)) {
       setOffset(-s.width);
+      // A failed write (409, 404, offline, 5xx) or a thrown one leaves the message where it was: the row snaps back.
+      const snapBack = () => {
+        if (mounted.current) setOffset(0);
+      };
       void onDone().then((ok) => {
-        // A failed write (409, 404, offline, 5xx) leaves the message where it was: the row snaps back.
-        if (!ok && mounted.current) setOffset(0);
-      });
+        if (!ok) snapBack();
+      }, snapBack);
       return;
     }
     setOffset(0);

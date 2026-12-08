@@ -42,6 +42,8 @@ export function useKeyboardInset(ref: RefObject<HTMLElement | null>, enabled = t
       if (frame) cancelAnimationFrame(frame);
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
+      el.style.removeProperty("--keyboard-inset");
+      el.removeAttribute("data-keyboard");
     };
   }, [ref, enabled]);
 }

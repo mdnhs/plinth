@@ -66,6 +66,16 @@ describe("useSwipeDone", () => {
     expect(result.current.offset).toBe(0);
   });
 
+  it("[MSG-065] a release whose write throws also snaps the row back", async () => {
+    const onDone = vi.fn(() => Promise.reject(new Error("network")));
+    const { result } = renderHook(() =>
+      useSwipeDone({ onDone, disabled: false, resetKey: "new:1" }),
+    );
+    await swipe(result, 100);
+    await act(async () => {});
+    expect(result.current.offset).toBe(0);
+  });
+
   it("[MSG-065] a row that stays listed after done (All tab) snaps back when its status or version changes", async () => {
     const onDone = vi.fn(async () => true);
     const { result, rerender } = renderHook(
