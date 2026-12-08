@@ -1,10 +1,16 @@
-import { AdminPageFrame, requireAdminPage } from "@/features/admin-shell";
+import { requireAdminPage } from "@/features/admin-shell";
+import { readAdminTestimonials } from "@/features/testimonials";
+import { TestimonialsAdmin } from "@/features/testimonials/client";
+import { getDb } from "@/server/db/client";
+
+export const metadata = { title: "Testimonials" };
 
 /**
- * Placeholder in the shell template `90:817` (ADM-012) so the Testimonials nav item (TST-052) never 404s; the list
- * and its editor sheet replace it in Task 4 (TST-030).
+ * `/admin/testimonials` (TST-030..TST-038; undrawn, OD-231: the Education `97:2996` look): the uncached list and the
+ * side-sheet editor. A failed read reaches the admin error boundary (TST-032).
  */
-export default async function AdminTestimonialsPlaceholderPage() {
+export default async function AdminTestimonialsPage() {
   await requireAdminPage("/admin/testimonials");
-  return <AdminPageFrame title="Testimonials" />;
+  const list = await readAdminTestimonials({ db: getDb() });
+  return <TestimonialsAdmin initial={list} />;
 }

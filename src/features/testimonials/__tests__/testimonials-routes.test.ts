@@ -108,6 +108,23 @@ describe("testimonials API (no database)", () => {
     }
   });
 
+  it("[TST-020] without an owner session a non-uuid id answers 401, not 404 (auth runs before the id check)", async () => {
+    const db = vi.fn(() => {
+      throw new Error("an unauthenticated request must not reach the database");
+    });
+    const app = createApp({ auth: fakeAuth(false), testimonials: { db } });
+    for (const [method, body] of [
+      ["GET", undefined],
+      ["PUT", { testimonial, version: 1 }],
+      ["DELETE", { version: 1 }],
+    ] as const) {
+      const res = await request(app, { method, path: "/api/admin/testimonials/not-a-uuid", body });
+      expect(res.status, method).toBe(401);
+      expect((await res.json()).error.code, method).toBe("unauthorized");
+    }
+    expect(db).not.toHaveBeenCalled();
+  });
+
   it("[TST-020] admin testimonials writes from an untrusted origin answer 403", async () => {
     const app = createApp({ auth: fakeAuth(true) });
     for (const route of ADMIN_ROUTES.filter((r) => r.method !== "GET")) {

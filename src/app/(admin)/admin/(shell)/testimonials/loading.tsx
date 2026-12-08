@@ -1,2 +1,6 @@
-// The page reads uncached, per-request data: its own boundary keeps sibling navigations instant (ADM-009).
-export { default } from "../loading";
+import { AdminSkeletonList } from "@/features/admin-shell";
+
+/** Loading for the Testimonials list (TST-032, OD-237, the `101:4522` look): steady skeleton rows, no spinner. */
+export default function AdminTestimonialsLoading() {
+  return <AdminSkeletonList rows={3} />;
+}

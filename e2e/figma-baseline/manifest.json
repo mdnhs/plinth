@@ -1313,5 +1313,10 @@
     "name": "sidebar-nav-tech-stack",
     "nodeId": "89:971",
     "project": "desktop-1440"
+  },
+  {
+    "name": "sections-row-testimonials",
+    "nodeId": "91:1592",
+    "project": "desktop-1440"
   }
 ]

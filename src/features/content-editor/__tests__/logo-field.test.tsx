@@ -159,4 +159,47 @@ describe("LogoTile", () => {
     expect(square).not.toHaveClass("rounded-full");
     expect(square.querySelector("img")).toHaveClass("object-contain");
   });
+
+  it("[TST-035] a photo row names its empty state, accepts rasters only and shows the given placeholder without a photo", () => {
+    const { row, rerender } = setup({
+      label: "Photo",
+      shape: "circle",
+      emptyLabel: "No photo yet",
+      accept: "image/png,image/jpeg,image/webp",
+      placeholder: <span data-testid="initials-avatar">HS</span>,
+      uploadLabel: "Upload",
+    });
+    expect(row).toHaveTextContent("No photo yet");
+    expect(row).not.toHaveTextContent("No logo yet");
+    expect(within(row).getByTestId("initials-avatar")).toBeInTheDocument();
+    expect(row.querySelector('[data-slot="logo-tile"]')).toBeNull();
+    expect(row.querySelector('input[type="file"]')).toHaveAttribute(
+      "accept",
+      "image/png,image/jpeg,image/webp",
+    );
+    expect(within(row).getByRole("button", { name: "Upload" })).toBeInTheDocument();
+    // With a photo the tile shows it and the placeholder is gone.
+    rerender(
+      <LogoField
+        label="Photo"
+        name="Hana Sato"
+        logoUrl="https://media.example/uploads/p-w256.webp"
+        hasLogo
+        fileName={null}
+        uploading={false}
+        disabled={false}
+        helper={HELPER}
+        error={null}
+        testId="experience-logo-row"
+        shape="circle"
+        emptyLabel="No photo yet"
+        placeholder={<span data-testid="initials-avatar">HS</span>}
+        onFile={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    expect(within(row).queryByTestId("initials-avatar")).toBeNull();
+    expect(row.querySelector('[data-slot="logo-tile"] img')).toBeInTheDocument();
+    expect(row).toHaveTextContent("Photo");
+  });
 });
