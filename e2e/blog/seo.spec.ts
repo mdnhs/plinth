@@ -116,7 +116,7 @@ test("[BLG-075] the meta title, meta description and an uploaded share image win
       ogImageKey: ogKey,
     })
     .where(eq(blogPost.slug, FIRST.slug));
-  await revalidateBlog(fx!.api);
+  await revalidateBlog(fx!);
   await open(page, POST);
   await expect(page).toHaveTitle("Design systems with shadcn/ui");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(

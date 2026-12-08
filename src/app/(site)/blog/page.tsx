@@ -1,6 +1,14 @@
 import { Suspense } from "react";
-import { BlogEmptyState, BlogPageHeader, blogJsonLd, getBlogListPage } from "@/features/blog";
-import { BlogFilter, BlogFilterView, BlogList, BlogListView } from "@/features/blog/client";
+import {
+  BlogEmptyState,
+  BlogFilter,
+  BlogFilterView,
+  BlogList,
+  BlogListContent,
+  BlogPageHeader,
+  blogJsonLd,
+  getBlogListPage,
+} from "@/features/blog";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { getHomepageLayout, listIntroOf, SECTION_META } from "@/features/sections";
 import { buildMetadata, canonicalUrl, JsonLd } from "@/features/seo";
@@ -78,7 +86,7 @@ export default async function BlogPage() {
               <BlogEmptyState />
             </div>
           ) : (
-            <Suspense fallback={<BlogListView rows={rows} tag={null} page={1} />}>
+            <Suspense fallback={<BlogListContent rows={rows} tag={null} page={1} />}>
               <BlogList posts={rows} />
             </Suspense>
           )}

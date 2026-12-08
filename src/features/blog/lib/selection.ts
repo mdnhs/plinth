@@ -1,4 +1,4 @@
-import { tagKey } from "../schemas/post";
+import { tagKey } from "./tags";
 
 /**
  * Which public posts each surface shows (BLG-012, BLG-070, OD-193, OD-199). Every input is the public list in site

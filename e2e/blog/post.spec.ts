@@ -1,3 +1,5 @@
+import { countWords } from "../../src/features/blog/lib/format";
+import { toPlainText } from "../../src/shared/lib/rich-text/plain-text";
 import AxeBuilder from "@axe-core/playwright";
 import { eq } from "drizzle-orm";
 import { expect, test, type Page } from "@playwright/test";
@@ -106,6 +108,12 @@ test("[BLG-068] the post page matches the Figma frame pixels below the navbar", 
       ...(await navbarMasks(page)),
       // Figma draws an avatar photo; the e2e owner has none (initials).
       slot(page, "post-author").locator('[data-slot="avatar"]'),
+      // Chrome breaks the 2-line title one word earlier than Figma ("…and" / "Tailwind"); the title's font, size
+      // and box are checked by the strict layer.
+      slot(page, "post-title"),
+      // More posts: the frames draw the next posts by date, BLG-070 picks those sharing the first tag (OD-199), so the
+      // row texts differ; the rows' boxes are compared, their text lines (full-width boxes) are masked.
+      ...(await slot(page, "more-posts-rows").locator("h3, p").all()),
     ],
     cornerCap: 28,
     // The two 16px share arrows and the two 20px row arrows.
@@ -194,7 +202,7 @@ test("[BLG-070] More posts shows the posts sharing the first tag (newest first),
   ]);
   // One public post only: no More posts section.
   await fx!.db.delete(blogPost).where(eq(blogPost.pinned, false));
-  await revalidateBlog(fx!.api);
+  await revalidateBlog(fx!);
   await openFirst(page);
   await expect(page.getByRole("region", { name: "More posts" })).toHaveCount(0);
 });
@@ -204,10 +212,15 @@ test("[BLG-022] the rendered post page equals GET /api/blog/:slug (title, meta, 
 }, info) => {
   test.skip(widthOf(info) !== 1440, "once");
   await openFirst(page);
-  const res = await fx!.api.get(`${prodOrigin}/api/blog/${FIRST.slug}`);
+  // The public API, as a reader calls it (not the owner fixture's client, whose request budget the seeding spends).
+  const res = await page.request.get(`${prodOrigin}/api/blog/${FIRST.slug}`);
   expect(res.ok()).toBe(true);
-  const { post } = (await res.json()) as {
-    post: { title: string; excerpt: string; readingMinutes: number; tags: string[] };
+  // `GET /api/blog/:slug` answers the post itself (BLG-021).
+  const post = (await res.json()) as {
+    title: string;
+    excerpt: string;
+    readingMinutes: number;
+    tags: string[];
   };
   await expect(slot(page, "post-title")).toHaveText(post.title);
   await expect(slot(page, "post-lead")).toHaveText(post.excerpt);
@@ -218,9 +231,11 @@ test("[BLG-022] the rendered post page equals GET /api/blog/:slug (title, meta, 
   const rows = await renderedRows(slot(page, "more-posts-rows"));
   expect(rows).toHaveLength(2);
   for (const row of rows) {
-    const other = await (await fx!.api.get(`${prodOrigin}/api/${row.href!.slice(1)}`)).json();
-    expect(row.title).toBe(other.post.title);
-    expect(row.excerpt).toBe(other.post.excerpt);
+    const answer = await page.request.get(`${prodOrigin}/api/${row.href!.slice(1)}`);
+    expect(answer.ok(), `GET /api${row.href}: ${answer.status()}`).toBe(true);
+    const other = await answer.json();
+    expect(row.title).toBe(other.title);
+    expect(row.excerpt).toBe(other.excerpt);
   }
 });
 
@@ -260,7 +275,7 @@ test("[BLG-073] inline images have their sizes, external links open safely and c
     ],
   } as unknown as RichTextDoc;
   await fx!.db.update(blogPost).set({ body }).where(eq(blogPost.slug, FIRST.slug));
-  await revalidateBlog(fx!.api);
+  await revalidateBlog(fx!);
   await openFirst(page);
   const article = slot(page, "post-article");
   const img = article.locator("img");
@@ -304,8 +319,6 @@ test("[BLG-086] the post page passes axe in Light and Dark with one h1 and artic
     type: "doc",
     content: [{ type: "paragraph", content: [{ type: "text", text: words }] }],
   } as unknown as RichTextDoc;
-  const { toPlainText } = await import("../../src/shared/lib/rich-text/plain-text");
-  const { countWords } = await import("../../src/features/blog/lib/format");
   const text = toPlainText(bengali, 100_000);
   await fx!.db
     .update(blogPost)
@@ -316,7 +329,7 @@ test("[BLG-086] the post page passes axe in Light and Dark with one h1 and artic
       wordCount: countWords(text),
     })
     .where(eq(blogPost.slug, FIRST.slug));
-  await revalidateBlog(fx!.api);
+  await revalidateBlog(fx!);
   await setPageTheme(page, "light", "green");
   await openFirst(page);
   const title = slot(page, "post-title");

@@ -602,6 +602,9 @@ Proposed defaults the Blog spec (`docs/features/blog/spec.md`) and plan (`docs/s
 - **Hover frame `146:8706`** is a note frame (894x435 with a caption); its three rows (830x345) are the baseline.
 - **`Blog / Empty` `2062:13856`** has a design-note caption above the card; only the card `56:766` is page UI.
 - **The 390 post cover** is 200 high, 320 at 768 and 380 from 1440 (`65:4710`, `73:1144`, `2019:3173`).
+- **Post body typography (2026-12-09):** the post frames (`2019:3177`, `65:4714`) draw the article with blocks 16 apart and paragraphs in `foreground-secondary`, unlike the style guide's article look (12 apart, `muted-foreground`). The post page uses a new `post` rich text variant with the drawn values.
+- **`Blog / Empty` width:** the card `56:766` is 832 wide in its 896 component frame (no column side borders); in the `/blog` column it is 830.
+- **Row link name (BLG-062):** the drawn row puts the meta line above the title; the title is first in the source and the meta is drawn above it with `order-first`, so the link's name starts with the title and is its visible text (WCAG 2.5.3).
 
 ## Testimonials, slice spec (OD-225..OD-239, 2026-12-08)
 

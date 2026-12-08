@@ -90,4 +90,13 @@ describe("BlogPostRow", () => {
     expect(thumb.className).toContain("max-md:hidden");
     expect(container.innerHTML).toContain("md:group-hover/row:pr-[228px]");
   });
+
+  it("[BLG-062] the row link's name starts with the title (source order), the meta drawn above it", () => {
+    render(<BlogPostRow {...base} excerpt="Excerpt" />);
+    const link = screen.getByRole("link", { name: /^Post title/ });
+    expect(link.textContent!.startsWith("Post title")).toBe(true);
+    expect(
+      screen.getByText("Nov 12, 2026  ·  6 min read", { normalizer: (t) => t }).className,
+    ).toContain("order-first");
+  });
 });

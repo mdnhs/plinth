@@ -71,6 +71,15 @@ const variants = {
     "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
     "[&_blockquote]:text-body-large",
   ].join(" "),
+  // The blog post page body as its frames draw it (`2019:3177`, 390 `65:4714`): the article look, but paragraphs in
+  // `foreground-secondary` (as the lists) and blocks 16 apart (h2 24 + p 48 + ul 72 + quote 28 + 3 x 16 = 220).
+  post: [
+    "gap-space-4 text-body-default text-foreground-secondary",
+    "[&_h2]:text-heading-h3 [&_h2]:leading-6 [&_h2]:text-foreground",
+    "[&_h3]:text-heading-h4 [&_h3]:leading-[19px] [&_h3]:text-foreground",
+    "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-[22.5px] [&_ol]:pl-[22.5px]",
+    "[&_blockquote]:text-body-large",
+  ].join(" "),
   // The blog writing canvas (`98:3498`, OD-191): p = Body/Large `foreground` (17 / 28), h2 = Heading/H3 (24
   // line), blocks 20 apart (the drawn paragraph, H2 and paragraph sit 20 apart). Undrawn parts follow the
   // article look: h3 = Heading/H4, lists with outside markers, the shared quote, code and image rules.

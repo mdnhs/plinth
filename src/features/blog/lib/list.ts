@@ -1,4 +1,4 @@
-import { tagKey } from "../schemas/post";
+import { tagKey } from "./tags";
 import { paginate, tagSlug } from "./format";
 
 /**

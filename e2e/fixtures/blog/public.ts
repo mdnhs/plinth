@@ -3,7 +3,7 @@
 // has the drawn "Page 1 of 2", the sample profile ("Alex Rivera"), the sample section intros (`SAMPLE_BLOG_SECTION`),
 // the UTC site zone (the drawn dates read as drawn) and media under `E2E_MEDIA_BASE`. The other content slices are
 // emptied so the home page shows the Blog section alone. Reading times come from body word counts (BLG-011).
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { expect, type APIRequestContext } from "@playwright/test";
 import {
   blogPost,
@@ -103,6 +103,15 @@ export async function setBlogSection(
   const got = await api.get(`${prodOrigin}/api/admin/sections`);
   expect(got.ok(), `GET /api/admin/sections: ${got.status()}`).toBe(true);
   const layout = await got.json();
+  const current = (layout.sections as Record<string, unknown>[]).find((s) => s.type === "blog");
+  // Unchanged: no write (the in-memory API limiter allows 120 requests a minute per client).
+  if (
+    current &&
+    current.visible === (entry.visible ?? true) &&
+    (current.intro ?? undefined) === (entry.intro || undefined) &&
+    (current.listIntro ?? undefined) === (entry.listIntro || undefined)
+  )
+    return;
   const sections = (layout.sections as Record<string, unknown>[]).map((s) => {
     if (s.type !== "blog") return s;
     const rest = { ...s };
@@ -139,15 +148,22 @@ export async function adminPosts(api: APIRequestContext): Promise<AdminItem[]> {
 }
 
 /**
- * Revalidates the `blog` tag through the API: publishes the oldest published post again (no draft, so its content and
- * date stay; `commitAndRevalidate([blog])`). Every public blog read follows.
+ * Revalidates the `blog` tag through the API with one write: publishes the oldest published post again (no draft, so
+ * its content and date stay; `commitAndRevalidate([blog])`). The post is found in the database, not through the admin
+ * list, to stay inside the API's per-client request budget.
  */
-export async function revalidateBlog(api: APIRequestContext) {
-  const items = (await adminPosts(api)).filter((i) => i.status === "published");
-  const target = items.at(-1);
+export async function revalidateBlog(fx: PublicFixture) {
+  const { db, api } = fx;
+  const [target] = await db
+    .select({ id: blogPost.id, version: blogPost.version })
+    .from(blogPost)
+    .where(eq(blogPost.status, "published"))
+    .orderBy(asc(blogPost.publishedAt))
+    .limit(1);
   if (!target) {
     // No published post to touch: create and delete a throwaway draft (delete revalidates too).
     const created = await api.post(`${prodOrigin}/api/admin/blog`);
+    expect(created.status(), `create: ${created.status()}`).toBe(201);
     const { post } = await created.json();
     const res = await api.delete(`${prodOrigin}/api/admin/blog/${post.id}`, {
       data: { version: post.version },
@@ -246,38 +262,54 @@ export async function seedPublicBlog(fx: PublicFixture, options: PublicBlogOptio
       });
     }
   }
-  await db
-    .update(siteSettings)
-    .set({
-      timeZone: "UTC",
-      storageAccountId: "e2e-account",
-      storageBucket: "e2e-bucket",
-      storageAccessKeyId: "e2e-key",
-      storagePublicBaseUrl: E2E_MEDIA_BASE,
+  const wanted = {
+    timeZone: "UTC",
+    storageAccountId: "e2e-account",
+    storageBucket: "e2e-bucket",
+    storageAccessKeyId: "e2e-key",
+    storagePublicBaseUrl: E2E_MEDIA_BASE,
+  };
+  const [before] = await db
+    .select({
+      timeZone: siteSettings.timeZone,
+      storageAccountId: siteSettings.storageAccountId,
+      storageBucket: siteSettings.storageBucket,
+      storageAccessKeyId: siteSettings.storageAccessKeyId,
+      storagePublicBaseUrl: siteSettings.storagePublicBaseUrl,
     })
+    .from(siteSettings)
     .where(eq(siteSettings.id, 1));
+  const settingsChanged = Object.entries(wanted).some(
+    ([key, value]) => (before as Record<string, unknown> | undefined)?.[key] !== value,
+  );
+  if (settingsChanged) await db.update(siteSettings).set(wanted).where(eq(siteSettings.id, 1));
   await setBlogSection(api, {
     intro: SAMPLE_BLOG_SECTION.intro,
     listIntro: SAMPLE_BLOG_SECTION.listIntro,
     ...options.section,
   });
-  // The zone and the media base were written straight to the database: flipping the "Structured data" switch through
-  // the settings API revalidates `site-settings` (and leaves it as asked, on by default).
+  // The zone and the media base are written straight to the database: when they changed, flipping the "Structured
+  // data" switch through the settings API revalidates `site-settings`; it ends as asked (on by default).
   const structured = options.structuredData ?? true;
-  await setStructuredData(api, !structured);
+  if (settingsChanged) await setStructuredData(api, !structured);
   await setStructuredData(api, structured);
-  await revalidateBlog(api);
-  // The sample profile was written straight to the database: the experience order PUT refreshes `experience` and
-  // `profile`; the projects and education orders refresh their (now empty) sections.
-  for (const kind of ["experience", "projects"] as const) {
-    const list = await (await api.get(`${prodOrigin}/api/admin/${kind}`)).json();
-    const res = await api.put(`${prodOrigin}/api/admin/${kind}/order`, {
-      data: { ids: [], version: list.orderVersion },
-    });
-    expect(res.ok(), `PUT /api/admin/${kind}/order: ${res.status()}`).toBe(true);
+  await revalidateBlog(fx);
+  // Once per fixture: the sample profile and the emptied slices were written straight to the database; the experience
+  // order PUT refreshes `experience` and `profile`, the projects and education orders their (now empty) sections.
+  if (!refreshed.has(fx)) {
+    refreshed.add(fx);
+    for (const kind of ["experience", "projects"] as const) {
+      const list = await (await api.get(`${prodOrigin}/api/admin/${kind}`)).json();
+      const res = await api.put(`${prodOrigin}/api/admin/${kind}/order`, {
+        data: { ids: [], version: list.orderVersion },
+      });
+      expect(res.ok(), `PUT /api/admin/${kind}/order: ${res.status()}`).toBe(true);
+    }
+    await revalidateEducationOrder(api);
   }
-  await revalidateEducationOrder(api);
 }
+
+const refreshed = new WeakSet<PublicFixture>();
 
 /** Leaves the sample blog, no storage settings and the default section copy behind. */
 export async function clearPublicBlog(fx: PublicFixture) {
@@ -293,7 +325,7 @@ export async function clearPublicBlog(fx: PublicFixture) {
   await setStructuredData(fx.api, false);
   await setStructuredData(fx.api, true);
   await setBlogSection(fx.api, {});
-  await revalidateBlog(fx.api).catch(() => {});
+  await revalidateBlog(fx).catch(() => {});
 }
 
 /** `GET /api/blog` (public). */

@@ -284,11 +284,10 @@ test("[BLG-072] drafts and future posts render nowhere; a due post everywhere; S
   }
   // More posts of the first post (topic Design Systems): the due post first, never the draft or the future one.
   await page.goto(`${prodOrigin}/blog/${FIRST.slug}`);
-  const more = await page
-    .getByRole("region", { name: "More posts" })
-    .locator("h3")
-    .allTextContents();
-  expect(more[0]).toBe("A due post");
+  // The post renders per request inside a streamed Suspense boundary: wait for More posts before reading it.
+  const moreRows = page.getByRole("region", { name: "More posts" }).locator("h3");
+  await expect(moreRows.first()).toHaveText("A due post");
+  const more = await moreRows.allTextContents();
   expect(more).not.toContain("A draft post");
   expect(more).not.toContain("A future post");
   for (const slug of ["a-draft-post", "a-future-post"])
@@ -331,7 +330,7 @@ test("[BLG-008] the home section, navbar link, /blog, post page, More posts and 
   await page.goto(`${prodOrigin}/blog`);
   expect(await listTitles(page)).not.toContain(FIRST.title);
   await page.goto(`${prodOrigin}/blog/${SAMPLE[3]!.slug}`);
-  expect(
-    await page.getByRole("region", { name: "More posts" }).locator("h3").allTextContents(),
-  ).not.toContain(FIRST.title);
+  const others = page.getByRole("region", { name: "More posts" }).locator("h3");
+  await expect(others.first()).toBeVisible();
+  expect(await others.allTextContents()).not.toContain(FIRST.title);
 });

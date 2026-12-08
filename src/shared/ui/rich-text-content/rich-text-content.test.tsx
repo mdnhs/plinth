@@ -76,6 +76,14 @@ describe("RichTextContent", () => {
     expect(classes).not.toContain("gap-space-3");
   });
 
+  it("[BLG-068] the post variant draws the post frame: blocks 16 apart, paragraphs foreground-secondary", () => {
+    const post = render(<RichTextContent doc={doc} variant="post" />).container.firstElementChild!;
+    expect(post.getAttribute("data-variant")).toBe("post");
+    expect(post.className).toContain("gap-space-4");
+    expect(post.className).toContain("text-foreground-secondary");
+    expect(post.className).toContain("[&_h2]:text-heading-h3");
+  });
+
   it("[RTE-020] is a server component: no client directive and no editor or React client imports", () => {
     for (const file of ["rich-text-content.tsx", "rich-text-classes.ts", "index.ts"]) {
       const source = readFileSync(`src/shared/ui/rich-text-content/${file}`, "utf8");

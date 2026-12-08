@@ -69,14 +69,16 @@ export function BlogPostRow({
           "flex min-w-0 flex-1 flex-col gap-space-1-5 overflow-hidden" + (preview ? reserve : "")
         }
       >
-        <p className="text-mono-small whitespace-pre text-muted-foreground">
-          {`${date}  ·  ${readTime}`}
-        </p>
+        {/* The title comes first in the source, so the link's name starts with it (BLG-062, WCAG 2.5.3: the name is
+            the visible text); the meta line is drawn above it with `order-first`. */}
         <Heading
           className={`text-heading-h3 min-w-full ${clamp} text-foreground group-hover/row:underline group-focus-visible/row:underline`}
         >
           {title}
         </Heading>
+        <p className="order-first text-mono-small whitespace-pre text-muted-foreground">
+          {`${date}  ·  ${readTime}`}
+        </p>
         {excerpt ? (
           <p className={`text-body-small min-w-full ${clamp} text-muted-foreground`}>{excerpt}</p>
         ) : null}
