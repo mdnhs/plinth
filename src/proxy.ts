@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
 import { experienceRouteDecision } from "@/features/experience";
+import { contactRouteDecision } from "@/features/messages/proxy";
 import { projectRouteDecision } from "@/features/projects/proxy";
 import { isProduction } from "@/server/env";
 
@@ -20,8 +21,10 @@ import { isProduction } from "@/server/env";
  *    the request goes on to the page (fail open; the page keeps its own backstop).
  * 4. Projects URLs (/projects, /projects/<slug>; PRJ-008, PRJ-069, PRJ-070): the same, from `projectRouteDecision`
  *    (an unknown, draft or case-study-off slug and a list with no shown project are a real 404).
- * The matcher covers only /dev, /admin, the experience and the projects URLs; the pages keep their cached HTML
- * (SET-010).
+ * 5. The Contact page (/contact, MSG-080, OD-252): the same, from `contactRouteDecision` (switched off or no Let's Talk
+ *    content is a real 404; anything below /contact is a 404 without a read).
+ * The matcher covers only /dev, /admin, the experience, the projects and the contact URLs; the pages keep their cached
+ * HTML (SET-010).
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -43,6 +46,8 @@ export async function proxy(request: NextRequest) {
   if (experience) return answer(request, experience, "/experience", "/_experience-not-found");
   const projects = await projectRouteDecision(pathname);
   if (projects) return answer(request, projects, "/projects", "/_projects-not-found");
+  const contact = await contactRouteDecision(pathname);
+  if (contact) return answer(request, contact, "/contact", "/_contact-not-found");
   return NextResponse.next();
 }
 
@@ -76,5 +81,7 @@ export const config = {
     "/experience/:slug",
     "/projects",
     "/projects/:slug",
+    "/contact",
+    "/contact/:path*",
   ],
 };

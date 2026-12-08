@@ -9,6 +9,7 @@ import {
   toNavbarProfile,
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
+import { contactHref, getLetsTalkHome, LetsTalkSection } from "@/features/messages";
 import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
 import {
   getHomepageLayout,
@@ -42,10 +43,11 @@ async function layoutSections(
   sections: SectionConfig[],
   education: EducationHomeView,
 ): Promise<RenderedSection[]> {
-  const [timeline, projects, stack] = await Promise.all([
+  const [timeline, projects, stack, letsTalk] = await Promise.all([
     getExperienceTimeline(),
     getHomeProjects(),
     getTechStackHome(),
+    getLetsTalkHome(),
   ]);
   const rendered: RenderedSection[] = [];
   for (const section of sections) {
@@ -95,6 +97,24 @@ async function layoutSections(
         node: <TechStackSection key="stack" stack={stack} title={title} intro={section.intro} />,
       });
     }
+    if (section.type === "contact" && letsTalk.visible) {
+      // MSG-070: the Let's Talk block when MSG-011 has content; title and intro from the layout (OD-104). Not in the
+      // navbar's section links (`inNav: false`): Contact Me points here instead (MSG-043).
+      const title = section.title ?? SECTION_META.contact.label;
+      rendered.push({
+        type: "contact",
+        id: "contact",
+        label: navLabelOf(SECTION_META.contact),
+        node: (
+          <LetsTalkSection
+            key="contact"
+            content={letsTalk.content}
+            title={title}
+            intro={section.intro}
+          />
+        ),
+      });
+    }
     if (section.type === "education" && education.items.length > 0) {
       // EDU-060: only visible entries (EDU-008); title and intro from the layout (OD-104).
       const title = section.title ?? SECTION_META.education.label;
@@ -134,7 +154,17 @@ export default async function HomePage() {
       </main>
     );
   }
-  const sections = await layoutSections(layout.sections, education);
+  const [sections, provided] = await Promise.all([
+    layoutSections(layout.sections, education),
+    contactHref(),
+  ]);
+  // MSG-043: Contact Me, the 390 mail button, the menu's "Let’s Talk" and the hero CTA go to the section on this page
+  // while it renders, else to the contact link (the Contact page), else they are left out.
+  const contactTarget = sections.some((s) => s.id === "contact")
+    ? "#contact"
+    : provided === "/contact"
+      ? "/contact"
+      : undefined;
   // EDU-075: the credentials of the rendered section only (off with the SEO "Structured data" switch, OD-81).
   const educationJsonLd =
     settings.seo.structuredDataEnabled && sections.some((s) => s.id === "education")
@@ -147,6 +177,7 @@ export default async function HomePage() {
         sections={navbarSectionsOf(sections)}
         profile={toNavbarProfile(profile)}
         resumeHref={profile.resumeUrl}
+        contactHref={contactTarget}
       />
       {educationJsonLd ? <JsonLd data={educationJsonLd} /> : null}
       <main>
@@ -154,6 +185,7 @@ export default async function HomePage() {
           profile={profile}
           accent={settings.accent as ThemeAccent}
           proofStats={proofStats}
+          contactHref={contactTarget}
         />
         {sections.map((s) => s.node)}
       </main>

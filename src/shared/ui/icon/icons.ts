@@ -44,6 +44,7 @@ import {
   Menu01Icon,
   Tick02Icon,
   ArrowLeft01Icon,
+  Loading03Icon,
 } from "@hugeicons/core-free-icons";
 
 // Names are the Figma "Icons (Hugeicons · stroke-rounded)" set (node 64:919).
@@ -93,6 +94,8 @@ export const icons = {
   "menu-01": Menu01Icon,
   "tick-02": Tick02Icon,
   "arrow-left-01": ArrowLeft01Icon,
+  // The Let's Talk sending state (`60:391`, MSG-073).
+  "loading-03": Loading03Icon,
 } as const;
 
 export type IconName = keyof typeof icons;

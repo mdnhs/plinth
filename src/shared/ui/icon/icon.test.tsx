@@ -5,8 +5,12 @@ import { Icon } from "./icon";
 import { iconNames } from "./icons";
 
 describe("Icon", () => {
-  it("[DSN-011] exposes the 45 Figma icon names", () => {
-    expect(iconNames).toHaveLength(45);
+  it("[DSN-011] exposes the 46 Figma icon names", () => {
+    expect(iconNames).toHaveLength(46);
+  });
+
+  it("[MSG-073] the sending state's loading-03 (Figma `60:391`) is in the set", () => {
+    expect(iconNames).toContain("loading-03");
   });
 
   it("[DSN-011] every name renders an svg with stroke width 1.5", () => {

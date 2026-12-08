@@ -133,6 +133,9 @@ export {
 } from "./lib/format";
 export { MAILTO_MAX_LENGTH, replyMailto, replySubject } from "./lib/mailto";
 export { readInboxSearch, type InboxSearch } from "./lib/admin";
+export { getLetsTalkHome } from "./server/home";
+export { LetsTalkSection, type LetsTalkSectionProps } from "./components/public/lets-talk-section";
+export { CONTACT_PAGE_FALLBACK_TITLE, ContactPage } from "./components/public/contact-page";
 export {
   CONTACT_TOKEN_MAX_AGE_MS,
   CONTACT_TOKEN_MIN_AGE_MS,

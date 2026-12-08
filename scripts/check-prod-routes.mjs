@@ -49,7 +49,8 @@ for (const file of files(appDir)) {
 // with `instant = false`) turns them into dynamic routes, which are not in the prerender manifest.
 // EXP-068: the Experience list is static; a detail page is a prerendered static shell (layout, navbar) whose role
 // renders per request from the tagged cached read (partial prerendering). PRJ-070: the same for Projects.
-const STATIC_SHELL_ROUTES = ["/", "/experience", "/projects"];
+// MSG-076: the Contact page is static too (its form reads ?step in the browser only).
+const STATIC_SHELL_ROUTES = ["/", "/experience", "/projects", "/contact"];
 const PARTIAL_SHELL_ROUTES = ["/experience/[slug]", "/projects/[slug]"];
 for (const route of STATIC_SHELL_ROUTES) {
   const info = prerender.routes?.[route];

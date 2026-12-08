@@ -9,6 +9,8 @@ const getHomepageLayout = vi.fn();
 const getHomeProjects = vi.fn();
 const getEducationHome = vi.fn();
 const getTechStackHome = vi.fn();
+const getLetsTalkHome = vi.fn();
+const contactHref = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
@@ -26,6 +28,13 @@ vi.mock("@/features/tech-stack", () => ({
   getTechStackHome: () => getTechStackHome(),
   TechStackSection: (props: { title: string; intro?: string; stack: unknown }) => (
     <section data-testid="stack" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/messages", () => ({
+  getLetsTalkHome: () => getLetsTalkHome(),
+  contactHref: () => contactHref(),
+  LetsTalkSection: (props: { title: string; intro?: string }) => (
+    <section data-testid="contact" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/projects", () => ({
@@ -53,11 +62,17 @@ vi.mock("@/features/profile", () => ({
   HeroSection: ({
     profile,
     proofStats,
+    contactHref: heroContact,
   }: {
     profile: { fullName: string };
     proofStats: { value: string; label: string }[];
+    contactHref?: string;
   }) => (
-    <section data-testid="hero" data-stats={JSON.stringify(proofStats)}>
+    <section
+      data-testid="hero"
+      data-stats={JSON.stringify(proofStats)}
+      data-contact={heroContact ?? ""}
+    >
       {profile.fullName}
     </section>
   ),
@@ -129,6 +144,64 @@ describe("public home page", () => {
     getEducationHome.mockResolvedValue({ items: [], jsonLd: null });
     getTechStackHome.mockReset();
     getTechStackHome.mockResolvedValue({ groups: [], display: DISPLAY });
+    getLetsTalkHome.mockReset();
+    getLetsTalkHome.mockResolvedValue({ content: {}, visible: false });
+    contactHref.mockReset();
+    contactHref.mockResolvedValue(null);
+  });
+
+  it("[MSG-070] the Let's Talk section renders last with the layout's title and intro while it has content; never in the navbar links", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Alex Rivera" });
+    getSiteSettings.mockResolvedValue(settings());
+    getTechStackHome.mockResolvedValue({ groups: [{ name: "G", technologies: [] }], display: DISPLAY });
+    getLetsTalkHome.mockResolvedValue({ content: {}, visible: true });
+    getHomepageLayout.mockResolvedValue(
+      layout({ contact: { title: "Let's Talk", intro: "Have a role in mind?" } }),
+    );
+    const { container } = render(await HomePage());
+    const ids = Array.from(container.querySelectorAll("main > section")).map(
+      (el) => (el as HTMLElement).dataset.testid,
+    );
+    expect(ids.at(-1)).toBe("contact");
+    expect(JSON.parse(screen.getByTestId("contact").dataset.props!)).toMatchObject({
+      title: "Let's Talk",
+      intro: "Have a role in mind?",
+    });
+    const navbar = JSON.parse(screen.getByTestId("navbar").dataset.props!);
+    expect(navbar.sections.map((s: { id: string }) => s.id)).not.toContain("contact");
+  });
+
+  it("[MSG-011] an empty Let's Talk (no block to show) or a hidden layout entry renders no section", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Alex Rivera" });
+    getSiteSettings.mockResolvedValue(settings());
+    getLetsTalkHome.mockResolvedValue({ content: {}, visible: false });
+    render(await HomePage());
+    expect(screen.queryByTestId("contact")).toBeNull();
+    getLetsTalkHome.mockResolvedValue({ content: {}, visible: true });
+    getHomepageLayout.mockResolvedValue(layout({ contact: { visible: false } }));
+    render(await HomePage());
+    expect(screen.queryByTestId("contact")).toBeNull();
+  });
+
+  it("[MSG-043] Contact Me and the hero CTA: #contact with the section, else the Contact page, else none", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Alex Rivera" });
+    getSiteSettings.mockResolvedValue(settings());
+    const contactOf = () => ({
+      nav: JSON.parse(screen.getByTestId("navbar").dataset.props!).contactHref,
+      hero: screen.getByTestId("hero").dataset.contact,
+    });
+    getLetsTalkHome.mockResolvedValue({ content: {}, visible: true });
+    contactHref.mockResolvedValue("/contact");
+    const first = render(await HomePage());
+    expect(contactOf()).toEqual({ nav: "#contact", hero: "#contact" });
+    first.unmount();
+    getHomepageLayout.mockResolvedValue(layout({ contact: { visible: false } }));
+    const second = render(await HomePage());
+    expect(contactOf()).toEqual({ nav: "/contact", hero: "/contact" });
+    second.unmount();
+    contactHref.mockResolvedValue(null);
+    render(await HomePage());
+    expect(contactOf()).toEqual({ nav: undefined, hero: "" });
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
