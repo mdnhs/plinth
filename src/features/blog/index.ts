@@ -107,7 +107,13 @@ export {
   tagSlug,
   type Page,
 } from "./lib/format";
-export { HOME_POSTS_MAX, MORE_POSTS_MAX, homeSelection, morePosts } from "./lib/selection";
+export {
+  HOME_POSTS_MAX,
+  MORE_POSTS_MAX,
+  homeSelection,
+  morePosts,
+  previewMorePosts,
+} from "./lib/selection";
 export {
   BLOG_LIST_MAX,
   BLOG_PAGE_SIZE,

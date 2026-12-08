@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { blogShareCard, getBlogPostSlugs, getBlogPostView } from "@/features/blog";
+import { blogShareCard, getBlogPostSlugs, getBlogPostView, postSlugSchema } from "@/features/blog";
 import { defaultOgImage, ogImageContentType, ogImageSize } from "@/features/seo";
 import { getSiteSettings } from "@/features/site-settings";
 import { cacheTags } from "@/server/cache";
@@ -36,6 +36,8 @@ async function uploadedImage(url: string): Promise<{ type: string; body: Uint8Ar
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const { slug } = await params;
+  // A segment that can never be a slug is a 404 before the cached read, so junk URLs add no cache entries.
+  if (!postSlugSchema.safeParse(slug).success) notFound();
   const [view, settings] = await Promise.all([getBlogPostView(slug), getSiteSettings()]);
   if (view.kind !== "post") notFound();
   const { post } = view;

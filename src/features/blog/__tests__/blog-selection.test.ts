@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeSelection, morePosts } from "../lib/selection";
+import { homeSelection, morePosts, previewMorePosts } from "../lib/selection";
 
 const post = (
   slug: string,
@@ -48,5 +48,21 @@ describe("blog selection", () => {
       "only-second-tag",
     ]);
     expect(morePosts(current, [current])).toEqual([]);
+  });
+
+  it("[BLG-044] the preview's More posts leave out the post itself under its draft slug and its live slug", () => {
+    const posts = [
+      post("live-slug", "2026-12-01T00:00:00Z", { tags: ["Design"] }),
+      post("a", "2026-11-01T00:00:00Z", { tags: ["Design"] }),
+      post("b", "2026-10-01T00:00:00Z"),
+    ];
+    // A published post whose draft renames it: its live version must not list itself.
+    expect(
+      previewMorePosts({ slugs: ["draft-slug", "live-slug"], tags: ["Design"] }, posts).map(
+        (p) => p.slug,
+      ),
+    ).toEqual(["a", "b"]);
+    // Without the live slug the old behaviour listed the post's own live version.
+    expect(morePosts({ slug: "draft-slug", tags: ["Design"] }, posts)[0]!.slug).toBe("live-slug");
   });
 });

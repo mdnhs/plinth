@@ -48,7 +48,8 @@ export const OLDER = {
   publishedAt: "2026-05-02T12:00:00.000Z",
 };
 
-/** The drawn article of `63:853` alone (the first four blocks of the first sample post). */
+/** The drawn article of `63:853` alone (the first four blocks of the first sample post; its word count stays the
+ * full body's, so the meta reads the drawn "6 min read"). */
 export const DRAWN_ARTICLE: RichTextDoc = {
   type: "doc",
   content: (FIRST.body as RichTextDoc).content.slice(0, 4),
@@ -183,7 +184,9 @@ export async function seedPublicBlog(fx: PublicFixture, options: PublicBlogOptio
   if (options.drawnArticle) {
     await db
       .update(blogPost)
-      .set({ body: DRAWN_ARTICLE, ...stats(DRAWN_ARTICLE) })
+      // The drawn meta reads "6 min read" for this short article: keep the stored word count of the full sample body
+      // (a stored column, as a published post's count), so the meta matches the frames; only the body is cut.
+      .set({ body: DRAWN_ARTICLE, bodyText: stats(DRAWN_ARTICLE).bodyText })
       .where(eq(blogPost.slug, FIRST.slug));
   }
   if (!options.empty && !options.noOlder) {

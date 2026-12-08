@@ -287,15 +287,18 @@ test("[BLG-067] the loading rows show while /blog loads after a client navigatio
   page,
 }, info) => {
   test.skip(widthOf(info) !== 1440, "once");
-  await page.goto(`${prodOrigin}/`);
-  await expect(page.locator("#blog")).toBeVisible();
-  // Hold the /blog RSC answer so the loading boundary stays on screen.
+  // Registered before the page loads: the link's prefetch of /blog is refused (prefetch off for this link: a finished
+  // prefetch of the static page would skip the loading state), and the navigation's own RSC answer is held so the
+  // loading boundary stays on screen until released.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/\/blog\?_rsc=|\/blog\.rsc/, async (route) => {
+  await page.route(/\/blog(\.rsc|\?(.*&)?_rsc=)/, async (route) => {
+    if (route.request().headers()["next-router-prefetch"]) return route.abort();
     await held;
     await route.continue();
   });
+  await page.goto(`${prodOrigin}/`);
+  await expect(page.locator("#blog")).toBeVisible();
   await page.locator("#blog").getByRole("link", { name: "View all posts" }).click();
   const skeleton = slot(page, "blog-skeleton");
   await expect(skeleton).toBeVisible();

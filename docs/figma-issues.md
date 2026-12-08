@@ -561,7 +561,7 @@ Proposed defaults the Blog spec (`docs/features/blog/spec.md`) and plan (`docs/s
 
 - **Pagination arrows:** both "← Newer" and "Older" carry the trailing arrow-right-02 as drawn (`2019:3116`, `2019:3118`), so "← Newer" shows a left glyph in its text and a right arrow icon. Built as drawn; owner to confirm whether Newer should lose the icon.
 - **More posts in the frames** (`2019:3191`/`3192`) show the next two posts by date, while BLG-070 (OD-199) picks posts sharing the first tag first; with the sample tags the first post's More posts are the RBAC and TypeScript posts. The rule is kept; the pixel layer masks text, so the frames still compare.
-- **Reading time of the drawn post page:** the drawn article (`63:853`) is about 60 words, yet the meta reads "6 min read". The post page fixture uses the drawn article alone (1 min read); the list and home fixtures keep the 6-minute body.
+- **Reading time of the drawn post page:** the drawn article (`63:853`) is about 60 words, yet the meta reads "6 min read". The post page fixture shows the drawn article alone but keeps the stored word count of the full sample body, so the meta reads as drawn.
 - **"More posts" header row** is 86 high in every frame (84 Section Header between top and bottom rules); built with both rules.
 - **Hover frame `146:8706`** is a note frame (894x435 with a caption); its three rows (830x345) are the baseline.
 - **`Blog / Empty` `2062:13856`** has a design-note caption above the card; only the card `56:766` is page UI.

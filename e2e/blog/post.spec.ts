@@ -76,7 +76,7 @@ test("[BLG-068] the post page matches the Figma header, article, share row and M
   await strictPost(page, w, light);
   await expect(slot(page, "post-back")).toHaveAttribute("href", "/blog");
   await expect(slot(page, "post-meta")).toHaveText(
-    "Nov 12, 2026  ·  1 min read  ·  Design Systems",
+    "Nov 12, 2026  ·  6 min read  ·  Design Systems",
     {
       useInnerText: false,
     },

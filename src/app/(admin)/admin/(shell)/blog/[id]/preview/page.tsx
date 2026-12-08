@@ -29,7 +29,10 @@ export default async function PreviewPostPage({ params }: { params: Promise<{ id
   if (!post) notFound();
   const owner = ownerIdentity(profile, settings.title);
   const slug = post.editing.slug || post.published.slug;
-  const more = await getMorePostRows({ slug, tags: post.editing.tags });
+  const more = await getMorePostRows({
+    slugs: [slug, post.published.slug],
+    tags: post.editing.tags,
+  });
   return (
     <PostPreview
       post={post}

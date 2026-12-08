@@ -213,6 +213,17 @@ test("[BLG-071] a scheduled post comes due on /, /blog and its page without any 
       intervals: [5000],
     })
     .toBe(200);
+  // The route is a partially prerendered shell: a 200 alone does not prove the post rendered (a notFound() inside the
+  // Suspense also streams after the 200), so the page must show the post. Its cached view may still say "missing"
+  // for up to its cacheLife (>= 60 s, OD-189).
+  await reloadUntil(
+    page,
+    `${prodOrigin}/blog/${slug}`,
+    async () =>
+      (await page.locator('[data-slot="post-title"]').count()) > 0 &&
+      (await page.locator('[data-slot="post-title"]').textContent()) === title,
+    180_000,
+  );
   await reloadUntil(
     page,
     `${prodOrigin}/blog`,
@@ -278,13 +289,17 @@ test("[BLG-072] drafts and future posts render nowhere; a due post everywhere; S
   expect(more[0]).toBe("A due post");
   expect(more).not.toContain("A draft post");
   expect(more).not.toContain("A future post");
-  for (const [slug, status] of [
-    ["a-due-post", 200],
-    ["a-home-hidden-post", 200],
-    ["a-draft-post", 404],
-    ["a-future-post", 404],
-  ] as const)
-    expect((await page.request.get(`${prodOrigin}/blog/${slug}`)).status(), slug).toBe(status);
+  for (const slug of ["a-draft-post", "a-future-post"])
+    expect((await page.request.get(`${prodOrigin}/blog/${slug}`)).status(), slug).toBe(404);
+  // A 200 alone could be the streamed shell with a notFound() inside: the post itself must render.
+  for (const [slug, title] of [
+    ["a-due-post", "A due post"],
+    ["a-home-hidden-post", "A home-hidden post"],
+  ] as const) {
+    const res = await page.goto(`${prodOrigin}/blog/${slug}`);
+    expect(res!.status(), slug).toBe(200);
+    await expect(page.locator('[data-slot="post-title"]'), slug).toHaveText(title);
+  }
 });
 
 test("[BLG-008] the home section, navbar link, /blog, post page, More posts and the proxy drop a deleted post and show a due one", async ({

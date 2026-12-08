@@ -3,7 +3,7 @@ import { getSiteTimeZone } from "@/features/site-settings";
 import { cacheTags } from "@/server/cache";
 import { blogListView, postTags, BLOG_LIST_MAX, type BlogTag } from "../lib/list";
 import { toBlogRow, type BlogRowData } from "../lib/row";
-import { homeSelection, morePosts } from "../lib/selection";
+import { homeSelection, morePosts, previewMorePosts } from "../lib/selection";
 import type { PublicPostDetail, PublicPostEntry } from "../schemas/post";
 import { getPublicPosts, resolvePostSlug } from "./service";
 
@@ -80,11 +80,13 @@ export async function getBlogPostSlugs(): Promise<string[]> {
   return (await getPublicPosts()).map((post) => post.slug);
 }
 
-/** The More posts rows a post with this slug and these tags would show now (the admin preview, BLG-044). */
+/**
+ * The More posts rows the admin preview shows (BLG-044): the post is left out under its draft and its live slug.
+ */
 export async function getMorePostRows(post: {
-  slug: string;
+  slugs: readonly string[];
   tags: readonly string[];
 }): Promise<BlogRowData[]> {
   const [all, zone] = await Promise.all([getPublicPosts(), getSiteTimeZone()]);
-  return morePosts(post, all).map((other) => toBlogRow(other, zone));
+  return previewMorePosts(post, all).map((other) => toBlogRow(other, zone));
 }

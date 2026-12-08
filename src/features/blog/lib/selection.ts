@@ -48,3 +48,16 @@ export function morePosts<T extends Selectable>(
   const rest = others.filter((other) => !sharing.includes(other));
   return [...sharing, ...rest].slice(0, MORE_POSTS_MAX);
 }
+
+/**
+ * More posts for the admin preview (BLG-044): as `morePosts`, but the post is left out under every slug it has, its
+ * draft slug and its live slug, so a published post whose draft renames it never lists its own live version.
+ */
+export function previewMorePosts<T extends Selectable>(
+  post: { slugs: readonly string[]; tags: readonly string[] },
+  posts: readonly T[],
+): T[] {
+  const own = new Set(post.slugs.filter(Boolean));
+  const others = posts.filter((other) => !own.has(other.slug));
+  return morePosts({ slug: post.slugs[0] ?? "", tags: post.tags }, others);
+}
