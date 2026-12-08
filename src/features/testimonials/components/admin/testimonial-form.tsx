@@ -2,7 +2,9 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useRouter } from "next/navigation";
+import { useId, type MouseEvent } from "react";
+import { selectDirtyTotal, useUnsavedChanges } from "@/features/admin-shell/client";
 import { LogoField } from "@/features/content-editor/client";
 import { Avatar, type AvatarTint } from "@/shared/ui/avatar";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -60,6 +62,24 @@ export function TestimonialForm({
   const showHelperId = `${id}-show-helper`;
   const count = quoteCount(value.quote);
   const derived = initialsFor({ authorName: value.authorName, initials: "" });
+  const router = useRouter();
+  /**
+   * Navigating away from a dirty sheet asks the leave dialog first (TST-038). A modified click (Ctrl/Cmd/Shift/Alt)
+   * opens a new tab or window and leaves this page as it is; a middle click raises `auxclick`, never `click`.
+   */
+  const guardLeave = (event: MouseEvent<HTMLAnchorElement>) => {
+    const href = event.currentTarget.getAttribute("href")!;
+    const newTab =
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
+    if (newTab || selectDirtyTotal(useUnsavedChanges.getState()) === 0) return;
+    event.preventDefault();
+    void useUnsavedChanges
+      .getState()
+      .confirmLeave()
+      .then((discard) => {
+        if (discard) router.push(href);
+      });
+  };
   return (
     <>
       <div data-slot="testimonial-field-quote">
@@ -159,6 +179,7 @@ export function TestimonialForm({
             </span>
             <Link
               href="/admin/settings#storage"
+              onClick={guardLeave}
               className="rounded-xs font-semibold underline underline-offset-4 outline-none focus-visible:ring-focus"
             >
               Configure Storage

@@ -20,6 +20,25 @@ import { TestimonialRow } from "./testimonial-row";
 import { TestimonialSheet, goneToast } from "./testimonial-sheet";
 import { useTestimonialsReorder } from "./use-testimonials-reorder";
 
+/**
+ * The order of `previous` applied to the current rows (TST-031): a failed order save puts the rows back where they
+ * were, but keeps the current row data, and a testimonial created meanwhile stays first (OD-164) instead of being
+ * dropped with the stale snapshot.
+ */
+function revertOrder(
+  current: AdminTestimonial[],
+  previous: AdminTestimonial[],
+): AdminTestimonial[] {
+  const byId = new Map(current.map((i) => [i.id, i]));
+  const before = new Set(previous.map((i) => i.id));
+  const added = current.filter((i) => !before.has(i.id));
+  const kept = previous.flatMap((i) => {
+    const row = byId.get(i.id);
+    return row ? [row] : [];
+  });
+  return [...added, ...kept];
+}
+
 const sameOrder = (a: readonly { id: string }[], b: readonly string[]) =>
   a.length === b.length && a.every((item, i) => item.id === b[i]);
 
@@ -113,9 +132,7 @@ export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProp
    * Closes the sheet: focus goes back to the control that opened it, or to the visible Add testimonial (the desktop
    * button, or the mobile app bar "+") when it is gone or was hidden (TST-033, TST-050).
    */
-  const closeSheet = useCallback(() => {
-    setOpenKey(null);
-    void setEdit(null, { history: "replace" });
+  const returnFocus = useCallback(() => {
     const opener = openerRef.current;
     openerRef.current = null;
     requestAnimationFrame(() => {
@@ -123,7 +140,18 @@ export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProp
       if (visible(addRef.current)) return addRef.current.focus();
       document.querySelector<HTMLElement>('[data-slot="mobile-app-bar-trailing"]')?.focus();
     });
-  }, [setEdit]);
+  }, []);
+
+  const closeSheet = useCallback(() => {
+    setOpenKey(null);
+    void setEdit(null, { history: "replace" });
+    returnFocus();
+  }, [setEdit, returnFocus]);
+
+  // Back on a clean open sheet closes it during render (above); focus still goes back to the opener (TST-033).
+  useEffect(() => {
+    if (openKey === null && openerRef.current) returnFocus();
+  }, [openKey, returnFocus]);
 
   // An unknown id toasts and closes (TST-033).
   const unknown = edit !== null && !knownKey(edit, items);
@@ -185,12 +213,12 @@ export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProp
       }
       if (res.kind === "version_conflict") {
         // Back to the saved order first, so a failed reload never leaves an order that was not saved.
-        setItems(previous);
+        setItems((current) => revertOrder(current, previous));
         await reloadList();
         showApiErrorToast(res, { subject: "The list order" });
         return false;
       }
-      setItems(previous);
+      setItems((current) => revertOrder(current, previous));
       showApiErrorToast(res, { subject: "The list order" });
       return false;
     },
@@ -282,6 +310,11 @@ export function TestimonialsAdmin({ initial, uploadDeps }: TestimonialsAdminProp
             setItems((prev) => prev.map((i) => (i.id === fresh.id ? fresh : i)))
           }
           onReloadList={reloadList}
+          onGone={() => {
+            goneToast();
+            closeSheet();
+            void reloadList();
+          }}
         />
       ) : null}
     </>

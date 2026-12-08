@@ -12,8 +12,9 @@ import { TestimonialsAdmin } from "../components/admin/testimonials-admin";
 import type { AdminTestimonial, AdminTestimonials } from "../schemas/testimonials";
 
 const refresh = vi.fn();
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ refresh, push, replace: vi.fn() }),
   usePathname: () => "/admin/testimonials",
 }));
 
@@ -230,6 +231,36 @@ describe("TestimonialsAdmin (/admin/testimonials)", () => {
     expect(rows()[2]).toHaveTextContent("Pablo Ortiz");
     await new Promise((r) => setTimeout(r, 20));
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("[TST-031] a failed order save reverts the order but keeps a testimonial created meanwhile", async () => {
+    const user = userEvent.setup();
+    let finish!: (r: Response) => void;
+    const created = item(0, {
+      id: "00000000-0000-4000-8000-0000000000aa",
+      authorName: "Rafi Karim",
+      quote: "Great to work with.",
+      version: 1,
+    });
+    fetchSpy
+      .mockImplementationOnce(() => new Promise<Response>((r) => (finish = r)))
+      .mockResolvedValueOnce(json(201, { testimonial: created, orderVersion: 8 }));
+    setup();
+    fireEvent.keyDown(handle("Pablo Ortiz"), { key: " " });
+    fireEvent.keyDown(handle("Pablo Ortiz"), { key: "ArrowUp" });
+    fireEvent.keyDown(handle("Pablo Ortiz"), { key: " " });
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("button", { name: "Add testimonial" }));
+    const sheet = await screen.findByRole("dialog", { name: "Add testimonial" });
+    await user.type(within(sheet).getByLabelText("Quote"), "Great to work with.");
+    await user.type(within(sheet).getByLabelText("Name"), "Rafi Karim");
+    await user.click(within(sheet).getByRole("button", { name: "Add testimonial" }));
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    await act(async () => finish(json(500, { error: { code: "internal", message: "boom" } })));
+    expect(await screen.findByText("Couldn't save changes")).toBeInTheDocument();
+    expect(
+      rows().map((r) => r.querySelector('[data-slot="testimonial-row-name"]')!.textContent),
+    ).toEqual(["Rafi Karim", "Hana Sato", "Priya Desai", "Pablo Ortiz"]);
   });
 
   it("[TST-031] a 409 on the order reloads the list with the conflict toast", async () => {
@@ -487,6 +518,76 @@ describe("TestimonialsAdmin (/admin/testimonials)", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it("[TST-036] a rate-limited save shows the wait in the inline alert, without Retry", async () => {
+    const user = userEvent.setup();
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { code: "rate_limited", message: "slow down" } }), {
+        status: 429,
+        headers: { "content-type": "application/json", "retry-after": "90" },
+      }),
+    );
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    const alert = await within(sheet).findByRole("alert");
+    expect(alert).toHaveTextContent("Too many attempts. Try again in 2 minutes.");
+    expect(within(alert).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Edit testimonial" })).toBeInTheDocument();
+  });
+
+  const gone = () => json(404, { error: { code: "not_found", message: "gone" } });
+  const goneToasts = () => screen.queryAllByText("This testimonial no longer exists");
+
+  it("[TST-036] a save of a testimonial removed elsewhere (404) toasts once, reloads the list and closes", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(gone())
+      .mockResolvedValueOnce(json(200, list([item(1), item(2)], { orderVersion: 6 })));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(fetchSpy.mock.calls[1]![0]).toBe("/api/admin/testimonials");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(goneToasts()).toHaveLength(1);
+  });
+
+  it("[TST-037] a delete of a testimonial removed elsewhere (404) toasts once, reloads the list and closes", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(gone())
+      .mockResolvedValueOnce(json(200, list([item(0), item(2)], { orderVersion: 6 })));
+    setup(list(), `?edit=${ids[1]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    await user.click(within(sheet).getByRole("button", { name: "Delete" }));
+    const confirm = await screen.findByRole("dialog", { name: "Delete this testimonial?" });
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(goneToasts()).toHaveLength(1);
+  });
+
+  it("[TST-036] Reload after a 409 on a testimonial removed elsewhere (404) toasts once, reloads the list and closes", async () => {
+    const user = userEvent.setup();
+    fetchSpy
+      .mockResolvedValueOnce(json(409, { error: { code: "version_conflict", message: "stale" } }))
+      .mockResolvedValueOnce(gone())
+      .mockResolvedValueOnce(gone())
+      .mockResolvedValueOnce(json(200, list([item(1), item(2)], { orderVersion: 6 })));
+    setup(list(), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    await user.click(within(sheet).getByRole("button", { name: "Save changes" }));
+    const alert = await within(sheet).findByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(fetchSpy.mock.calls[3]![0]).toBe("/api/admin/testimonials");
+    await new Promise((r) => setTimeout(r, 30));
+    expect(goneToasts()).toHaveLength(1);
+  });
+
   it("[TST-036] while offline Save and Delete are disabled and the banner shows in the sheet", async () => {
     setup(list(), `?edit=${ids[0]}`);
     const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
@@ -642,6 +743,18 @@ describe("TestimonialsAdmin (/admin/testimonials)", () => {
       "/admin/settings#storage",
     );
     expect(within(sheet).getByRole("button", { name: "Save changes" })).toBeEnabled();
+  });
+
+  it("[TST-038] the in-sheet Configure Storage link asks the leave dialog when the sheet is dirty", async () => {
+    const user = userEvent.setup();
+    setup(list(undefined, { storageConfigured: false }), `?edit=${ids[0]}`);
+    const sheet = await screen.findByRole("dialog", { name: "Edit testimonial" });
+    await user.type(within(sheet).getByLabelText("Company"), " Inc");
+    await user.click(within(sheet).getByRole("link", { name: "Configure Storage" }));
+    const leave = await screen.findByRole("dialog", { name: "Leave without saving?" });
+    expect(leave).toHaveTextContent("You changed 1 field on this testimonial.");
+    await user.click(within(leave).getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/settings#storage"));
   });
 
   it("[TST-085] the list and the open sheet have no axe violations", async () => {

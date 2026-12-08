@@ -61,8 +61,14 @@ export type TestimonialSheetProps = {
   onDeleted: (id: string, orderVersion: number) => void;
   /** Fresh data for this entry (409 Reload) replaces it in the list. */
   onEntryReloaded: (entry: AdminTestimonial) => void;
-  /** The entry is gone (404) or the list must be read again (409 on delete). */
+  /** The list must be read again (409 on delete). */
   onReloadList: () => Promise<void>;
+  /**
+   * The testimonial is gone (404 on Reload, save or delete): the list toasts "This testimonial no longer exists"
+   * once, closes the sheet and reads the list again (closing first, so the `?edit=` of a removed id never reaches
+   * the list's own unknown-id toast).
+   */
+  onGone: () => void;
   /** Closes the sheet (after the leave check). */
   onClose: () => void;
   /** Upload dependencies (tests). */
@@ -116,6 +122,7 @@ export function TestimonialSheet({
   onDeleted,
   onEntryReloaded,
   onReloadList,
+  onGone,
   onClose,
   uploadDeps,
   tint = "brand",
@@ -207,9 +214,7 @@ export function TestimonialSheet({
     const res = await adminFetch<AdminTestimonial>(`/api/admin/testimonials/${entry.id}`);
     if (!res.ok) {
       if (res.kind === "error" && res.status === 404) {
-        goneToast();
-        await onReloadList();
-        onClose();
+        onGone();
         return;
       }
       showApiErrorToast(res, { subject: "This testimonial" });
@@ -233,9 +238,7 @@ export function TestimonialSheet({
       return;
     }
     if (res.kind === "error" && res.status === 404) {
-      goneToast();
-      await onReloadList();
-      onClose();
+      onGone();
       return;
     }
     if (res.kind === "version_conflict") {

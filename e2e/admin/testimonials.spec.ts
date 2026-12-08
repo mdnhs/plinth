@@ -922,6 +922,52 @@ test("[TST-038] closing a dirty sheet by ×, Esc, the scrim or Back asks the lea
   await context.close();
 });
 
+test("[TST-038] navigating away from a dirty sheet asks first: the in-sheet settings link and a page unload", async ({
+  browser,
+}) => {
+  await resetTestimonials(db!, { storage: "none" });
+  const { context, page } = await openPage(browser, `/admin/testimonials?edit=${ids[0]}`);
+  await sheet(page).getByLabel("Company").fill("Halcyon Labs");
+  // A full page unload (reload, close, typed URL) is the browser's own leave prompt (ADM-038).
+  let prompted = "";
+  page.once("dialog", (d) => {
+    prompted = d.type();
+    void d.dismiss();
+  });
+  await page.close({ runBeforeUnload: true });
+  await expect.poll(() => prompted).toBe("beforeunload");
+  const tab = await context.newPage();
+  await tab.goto(`${prodOrigin}/admin/testimonials?edit=${ids[0]}`);
+  await sheet(tab).getByLabel("Company").fill("Halcyon Labs");
+  const link = sheet(tab).getByRole("link", { name: "Configure Storage" });
+  await link.click();
+  await expect(leaveDialog(tab)).toBeVisible();
+  await expect(leaveDialog(tab)).toContainText("You changed 1 field on this testimonial.");
+  await leaveDialog(tab).getByRole("button", { name: "Keep editing" }).click();
+  await expect(tab).toHaveURL(/\/admin\/testimonials\?edit=/);
+  await expect(sheet(tab).getByLabel("Company")).toHaveValue("Halcyon Labs");
+  await link.click();
+  await leaveDialog(tab).getByRole("button", { name: "Discard changes" }).click();
+  await expect(tab).toHaveURL(/\/admin\/settings#storage$/);
+  await context.close();
+});
+
+test("[TST-033] Back on a clean open sheet closes it and returns focus to the Edit button that opened it", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/testimonials");
+  await ready(page);
+  const edit = editButtons(page, "Client name");
+  await edit.click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`\\?edit=${ids[2]}$`));
+  await page.goBack();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/admin\/testimonials$/);
+  await expect(edit).toBeFocused();
+  await context.close();
+});
+
 test("[TST-012] storage not configured disables the photo row with the settings link; the rest still saves", async ({
   browser,
 }) => {
