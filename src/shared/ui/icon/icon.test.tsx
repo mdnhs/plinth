@@ -5,8 +5,9 @@ import { Icon } from "./icon";
 import { iconNames } from "./icons";
 
 describe("Icon", () => {
-  it("[DSN-011] exposes the 45 Figma icon names", () => {
-    expect(iconNames).toHaveLength(45);
+  it("[DSN-011] exposes the 45 Figma library icons plus note-01 (46 names)", () => {
+    // 46 with note-01 (the Blog empty state badge, `56:768`).
+    expect(iconNames).toHaveLength(46);
   });
 
   it("[DSN-011] every name renders an svg with stroke width 1.5", () => {
