@@ -33,11 +33,14 @@ export type FooterViewInput = {
  * Privacy Policy and Terms while public, OD-216).
  */
 export function buildFooterView(input: FooterViewInput): FooterView {
-  const links: FooterLink[] = input.sections.map((section) => ({
-    id: section.id,
-    label: section.label,
-    href: `/#${section.id}`,
-  }));
+  // Contact comes only from the contact link provider, once and last (PGS-064, the drawn menu `63:1094`): a rendered
+  // `contact` home section (OD-75 (b), the Messages lane's Let's Talk) or a section at the provider's own anchor is
+  // left out of the section links, so the menu never lists Contact twice.
+  const links: FooterLink[] = input.sections
+    .filter(
+      (section) => (section.id as string) !== "contact" && `/#${section.id}` !== input.contactHref,
+    )
+    .map((section) => ({ id: section.id, label: section.label, href: `/#${section.id}` }));
   if (input.public.about) links.push({ id: "about", label: LABELS.about, href: PAGE_PATHS.about });
   if (input.contactHref) {
     links.push({ id: "contact", label: LABELS.contact, href: input.contactHref });

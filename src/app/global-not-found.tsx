@@ -20,7 +20,8 @@ export const viewport = rootViewport;
 
 /**
  * The 404 page for every URL no route matches (PGS-070, OD-219; `experimental.globalNotFound`), including the proxy's
- * `/_experience-not-found`, `/_projects-not-found` and `/_dev-route-disabled` rewrites, answered with HTTP 404.
+ * `/_experience-not-found`, `/_projects-not-found`, `/_pages-not-found` and `/_dev-route-disabled` rewrites,
+ * answered with HTTP 404.
  * Next renders no layout here, so this file is a full document: the public theme (SET-009, the cached settings, as
  * the `(site)` layout: no cookies or headers, so it stays static), the theme script in system mode, the stripes, the
  * `#top` target, the navbar row, the 404 row and the footer.
