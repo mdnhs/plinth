@@ -159,7 +159,8 @@ export function TestimonialForm({
               <Avatar
                 size={48}
                 name={value.authorName}
-                initials={value.initials}
+                // As the Initials placeholder and the site (TST-009): the override, else first and last word.
+                initials={initialsFor(value)}
                 tint={photo.tint}
               />
             </span>

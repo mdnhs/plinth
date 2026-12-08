@@ -179,6 +179,17 @@ describe("Testimonials admin mobile (TST-050, TST-051)", () => {
     expect(mobile.getByText("Long-press a card to reorder")).toBeInTheDocument();
   });
 
+  it("[TST-050] the card avatar derives initials as the site does: first and last word, whole graphemes", () => {
+    setup(
+      list([
+        item(0, { authorName: "Mary Ann Smith", initials: "" }),
+        item(1, { authorName: "রাফি করিম", initials: "" }),
+      ]),
+    );
+    const avatars = cards().map((card) => card.querySelector('[data-slot="avatar"]')!.textContent);
+    expect(avatars).toEqual(["MS", "রাক"]);
+  });
+
   it("[TST-050] with one testimonial there is no hint and the handle is aria-disabled", () => {
     const { mobile } = setup(list([item(0)]));
     expect(mobile.queryByText("Long-press a card to reorder")).toBeNull();

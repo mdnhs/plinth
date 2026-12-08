@@ -9,7 +9,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { Icon } from "@/shared/ui/icon/icon";
 import { StatusBadge } from "@/shared/ui/status-badge";
 import { testimonialLabel } from "../../lib/admin";
-import { avatarTint, roleLine } from "../../lib/format";
+import { avatarTint, initialsFor, roleLine } from "../../lib/format";
 import type { AdminTestimonial } from "../../schemas/testimonials";
 import { useTestimonialsReorder } from "./use-testimonials-reorder";
 
@@ -113,7 +113,7 @@ export function MobileTestimonialsList({
                       <Avatar
                         size={44}
                         name={item.authorName}
-                        initials={item.initials}
+                        initials={initialsFor(item)}
                         tint={avatarTint(index)}
                       />
                     )}
