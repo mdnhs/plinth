@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -213,5 +213,35 @@ describe("MessagesInbox queued writes", () => {
     await answer(openC, 200, { message: c });
     await screen.findByRole("region", { name: "Sample sender C" });
     expect(calls.some((c2) => c2.url.endsWith(`/api/admin/messages/${B}`))).toBe(false);
+  });
+  it("[MSG-056] a delete answered after a newer pick (its detail read still pending) does not move the selection", async () => {
+    const user = userEvent.setup();
+    const a = message(A, "Sample sender A", { unread: false });
+    const b = message(B, "Sample sender B", { unread: false });
+    const c = message(C, "Sample sender C", { unread: false });
+    renderInbox(
+      `?tab=new&id=${A}`,
+      {
+        items: [summary(a), summary(b), summary(c)],
+        counts: { new: 3, done: 0, all: 3, unread: 0 },
+        nextCursor: null,
+      },
+      a,
+    );
+    await user.click(screen.getByRole("button", { name: "Delete message" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete message" }),
+    );
+    const remove = await call("DELETE", `/api/admin/messages/${A}`);
+    // The modal dialog blocks pointer picks; a newer pick still arrives by other means (Back / Forward to another
+    // ?id), simulated here with a DOM click on row C.
+    fireEvent.click(row(C));
+    const openC = await call("GET", `/api/admin/messages/${C}`);
+    const before = urls.length;
+    await answer(remove, 200, { ok: true });
+    await waitFor(() => expect(row(A)).toBeNull());
+    expect(urls.slice(before).some((event) => event.queryString.includes(B))).toBe(false);
+    await answer(openC, 200, { message: c });
+    await screen.findByRole("region", { name: "Sample sender C" });
   });
 });

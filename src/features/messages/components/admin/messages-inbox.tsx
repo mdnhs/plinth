@@ -127,6 +127,10 @@ export function MessagesInbox({
     for (const { id: key, version } of list)
       versions.current.set(key, Math.max(versions.current.get(key) ?? 0, version));
   }, []);
+  // A write sends the newest version seen anywhere (a list read included), not the version of the copy on screen,
+  // so it can overwrite another tab's edit of that message that this page only saw in a list read; the writes are
+  // field-level (read, status, topic, delete). A page that missed that version gets the 409 path instead (the
+  // message is read again and the owner is told it changed in another tab).
   const versionOf = (message: { id: string; version: number }) =>
     Math.max(message.version, versions.current.get(message.id) ?? 0);
   const setList = useCallback(
