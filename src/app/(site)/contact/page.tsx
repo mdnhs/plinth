@@ -22,8 +22,10 @@ export async function generateMetadata() {
     title: page.metaTitle || page.title || CONTACT_PAGE_FALLBACK_TITLE,
     description: page.metaDescription || page.intro || undefined,
   });
-  // MSG-082: the page's own "Show in Google" off asks for no index (the site switch is handled by buildMetadata).
-  return page.indexed ? metadata : { ...metadata, robots: { index: false, follow: true } };
+  // MSG-082: the page's own "Show in Google" off asks for no index; the site switch (buildMetadata's noindex,
+  // nofollow) wins when it is set.
+  if (page.indexed || metadata.robots) return metadata;
+  return { ...metadata, robots: { index: false, follow: true } };
 }
 
 /**

@@ -212,7 +212,8 @@ test("[MSG-071] the blocks, the Book a call and Connect links, Copy granted and 
   const book = slot(page, "lets-talk-book-call");
   await expect(book).toHaveAttribute("href", PUBLIC_CONTACT_SETTINGS.bookCallUrl);
   await expect(book).toHaveAttribute("target", "_blank");
-  await expect(book).toHaveAttribute("rel", /noopener/);
+  await expect(book).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(book.locator(".sr-only")).toHaveText("(opens in a new tab)");
   await expect(book).toContainText(PUBLIC_CONTACT_SETTINGS.bookCallLabel);
 
   const socials = slot(page, "lets-talk-social");
@@ -220,6 +221,8 @@ test("[MSG-071] the blocks, the Book a call and Connect links, Copy granted and 
   for (const [i, social] of PUBLIC_SOCIALS.entries()) {
     await expect(socials.nth(i)).toHaveAttribute("href", social.url);
     await expect(socials.nth(i)).toHaveAttribute("rel", "me noopener");
+    await expect(socials.nth(i)).toHaveAttribute("target", "_blank");
+    await expect(socials.nth(i).locator(".sr-only")).toContainText("(opens in a new tab)");
     await expect(socials.nth(i)).toContainText(PUBLIC_HANDLES[i]!);
   }
 
@@ -262,32 +265,51 @@ test("[MSG-043] Contact Me points at the section on / and at /contact elsewhere;
 }, info) => {
   const w = widthOf(info);
   test.skip(w !== 1920 && w !== 390, "1920 and 390");
-  const openMenuIfNarrow = async () => {
-    if (w === 390) {
-      const menu = page.getByRole("button", { name: /menu/i }).first();
-      if (await menu.isVisible()) await menu.click();
-    }
-  };
+  const heroCta = () =>
+    page.locator("#hero").getByRole("link", { name: "Contact Me", exact: true });
+  const topBarContact = () =>
+    page
+      .locator('[data-slot="home-top-bar"]')
+      .getByRole("link", { name: "Contact Me", exact: true });
 
   await openContact(page, "/");
-  await expect(page.locator('a[href="#contact"]').first()).toBeAttached();
-  await page
-    .locator("#hero")
-    .getByRole("link", { name: /contact/i })
-    .first()
-    .click();
+  await expect(heroCta()).toHaveAttribute("href", "#contact");
+  // The bar that appears once the hero scrolls away: the navbar Contact at 1920; the mail button and the menu's
+  // last row "Let’s Talk" at 390.
+  await page.evaluate(() => {
+    const hero = document.getElementById("hero")!;
+    window.scrollTo(0, hero.getBoundingClientRect().bottom + window.scrollY + 50);
+  });
+  const bar = page.locator('[data-slot="home-navbar"]');
+  await expect(bar).toHaveAttribute("data-revealed", "true");
+  if (w === 390) {
+    await expect(bar.locator('[data-slot="mobile-navbar-contact"]')).toHaveAttribute(
+      "href",
+      "#contact",
+    );
+    await bar.getByRole("button", { name: "Open menu" }).click();
+    await expect(
+      page.getByRole("dialog").getByRole("link", { name: "Let’s Talk" }),
+    ).toHaveAttribute("href", "#contact");
+    await page.getByRole("button", { name: "Close menu" }).click();
+  } else {
+    await expect(
+      bar.locator('[data-slot="sticky-navbar"]').getByRole("link", { name: "Contact" }),
+    ).toHaveAttribute("href", "#contact");
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await heroCta().click();
   await expect(letsTalk(page)).toBeInViewport();
 
-  // Elsewhere (a project page and /contact itself) the link leads to /contact.
+  // Elsewhere: a project page leads to /contact; /contact itself to its own content row.
   const [first] = await fx!.db.select({ slug: project.slug }).from(project).limit(1);
   await page.goto(`${prodOrigin}/projects/${first!.slug}`);
-  await openMenuIfNarrow();
-  await expect(page.locator('a[href="/contact"]').first()).toBeAttached();
+  await expect(topBarContact()).toHaveAttribute("href", "/contact");
   await page.goto(`${prodOrigin}/contact`);
-  await expect(page.locator('a[href="#contact"]').first()).toBeAttached();
+  await expect(topBarContact()).toHaveAttribute("href", "#contact");
 
   // Without the home section, / points at the Contact page.
   await setContactLayout(fx!.api, { visible: false });
   await page.goto(`${prodOrigin}/`);
-  await expect(page.locator("#hero").locator('a[href="/contact"]').first()).toBeAttached();
+  await expect(heroCta()).toHaveAttribute("href", "/contact");
 });

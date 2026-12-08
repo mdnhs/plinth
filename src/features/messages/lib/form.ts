@@ -1,5 +1,13 @@
 import { messageInputSchema } from "../schemas/messages";
 
+/** The public POST body cap (OD-246): the route refuses a larger body with 413, the form before posting. */
+export const CONTACT_MAX_BODY_BYTES = 8 * 1024;
+
+/** The UTF-8 size of a JSON body. */
+export function jsonBytes(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
 // The public Let's Talk form (MSG-072..MSG-074): pure helpers shared by the form island and its tests.
 
 export type FormValues = { name: string; email: string; body: string };

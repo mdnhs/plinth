@@ -19,9 +19,10 @@ import { createMessage as storeMessage } from "../server/inbox";
 import { readContactSettings } from "../server/settings";
 import { requireSiteOrigin } from "../server/site-origin";
 import { messagesErrorHandler } from "./route-errors";
+import { CONTACT_MAX_BODY_BYTES } from "../lib/form";
 
 /** A submission body is at most 8 KB (413 `payload_too_large`, checked before it is parsed; MSG-021). */
-export const CONTACT_MAX_BODY_BYTES = 8 * 1024;
+export { CONTACT_MAX_BODY_BYTES };
 
 /**
  * Collaborators of the public contact routes and the admin messages routes (tests bind them to fakes or to the test

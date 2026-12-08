@@ -18,6 +18,8 @@ import {
   failureText,
   firstWord,
   retryMinutes,
+  CONTACT_MAX_BODY_BYTES,
+  jsonBytes,
   stepError,
   tokenWaitMs,
   type FormFailure,
@@ -25,6 +27,7 @@ import {
   type FormValues,
 } from "../../lib/form";
 import type { MessageSource } from "@/server/db/schema";
+import { MESSAGE_ERRORS } from "../../schemas/messages";
 
 export type LetsTalkFormProps = {
   source: MessageSource;
@@ -157,6 +160,23 @@ function FormBody({
     void setStepParam(next === 1 ? null : next, { history: "push" });
   };
 
+  // Back is the browser's Back: a step above 1 is only ever reached by Next's push (a loaded URL without the earlier
+  // answers falls back to step 1), so the previous entry is the previous step and browser Back then leaves one more.
+  const goBack = () => {
+    setError(null);
+    setFailure(null);
+    focusOnStep.current = true;
+    setAnnounce(`Step ${step - 1} of 3`);
+    window.history.back();
+  };
+
+  const payload = (current: Token | null) => ({
+    ...values,
+    source,
+    token: current?.value,
+    website: honeypot.current?.value ?? "",
+  });
+
   const post = async (current: Token | null): Promise<Response | null> => {
     // A token fetched moments ago (a quick visitor, a retry after a failure) is too young for the server: wait it out.
     const wait = current ? tokenWaitMs(current.at, Date.now()) : 0;
@@ -165,12 +185,7 @@ function FormBody({
       return await fetch("/api/contact", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          source,
-          token: current?.value,
-          website: honeypot.current?.value ?? "",
-        }),
+        body: JSON.stringify(payload(current)),
       });
     } catch {
       return null;
@@ -180,6 +195,12 @@ function FormBody({
   const send = async () => {
     // A double click sends once: the ref answers before React re-renders.
     if (inFlight.current) return;
+    // A body over the route's byte cap (2,000 four-byte code points pass the schema) would only answer 413.
+    if (jsonBytes(payload({ value: "x".repeat(256), at: 0 })) > CONTACT_MAX_BODY_BYTES) {
+      setError(MESSAGE_ERRORS.bodyTooLong);
+      setAttempt((n) => n + 1);
+      return;
+    }
     inFlight.current = true;
     setPhase("sending");
     setFailure(null);
@@ -197,11 +218,17 @@ function FormBody({
     if (!res || res.status !== 201) void fetchToken();
     if (res && res.status === 201) {
       setPhase("sent");
+      // The steps are done: the step leaves the URL without a history entry.
+      void setStepParam(null, { history: "replace" });
       return;
     }
     setPhase("editing");
     setAttempt((n) => n + 1);
-    if (res?.status === 429)
+    // A refusal of the values themselves names the field's problem instead of inviting a retry.
+    if (res?.status === 413) setError(MESSAGE_ERRORS.bodyTooLong);
+    else if (res?.status === 400 && body === "validation_failed")
+      setError((await readIssue(res)) ?? MESSAGE_ERRORS.bodyTooLong);
+    else if (res?.status === 429)
       setFailure({
         kind: body === "site_busy" ? "site_busy" : "rate_limited",
         minutes: retryMinutes(res.headers.get("retry-after")),
@@ -245,6 +272,8 @@ function FormBody({
   const errorId = `${id}-error`;
   const eyebrowId = `${id}-eyebrow`;
 
+  // The success title sits under the home section's h2, or directly under the Contact page's h1.
+  const SuccessHeading = source === "page" ? "h2" : "h3";
   if (phase === "sent") {
     return (
       <div
@@ -259,13 +288,13 @@ function FormBody({
           >
             <Icon name="tick-02" size={16} />
           </span>
-          <h3
+          <SuccessHeading
             ref={successHeading}
             tabIndex={-1}
             className="text-heading-h3 leading-6 text-foreground outline-none"
           >
             {`Thanks, ${firstWord(values.name)} — message sent.`}
-          </h3>
+          </SuccessHeading>
         </div>
         <p className="text-body-small text-foreground-secondary [overflow-wrap:anywhere]">
           {`I'll reply to ${values.email.trim()} within a couple of days.`}
@@ -294,9 +323,10 @@ function FormBody({
       className="flex w-full flex-col gap-space-3-5"
     >
       <div className="flex w-full items-center justify-between">
-        <h3 id={eyebrowId} className="text-mono-eyebrow text-muted-foreground uppercase">
+        {/* An eyebrow, not a heading (the outline stays h1/h2 → content); it names the form. */}
+        <p id={eyebrowId} className="text-mono-eyebrow text-muted-foreground uppercase">
           Drop a line
-        </h3>
+        </p>
         <p aria-hidden="true" className="text-mono-small-strong text-muted-foreground">
           <span className="text-foreground">{`0${step}`}</span>
           {" / 03"}
@@ -326,6 +356,7 @@ function FormBody({
             onChange={(event) => {
               setValues((v) => ({ ...v, body: event.target.value }));
               if (error) setError(null);
+              if (failure) setFailure(null);
             }}
             onKeyDown={onKeyDown}
             className="field-sizing-content max-h-[calc(8lh)] min-w-px flex-1 resize-none bg-transparent text-mono-input-mobile text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed md:text-mono-input"
@@ -349,6 +380,7 @@ function FormBody({
               const nextValue = event.target.value;
               setValues((v) => ({ ...v, [config.field]: nextValue }));
               if (error) setError(null);
+              if (failure) setFailure(null);
             }}
             className="min-w-px flex-1 bg-transparent text-mono-input-mobile text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed md:text-mono-input"
           />
@@ -402,7 +434,7 @@ function FormBody({
           type="button"
           data-slot="lets-talk-back"
           disabled={sending}
-          onClick={() => goTo((step - 1) as FormStep)}
+          onClick={goBack}
           className="relative cursor-pointer self-start rounded-xs text-mono-small text-muted-foreground outline-none after:absolute after:-inset-y-3 after:inset-x-0 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-40"
         >
           ← Back
@@ -443,10 +475,26 @@ function FormBody({
 }
 
 /** The error code of a refusal (the generic `{ error: { code } }` shape), or null. */
+const ISSUE_FIELDS = new Set(["name", "email", "body"]);
+
+/** The first field message of a `validation_failed` answer (the drawn copy, MSG-004), or null. */
+async function readIssue(res: Response): Promise<string | null> {
+  try {
+    const data = (await res.clone().json()) as {
+      error?: { issues?: { path?: unknown[]; message?: unknown }[] };
+    };
+    const issue = data.error?.issues?.find((i) => ISSUE_FIELDS.has(String(i.path?.[0])));
+    return typeof issue?.message === "string" ? issue.message : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readError(res: Response): Promise<string | null> {
   if (res.ok) return null;
   try {
-    const data = (await res.json()) as { error?: { code?: unknown } };
+    // A clone, so the issues can still be read after the code.
+    const data = (await res.clone().json()) as { error?: { code?: unknown } };
     return typeof data.error?.code === "string" ? data.error.code : null;
   } catch {
     return null;

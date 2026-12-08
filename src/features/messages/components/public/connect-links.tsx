@@ -11,7 +11,7 @@ import type { LetsTalkSocial } from "../../schemas/contact-settings";
 export function ConnectLinks({ socials }: { socials: readonly LetsTalkSocial[] }) {
   return (
     <div data-slot="lets-talk-connect" className="flex w-full flex-col gap-space-3-5">
-      <h3 className="text-mono-eyebrow text-muted-foreground uppercase">Connect</h3>
+      <p className="text-mono-eyebrow text-muted-foreground uppercase">Connect</p>
       <ul data-slot="lets-talk-socials" className="grid w-full grid-cols-2 gap-y-1 md:grid-cols-4">
         {socials.map((social) => (
           <li key={`${social.platform}-${social.href}`} className="flex min-w-0">

@@ -46,7 +46,7 @@ export function ContactPage({ page }: { page: ContactPageView }) {
         ) : null}
       </PageRow>
       <HatchRow slot="contact-page-divider" />
-      <section id="contact" aria-label="Let’s Talk" className="scroll-mt-14">
+      <section id="contact" className="scroll-mt-14">
         <PageRow slot="contact-page-content" className="px-space-5 pb-space-12 md:px-space-8">
           <LetsTalkContent content={page.content} source="page" anchorId="contact-page" />
         </PageRow>

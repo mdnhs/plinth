@@ -126,9 +126,11 @@ test("[MSG-072] each step asks its question, Back keeps the values, each error s
 
 test("[MSG-074] the step lives in the URL, Back and Forward follow it, a reload cleans it, and nothing is stored", async ({
   page,
+  context,
 }, info) => {
   once(info);
   await openContact(page, "/");
+  const cookiesBefore = await context.cookies();
   await answer(page, "Sample Visitor");
   await expect(page).toHaveURL(/[?&]step=2/);
   await answer(page, "visitor@example.com");
@@ -139,6 +141,15 @@ test("[MSG-074] the step lives in the URL, Back and Forward follow it, a reload 
   await page.goForward();
   await expect(question(page)).toContainText(FORM_STEPS[2].question);
   expect(page.url()).not.toContain("visitor");
+
+  // The in-form Back is a history step too: the browser Back after it goes one more step back, not forward.
+  await slot(page, "lets-talk-back").click();
+  await expect(page).toHaveURL(/[?&]step=2/);
+  await expect(field(page)).toBeFocused();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/step=/);
+  await expect(question(page)).toContainText(FORM_STEPS[0].question);
+  await expect(field(page)).toHaveValue("Sample Visitor");
 
   // A reload loses the answers, so the step falls back to 1 and the URL is cleaned.
   await page.reload();
@@ -151,6 +162,8 @@ test("[MSG-074] the step lives in the URL, Back and Forward follow it, a reload 
     session: Object.keys(sessionStorage).length,
   }));
   expect(stored).toEqual({ local: 0, session: 0 });
+  // No cookie is written either.
+  expect(await context.cookies()).toEqual(cookiesBefore);
 });
 
 // ----- Figma states -----
@@ -522,40 +535,76 @@ test.describe("without JavaScript", () => {
 
 // ----- Accessibility -----
 
-test("[MSG-095] the form is named, its live region announces the step, errors are described, and axe passes (Light/Dark)", async ({
+test("[MSG-095] the form's names, live region, errors, focus, honeypot and reduced motion, and axe on / and /contact on each step, in error and in success (Light/Dark)", async ({
   page,
 }, info) => {
   const name = info.project.name;
   test.skip(name !== "desktop-1440" && name !== "mobile-390", "1440 and 390");
-  await openContact(page, "/");
-  await expect(page.getByRole("form", { name: /drop a line/i })).toBeVisible();
-  await field(page).press("Enter");
-  const describedBy = await field(page).getAttribute("aria-describedby");
-  expect(describedBy).toBeTruthy();
-  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(MESSAGE_ERRORS.nameRequired);
-  await answer(page, "Sample Visitor");
-  await expect(form(page).getByRole("status")).toHaveText("Step 2 of 3");
-  for (const theme of [light, dark]) {
-    await setPageTheme(page, theme.mode, theme.accent);
-    const { violations } = await new AxeBuilder({ page })
-      .include("#contact")
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    expect(violations, `axe ${theme.mode}`).toEqual([]);
+  test.setTimeout(240_000);
+  const axe = async (state: string) => {
+    for (const theme of [light, dark]) {
+      await setPageTheme(page, theme.mode, theme.accent);
+      const { violations } = await new AxeBuilder({ page })
+        .include("#contact")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(violations, `axe ${page.url()} ${state} ${theme.mode}`).toEqual([]);
+    }
+    await setPageTheme(page, "light", "green");
+  };
+  // Reduced motion: no step transition and a static spinner.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const running = () => form(page).evaluate((el) => el.getAnimations({ subtree: true }).length);
+
+  for (const path of ["/", "/contact"] as const) {
+    await clearContactBudgets(fx!);
+    await openContact(page, path);
+    await expect(page.getByRole("form", { name: /drop a line/i })).toBeVisible();
+    // The honeypot is outside the accessibility tree and the tab order.
+    const honeypot = form(page).locator('input[name="website"]');
+    await expect(honeypot).toHaveAttribute("aria-hidden", "true");
+    await expect(honeypot).toHaveAttribute("tabindex", "-1");
+    // Role queries skip what is outside the accessibility tree: only the step's own field is a textbox.
+    await expect(form(page).getByRole("textbox")).toHaveCount(1);
+    await axe("step 1");
+
+    // Error: described by the announced error text.
+    await field(page).press("Enter");
+    const describedBy = await field(page).getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(MESSAGE_ERRORS.nameRequired);
+    await expect(errorRow(page)).toHaveAttribute("role", "alert");
+    await axe("error");
+
+    await answer(page, "Sample Visitor");
+    await expect(form(page).getByRole("status")).toHaveText("Step 2 of 3");
+    await expect(field(page)).toBeFocused();
+    expect(await running()).toBe(0);
+    await axe("step 2");
+    // Back moves focus to the previous step's input, never to the body.
+    await slot(page, "lets-talk-back").click();
+    await expect(field(page)).toHaveValue("Sample Visitor");
+    await expect(field(page)).toBeFocused();
+    await nextButton(page).click();
+    await answer(page, "visitor@example.com");
+    await expect(field(page)).toBeFocused();
+    await axe("step 3");
+
+    await field(page).fill("Hello.");
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/api/contact", async (route) => {
+      await held;
+      await route.fulfill({ status: 201, contentType: "application/json", body: '{"ok":true}' });
+    });
+    await nextButton(page).click();
+    await expect(form(page)).toHaveAttribute("aria-busy", "true");
+    const spinner = nextButton(page).locator("svg").first();
+    expect(await spinner.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    expect(await running()).toBe(0);
+    release();
+    await expect(slot(page, "lets-talk-success").getByRole("heading")).toBeFocused();
+    await page.unroute("**/api/contact");
+    await axe("success");
   }
-  // Sending sets aria-busy; success moves focus to its heading.
-  await setPageTheme(page, "light", "green");
-  await answer(page, "visitor@example.com");
-  await field(page).fill("Hello.");
-  await page.waitForTimeout(3_200);
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/api/contact", async (route) => {
-    await held;
-    await route.continue();
-  });
-  await nextButton(page).click();
-  await expect(form(page)).toHaveAttribute("aria-busy", "true");
-  release();
-  await expect(slot(page, "lets-talk-success").getByRole("heading")).toBeFocused();
 });
