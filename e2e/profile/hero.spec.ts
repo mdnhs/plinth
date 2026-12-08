@@ -126,9 +126,35 @@ test.beforeAll(async ({ playwright }) => {
         data: { ids: [], version: quotes.orderVersion },
       });
       expect(quotesOrder.status(), "PUT /api/admin/testimonials/order").toBe(200);
+      // The contact link and the home Let's Talk on (integration, 2026-12-08): another spec (the Pages fixture) may have
+      // switched them off; written through the API so the `contact` and `homepage-layout` tags are revalidated.
+      const contact = await (
+        await api.get(`${prodOrigin}/api/admin/contact-settings`, { headers })
+      ).json();
+      const contactSave = await api.put(`${prodOrigin}/api/admin/contact-settings`, {
+        headers,
+        data: {
+          settings: { pageVisible: true, formEnabled: true },
+          version: contact.settings.version,
+        },
+      });
+      expect(contactSave.status(), "PUT /api/admin/contact-settings").toBe(200);
+      const layout = await (await api.get(`${prodOrigin}/api/admin/sections`, { headers })).json();
+      const layoutSave = await api.put(`${prodOrigin}/api/admin/sections`, {
+        headers,
+        data: {
+          sections: (layout.sections as { type: string; visible: boolean }[]).map((s) =>
+            s.type === "contact" ? { ...s, visible: true } : s,
+          ),
+          version: layout.version,
+        },
+      });
+      expect(layoutSave.status(), "PUT /api/admin/sections").toBe(200);
       // And the public blog reads after the posts were removed: they are tagged `site-settings` too, which any settings
       // save revalidates (a never-public post's delete revalidates nothing, BLG-007).
-      const settings = await (await api.get(`${prodOrigin}/api/admin/settings`, { headers })).json();
+      const settings = await (
+        await api.get(`${prodOrigin}/api/admin/settings`, { headers })
+      ).json();
       const settingsSave = await api.patch(`${prodOrigin}/api/admin/settings`, {
         headers,
         data: {
