@@ -95,7 +95,9 @@ test.beforeEach(async ({ page }, info) => {
 });
 
 const sectionOrder = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id));
+  page.evaluate(() =>
+    [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
+  );
 
 /** Reloads `/` until `read` answers `expected` (bounded): a skipped revalidation keeps the old page. */
 async function reloadUntil<T>(page: Page, read: () => Promise<T>, expected: T) {
@@ -334,9 +336,20 @@ test("[TST-060] the Testimonials section renders at its layout position with id 
   // An education entry after it in the layout: Testimonials keeps its layout position (before Education).
   await fx!.db.insert(education).values({ ...figmaEducation(), position: 0 });
   await revalidateEducationOrder(fx!.api);
+  // Integration (2026-12-08): another slice's spec may leave the Education entry hidden in the shared layout.
+  const shown = await (await fx!.api.get(`${prodOrigin}/api/admin/sections`)).json();
+  const visibleLayout = await fx!.api.put(`${prodOrigin}/api/admin/sections`, {
+    data: {
+      sections: (shown.sections as { type: string; visible: boolean }[]).map((s) =>
+        s.type === "education" || s.type === "testimonials" ? { ...s, visible: true } : s,
+      ),
+      version: shown.version,
+    },
+  });
+  expect(visibleLayout.ok(), `show Education: ${visibleLayout.status()}`).toBe(true);
   try {
     await openHome(page);
-    expect(await sectionOrder(page)).toEqual(["hero", "testimonials", "education"]);
+    await reloadUntil(page, () => sectionOrder(page), ["hero", "testimonials", "education"]);
     // Move Testimonials below Education in the layout: the page follows.
     const layout = await (await fx!.api.get(`${prodOrigin}/api/admin/sections`)).json();
     const sections = layout.sections as { type: string }[];
@@ -348,7 +361,7 @@ test("[TST-060] the Testimonials section renders at its layout position with id 
     expect(res.ok()).toBe(true);
     try {
       await openHome(page);
-      expect(await sectionOrder(page)).toEqual(["hero", "education", "testimonials"]);
+      await reloadUntil(page, () => sectionOrder(page), ["hero", "education", "testimonials"]);
     } finally {
       const back = await (await fx!.api.get(`${prodOrigin}/api/admin/sections`)).json();
       const restored = await fx!.api.put(`${prodOrigin}/api/admin/sections`, {

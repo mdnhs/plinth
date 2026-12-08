@@ -1,4 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { ne } from "drizzle-orm";
+import { blogPost } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { bodyOf } from "../fixtures/blog/admin";
 import {
@@ -308,8 +310,6 @@ test("[BLG-008] the home section, navbar link, /blog, post page, More posts and 
   // Only one post on the home page, then it is deleted: no section and no navbar link.
   await seedPublicBlog(fx!, { noOlder: true });
   const { db, api } = fx!;
-  const { blogPost } = await import("../../src/server/db/schema");
-  const { ne } = await import("drizzle-orm");
   await db.update(blogPost).set({ showOnHomepage: false }).where(ne(blogPost.slug, FIRST.slug));
   await act(api, await idOf(SAMPLE[5]!.title), "publish");
   await page.goto(`${prodOrigin}/`);

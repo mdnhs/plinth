@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { blogPost } from "../../src/server/db/schema";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { clearPublicBlog, SAMPLE, seedPublicBlog } from "../fixtures/blog/public";
 import { dark, light, openHome, slot, strictHome, violet, widthOf } from "../support/blog-public";
@@ -77,7 +78,6 @@ test("[BLG-060] no Blog section and no navbar link with the section hidden or no
   // Visible again, but every post off the home page: still no section.
   await seedPublicBlog(fx!);
   const { db } = fx!;
-  const { blogPost } = await import("../../src/server/db/schema");
   await db.update(blogPost).set({ showOnHomepage: false });
   const { revalidateBlog } = await import("../fixtures/blog/public");
   await revalidateBlog(fx!.api);
@@ -202,7 +202,6 @@ test("[BLG-063] touch devices never show the thumbnail and a post without a cove
   const thumbs = page.locator('#blog [data-slot="thumbnail"]');
   for (const thumb of await thumbs.all()) await expect(thumb).toBeHidden();
   const { db, api } = fx!;
-  const { blogPost } = await import("../../src/server/db/schema");
   const { revalidateBlog } = await import("../fixtures/blog/public");
   await db.update(blogPost).set({ coverKey: null, coverVariants: [] });
   await revalidateBlog(api);
