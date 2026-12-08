@@ -132,6 +132,7 @@ export {
   type SenderTint,
 } from "./lib/format";
 export { MAILTO_MAX_LENGTH, replyMailto, replySubject } from "./lib/mailto";
+export { readInboxSearch, type InboxSearch } from "./lib/admin";
 export {
   CONTACT_TOKEN_MAX_AGE_MS,
   CONTACT_TOKEN_MIN_AGE_MS,

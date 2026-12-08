@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { R2Image } from "@/shared/ui/r2-image";
 
-type AvatarSize = 24 | 32 | 36 | 40 | 48;
+type AvatarSize = 24 | 32 | 36 | 40 | 44 | 48;
 
 type AvatarProps = {
   /** A picture; without it the initials of `name` are shown. Only `src`, `width` and `height` are used. */
@@ -15,6 +15,10 @@ type AvatarProps = {
    * `warning` (`warning-subtle`) (MSG-009, OD-256).
    */
   tint?: AvatarTint;
+  /** Initials to show instead of the ones derived from `name` (the inbox's `senderInitials`, MSG-009). */
+  initials?: string;
+  /** The initials text style: the size's own (default) or `badge` (Label/Badge: the inbox list's 36, 95:2346). */
+  initialsStyle?: "badge";
 };
 
 export type AvatarTint = "brand" | "warning" | "muted" | "blue";
@@ -42,11 +46,13 @@ const sizes: Record<AvatarSize, string> = {
   32: "size-8 text-label-badge",
   36: "size-9 text-label-strong",
   40: "size-10 text-label-strong",
+  44: "size-11 text-label-strong",
   48: "size-12 text-label-strong",
 };
 
 /*
- * Figma Avatar 115:848: a circle (radius-full) of 24 / 32 / 40 / 48. Image: the picture filling it
+ * Figma Avatar 115:848: a circle (radius-full) of 24 / 32 / 40 / 48 (36 and 44 in the Messages inbox, 95:2346 and
+ * 95:2390, with the 40 text style). Image: the picture filling it
  * (object-fit cover, no border). Initials: `brand-muted` fill, `foreground` text centred, in Label/Badge
  * Small (24, 11 Bold), Label/Badge (32, 12 Bold) and Label/Strong (40 and 48, 14 SemiBold), as the nodes
  * show (not the Display/Initials styles). `tint` swaps the fill (`tint-blue`, `muted`, `warning-subtle`; the
@@ -54,7 +60,7 @@ const sizes: Record<AvatarSize, string> = {
  * letters inside are presentational. When the person's name is printed next to the avatar, hide the avatar
  * from assistive tech at the call site (`aria-hidden`) so the name is not read twice.
  */
-export function Avatar({ src, name, size, tint = "brand" }: AvatarProps) {
+export function Avatar({ src, name, size, tint = "brand", initials, initialsStyle }: AvatarProps) {
   // An empty name must not give an empty accessible name: "?" initials and the generic name "Avatar".
   const label = name.trim() || "Avatar";
   return (
@@ -62,7 +68,7 @@ export function Avatar({ src, name, size, tint = "brand" }: AvatarProps) {
       data-slot="avatar"
       role="img"
       aria-label={label}
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${sizes[size]} ${src ? "" : tints[tint]}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full whitespace-nowrap text-foreground forced-colors:outline forced-colors:outline-1 forced-colors:outline-[CanvasText] ${initialsStyle === "badge" ? sizes[size].replace(/text-\S+/, "text-label-badge") : sizes[size]} ${src ? "" : tints[tint]}`}
     >
       {src ? (
         <>
@@ -88,7 +94,7 @@ export function Avatar({ src, name, size, tint = "brand" }: AvatarProps) {
           )}
         </>
       ) : (
-        initialsOf(name) || "?"
+        initials || initialsOf(name) || "?"
       )}
     </span>
   );

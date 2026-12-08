@@ -29,6 +29,8 @@ type TabsProps = {
   onValueChange: (value: string) => void;
   /** Accessible name of the tablist. */
   label?: string;
+  /** The gap between tabs: 20 (ours, no Figma row) or 24 (the Messages toolbar `95:2325`). */
+  gap?: 20 | 24;
   children: ReactNode;
 };
 
@@ -38,7 +40,7 @@ type TabsProps = {
  * has no tab stop by design. Roving tabindex: only the selected tab is in the tab order; Arrow Left/Right and Up/Down move to the previous/next tab
  * (wrapping), Home and End to the first and last. Figma has no tab-row node, so the 20px gap is ours.
  */
-export function Tabs({ value, onValueChange, label, children }: TabsProps) {
+export function Tabs({ value, onValueChange, label, gap = 20, children }: TabsProps) {
   const list = useRef<HTMLDivElement>(null);
   // Dev diagnostic only (no DOM writes): after every render check the tablist's own tabs.
   useEffect(() => {
@@ -85,7 +87,7 @@ export function Tabs({ value, onValueChange, label, children }: TabsProps) {
         aria-label={label}
         data-slot="tabs"
         onKeyDown={onKeyDown}
-        className="flex items-end gap-space-5"
+        className={`flex items-end ${gap === 24 ? "gap-space-6" : "gap-space-5"}`}
       >
         {children}
       </div>

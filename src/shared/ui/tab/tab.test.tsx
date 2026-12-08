@@ -67,6 +67,22 @@ describe("Tab", () => {
     expect(tab.querySelector("[data-slot=tab-count]")!.className).toContain("text-foreground");
   });
 
+  it("[MSG-050] the Messages toolbar tabs sit 24 apart (95:2325); the default row keeps 20", () => {
+    const { unmount } = render(
+      <Tabs value="a" onValueChange={() => {}} label="Inbox" gap={24}>
+        <Tab value="a">A</Tab>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tablist").className.split(/\s+/)).toContain("gap-space-6");
+    unmount();
+    render(
+      <Tabs value="a" onValueChange={() => {}} label="Inbox">
+        <Tab value="a">A</Tab>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tablist").className.split(/\s+/)).toContain("gap-space-5");
+  });
+
   it("[DSN-098] tablist: one tab in the tab order (roving tabindex), selected tab is tabbable", () => {
     render(<Live />);
     expect(screen.getByRole("tablist", { name: "Messages" })).toBeTruthy();

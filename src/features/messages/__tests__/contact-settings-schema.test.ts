@@ -57,6 +57,19 @@ describe("contactSettingsPatchSchema", () => {
     });
   });
 
+  it("[MSG-008] the 500-character limit applies to the stored (normalised) form, so a stored link saves again", () => {
+    // 490 characters typed, but each space becomes %20: the normal form is longer than 500.
+    const spaced = `https://cal.example.test/${"a ".repeat(232)}x`;
+    expect(spaced.length).toBeLessThanOrEqual(500);
+    expect(new URL(spaced).href.length).toBeGreaterThan(500);
+    expect(refusedAt({ bookCallUrl: spaced })).toEqual(["bookCallUrl"]);
+    // Exactly 500 in its normal form passes, and its stored value parses to itself.
+    const exact = `https://cal.example.test/${"x".repeat(500 - "https://cal.example.test/".length)}`;
+    const stored = contactSettingsPatchSchema.parse({ bookCallUrl: exact }).bookCallUrl!;
+    expect(stored.length).toBe(500);
+    expect(contactSettingsPatchSchema.parse({ bookCallUrl: stored }).bookCallUrl).toBe(stored);
+  });
+
   it("[MSG-008] a Book a call URL carrying a user name or password is refused", () => {
     for (const bad of [
       "https://user:secret@cal.example.test/x",

@@ -75,7 +75,29 @@ describe("Avatar", () => {
       unmount();
     }
     render(<Avatar name="Sample sender" size={36} tint="blue" src={src} />);
-    expect(screen.getByRole("img", { name: "Sample sender" }).className).not.toContain("bg-tint-blue");
+    expect(screen.getByRole("img", { name: "Sample sender" }).className).not.toContain(
+      "bg-tint-blue",
+    );
+  });
+
+  it("[MSG-009] given initials replace the derived ones (the inbox's first-and-last-word initials)", () => {
+    render(<Avatar name="Sample sender A" initials="SA" size={36} tint="blue" />);
+    expect(screen.getByRole("img", { name: "Sample sender A" }).textContent).toBe("SA");
+  });
+
+  it("[MSG-051] the inbox list's 36 avatar takes the 32 initials style (Label/Badge, 95:2346)", () => {
+    render(<Avatar name="Sample sender A" size={36} initialsStyle="badge" />);
+    const classes = screen.getByRole("img", { name: "Sample sender A" }).className.split(/\s+/);
+    expect(classes).toContain("size-9");
+    expect(classes).toContain("text-label-badge");
+    expect(classes).not.toContain("text-label-strong");
+  });
+
+  it("[MSG-052] the 44 size (the inbox detail header 95:2390): size-11, Label/Strong", () => {
+    render(<Avatar name="Sample sender A" size={44} />);
+    const classes = screen.getByRole("img", { name: "Sample sender A" }).className.split(/\s+/);
+    expect(classes).toContain("size-11");
+    expect(classes).toContain("text-label-strong");
   });
 
   it("[DSN-104] an empty or blank name falls back to ? initials and the name Avatar", () => {

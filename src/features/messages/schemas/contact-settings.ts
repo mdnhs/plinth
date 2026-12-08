@@ -131,7 +131,8 @@ const bookCallUrlSchema = z.preprocess(
   z
     .string()
     .trim()
-    .max(CONTACT_SETTINGS_LIMITS.bookCallUrl, "Keep the link under 500 characters")
+    // A cheap cap before parsing; the 500 limit is checked on the stored form below.
+    .max(CONTACT_SETTINGS_LIMITS.bookCallUrl * 4, "Keep the link under 500 characters")
     .refine((value) => {
       try {
         const url = new URL(value);
@@ -143,6 +144,11 @@ const bookCallUrlSchema = z.preprocess(
     }, "Enter a full https:// link")
     // Stored in the URL parser's normal form (lower-case host, encoded path), as the site will link it.
     .transform((value) => new URL(value).href)
+    // The limit applies to the normal form that is stored, so a stored link always saves again (Task 3 review).
+    .refine(
+      (href) => href.length <= CONTACT_SETTINGS_LIMITS.bookCallUrl,
+      "Keep the link under 500 characters",
+    )
     .nullable(),
 );
 
