@@ -470,30 +470,61 @@ test("[BLG-077] the Sections row reads '6 posts' and the sidebar counts 6 (Figma
   browser,
 }) => {
   const { context, page } = await openAdmin(browser, owner!, "/admin/sections");
-  const sectionRow = page
-    .locator('[data-slot="section-row"][data-section="blog"]')
-    .filter({ visible: true });
-  await expect(sectionRow).toContainText("6 posts");
-  const nav = page
-    .locator('[data-slot="admin-nav-item"]')
-    .filter({ hasText: "Blog", visible: true });
-  await expect(nav.locator('[data-slot="nav-count"]').last()).toHaveText(/^,?\s*6$/);
-  for (const theme of themes.slice(0, 2)) {
-    await applyTheme(page, theme);
+  // Figma 91:1178 draws Blog as row 07 (Testimonials, drawn last, is 09); the real default places Testimonials after
+  // Projects (OD-229). Only this spec moves Testimonials last, so the row is numbered as drawn; restored afterwards.
+  const before = await (await context.request.get(`${prodOrigin}/api/admin/sections`)).json();
+  const original = before.sections as { type: string; visible: boolean }[];
+  const moved = await context.request.put(`${prodOrigin}/api/admin/sections`, {
+    headers: { origin: prodOrigin },
+    data: {
+      sections: [
+        ...original.filter((s) => s.type !== "testimonials"),
+        original.find((s) => s.type === "testimonials")!,
+      ],
+      version: before.version,
+    },
+  });
+  expect(moved.ok(), `PUT sections: ${moved.status()}`).toBe(true);
+  try {
+    await page.reload();
+    const sectionRow = page
+      .locator('[data-slot="section-row"][data-section="blog"]')
+      .filter({ visible: true });
+    await expect(sectionRow).toContainText("6 posts");
+    const nav = page
+      .locator('[data-slot="admin-nav-item"]')
+      .filter({ hasText: "Blog", visible: true });
+    await expect(nav.locator('[data-slot="nav-count"]').last()).toHaveText(/^,?\s*6$/);
+    for (const theme of themes.slice(0, 2)) {
+      await applyTheme(page, theme);
+      await expect(sectionRow).toBeVisible();
+      await expectMatchesFigma(
+        sectionRow.locator('[data-slot="section-row-body"]'),
+        { ...sectionsFigma.row, border: undefined, height: 62 },
+        theme,
+      );
+      await expectMatchesFigma(nav, { ...adminNavItemFigma.default, width: 231 }, theme);
+    }
+    await applyTheme(page, light);
     await expect(sectionRow).toBeVisible();
-    await expectMatchesFigma(
+    await expect(sectionRow).toContainText("07");
+    // Let's Talk follows Blog (integration), so the row has its bottom stroke; the baseline is the row cut above it
+    // (manifest crop 718 x 62), which is the row body.
+    await expectScreenshotMatchesFigma(
       sectionRow.locator('[data-slot="section-row-body"]'),
-      { ...sectionsFigma.row, border: undefined, height: 62 },
-      theme,
+      "sections-row-blog",
+      { iconBudget: 24 },
     );
-    await expectMatchesFigma(nav, { ...adminNavItemFigma.default, width: 231 }, theme);
+    await expectScreenshotMatchesFigma(nav, "sidebar-nav-blog", { iconBudget: 16 });
+  } finally {
+    const now = await (await context.request.get(`${prodOrigin}/api/admin/sections`)).json();
+    const restored = await context.request.put(`${prodOrigin}/api/admin/sections`, {
+      headers: { origin: prodOrigin },
+      data: { sections: original, version: now.version },
+    });
+    expect(restored.ok(), `restore the layout: ${restored.status()}`).toBe(true);
+    await context.close();
   }
-  await applyTheme(page, light);
-  await expect(sectionRow).toBeVisible();
-  // Blog is the list's last row here (no bottom stroke); the baseline is cut to the row without its stroke.
-  await expectScreenshotMatchesFigma(sectionRow, "sections-row-blog", { iconBudget: 24 });
-  await expectScreenshotMatchesFigma(nav, "sidebar-nav-blog", { iconBudget: 16 });
-  await context.close();
 });
 
 test("[BLG-085] the list, the row menu, the empty state and the delete dialog are axe clean in Light and Dark", async ({

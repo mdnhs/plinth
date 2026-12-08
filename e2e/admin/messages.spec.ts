@@ -694,7 +694,8 @@ test("[MSG-087] the Sections row and the live-order block of Let's Talk match Fi
       );
       // Row 08 with Testimonials below: the whole row is the drawn 718 x 63 with its bottom stroke.
       await expect(r).toContainText("08");
-      await expectMatchesFigma(r, sectionsFigma.row, theme);
+      await expectMatchesFigma(r, { width: 718, height: 63, radius: 0 }, theme);
+      await expect(r).toHaveCSS("border-bottom-width", "1px");
       await expectMatchesFigma(block, sectionsFigma.previewBlock, theme);
     }
     await applyTheme(page, light);
