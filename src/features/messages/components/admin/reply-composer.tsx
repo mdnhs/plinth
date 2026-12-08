@@ -108,9 +108,9 @@ export function ReplyComposer({
             data-slot="reply-composer-templates"
             className="flex min-w-px flex-1 flex-wrap items-center gap-space-1-5"
           >
-            {quickReplies.map((reply) => (
+            {quickReplies.map((reply, index) => (
               <button
-                key={reply}
+                key={`${index}-${reply}`}
                 type="button"
                 data-slot="quick-reply"
                 onClick={() => insert(reply)}

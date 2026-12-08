@@ -42,7 +42,7 @@ export function DeleteMessageDialog({
         <DialogHeader icon="delete-02">
           <DialogTitle>Delete this message?</DialogTitle>
           <DialogDescription>
-            {/* deleteDescription(name), with the visitor's name isolated (MSG-090). */}
+            {/* OD-248: the toast's Undo replaces "This can’t be undone."; the name is isolated (MSG-090). */}
             The message from <bdi>{name}</bdi> will be permanently removed.
           </DialogDescription>
         </DialogHeader>

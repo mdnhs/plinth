@@ -767,6 +767,88 @@ test("[MSG-050] the tabs carry the whole inbox's counts; New is the default; a t
   await context.close();
 });
 
+/** Fifty more read Done messages, older than the fixture, so All holds 57 (two pages of 50). */
+async function addManyMessages() {
+  await db!.insert(messages).values(
+    Array.from({ length: 50 }, (_, i) => {
+      const createdAt = new Date(Date.UTC(2026, 9, 1, 8, 0, 0) - i * 3_600_000);
+      return {
+        id: `00000000-0000-4000-8000-0000000f${String(i).padStart(4, "0")}`,
+        name: `Bulk sender ${i + 1}`,
+        email: `bulk.${i + 1}@example.com`,
+        body: `Bulk note ${i + 1}`,
+        source: "section" as const,
+        status: "done" as const,
+        readAt: createdAt,
+        doneAt: createdAt,
+        createdAt,
+        updatedAt: createdAt,
+      };
+    }),
+  );
+}
+
+test("[MSG-051] ↑/↓ move between the rows and Enter opens one", async ({ browser }) => {
+  const { context, page } = await openPage(browser, "/admin/messages?tab=all");
+  await ready(page);
+  await row(page, SENDER_A).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(row(page, SENDER_B)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(row(page, SENDER_C)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(row(page, SENDER_B)).toBeFocused();
+  // The first row has nothing above it: the focus stays.
+  await row(page, SENDER_A).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(row(page, SENDER_A)).toBeFocused();
+  await row(page, SENDER_C).focus();
+  await page.keyboard.press("Enter");
+  await expect(detail(page)).toHaveAccessibleName("Sample sender C");
+  await context.close();
+});
+
+test("[MSG-051] past 50 rows the next page loads when the list end scrolls into view", async ({
+  browser,
+}) => {
+  await addManyMessages();
+  const { context, page } = await openPage(browser, "/admin/messages?tab=all");
+  await ready(page);
+  const rows = page.locator('[data-slot="message-row"]');
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByRole("button", { name: "Load more" })).toBeVisible();
+  await page
+    .locator('[data-slot="message-list"]')
+    .evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await expect(rows).toHaveCount(57);
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  const ids = await rows.evaluateAll((els) => els.map((el) => el.getAttribute("data-id")));
+  expect(new Set(ids).size).toBe(57);
+  await context.close();
+});
+
+test("[MSG-051] the Load more button loads the next page without the scroll observer (keyboard, reduced motion)", async ({
+  browser,
+}) => {
+  await addManyMessages();
+  const { context, page } = await openPage(browser, "/admin/messages?tab=all", async (p) => {
+    // No observer: only the button can load the next page.
+    await p.addInitScript(() => {
+      // @ts-expect-error removing the browser API on purpose
+      delete window.IntersectionObserver;
+    });
+  });
+  await ready(page);
+  const rows = page.locator('[data-slot="message-row"]');
+  await expect(rows).toHaveCount(50);
+  const more = page.getByRole("button", { name: "Load more" });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(57);
+  await expect(more).toHaveCount(0);
+  await context.close();
+});
+
 test("[MSG-057] search filters by name, email, topic and body with a literal %, keeps the tab counts, and offers Clear search", async ({
   browser,
 }) => {

@@ -13,10 +13,12 @@ import { replyMailto, replySubject } from "./mailto";
 
 /** Typing in the search updates `?q=` after this pause (MSG-050). */
 export const INBOX_SEARCH_DEBOUNCE_MS = 250;
-/** The delete toast's Undo stays this long (MSG-056, OD-248); the shared Toaster's duration. */
-export const UNDO_TOAST_MS = 5000;
 /** The composer text limit (MSG-055). */
 export const REPLY_MAX = 2000;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+/** A `?id` that can be a message id (a hand-edited one is never sent to the API, MSG-050). */
+export const isMessageId = (value: string) => UUID.test(value);
 
 export type InboxSearch = { tab: InboxStatus; q: string; id: string | null };
 
@@ -154,10 +156,6 @@ export function restoreRow(
   const items = [...state.items.slice(0, at), summaryOf(message), ...state.items.slice(at)];
   return { items, counts };
 }
-
-/** The delete dialog body (MSG-056, OD-248: the toast's Undo replaces "This can’t be undone."). */
-export const deleteDescription = (name: string) =>
-  `The message from ${name} will be permanently removed.`;
 
 /** The composer's reply link (MSG-055, MSG-010): only through `replyMailto`. */
 export function composerMailto(

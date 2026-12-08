@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import type { ToastAction, ToastType } from "./toast";
 
 export type ToastOptions = {
   type: ToastType;
   title: string;
-  description?: string;
+  description?: ReactNode;
   action?: ToastAction;
 };
 export type ToastItem = ToastOptions & { id: string };

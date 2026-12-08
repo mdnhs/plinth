@@ -11,6 +11,7 @@ import { Tab, Tabs } from "@/shared/ui/tab";
 import { toast } from "@/shared/ui/toast";
 import {
   INBOX_SEARCH_DEBOUNCE_MS,
+  isMessageId,
   applyAllRead,
   applyMessage,
   createDraftStore,
@@ -22,6 +23,7 @@ import {
 } from "../../lib/admin";
 import {
   inboxStatuses,
+  type InboxCounts,
   type InboxMessage,
   type InboxMessageSummary,
   type InboxPage,
@@ -102,11 +104,37 @@ export function MessagesInbox({
   const focusAfterClose = useRef<string | null>(null);
   const pendingFocus = useRef<string | null>(null);
 
-  // Refs the async handlers read, so an answer is applied to the current list, not the one it started with.
-  const state = useRef({ tab, items, counts, selected });
+  // Refs the async handlers read, so an answer is applied to the current list, not the one it started with. Every
+  // writer updates them before its state setters: a queued write runs in a microtask, before React commits.
+  const state = useRef({ tab, q, items, counts, selected });
   useEffect(() => {
-    state.current = { tab, items, counts, selected };
-  }, [tab, items, counts, selected]);
+    state.current = { tab, q, items, counts, selected };
+  }, [tab, q, items, counts, selected]);
+  // The newest version the page has seen per message, from every read and every answer: each write sends it.
+  const versions = useRef(new Map<string, number>());
+  const see = useCallback((list: readonly { id: string; version: number }[]) => {
+    for (const { id: key, version } of list)
+      versions.current.set(key, Math.max(versions.current.get(key) ?? 0, version));
+  }, []);
+  const versionOf = (message: { id: string; version: number }) =>
+    Math.max(message.version, versions.current.get(message.id) ?? 0);
+  const setList = useCallback(
+    (next: { items: InboxMessageSummary[]; counts: InboxCounts }) => {
+      see(next.items);
+      state.current = { ...state.current, items: next.items, counts: next.counts };
+      setItems(next.items);
+      setCounts(next.counts);
+    },
+    [see],
+  );
+  const setOpen = useCallback(
+    (message: InboxMessage | null) => {
+      if (message) see([message]);
+      state.current = { ...state.current, selected: message };
+      setSelected(message);
+    },
+    [see],
+  );
 
   const writable = online && !busy;
 
@@ -114,16 +142,18 @@ export function MessagesInbox({
   const listKey = `${tab}\u0000${q}`;
   const loadedKey = useRef(listKey);
   const listSeq = useRef(0);
-  const readList = useCallback(async (nextTab: InboxStatus, nextQ: string) => {
-    const seq = ++listSeq.current;
-    const res = await adminFetch<InboxPage>(listUrl(nextTab, nextQ));
-    if (seq !== listSeq.current) return;
-    if (res.ok) {
-      setItems(res.data.items);
-      setCounts(res.data.counts);
-      setCursor(res.data.nextCursor);
-    } else showApiErrorToast(res);
-  }, []);
+  const readList = useCallback(
+    async (nextTab: InboxStatus, nextQ: string) => {
+      const seq = ++listSeq.current;
+      const res = await adminFetch<InboxPage>(listUrl(nextTab, nextQ));
+      if (seq !== listSeq.current) return;
+      if (res.ok) {
+        setList(res.data);
+        setCursor(res.data.nextCursor);
+      } else showApiErrorToast(res);
+    },
+    [setList],
+  );
   useEffect(() => {
     if (loadedKey.current === listKey) return;
     loadedKey.current = listKey;
@@ -132,17 +162,20 @@ export function MessagesInbox({
 
   const loadMore = useCallback(async () => {
     if (!cursor || loadingMore) return;
+    // A tab or search change while the page loads makes its answer stale (the same guard as readList).
+    const seq = listSeq.current;
     setLoadingMore(true);
     const res = await adminFetch<InboxPage>(listUrl(tab, q, cursor));
     setLoadingMore(false);
+    if (seq !== listSeq.current) return;
     if (!res.ok) return showApiErrorToast(res);
-    setItems((current) => {
-      const known = new Set(current.map((item) => item.id));
-      return [...current, ...res.data.items.filter((item) => !known.has(item.id))];
+    const known = new Set(state.current.items.map((item) => item.id));
+    setList({
+      items: [...state.current.items, ...res.data.items.filter((item) => !known.has(item.id))],
+      counts: res.data.counts,
     });
-    setCounts(res.data.counts);
     setCursor(res.data.nextCursor);
-  }, [cursor, loadingMore, tab, q]);
+  }, [cursor, loadingMore, tab, q, setList]);
 
   // ----- Search: the field updates `?q=` after a 250 ms pause (replace), and follows Back / Forward. -----
   const typed = useRef(q);
@@ -170,12 +203,10 @@ export function MessagesInbox({
         message,
         previous,
       );
-      setItems(result.items);
-      setCounts(result.counts);
-      state.current = { ...now, items: result.items, counts: result.counts };
+      setList(result);
       return result;
     },
-    [],
+    [setList],
   );
 
   const reloadMessage = useCallback(
@@ -183,12 +214,12 @@ export function MessagesInbox({
       const res = await adminFetch<MessageAnswer>(`/api/admin/messages/${messageId}`);
       if (res.ok) {
         const before = state.current.selected;
-        take(res.data.message, before ? summaryOf(before) : undefined);
-        if (state.current.selected?.id === messageId) setSelected(res.data.message);
+        take(res.data.message, before?.id === messageId ? summaryOf(before) : undefined);
+        if (state.current.selected?.id === messageId) setOpen(res.data.message);
       }
       return res;
     },
-    [take],
+    [take, setOpen],
   );
 
   // Writes to messages run one after the other, each with the newest version the page holds, so the silent "read"
@@ -202,25 +233,27 @@ export function MessagesInbox({
   const patch = useCallback(
     (opened: InboxMessage, change: MessagePatch, quiet = false) => {
       const run = async () => {
+        // The state before this write: the listed row, else the open message, else what was clicked.
         const current = state.current.selected;
         const message = current?.id === opened.id ? current : opened;
+        const listed = state.current.items.find((item) => item.id === opened.id);
         // The silent read write (quiet) leaves the controls enabled.
         if (!quiet) setBusy(true);
         const res = await adminFetch<MessageAnswer>(`/api/admin/messages/${message.id}`, {
           method: "PATCH",
-          json: { ...change, version: message.version },
+          json: { ...change, version: versionOf(message) },
         });
         if (!quiet) setBusy(false);
         if (res.ok) {
-          const result = take(res.data.message, summaryOf(message));
-          if (state.current.selected?.id === message.id) {
-            state.current = { ...state.current, selected: res.data.message };
-            setSelected(res.data.message);
-          }
-          if (result.left && !quiet) {
+          const result = take(res.data.message, listed ?? summaryOf(message));
+          see([res.data.message]);
+          const stillOpen = state.current.selected?.id === message.id;
+          if (stillOpen) setOpen(res.data.message);
+          // Only when the written message is still the open one: a queued write never steals the owner's newer pick.
+          if (result.left && !quiet && stillOpen) {
             // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054).
             pendingFocus.current = result.next;
-            setSelected(null);
+            setOpen(null);
             void setUrl({ id: result.next });
           }
           router.refresh();
@@ -232,8 +265,8 @@ export function MessagesInbox({
           return;
         }
         if (res.kind === "error" && res.status === 404) {
-          void readList(state.current.tab, q);
-          setSelected(null);
+          void readList(state.current.tab, state.current.q);
+          setOpen(null);
           void setUrl({ id: null }, { history: "replace" });
           toast({ type: "error", title: "This message was deleted." });
           return;
@@ -242,7 +275,7 @@ export function MessagesInbox({
       };
       return queued(run);
     },
-    [take, reloadMessage, readList, q, router, setUrl, queued],
+    [take, reloadMessage, readList, router, setUrl, queued, see, setOpen],
   );
 
   // ----- Selection: ?id opens the message; an unread one is marked read once (MSG-053). -----
@@ -255,17 +288,20 @@ export function MessagesInbox({
 
   useEffect(() => {
     if (!id) {
-      if (state.current.selected) setSelected(null);
+      if (state.current.selected) setOpen(null);
       return;
     }
     if (state.current.selected?.id === id) return;
     let cancelled = false;
     void (async () => {
-      const res = await adminFetch<MessageAnswer>(`/api/admin/messages/${id}`);
+      // A hand-edited ?id that cannot be a message id is not sent anywhere: it reads as deleted.
+      const res = isMessageId(id)
+        ? await adminFetch<MessageAnswer>(`/api/admin/messages/${encodeURIComponent(id)}`)
+        : ({ ok: false, kind: "error", status: 404, code: "not_found", message: "" } as const);
       if (cancelled) return;
-      if (res.ok) return setSelected(res.data.message);
+      if (res.ok) return setOpen(res.data.message);
       if (res.kind === "error" && res.status === 404) {
-        setSelected(null);
+        setOpen(null);
         void setUrl({ id: null }, { history: "replace" });
         toast({ type: "error", title: "This message was deleted." });
         return;
@@ -275,7 +311,7 @@ export function MessagesInbox({
     return () => {
       cancelled = true;
     };
-  }, [id, setUrl]);
+  }, [id, setUrl, setOpen]);
 
   useEffect(() => {
     const target = pendingFocus.current;
@@ -301,13 +337,11 @@ export function MessagesInbox({
       );
       setBusy(false);
       if (!res.ok) return showApiErrorToast(res);
+      see(res.data.updated);
       const now = state.current;
-      const result = applyAllRead({ items: now.items, counts: now.counts }, res.data.updated);
-      setItems(result.items);
-      setCounts(result.counts);
+      setList(applyAllRead({ items: now.items, counts: now.counts }, res.data.updated));
       const mine = res.data.updated.find((pair) => pair.id === now.selected?.id);
-      if (mine && now.selected)
-        setSelected({ ...now.selected, unread: false, version: mine.version });
+      if (mine && now.selected) setOpen({ ...now.selected, unread: false, version: mine.version });
       toast({ type: "success", title: "All messages marked as read" });
       router.refresh();
     });
@@ -319,14 +353,11 @@ export function MessagesInbox({
       json: {},
     });
     if (res.ok) {
+      see([res.data.message]);
       const now = state.current;
-      const result = restoreRow(
-        { tab: now.tab, items: now.items, counts: now.counts },
-        res.data.message,
-        index,
+      setList(
+        restoreRow({ tab: now.tab, items: now.items, counts: now.counts }, res.data.message, index),
       );
-      setItems(result.items);
-      setCounts(result.counts);
       toast({ type: "success", title: "Message restored" });
       router.refresh();
       return;
@@ -345,24 +376,34 @@ export function MessagesInbox({
       setBusy(true);
       const res = await adminFetch<{ ok: true }>(`/api/admin/messages/${message.id}`, {
         method: "DELETE",
-        json: { version: message.version },
+        json: { version: versionOf(message) },
       });
       setBusy(false);
       if (res.ok) {
         const now = state.current;
         const result = removeRow({ items: now.items, counts: now.counts }, message.id, message);
-        setItems(result.items);
-        setCounts(result.counts);
-        focusAfterClose.current = result.next;
-        pendingFocus.current = result.next;
+        setList(result);
         setConfirming(false);
-        setSelected(null);
-        void setUrl({ id: result.next });
+        // The selection moves on only when the deleted message is still the open one.
+        if (state.current.selected?.id === message.id) {
+          focusAfterClose.current = result.next;
+          pendingFocus.current = result.next;
+          setOpen(null);
+          void setUrl({ id: result.next });
+        }
         toast({
           type: "success",
           title: "Message deleted",
-          description: `From ${message.name}.`,
-          action: { label: "Undo", onClick: () => void restore(message, result.index) },
+          description: (
+            <>
+              From <bdi>{message.name}</bdi>.
+            </>
+          ),
+          action: {
+            label: "Undo",
+            onClick: () => void restore(message, result.index),
+            offlineDisabled: true,
+          },
         });
         router.refresh();
         return;

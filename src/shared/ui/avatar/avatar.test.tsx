@@ -85,6 +85,11 @@ describe("Avatar", () => {
     expect(screen.getByRole("img", { name: "Sample sender A" }).textContent).toBe("SA");
   });
 
+  it("[MSG-009] a blank initials override falls back to the derived initials", () => {
+    render(<Avatar name="Sample sender" initials="  " size={36} />);
+    expect(screen.getByRole("img", { name: "Sample sender" }).textContent).toBe("SS");
+  });
+
   it("[MSG-051] the inbox list's 36 avatar takes the 32 initials style (Label/Badge, 95:2346)", () => {
     render(<Avatar name="Sample sender A" size={36} initialsStyle="badge" />);
     const classes = screen.getByRole("img", { name: "Sample sender A" }).className.split(/\s+/);

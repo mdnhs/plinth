@@ -1,13 +1,21 @@
+import type { ReactNode } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
 
 export type ToastType = "success" | "error" | "info";
-export type ToastAction = { label: string; onClick: () => void };
+export type ToastAction = {
+  label: string;
+  onClick: () => void;
+  /** Disabled while the browser is offline (an action that needs the server, such as Undo, MSG-056). */
+  offlineDisabled?: boolean;
+  /** Set by the Toaster from `offlineDisabled` and the connection. */
+  disabled?: boolean;
+};
 
 export type ToastProps = {
   type: ToastType;
   title: string;
-  description?: string;
+  description?: ReactNode;
   /** Figma "Action" (shown in every Type, "include Undo for destructive actions"). */
   action?: ToastAction;
   /** Shows the Figma Close (16px cancel-01) as a "Dismiss notification" button. */
@@ -64,7 +72,8 @@ export function Toast({ type, title, description, action, onDismiss }: ToastProp
           type="button"
           data-slot="toast-action"
           onClick={action.onClick}
-          className={`shrink-0 cursor-pointer text-label-strong leading-[19px] whitespace-nowrap text-foreground ${focus}`}
+          disabled={action.disabled}
+          className={`shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 text-label-strong leading-[19px] whitespace-nowrap text-foreground ${focus}`}
         >
           {action.label}
         </button>

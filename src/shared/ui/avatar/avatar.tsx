@@ -94,7 +94,7 @@ export function Avatar({ src, name, size, tint = "brand", initials, initialsStyl
           )}
         </>
       ) : (
-        initials || initialsOf(name) || "?"
+        initials?.trim() || initialsOf(name) || "?"
       )}
     </span>
   );

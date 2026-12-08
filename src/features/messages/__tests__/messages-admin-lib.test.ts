@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   INBOX_SEARCH_DEBOUNCE_MS,
-  UNDO_TOAST_MS,
   applyAllRead,
   applyMessage,
   composerMailto,
   createDraftStore,
-  deleteDescription,
+  isMessageId,
   emptyTabText,
   insertAtCaret,
   RETENTION_OPTIONS,
@@ -72,6 +71,10 @@ describe("messages admin lib", () => {
     });
     expect(readInboxSearch({ q: "x".repeat(150) }).q).toHaveLength(100);
     expect(INBOX_SEARCH_DEBOUNCE_MS).toBe(250);
+    // A hand-edited ?id that cannot be a message id is never sent to the API.
+    expect(isMessageId("00000000-0000-4000-8000-00000000a000")).toBe(true);
+    expect(isMessageId("../read-all")).toBe(false);
+    expect(isMessageId("abc")).toBe(false);
   });
 
   it("[MSG-096] a tab's hidden count word: 'message' for one, 'messages' otherwise", () => {
@@ -163,10 +166,6 @@ describe("messages admin lib", () => {
       1,
     );
     expect(other.items.map((i) => i.id)).toEqual([a.id, c.id]);
-    expect(deleteDescription("Sample sender A")).toBe(
-      "The message from Sample sender A will be permanently removed.",
-    );
-    expect(UNDO_TOAST_MS).toBe(5000);
   });
 
   it("[MSG-055] the composer link is replyMailto of the sender, the site subject and the text; quick replies insert at the caret; drafts stay in memory per message", () => {
