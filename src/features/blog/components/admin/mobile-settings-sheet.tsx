@@ -17,11 +17,14 @@ export function MobileSettingsSheet({
   onOpenChange,
   settings,
   footer,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   settings: Omit<SettingsColumnProps, "variant">;
   footer: ReactNode;
+  /** Where focus goes when the sheet closes (it opens from state, BLG-052). */
+  onCloseAutoFocus: (event: Event) => void;
 }) {
   return (
     <SideSheetEditor
@@ -36,6 +39,7 @@ export function MobileSettingsSheet({
       formId="blog-settings"
       noun="post"
       slot="blog-settings-sheet"
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       <SettingsColumn {...settings} variant="sheet" />
     </SideSheetEditor>

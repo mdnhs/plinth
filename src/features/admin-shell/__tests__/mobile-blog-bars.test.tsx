@@ -61,10 +61,15 @@ describe("mobile app bar and tab bar for the Blog (OD-198, undrawn)", () => {
   it("[BLG-050] the search icon runs the list's override and reports whether the search is open", () => {
     pathname = "/admin/blog";
     const onClick = vi.fn();
-    act(() => useMobileAppBar.getState().setSearch("/admin/blog", { onClick, expanded: true }));
+    act(() =>
+      useMobileAppBar
+        .getState()
+        .setSearch("/admin/blog", { onClick, expanded: true, controls: "blog-mobile-search" }),
+    );
     header();
     const button = screen.getByRole("button", { name: "Search posts" });
     expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(button).toHaveAttribute("aria-controls", "blog-mobile-search");
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });

@@ -5,6 +5,7 @@ import type { EditorState } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useLgUp } from "@/shared/lib/use-lg-up";
 import { BottomSheet, BottomSheetItem } from "@/shared/ui/bottom-sheet";
 import {
@@ -106,11 +107,18 @@ export function SlashMenu({
     // popover leaves the line empty (only a menu closed with no choice calls onCancel).
     if (choice === "image" || editor.isDestroyed) return;
     if (choice === "none") onCancel();
-    else editor.commands.focus();
+    // The sheet already handed the caret back inside the tap (chooseBlock): nothing to move.
+    else if (!editor.view.hasFocus()) editor.commands.focus();
   };
   const chooseBlock = (block: (typeof BLOCKS)[number]) => {
     next.current = "text";
+    // The sheet's focus trap would pull the caret back until its exit animation ends (text typed meanwhile is lost,
+    // and on iOS a focus outside the tap can close the keyboard): close it first, synchronously, so the editor takes
+    // focus inside the same tap.
+    if (sheet) flushSync(() => onOpenChange(false));
     block.run(editor.chain().focus()).run();
+    // Tiptap's focus command lands on the next frame; the view takes focus now, inside the tap.
+    if (sheet && !editor.isDestroyed) editor.view.focus();
   };
   const chooseImage = () => {
     next.current = "image";

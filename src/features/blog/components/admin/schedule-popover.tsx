@@ -105,7 +105,11 @@ export function ScheduleSheet({
   onSchedule,
   open,
   onOpenChange,
-}: Pick<SchedulePopoverProps, "zone" | "onSchedule" | "open" | "onOpenChange">) {
+  onCloseAutoFocus,
+}: Pick<SchedulePopoverProps, "zone" | "onSchedule" | "open" | "onOpenChange"> & {
+  /** Where focus goes when the sheet closes (it opens from the bar's link, not a trigger). */
+  onCloseAutoFocus: (event: Event) => void;
+}) {
   const form = useScheduleForm(zone, "schedule", null);
   const { reset } = form;
   useEffect(() => {
@@ -117,6 +121,7 @@ export function ScheduleSheet({
         title="Schedule post"
         subtitle={`Times are in ${zone}`}
         data-slot="blog-schedule-sheet"
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <div className="px-space-2 pt-space-1">
           <ScheduleForm

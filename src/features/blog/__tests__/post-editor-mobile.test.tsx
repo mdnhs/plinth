@@ -227,6 +227,86 @@ describe("PostEditor below lg (BLG-052, BLG-053; OD-198)", () => {
     expect(within(bar()).getByRole("button", { name: "Unschedule" })).toBeInTheDocument();
   });
 
+  it("[BLG-052] Escape on the settings sheet returns focus to Post settings", async () => {
+    setup();
+    const button = screen.getByRole("button", { name: "Post settings" });
+    act(() => button.focus());
+    fireEvent.click(button);
+    const sheet = await screen.findByRole("dialog", { name: "Post settings" });
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await wait(50);
+    expect(screen.queryByRole("dialog", { name: "Post settings" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Post settings" }));
+  });
+
+  it("[BLG-052] a sheet opened by a blocked Publish returns focus to Publish when it closes", async () => {
+    setup({
+      post: post({ editing: { ...post().editing, body: words("Some words") }, wordCount: 2 }),
+    });
+    const publish = within(bar()).getByRole("button", { name: "Publish" });
+    act(() => publish.focus());
+    fireEvent.click(publish);
+    await wait(100);
+    const sheet = await screen.findByRole("dialog", { name: "Post settings" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await wait(50);
+    expect(document.activeElement).toBe(within(bar()).getByRole("button", { name: "Publish" }));
+  });
+
+  it("[BLG-052] ?focus=meta-title: closing the sheet it opened focuses Post settings", async () => {
+    setup({ focus: "meta-title" });
+    await wait(100);
+    const sheet = await screen.findByRole("dialog", { name: "Post settings" });
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await wait(50);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Post settings" }));
+  });
+
+  it("[BLG-052] Escape on the schedule sheet returns focus to Schedule", async () => {
+    setup({ post: ready() });
+    const link = within(bar()).getByRole("button", { name: "Schedule" });
+    act(() => link.focus());
+    fireEvent.click(link);
+    const sheet = await screen.findByRole("dialog", { name: "Schedule post" });
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    await wait(50);
+    expect(document.activeElement).toBe(within(bar()).getByRole("button", { name: "Schedule" }));
+  });
+
+  it("[BLG-052] after a completed schedule focus lands on Unschedule, once the request is done", async () => {
+    let release: () => void = () => {};
+    answer = (call) =>
+      call.url.endsWith("/schedule")
+        ? new Promise((resolve) => {
+            release = () =>
+              resolve(
+                json(200, {
+                  post: {
+                    ...ready(),
+                    status: "scheduled",
+                    scheduledAt: (call.body as { at: string }).at,
+                    version: 3,
+                  },
+                }),
+              );
+          })
+        : json(200, { tags: [] });
+    setup({ post: ready() });
+    const link = within(bar()).getByRole("button", { name: "Schedule" });
+    act(() => link.focus());
+    fireEvent.click(link);
+    const sheet = await screen.findByRole("dialog", { name: "Schedule post" });
+    fireEvent.change(within(sheet).getByLabelText("Date"), { target: { value: "2027-01-10" } });
+    await act(async () =>
+      fireEvent.click(within(sheet).getByRole("button", { name: "Schedule post" })),
+    );
+    await wait(50);
+    // The link is disabled while the request runs: focus waits for it.
+    await act(async () => release());
+    await wait(50);
+    expect(document.activeElement).toBe(within(bar()).getByRole("button", { name: "Unschedule" }));
+  });
+
   it("[BLG-052] a blocked Publish opens the settings sheet and focuses Excerpt there", async () => {
     setup({
       post: post({ editing: { ...post().editing, body: words("Some words") }, wordCount: 2 }),

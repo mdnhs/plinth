@@ -1,6 +1,7 @@
 // client: the mobile editor's Post settings button and its Mobile Action Bar with Schedule and Publish (BLG-052)
 "use client";
 
+import type { MouseEvent } from "react";
 import { MobileActionBar } from "@/shared/ui/admin/mobile-action-bar";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { SaveStatus as Status } from "../../lib/admin";
@@ -50,7 +51,11 @@ export function MobileEditorBar({
  * "Post settings" below the body (BLG-052): a full-width outline row (44 high, the settings icon, a chevron) that
  * opens the settings sheet.
  */
-export function PostSettingsButton({ onClick }: { onClick: () => void }) {
+export function PostSettingsButton({
+  onClick,
+}: {
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+}) {
   return (
     <button
       type="button"

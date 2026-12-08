@@ -33,6 +33,9 @@ export type MobilePostListProps = {
   onReload: () => void;
 };
 
+/** The search row's id (the app bar search icon's `aria-controls`). */
+export const MOBILE_SEARCH_ID = "blog-mobile-search";
+
 const menuPost = (item: AdminPostListItem): RowMenuPost => ({
   id: item.id,
   title: item.title,
@@ -83,7 +86,7 @@ export function MobilePostList({
   return (
     <div data-testid="blog-mobile-list" className="flex flex-col gap-space-4">
       {searchOpen ? (
-        <div data-slot="blog-mobile-search">
+        <div id={MOBILE_SEARCH_ID} data-slot="blog-mobile-search">
           <SearchField
             autoFocus
             value={query}

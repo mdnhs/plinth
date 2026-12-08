@@ -43,6 +43,14 @@ export function MobileActionsSheet({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [target, setTarget] = useState<RowMenuPost | null>(null);
+  // The confirms open from state (no trigger): Cancel, Escape or a failed action return focus to the ⋯; after a
+  // delete the card is gone and Radix keeps its default.
+  const backToOpener = (event: Event) => {
+    const target = returnFocus?.();
+    if (!target?.isConnected) return;
+    event.preventDefault();
+    target.focus();
+  };
   const run = async (subject: RowMenuPost, action: Exclude<PostAction, "copy" | "view">) => {
     if ((await runPostAction(subject, action, { onReload })) !== false) onDone(action);
   };
@@ -112,6 +120,7 @@ export function MobileActionsSheet({
       </Sheet>
       <DeletePostDialog
         open={confirmOpen}
+        onCloseAutoFocus={backToOpener}
         onOpenChange={setConfirmOpen}
         onConfirm={() => {
           setConfirmOpen(false);
@@ -120,6 +129,7 @@ export function MobileActionsSheet({
       />
       <DiscardDraftDialog
         open={discardOpen}
+        onCloseAutoFocus={backToOpener}
         onOpenChange={setDiscardOpen}
         onConfirm={() => {
           setDiscardOpen(false);

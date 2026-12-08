@@ -615,7 +615,10 @@ test("[BLG-052] Post settings opens the settings as a full-height bottom sheet (
   await page.getByRole("button", { name: "Post settings" }).click();
   const excerpt = settingsSheet(page).getByRole("textbox", { name: /Excerpt/ });
   await excerpt.fill("Small stores, two things in Redux.");
-  await settingsSheet(page).getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await expect(settingsSheet(page)).toBeHidden();
+  // The sheet opens from state: focus goes back to Post settings.
+  await expect(page.getByRole("button", { name: "Post settings" })).toBeFocused();
   await expect(statusText(page)).toHaveText(/^Draft saved/, { timeout: 15_000 });
   await expect
     .poll(async () => (await rowOf(fixture.draftId)).draft?.excerpt)
@@ -671,6 +674,8 @@ test("[BLG-052] Schedule from the action bar: the bottom sheet, the toast, Sched
   await expect(sheet).toBeHidden();
   await expect(page.getByText(/^Post scheduled for /)).toBeVisible();
   await expect(dock(page).getByRole("button", { name: "Unschedule" })).toBeVisible();
+  // Focus returns to the bar's link (now Unschedule) once the request is done.
+  await expect(dock(page).getByRole("button", { name: "Unschedule" })).toBeFocused();
   const row = await rowOf(fixture.draftId);
   expect(row.status).toBe("scheduled");
   expect(row.scheduledAt?.toISOString()).toBe(`${next}T09:00:00.000Z`);
@@ -743,10 +748,9 @@ test('[BLG-052] the "/" menu opens as a bottom sheet; a choice turns the line in
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
   await expectTarget44(menu.getByRole("menuitem", { name: "Heading", exact: true }), "Heading");
   await menu.getByRole("menuitem", { name: "Heading", exact: true }).click();
-  await expect(sheet).toBeHidden();
-  // The caret is back in the text once the sheet has closed.
-  await expect(body(page)).toBeFocused();
+  // No wait: the caret is handed back inside the tap, so typing right away is kept.
   await page.keyboard.type("A new section");
+  await expect(sheet).toBeHidden();
   await expect(body(page).locator("h2", { hasText: "A new section" })).toHaveCount(1);
   await context.close();
 });
@@ -824,6 +828,8 @@ test("[BLG-053] a change from a second tab on mobile: 409 stops autosave, keeps 
   await title(page).fill("Typed on the phone");
   const alert = page.locator('[data-slot="blog-conflict"]');
   await expect(alert).toBeVisible({ timeout: 15_000 });
+  // A background autosave got the 409: focus stays in the title.
+  await expect(title(page)).toBeFocused();
   await expect(statusText(page)).toHaveText("Not saved · changed in another tab");
   await expect(publish(page)).toBeDisabled();
   await expect(dock(page).getByRole("button", { name: "Schedule" })).toBeDisabled();

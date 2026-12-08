@@ -23,6 +23,8 @@ export type MobileTrailingAction = {
   onClick?: (event: MouseEvent<HTMLElement>) => void;
   /** A button that opens something in the page (the search row): its `aria-expanded`. */
   expanded?: boolean;
+  /** The id of what it opened (`aria-controls`), given only while that is in the page. */
+  controls?: string;
 };
 
 export type MobileAppBarProps =
@@ -208,6 +210,7 @@ function TrailingAction({
       type="button"
       aria-label={action.label}
       aria-expanded={action.expanded}
+      aria-controls={action.controls}
       disabled={action.disabled}
       data-slot={slot}
       onClick={action.onClick}

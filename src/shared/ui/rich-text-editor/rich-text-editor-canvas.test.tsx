@@ -423,6 +423,28 @@ describe("RichTextEditor canvas below lg (BLG-052: the block menu as a bottom sh
     expect(editor.getText()).toBe("");
   });
 
+  it("[BLG-052] a choice in the sheet hands the caret back at once (inside the tap), so typing right after it is kept", async () => {
+    setup({ value: emptyDoc });
+    const { box, editor } = await editorOf();
+    act(() => {
+      editor.commands.focus();
+    });
+    await findHintRow();
+    fireEvent.keyDown(box, { key: "/" });
+    const sheet = await screen.findByRole("dialog", { name: "Insert block" });
+    act(() => {
+      fireEvent.click(within(sheet).getByRole("menuitem", { name: "Subheading" }));
+    });
+    // No wait for the close animation: the editor has focus and takes the text now.
+    expect(document.activeElement).toBe(box);
+    expect(editor.isActive("heading", { level: 3 })).toBe(true);
+    act(() => {
+      editor.commands.insertContent("Typed at once");
+    });
+    expect(editor.getText()).toBe("Typed at once");
+    expect(document.activeElement).toBe(box);
+  });
+
   it("[BLG-052] the + opens the same sheet; arrow keys move between its rows", async () => {
     setup({ value: emptyDoc });
     const { editor } = await editorOf();

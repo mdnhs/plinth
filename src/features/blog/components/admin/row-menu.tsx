@@ -100,14 +100,17 @@ export function DeletePostDialog({
   open,
   onOpenChange,
   onConfirm,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  /** Opened from state (no trigger): the caller puts focus back where it belongs. */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader icon="delete-02">
           <DialogTitle>Delete this post?</DialogTitle>
           <DialogDescription>

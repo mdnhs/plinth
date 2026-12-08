@@ -14,7 +14,7 @@ import { Tab, Tabs } from "@/shared/ui/tab";
 import { ADMIN_TABS, listRowMeta, mobileSheetSubtitle } from "../../lib/admin";
 import type { AdminPostList, AdminPostListItem, AdminTab } from "../../schemas/post";
 import { BlogEmpty } from "./blog-empty";
-import { MobilePostList } from "./mobile-post-list";
+import { MOBILE_SEARCH_ID, MobilePostList } from "./mobile-post-list";
 import { PostList } from "./post-list";
 import { RowMenu, type PostAction } from "./row-menu";
 
@@ -129,6 +129,8 @@ export function BlogAdmin({ initial, zone, now }: BlogAdminProps) {
   useEffect(() => {
     setSearch(pathname, {
       expanded: searchShown,
+      // Points at the row only while it is in the page; one press opens it, the next closes it and clears ?q=.
+      controls: searchShown ? MOBILE_SEARCH_ID : undefined,
       onClick: () => {
         if (searchShown) {
           // Closing the row clears its search.

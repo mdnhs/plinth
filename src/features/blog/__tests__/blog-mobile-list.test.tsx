@@ -146,10 +146,15 @@ describe("BlogAdmin below lg (BLG-050, BLG-051; OD-198)", () => {
     expect(screen.queryByRole("searchbox", { name: "Search posts" })).toBeNull();
     const search = useMobileAppBar.getState().search;
     expect(search?.expanded).toBe(false);
+    expect(search?.controls).toBeUndefined();
     act(() => search!.onClick!({ preventDefault() {} } as never));
     const field = await screen.findByRole("searchbox", { name: "Search posts" });
     expect(field).toHaveFocus();
     expect(useMobileAppBar.getState().search?.expanded).toBe(true);
+    // The icon controls the row it opened.
+    const controls = useMobileAppBar.getState().search?.controls;
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls!)).toContainElement(field);
     fireEvent.change(field, { target: { value: "post 2" } });
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(vi.mocked(fetch).mock.calls[0]![0]).toBe("/api/admin/blog?q=post+2");
@@ -242,6 +247,40 @@ describe("BlogAdmin below lg (BLG-050, BLG-051; OD-198)", () => {
     const call = vi.mocked(fetch).mock.calls.find(([, i]) => i?.method === "DELETE")!;
     expect(call[0]).toBe(`/api/admin/blog/${item(3).id}`);
     expect(await screen.findByText("Post deleted")).toBeInTheDocument();
+  });
+
+  it("[BLG-051] Cancel on the delete confirm returns focus to the ⋯ that opened the sheet", async () => {
+    setup(fixture());
+    const more = screen.getByRole("button", { name: "More actions for Post 3" });
+    act(() => more.focus());
+    fireEvent.click(more);
+    const sheet = await screen.findByRole("dialog", { name: "Post 3" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Delete" }));
+    const confirm = await screen.findByRole("dialog", { name: "Delete this post?" });
+    fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "More actions for Post 3" }),
+      ),
+    );
+  });
+
+  it("[BLG-051] Cancel on the discard confirm returns focus to the ⋯ that opened the sheet", async () => {
+    setup(fixture());
+    const more = screen.getByRole("button", { name: "More actions for Post 1" });
+    act(() => more.focus());
+    fireEvent.click(more);
+    const sheet = await screen.findByRole("dialog", { name: "Post 1" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Discard draft" }));
+    const confirm = await screen.findByRole("dialog", { name: /Discard/ });
+    fireEvent.click(within(confirm).getByRole("button", { name: /Keep|Cancel/ }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "More actions for Post 1" }),
+      ),
+    );
   });
 
   it("[BLG-085] the mobile list and its open sheet are axe clean", async () => {

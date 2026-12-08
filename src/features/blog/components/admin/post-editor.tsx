@@ -78,6 +78,13 @@ const FIELD_SELECTOR: Record<string, string> = {
   metaDescription: 'textarea[name="metaDescription"]',
 };
 
+/** Still in the page (an opener in the settings sheet's footer is gone once the sheet closed). */
+const shown = (el: HTMLElement | null | undefined): el is HTMLElement =>
+  Boolean(el && el.isConnected);
+/** Shown and can take focus. */
+const usable = (el: HTMLElement | null | undefined): el is HTMLElement =>
+  shown(el) && !(el as HTMLButtonElement).disabled;
+
 /** The fields that live in the settings column (the sheet below lg, BLG-052). */
 const SETTINGS_FIELDS = new Set(["slug", "excerpt", "metaTitle", "metaDescription"]);
 
@@ -174,6 +181,52 @@ export function PostEditor({
     [],
   );
   useKeepFocusedInView(mobile, rootRef, dockedBar);
+
+  /*
+   * The settings and schedule sheets open from state (no Radix trigger), so on close focus goes back here (BLG-052):
+   * to the control that opened them when it is still shown and enabled, else to Post settings (the settings sheet) or
+   * the docked bar's Schedule / Unschedule link (the schedule sheet). A target that is disabled while an action runs
+   * (the link during a schedule request) gets focus once the action ends.
+   */
+  const settingsOpener = useRef<HTMLElement | null>(null);
+  const scheduleOpener = useRef<HTMLElement | null>(null);
+  const pendingFocus = useRef<(() => HTMLElement | null) | null>(null);
+  const settingsButton = useCallback(
+    () =>
+      rootRef.current?.querySelector<HTMLElement>('[data-slot="blog-mobile-settings-button"]') ??
+      null,
+    [],
+  );
+  const dockLink = () =>
+    dockedBar()?.querySelector<HTMLElement>('[data-slot="mobile-action-bar-link"]') ?? null;
+  const settingsReturn = () =>
+    shown(settingsOpener.current) ? settingsOpener.current : settingsButton();
+  const scheduleReturn = () =>
+    shown(scheduleOpener.current) ? scheduleOpener.current : (dockLink() ?? settingsButton());
+  const returnFocus = (event: Event, pick: () => HTMLElement | null) => {
+    event.preventDefault();
+    const target = pick();
+    if (usable(target)) target.focus();
+    else if (busy) pendingFocus.current = pick;
+    else settingsButton()?.focus();
+  };
+  useEffect(() => {
+    if (busy) return;
+    const pick = pendingFocus.current;
+    if (!pick) return;
+    pendingFocus.current = null;
+    // Only when nothing took focus meanwhile.
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const target = pick();
+    if (usable(target)) target.focus();
+    else settingsButton()?.focus();
+  }, [busy, settingsButton]);
+  const openSettings = (opener: Element | null) => {
+    settingsOpener.current =
+      opener instanceof HTMLElement && opener !== document.body ? opener : null;
+    setSettingsOpen(true);
+  };
 
   const isNew = current === null;
   const status = current?.status ?? "draft";
@@ -339,7 +392,13 @@ export function PostEditor({
    */
   const focusField = useCallback(
     (field: string) => {
-      if (mobile && SETTINGS_FIELDS.has(field)) setSettingsOpen(true);
+      if (mobile && SETTINGS_FIELDS.has(field) && !settingsOpen) {
+        // A blocked Publish (or ?focus=) opens the sheet: it returns focus to that control when it closes.
+        const active = document.activeElement;
+        settingsOpener.current =
+          active instanceof HTMLElement && active !== document.body ? active : null;
+        setSettingsOpen(true);
+      }
       let tries = 0;
       const attempt = () => {
         const el = document.querySelector<HTMLElement>(FIELD_SELECTOR[field] ?? "");
@@ -352,7 +411,7 @@ export function PostEditor({
       };
       requestAnimationFrame(attempt);
     },
-    [mobile],
+    [mobile, settingsOpen],
   );
 
   // `?focus=meta-title` (BLG-079): the SEO rule's "Shorten title" lands on Meta title (in the sheet below lg). Run
@@ -798,7 +857,14 @@ export function PostEditor({
           ? null
           : status === "scheduled"
             ? { label: "Unschedule", onClick: () => void unschedule() }
-            : { label: "Schedule", onClick: () => setScheduleSheetOpen(true) }
+            : {
+                label: "Schedule",
+                onClick: (event?: { currentTarget: EventTarget | null }) => {
+                  const opener = event?.currentTarget;
+                  scheduleOpener.current = opener instanceof HTMLElement ? opener : null;
+                  setScheduleSheetOpen(true);
+                },
+              }
       }
       publishLabel={publishLabel}
       publishBlocked={blocked && !(published && !hasChanges)}
@@ -941,7 +1007,7 @@ export function PostEditor({
           editorKey={editorEpoch}
         />
         <div className="lg:hidden">
-          <PostSettingsButton onClick={() => setSettingsOpen(true)} />
+          <PostSettingsButton onClick={(event) => openSettings(event.currentTarget)} />
         </div>
         {lgUp !== false ? <SettingsColumn {...settings} /> : null}
       </div>
@@ -959,6 +1025,7 @@ export function PostEditor({
           <MobileSettingsSheet
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
+            onCloseAutoFocus={(event) => returnFocus(event, settingsReturn)}
             settings={settings}
             footer={mobileBar}
           />
@@ -966,6 +1033,7 @@ export function PostEditor({
             zone={zone}
             open={scheduleSheetOpen}
             onOpenChange={setScheduleSheetOpen}
+            onCloseAutoFocus={(event) => returnFocus(event, scheduleReturn)}
             onSchedule={(at) => void schedule(at)}
           />
         </>
