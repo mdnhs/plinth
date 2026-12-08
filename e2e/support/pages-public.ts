@@ -36,6 +36,7 @@ import {
   revalidateTechStack,
   type PublicFixture,
 } from "./experience-public";
+import { setContactLayout, setContactSettings } from "./contact-public";
 import { revalidateProjects } from "./projects-public";
 import { prodOrigin } from "./servers";
 
@@ -154,8 +155,22 @@ export async function seedPublicPages(fx: PublicFixture) {
   // Integration (2026-12-08): the sample seed also writes the Blog posts; the Pages fixture keeps the four sections it
   // was drawn and measured with, so the posts go (the Blog section, its navbar and footer links with them).
   await deleteBlogPosts(db, api);
+  // Integration (2026-12-08): the sample seed also writes the contact content, so the Messages provider would add a
+  // Contact link (PGS-064, MSG-042). The fixture starts without one, as the Pages lane drew and measured it (the
+  // Contact page off, the home Let's Talk hidden, written through the API so `contact` and `homepage-layout` are
+  // revalidated); the contact tests turn it on with `setContactLink`.
+  await setContactLink(api, "none");
   await saveFooter(api, PUBLIC_FOOTER);
   await revalidatePages(api);
+}
+
+/**
+ * Sets where the Messages contact link provider points (MSG-042): the Contact page (`/contact`), the home Let's Talk
+ * section only (`/#contact`) or nowhere (no Contact item, no "Contact me").
+ */
+export async function setContactLink(api: APIRequestContext, target: "page" | "section" | "none") {
+  await setContactSettings(api, { pageVisible: target === "page" });
+  await setContactLayout(api, { visible: target === "section" });
 }
 
 /** The sample pages are written straight to the table: a 404 copy save revalidates `pages` (it always does). */

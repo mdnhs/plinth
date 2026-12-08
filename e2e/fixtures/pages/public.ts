@@ -2,7 +2,8 @@
  * Public fixture of the Pages e2e specs (footer and 404): the drawn footer of `63:1102` (a License link so "License"
  * shows; Privacy Policy and Terms come from the sample pages of `seed-sample.ts`), and the drawn 404 copy of
  * `63:1072` / `63:1073` (the defaults, OD-218). The home sections come from the samples (Experience, Projects, Tech
- * stack, Education); GitHub, Blog and Contact have no provider on this branch (their lanes are not merged).
+ * stack, Education); GitHub has no provider, the Blog posts are removed and the contact link is off by default
+ * (`setContactLink`, integration 2026-12-08).
  */
 export const PUBLIC_FOOTER = {
   wordmark: null,

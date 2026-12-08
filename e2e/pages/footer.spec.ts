@@ -28,6 +28,7 @@ import {
   saveFooter,
   savePage,
   seedPublicPages,
+  setContactLink,
   setSectionVisible,
   stripeBoxMasks,
 } from "../support/pages-public";
@@ -466,6 +467,61 @@ test("[PGS-064] without a contact link provider the footer has no Contact item",
   await fresh();
   await open(page, "/");
   await expect(footerParts(page).links.filter({ hasText: "Contact" })).toHaveCount(0);
+});
+
+test("[MSG-042] [PGS-062] [PGS-064] [PGS-071] [PGS-081] Contact follows the contact link: the page, else the home section, else none", async ({
+  page,
+}, info) => {
+  only(info, 1440);
+  await fresh();
+  changes();
+  const contactItems = () => footerParts(page).links.filter({ hasText: "Contact" });
+  // The Contact page is public: the footer ends with one Contact to /contact; the 404 and About "Contact me" too.
+  await setContactLink(fx!.api, "page");
+  await eventually(page, "/", async () => {
+    await expect(footerParts(page).links).toHaveText([
+      "Experience",
+      "Projects",
+      "Stack",
+      "Education",
+      "About",
+      "Contact",
+    ]);
+  });
+  await expect(contactItems()).toHaveAttribute("href", "/contact");
+  // The home navbar lists the same sections without Contact (its own Contact Me button, MSG-043).
+  await expect(page.locator('[data-slot="sticky-navbar-links"] a')).toHaveText([
+    "Experience",
+    "Projects",
+    "Stack",
+    "Education",
+  ]);
+  await eventually(page, "/nope-contact", async () => {
+    await expect(page.getByRole("link", { name: "Contact me" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+    await expect(contactItems()).toHaveCount(1);
+  });
+  await eventually(page, "/about", async () => {
+    await expect(page.getByRole("link", { name: "Contact me" })).toHaveAttribute(
+      "href",
+      "/contact",
+    );
+  });
+  // Only the home Let's Talk section renders: Contact points at it, still once and last.
+  await setContactLink(fx!.api, "section");
+  await eventually(page, "/experience", async () => {
+    await expect(contactItems()).toHaveCount(1);
+    await expect(contactItems()).toHaveAttribute("href", "/#contact");
+    await expect(footerParts(page).links.last()).toHaveText("Contact");
+  });
+  // Neither: no Contact item and no "Contact me".
+  await setContactLink(fx!.api, "none");
+  await eventually(page, "/nope-contact-2", async () => {
+    await expect(contactItems()).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Contact me" })).toHaveCount(0);
+  });
 });
 
 test("[PGS-065] the copyright, legal links, separators and License new-tab semantics follow the data", async ({
