@@ -6,8 +6,10 @@ import {
   firstWord,
   retryMinutes,
   stepError,
+  tokenWaitMs,
   validStep,
 } from "../lib/form";
+import { CONTACT_TOKEN_MIN_AGE_MS } from "../lib/contact-crypto";
 
 describe("Let's Talk form helpers", () => {
   it("[MSG-072] the three steps: questions, placeholders and the Next names", () => {
@@ -59,5 +61,21 @@ describe("Let's Talk form helpers", () => {
     expect(failureText({ kind: "site_busy", minutes: 5 })).not.toMatch(/connection/);
     expect(failureText({ kind: "form_closed" })).toBe("The form is closed right now.");
     expect(failureText({ kind: "failed" })).toBe("Couldn't send your message. Please try again.");
+  });
+
+  it("[MSG-073] waits until a fresh token is old enough for the server before sending (a retry or a quick visitor)", () => {
+    expect(tokenWaitMs(1_000, 1_000)).toBe(CONTACT_TOKEN_MIN_AGE_MS + 100);
+    expect(tokenWaitMs(1_000, 2_500)).toBe(CONTACT_TOKEN_MIN_AGE_MS + 100 - 1_500);
+    expect(tokenWaitMs(1_000, 1_000 + CONTACT_TOKEN_MIN_AGE_MS + 100)).toBe(0);
+    expect(tokenWaitMs(1_000, 60_000)).toBe(0);
+  });
+
+  it("[MSG-073] the failure copy ends without its period when the email follows", () => {
+    expect(failureText({ kind: "failed" }, { email: true })).toBe(
+      "Couldn't send your message. Please try again",
+    );
+    expect(failureText({ kind: "form_closed" }, { email: true })).toBe(
+      "The form is closed right now.",
+    );
   });
 });

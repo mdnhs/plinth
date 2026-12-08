@@ -1468,5 +1468,79 @@
     "nodeId": "107:4843",
     "project": "mobile-390",
     "crop": [0, 0, 390, 67]
+  },
+  {
+    "name": "contact-home-section",
+    "nodeId": "2062:5743",
+    "project": "desktop-1920",
+    "crop": [0, 5291, 1920, 625]
+  },
+  {
+    "name": "contact-home-section",
+    "nodeId": "2062:5744",
+    "project": "desktop-1440",
+    "crop": [0, 5291, 1440, 625]
+  },
+  {
+    "name": "contact-home-section",
+    "nodeId": "65:2569",
+    "project": "tablet-768",
+    "crop": [0, 5601, 768, 608]
+  },
+  {
+    "name": "contact-home-section",
+    "nodeId": "2062:6940",
+    "project": "mobile-390",
+    "crop": [0, 7779, 390, 688]
+  },
+  {
+    "name": "contact-form-step2",
+    "nodeId": "37:246",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "contact-form-error",
+    "nodeId": "38:232",
+    "project": "desktop-1920",
+    "crop": [0, 0, 830, 191]
+  },
+  {
+    "name": "contact-form-step3",
+    "nodeId": "37:233",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "contact-form-sending",
+    "nodeId": "60:378",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "contact-form-success",
+    "nodeId": "60:402",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "contact-page",
+    "nodeId": "2022:1601",
+    "project": "desktop-1920",
+    "crop": [0, 69, 1920, 962]
+  },
+  {
+    "name": "contact-page",
+    "nodeId": "2022:2913",
+    "project": "desktop-1440",
+    "crop": [0, 69, 1440, 962]
+  },
+  {
+    "name": "contact-page",
+    "nodeId": "2022:4219",
+    "project": "tablet-768",
+    "crop": [0, 69, 768, 945]
+  },
+  {
+    "name": "contact-page",
+    "nodeId": "2022:5477",
+    "project": "mobile-390",
+    "crop": [0, 69, 390, 1050]
   }
 ]

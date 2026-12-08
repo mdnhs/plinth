@@ -18,9 +18,9 @@ export function ContactPage({ page }: { page: ContactPageView }) {
   const hasBody = Boolean(page.body && page.bodyText.trim());
   return (
     <>
+      {/* No bottom rule: the hatch row follows the 200px header directly (`2022:2928`). */}
       <PageRow
         slot="contact-page-header"
-        bordered
         className="flex flex-col items-start gap-[18px] px-space-5 pt-space-10 pb-space-8 md:px-space-8"
       >
         <Link
@@ -32,7 +32,7 @@ export function ContactPage({ page }: { page: ContactPageView }) {
         </Link>
         <h1
           data-slot="contact-page-title"
-          className="w-full text-heading-h1 break-words text-foreground"
+          className="w-full text-heading-h2 break-words text-foreground md:text-heading-h1"
         >
           {page.title || CONTACT_PAGE_FALLBACK_TITLE}
         </h1>
@@ -58,7 +58,11 @@ export function ContactPage({ page }: { page: ContactPageView }) {
             slot="contact-page-body"
             className="px-space-5 pt-space-10 pb-space-12 md:px-space-8"
           >
-            <RichTextContent doc={page.body} variant="article" />
+            {/* The drawn body sets its list 16 below a heading (`2022:2941`: h2 at 0, ul at 40), 4 more than the
+                article look's 12 gap. */}
+            <div className="[&_h2+*]:mt-1">
+              <RichTextContent doc={page.body} variant="article" />
+            </div>
           </PageRow>
         </>
       ) : null}

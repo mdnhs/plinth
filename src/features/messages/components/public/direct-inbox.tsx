@@ -20,11 +20,11 @@ export function DirectInbox({
 }) {
   const [local, domain] = splitEmail(content.email);
   return (
-    <div data-slot="lets-talk-inbox" className="flex w-full flex-col gap-space-2-5">
+    <div data-slot="lets-talk-inbox" className="flex w-full flex-col gap-space-4 md:gap-space-2-5">
       <p className="text-mono-eyebrow text-muted-foreground uppercase">Direct inbox</p>
       <div
         data-slot="lets-talk-email-row"
-        className="flex w-full flex-wrap items-center justify-between gap-space-3"
+        className="flex w-full items-center justify-between gap-space-2"
       >
         <a
           id={emailId}

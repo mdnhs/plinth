@@ -32,6 +32,17 @@ export const FORM_STEPS = [
   nextLabel: string;
 }[];
 
+/**
+ * The server refuses a token younger than this (`CONTACT_TOKEN_MIN_AGE_MS` in the server-only `contact-crypto`, kept
+ * equal by the unit test), plus a 100 ms margin for clock steps between the two.
+ */
+const TOKEN_MIN_AGE_MS = 3_000 + 100;
+
+/** How long to wait before posting with a token fetched at `fetchedAt` (0 once it is old enough; MSG-073). */
+export function tokenWaitMs(fetchedAt: number, now: number): number {
+  return Math.max(0, TOKEN_MIN_AGE_MS - (now - fetchedAt));
+}
+
 /** A fetched timing token older than this is fetched again before sending (MSG-073). */
 export const TOKEN_MAX_AGE_MS = 90 * 60 * 1000;
 
@@ -64,7 +75,7 @@ export type FormFailure =
 const minutesText = (n: number) => (n === 1 ? "1 minute" : `${n} minutes`);
 
 /** The refusal copy shown on step 3 with the values kept (MSG-073). */
-export function failureText(failure: FormFailure): string {
+export function failureText(failure: FormFailure, options: { email?: boolean } = {}): string {
   switch (failure.kind) {
     case "rate_limited":
       return `Too many messages from this connection. Please try again in ${minutesText(failure.minutes)}.`;
@@ -73,6 +84,9 @@ export function failureText(failure: FormFailure): string {
     case "form_closed":
       return "The form is closed right now.";
     case "failed":
-      return "Couldn't send your message. Please try again.";
+      // With an email the line goes on: "…, or email <address>." (MSG-073).
+      return options.email
+        ? "Couldn't send your message. Please try again"
+        : "Couldn't send your message. Please try again.";
   }
 }

@@ -19,6 +19,7 @@ import {
   firstWord,
   retryMinutes,
   stepError,
+  tokenWaitMs,
   type FormFailure,
   type FormStep,
   type FormValues,
@@ -53,9 +54,33 @@ const asStep = (value: number | null): FormStep => (value === 2 || value === 3 ?
  * the form is first focused and again when it is older than 90 minutes; a `verification_failed` is retried once
  * with a fresh token.
  */
-export function LetsTalkForm({ source, email, inert = false }: LetsTalkFormProps) {
-  const id = useId();
+export function LetsTalkForm({ source, email }: Omit<LetsTalkFormProps, "inert">) {
   const [stepParam, setStepParam] = useQueryState("step", stepParser);
+  return (
+    <FormBody source={source} email={email} stepParam={stepParam} setStepParam={setStepParam} />
+  );
+}
+
+const keepStep: SetStep = () => undefined;
+
+/**
+ * The prerendered form (the Suspense fallback of `LetsTalkForm`): step 1, disabled, without reading the URL, so the
+ * static page needs no request data (MSG-075, MSG-076).
+ */
+export function LetsTalkFormFallback({ source, email }: Omit<LetsTalkFormProps, "inert">) {
+  return <FormBody source={source} email={email} inert stepParam={null} setStepParam={keepStep} />;
+}
+
+type SetStep = (value: number | null, options?: { history?: "push" | "replace" }) => unknown;
+
+function FormBody({
+  source,
+  email,
+  inert = false,
+  stepParam,
+  setStepParam,
+}: LetsTalkFormProps & { stepParam: number | null; setStepParam: SetStep }) {
+  const id = useId();
   const [values, setValues] = useState<FormValues>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<FormFailure | null>(null);
@@ -133,6 +158,9 @@ export function LetsTalkForm({ source, email, inert = false }: LetsTalkFormProps
   };
 
   const post = async (current: Token | null): Promise<Response | null> => {
+    // A token fetched moments ago (a quick visitor, a retry after a failure) is too young for the server: wait it out.
+    const wait = current ? tokenWaitMs(current.at, Date.now()) : 0;
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     try {
       return await fetch("/api/contact", {
         method: "POST",
@@ -163,9 +191,10 @@ export function LetsTalkForm({ source, email, inert = false }: LetsTalkFormProps
       res = await post(await fetchToken());
       body = res ? await readError(res) : null;
     }
-    // A spent token is never reused, whatever the answer.
+    // A spent token is never reused, whatever the answer; the next one is fetched now so it has aged by the next try.
     token.current = null;
     inFlight.current = false;
+    if (!res || res.status !== 201) void fetchToken();
     if (res && res.status === 201) {
       setPhase("sent");
       return;
@@ -273,7 +302,7 @@ export function LetsTalkForm({ source, email, inert = false }: LetsTalkFormProps
           {" / 03"}
         </p>
       </div>
-      <label htmlFor={`${id}-field`} className="text-heading-h3 leading-6 text-foreground">
+      <label htmlFor={`${id}-field`} className="text-heading-h3 text-foreground">
         <span className="sr-only">{`Step ${step} of 3: `}</span>
         {config.question}
       </label>
@@ -355,7 +384,7 @@ export function LetsTalkForm({ source, email, inert = false }: LetsTalkFormProps
         >
           <Icon name="alert-circle" size={16} className="mt-px shrink-0" />
           <p>
-            {error ?? failureText(failure!)}
+            {error ?? failureText(failure!, { email: Boolean(email) })}
             {!error && failure?.kind === "failed" && email ? (
               <>
                 {", or email "}

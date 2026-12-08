@@ -4,7 +4,7 @@ import { letsTalkParts } from "../../lib/visibility";
 import type { LetsTalkContent as Content } from "../../schemas/contact-settings";
 import { ConnectLinks } from "./connect-links";
 import { DirectInbox } from "./direct-inbox";
-import { LetsTalkForm } from "./lets-talk-form";
+import { LetsTalkForm, LetsTalkFormFallback } from "./lets-talk-form";
 
 export type LetsTalkContentProps = {
   content: Content;
@@ -35,7 +35,7 @@ export function LetsTalkContent({ content, source, anchorId }: LetsTalkContentPr
         <div aria-hidden="true" data-slot="lets-talk-separator" className="h-px w-full bg-border" />
       ) : null}
       {parts.form ? (
-        <Suspense fallback={<LetsTalkForm source={source} email={content.email} inert />}>
+        <Suspense fallback={<LetsTalkFormFallback source={source} email={content.email} />}>
           <LetsTalkForm source={source} email={content.email} />
         </Suspense>
       ) : null}

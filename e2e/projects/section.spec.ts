@@ -279,8 +279,9 @@ test("[PRJ-060] the page renders the hero, then the Projects section, and the na
   page,
 }) => {
   await openHome(page);
+  // Let's Talk renders last whenever the sample contact content exists (MSG-070, e2e/contact): not this spec's subject.
   const order = await page.evaluate(() =>
-    [...document.querySelectorAll("main > section")].map((s) => s.id),
+    [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
   );
   expect(order).toEqual(["hero", "projects"]);
   await expect(page.locator("#projects")).toHaveClass(/scroll-mt-14/);

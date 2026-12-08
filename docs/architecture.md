@@ -251,6 +251,22 @@ generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
 | `GET /api/tech-stack` | public (`s-maxage=60`) | `src/features/tech-stack` |
 | `GET /api/admin/tech-stack`, `POST /groups`, `PUT /groups/order`, `PUT|DELETE /groups/:id`, `PUT /groups/:id/order`, `POST /technologies`, `GET|PUT|DELETE /technologies/:id`, `PUT /settings`, `POST /media/process` | owner, 64 KB body | `src/features/tech-stack` |
 
+## Messages slice map (2026-12-08 plan)
+
+**Messages (`src/server/db/schema/{messages,contact-settings}.ts`, `src/features/messages`).** The `messages` table stores only what the visitor typed (name, email, message), the `source` (`section` or `page`), status, read flag, topic and timestamps: no IP address, user agent, referrer or cookie (OD-247); a Done message is purged after the retention days. The single-row `contact_settings` holds the form switches, topics, quick replies, retention, the reply-time and Book a call fields and the Contact page text and SEO; the contact email stays in `site_settings` and the social links in the published profile (OD-241). **No mail:** the platform sends no email (no provider, no env variable); a reply is written in the owner's own mail app and the inbox is the only notification (OD-244, OD-245).
+
+**Public pipeline (`POST /api/contact`).** Origin must equal the site URL (403 otherwise), JSON only, an 8 KB cap; the per-client budget `contact` (5 per hour, keyed by an HMAC of the address, IPv6 by its /64) is spent before parsing; a filled honeypot (`website`, read from the raw JSON) answers the normal 201 and stores nothing; a closed form answers 409 `form_closed`; with spam protection on, the signed single-use timing token (`GET /api/contact/token`, at least 3 s and at most 2 h old, its nonce spent once) must verify, else 400 `verification_failed`; only then is the site-wide budget `contactGlobal` (50 per hour) spent, refused as a distinct 429 `site_busy`; a duplicate within 10 minutes answers 201 and stores nothing (OD-246). Visitor text is untrusted: stored and answered as plain strings, rendered as text, never as HTML.
+
+**The form (`LetsTalkForm`, the client island in `LetsTalkContent`).** Three steps with `?step` as nuqs URL state (typed values only in memory, never in the URL or storage); the prerendered Suspense fallback (`LetsTalkFormFallback`) is step 1 disabled without reading the URL, so `/` and `/contact` stay static, with a `<noscript>` notice offering the email. The token is fetched on the first focus, again past 90 minutes and right after any failed send; a send waits until its token is old enough for the server; `verification_failed` is retried once with a fresh token.
+
+**Home section, Contact page and links.** `LetsTalkSection` renders at the layout's `contact` position (`id="contact"`) while the layout shows it and the content has a block (MSG-011); the `contact` section type is `inNav: false`, so the navbar's Contact Me button (to `#contact` on `/` when the section renders, `/contact` elsewhere) is not duplicated by a section link, and the footer lists "Contact" once through the Pages lane's contact link hook (`contactHref()`, registered at integration). `/contact` (static) renders `ContactPage`; `contactRouteDecision` in `src/proxy.ts` answers a real 404 while the page is off or empty and for anything below `/contact`. Every public read is a cached read tagged `contact`, `site-settings`, `profile` (and `homepage-layout` for the link).
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/contact/token`, `POST /api/contact` | public (no-store; origin-checked, 8 KB) | `src/features/messages` |
+| `GET /api/admin/messages`, `GET|PATCH|DELETE /api/admin/messages/:id`, `POST /:id/restore`, `POST /read-all` | owner, 16 KB body | `src/features/messages` |
+| `GET|PUT /api/admin/contact-settings` | owner | `src/features/messages` |
+
 ## Known gaps
 
 - **Orphaned uploads (Experience).** A photo, logo or share image is uploaded to R2 and processed as soon as it is picked, before the role is saved. If the owner then removes the tile, discards the edits, leaves without saving or the save fails, the uploaded original and its WebP variants stay in the bucket with no row referencing them. Delete (EXP-005) only removes keys a saved draft or published snapshot references. There is no sweep yet; a later cleanup job can list `uploads/` keys older than a day that no profile, role or settings row references and delete them.
