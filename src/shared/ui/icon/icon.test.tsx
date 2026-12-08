@@ -5,9 +5,11 @@ import { Icon } from "./icon";
 import { iconNames } from "./icons";
 
 describe("Icon", () => {
-  it("[DSN-011] exposes the 45 Figma library icons plus note-01 (46 names)", () => {
-    // 46 with note-01 (the Blog empty state badge, `56:768`).
-    expect(iconNames).toHaveLength(46);
+  it("[DSN-011] exposes the 45 Figma library icons plus note-01 and the undrawn quote-down (47 names)", () => {
+    // 47 with note-01 (the Blog empty state badge, `56:768`) and quote-down (Testimonials, OD-231).
+    expect(iconNames).toHaveLength(47);
+    expect(iconNames).toContain("note-01");
+    expect(iconNames).toContain("quote-down");
   });
 
   it("[DSN-011] every name renders an svg with stroke width 1.5", () => {

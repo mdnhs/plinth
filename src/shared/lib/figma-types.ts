@@ -80,6 +80,7 @@ export type TextStyleName =
   | "label-group"
   | "label-badge-small"
   | "caption"
+  | "display-quote"
   | "mono-input"
   | "mono-input-mobile"
   | "mono-small"

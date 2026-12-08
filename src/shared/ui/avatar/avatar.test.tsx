@@ -64,6 +64,36 @@ describe("Avatar", () => {
     }
   });
 
+  it("[TST-062] tint fills (brand-muted default, warning-subtle, muted) and the initials override", () => {
+    const tints = [
+      [undefined, "bg-brand-muted"],
+      ["brand", "bg-brand-muted"],
+      ["warning", "bg-warning-subtle"],
+      ["muted", "bg-muted"],
+    ] as const;
+    for (const [tint, fill] of tints) {
+      const { unmount } = render(
+        <Avatar name="Teammate name" size={40} tint={tint} initials="HS" />,
+      );
+      const el = screen.getByRole("img", { name: "Teammate name" });
+      const classes = el.className.split(/\s+/);
+      expect(classes).toContain(fill);
+      for (const other of ["bg-brand-muted", "bg-warning-subtle", "bg-muted"])
+        if (other !== fill) expect(classes).not.toContain(other);
+      expect(classes).toContain("text-foreground");
+      expect(el.textContent).toBe("HS");
+      unmount();
+    }
+    // A blank override falls back to the derived initials; a picture has no fill whatever the tint.
+    const { unmount } = render(<Avatar name="Teammate name" size={40} initials="  " />);
+    expect(screen.getByRole("img", { name: "Teammate name" }).textContent).toBe("TN");
+    unmount();
+    render(<Avatar name="Teammate name" size={40} tint="warning" src={src} />);
+    const pictured = screen.getByRole("img", { name: "Teammate name" });
+    expect(pictured.className).not.toContain("bg-warning-subtle");
+    expect(pictured.textContent).toBe("");
+  });
+
   it("[DSN-104] has role img named by `name` for both types; axe clean", async () => {
     const { container } = render(
       <>

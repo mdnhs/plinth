@@ -47,6 +47,8 @@ const manrope: Row[] = [
   ["label-badge-small", 11, "14px", 700, "0"],
   // Figma label says Regular but the sample renders Medium; see docs/figma-issues.md.
   ["caption", 12, "normal", 500, "0"],
+  // Display/Quote mark (the Testimonials card quote mark 125:359, OD-236): Manrope despite the Display name.
+  ["display-quote", 44, "30px", 700, "0"],
 ];
 const mono: Row[] = [
   ["mono-input", 20, "normal", 400, "0"],
@@ -76,9 +78,9 @@ describe("[DSN-005] text styles", () => {
     ["Manrope", SANS, manrope],
     ["Geist Mono", MONO, mono],
   ];
-  it("defines 38 styles", () => {
-    expect(bricolage.length + manrope.length + mono.length).toBe(38);
-    expect(css.match(/@utility text-/g)).toHaveLength(38);
+  it("defines 39 styles", () => {
+    expect(bricolage.length + manrope.length + mono.length).toBe(39);
+    expect(css.match(/@utility text-/g)).toHaveLength(39);
   });
   for (const [label, family, rows] of groups) {
     describe(label, () => {

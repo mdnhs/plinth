@@ -11,6 +11,7 @@ import {
   projectSlugRedirect,
   siteSettings,
   techStackGroups,
+  testimonials,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
@@ -18,6 +19,8 @@ import {
   E2E_MEDIA_BASE,
   revalidateEducationOrder,
   revalidateTechStack,
+  deleteBlogPosts,
+  revalidateTestimonials,
   type PublicFixture,
 } from "./experience-public";
 import { prodOrigin } from "./servers";
@@ -131,6 +134,8 @@ export async function seedPublicEducation(
   await db.delete(education);
   // The sample tech stack would add a Tech Stack section (its technologies cascade with the groups).
   await db.delete(techStackGroups);
+  // The sample testimonials would add a Testimonials section (TST-060): these specs compare their own section only.
+  await db.delete(testimonials);
   for (const [position, row] of rows.entries()) {
     await db.insert(education).values({ ...structuredClone(row), position });
   }
@@ -148,6 +153,8 @@ export async function seedPublicEducation(
   await revalidateOthers(api);
   await revalidateEducationOrder(api);
   await revalidateTechStack(api);
+  await revalidateTestimonials(api);
+  await deleteBlogPosts(db, api);
 }
 
 /** Leaves no entries and no storage settings behind (through the API, so the caches follow). */

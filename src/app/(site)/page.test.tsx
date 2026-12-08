@@ -10,6 +10,7 @@ const getHomeProjects = vi.fn();
 const getEducationHome = vi.fn();
 const getTechStackHome = vi.fn();
 const getBlogHome = vi.fn();
+const getTestimonialsHome = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
@@ -27,6 +28,12 @@ vi.mock("@/features/tech-stack", () => ({
   getTechStackHome: () => getTechStackHome(),
   TechStackSection: (props: { title: string; intro?: string; stack: unknown }) => (
     <section data-testid="stack" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/testimonials", () => ({
+  getTestimonialsHome: () => getTestimonialsHome(),
+  TestimonialsSection: (props: { title: string; intro?: string; items: unknown[] }) => (
+    <section data-testid="testimonials" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/projects", () => ({
@@ -57,6 +64,7 @@ vi.mock("@/features/sections", async (importOriginal) => {
   );
   real.registerSectionPresence("stack", async () => (await getTechStackHome()).groups.length > 0);
   real.registerSectionPresence("blog", async () => (await getBlogHome()).posts.length > 0);
+  real.registerSectionPresence("testimonials", async () => (await getTestimonialsHome()).length > 0);
   return {
     getHomepageLayout: () => getHomepageLayout(),
     // The page passes its own layout read (`readLayout`); without one the mocked layout is read.
@@ -64,6 +72,7 @@ vi.mock("@/features/sections", async (importOriginal) => {
       real.getRenderedSections(deps ?? { readLayout: () => getHomepageLayout() }),
     // The real labels (a plain constant) and label helper, so the section title and navbar label are the shipped ones.
     SECTION_META: real.SECTION_META,
+    navbarSectionsOf: real.navbarSectionsOf,
   };
 });
 
@@ -112,7 +121,15 @@ const settings = (description = "", structuredDataEnabled = true) => ({
   seo: { structuredDataEnabled },
 });
 
-const allTypes = ["experience", "github", "projects", "stack", "education", "blog"] as const;
+const allTypes = [
+  "experience",
+  "github",
+  "projects",
+  "stack",
+  "education",
+  "blog",
+  "testimonials",
+] as const;
 const layout = (over: Record<string, object> = {}) => ({
   version: 1,
   updatedAt: null,
@@ -144,6 +161,8 @@ describe("public home page", () => {
     getTechStackHome.mockResolvedValue({ groups: [], display: DISPLAY });
     getBlogHome.mockReset();
     getBlogHome.mockResolvedValue({ posts: [] });
+    getTestimonialsHome.mockReset();
+    getTestimonialsHome.mockResolvedValue([]);
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -499,5 +518,79 @@ describe("public home page", () => {
     getBlogHome.mockResolvedValue({ posts: [] });
     render(await HomePage());
     expect(screen.queryByTestId("blog")).toBeNull();
+  });
+
+  const quotes = [
+    {
+      quote: "Reviews got faster.",
+      name: "Hana Sato",
+      role: "Engineering Lead",
+      company: "Halcyon",
+      roleLine: "Engineering Lead · Halcyon",
+      initials: "HS",
+      avatar: null,
+    },
+  ];
+
+  it("[TST-060] renders the Testimonials section at its layout position with the layout title and intro", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTestimonialsHome.mockResolvedValue(quotes);
+    const order = layout({ testimonials: { intro: "What teammates say." } });
+    // Testimonials between Projects and Education (the 1920 home order puts it right after Projects).
+    const types = order.sections.map((s) => s.type);
+    const moved = order.sections.splice(types.indexOf("testimonials"), 1)[0]!;
+    order.sections.splice(types.indexOf("stack"), 0, moved);
+    getHomepageLayout.mockResolvedValue(order);
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("testimonials").dataset.props!)).toEqual({
+      items: quotes,
+      title: "Testimonials",
+      intro: "What teammates say.",
+    });
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(
+      screen.getByTestId("testimonials"),
+    );
+    expect(screen.getByTestId("testimonials").nextElementSibling).toBe(
+      screen.getByTestId("education"),
+    );
+  });
+
+  it("[TST-060] no section when the layout hides it or no testimonial is visible", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTestimonialsHome.mockResolvedValue(quotes);
+    getHomepageLayout.mockResolvedValue(layout({ testimonials: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("testimonials")).toBeNull();
+    hidden.unmount();
+    getHomepageLayout.mockResolvedValue(layout());
+    getTestimonialsHome.mockResolvedValue([]);
+    render(await HomePage());
+    expect(screen.queryByTestId("testimonials")).toBeNull();
+  });
+
+  it("[TST-027] the rendered Testimonials section is never listed in the navbar", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTestimonialsHome.mockResolvedValue(quotes);
+    render(await HomePage());
+    expect(screen.getByTestId("testimonials")).toBeInTheDocument();
+    expect(
+      JSON.parse(screen.getByTestId("navbar").dataset.props!).sections.map(
+        (s: { id: string }) => s.id,
+      ),
+    ).toEqual(["experience", "education"]);
+  });
+
+  it("[TST-075] the Testimonials section adds no JSON-LD (only Education's credentials are emitted)", async () => {
+    withEducation();
+    getSiteSettings.mockResolvedValue(settings());
+    getTestimonialsHome.mockResolvedValue(quotes);
+    render(await HomePage());
+    const blocks = screen.getAllByTestId("json-ld");
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]!.textContent).not.toContain("Hana Sato");
+    expect(blocks[0]!.textContent).not.toContain("Reviews got faster.");
   });
 });

@@ -9,6 +9,7 @@ export const cacheTags = {
   techStack: "tech-stack",
   pages: "pages",
   blog: "blog",
+  testimonials: "testimonials",
 } as const;
 
 /** Per-record tag, e.g. `tagFor("project", id)` gives `project:<id>`. */

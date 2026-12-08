@@ -14,6 +14,7 @@ import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/
 import {
   getHomepageLayout,
   getRenderedSections,
+  navbarSectionsOf,
   SECTION_META,
   type RenderedSection,
   type SectionConfig,
@@ -22,6 +23,7 @@ import {
 import { buildMetadata, JsonLd } from "@/features/seo";
 import { getTechStackHome, TechStackSection } from "@/features/tech-stack";
 import { getSiteSettings } from "@/features/site-settings";
+import { getTestimonialsHome, TestimonialsSection } from "@/features/testimonials";
 import type { ThemeAccent } from "@/shared/lib/theme";
 
 export async function generateMetadata() {
@@ -47,11 +49,12 @@ async function homeSections(
   education: EducationHomeView,
 ): Promise<HomeSection[]> {
   const has = (type: SectionType) => rendered.some((section) => section.id === type);
-  const [timeline, projects, stack, blog] = await Promise.all([
+  const [timeline, projects, stack, blog, testimonials] = await Promise.all([
     has("experience") ? getExperienceTimeline() : null,
     has("projects") ? getHomeProjects() : null,
     has("stack") ? getTechStackHome() : null,
     has("blog") ? getBlogHome() : null,
+    has("testimonials") ? getTestimonialsHome() : null,
   ]);
   const sections: HomeSection[] = [];
   for (const { id } of rendered) {
@@ -86,6 +89,14 @@ async function homeSections(
       sections.push({
         id,
         node: <TechStackSection key={id} stack={stack} title={title} intro={intro} />,
+      });
+    }
+    if (id === "testimonials" && testimonials) {
+      // TST-060: only visible testimonials (TST-008). `inNav: false` (TST-027, OD-230): `navbarSectionsOf` leaves it
+      // out of the navbar, the mobile menu and the footer; the `#testimonials` anchor stays. No JSON-LD (TST-075).
+      sections.push({
+        id,
+        node: <TestimonialsSection key={id} items={testimonials} title={title} intro={intro} />,
       });
     }
     if (id === "education") {
@@ -134,9 +145,10 @@ export default async function HomePage() {
       : null;
   return (
     <>
-      {/* PRO-041, PGS-063: the navbar lists the rendered sections, the same list as the footer menu. */}
+      {/* PRO-041, PGS-063: the navbar lists the rendered sections, the same list as the footer menu; TST-027: never an
+          `inNav: false` one. */}
       <HomeNavbar
-        sections={rendered}
+        sections={navbarSectionsOf(rendered)}
         profile={toNavbarProfile(profile)}
         resumeHref={profile.resumeUrl}
       />

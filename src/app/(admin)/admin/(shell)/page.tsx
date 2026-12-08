@@ -1,11 +1,12 @@
 import { collectOverviewData, OverviewDashboard, requireAdminPage } from "@/features/admin-shell";
-// Registers the Experience, Projects, Education, Tech stack and Blog Overview sources (EXP-080, PRJ-081, EDU-077,
-// TEC-077, TEC-078, BLG-080) even if this module is evaluated before the admin layout.
+// Registers the Experience, Projects, Education, Tech stack, Blog and Testimonials Overview sources (EXP-080, PRJ-081,
+// EDU-077, TEC-077, TEC-078, BLG-080, TST-077) even if this module is evaluated before the admin layout.
 import "@/features/experience";
 import "@/features/projects";
 import "@/features/education";
 import "@/features/tech-stack";
 import "@/features/blog";
+import "@/features/testimonials";
 import { getPublishedProfile, ownerIdentity, registerProfileOverview } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";

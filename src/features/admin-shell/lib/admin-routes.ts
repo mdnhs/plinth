@@ -28,6 +28,7 @@ export const ADMIN_PAGE_ROUTES = [
   "/admin/settings",
   "/admin/site",
   "/admin/stack",
+  "/admin/testimonials",
 ] as const;
 
 /** The page keys of `/admin/pages/[key]` (PGS-037): `/admin/pages/contact` is the admin 404. Equals `PAGE_KEYS`. */

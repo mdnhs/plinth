@@ -93,6 +93,11 @@ test("[ADM-015] [ADM-016] [ADM-017] [ADM-020] [ADM-021] [ADM-022] [ADM-024] [ADM
   await tabNav.getByRole("link", { name: "Content" }).click();
   await expect(page).toHaveURL(`${prodOrigin}/admin/content`);
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
+  // The Content list ends with Testimonials (TST-052), linking its page.
+  await expect(page.locator('[data-slot="content-row"]').last()).toHaveAttribute(
+    "href",
+    "/admin/testimonials",
+  );
 
   await page.getByRole("link", { name: "Experience" }).click();
   await expect(page).toHaveURL(`${prodOrigin}/admin/experience`);

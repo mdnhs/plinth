@@ -31,6 +31,7 @@ describe("upload key reference registry", () => {
       "projects",
       "site-settings",
       "tech-stack",
+      "testimonials",
     ]);
     registerAll();
     expect(await isUploadKeyReferencedAnywhere(db, "k")).toBe(false);

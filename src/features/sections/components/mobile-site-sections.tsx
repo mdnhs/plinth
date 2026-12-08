@@ -9,8 +9,15 @@ import type { HomepageLayout } from "../schemas/sections";
 
 /**
  * Compact mobile Site hub section list (`SEC-030`, `SEC-031`, Figma `109:5316`): Hero locked
- * first (`Always shown`) followed by the six configurable sections with drag handle and Switch.
+ * first (`Always shown`) followed by every configurable section with drag handle and Switch.
+ * Rows as drawn in `109:5374` (e.g. `109:5460`): 52 high, padding 10/14/10/10, gap 12, 1px `border`
+ * below (none on the last), the 20px handle and section icons, the Caption label and the Switch, in
+ * the `card` list. The handle's 44px target reaches to the row's left edge and under the gap, so the
+ * drawn icon positions are kept.
  */
+const ROW =
+  "flex h-[52px] items-center gap-space-3 border-b border-border py-[10px] pr-[14px] pl-[10px] last:border-b-0";
+
 export function MobileSiteSections({ initialLayout }: { initialLayout: HomepageLayout }) {
   const {
     sections,
@@ -53,19 +60,24 @@ export function MobileSiteSections({ initialLayout }: { initialLayout: HomepageL
         {liveAnnouncement}
       </p>
 
-      <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
-        <li
-          data-slot="mobile-section-row"
-          data-section="hero"
-          className="flex h-[52px] items-center gap-space-3 px-space-3"
-        >
-          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-            <Icon name="lock" size={18} />
+      <ol className="overflow-hidden rounded-xl border border-border bg-card">
+        <li data-slot="mobile-section-row" data-section="hero" className={ROW}>
+          <span
+            aria-hidden="true"
+            className="flex size-5 shrink-0 items-center justify-center text-muted-foreground"
+          >
+            <Icon name="lock" size={20} />
           </span>
-          <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center text-foreground">
-            <Icon name={HERO_META.icon} size={18} />
+          <span
+            aria-hidden="true"
+            className="flex size-5 shrink-0 items-center justify-center text-foreground"
+          >
+            <Icon name={HERO_META.icon} size={20} />
           </span>
-          <span className="min-w-px flex-1 truncate text-label-small text-foreground">
+          <span
+            data-slot="mobile-section-label"
+            className="min-w-px flex-1 truncate text-caption text-foreground"
+          >
             {HERO_META.label}
           </span>
           <span className="text-caption text-muted-foreground">Always shown</span>
@@ -83,10 +95,7 @@ export function MobileSiteSections({ initialLayout }: { initialLayout: HomepageL
               data-slot="mobile-section-row"
               data-section={section.type}
               data-moving={isMoving ? "true" : "false"}
-              className={[
-                "flex h-[52px] items-center gap-space-3 px-space-3",
-                isMoving ? "bg-brand-subtle" : "bg-background",
-              ].join(" ")}
+              className={`${ROW}${isMoving ? " bg-brand-subtle" : ""}`}
             >
               <button
                 type="button"
@@ -94,14 +103,23 @@ export function MobileSiteSections({ initialLayout }: { initialLayout: HomepageL
                 aria-pressed={isKeyboardMoving}
                 onPointerDown={(event) => startPointerDrag(section.type, event)}
                 onKeyDown={(event) => handleReorderKeyDown(section.type, event)}
-                className="-ml-space-2 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-focus"
+                data-slot="mobile-section-handle"
+                // 44x44 from the row's left edge; the 20px icon sits 10 in, as drawn, and the next icon 42 in.
+                className="-mr-[14px] -ml-[10px] flex size-11 shrink-0 cursor-grab touch-none items-center justify-start rounded-md pl-[10px] text-muted-foreground outline-none hover:bg-muted focus-visible:ring-focus"
               >
-                <Icon name="drag-drop-vertical" size={18} />
+                <Icon name="drag-drop-vertical" size={20} />
               </button>
-              <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center text-foreground">
-                <Icon name={meta.icon} size={18} />
+              <span
+                aria-hidden="true"
+                data-slot="mobile-section-icon"
+                className="pointer-events-none flex size-5 shrink-0 items-center justify-center text-foreground"
+              >
+                <Icon name={meta.icon} size={20} />
               </span>
-              <span className="min-w-px flex-1 truncate text-label-small text-foreground">
+              <span
+                data-slot="mobile-section-label"
+                className="min-w-px flex-1 truncate text-caption text-foreground"
+              >
                 {meta.shortLabel}
               </span>
               <Switch

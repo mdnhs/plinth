@@ -9,6 +9,8 @@ export type SectionMeta = {
   navLabel?: string;
   icon: IconName;
   editHref: string;
+  /** False keeps the section out of the home navbar and its mobile menu (TST-027, OD-230); default true. */
+  inNav?: boolean;
 };
 
 export const HERO_META = {
@@ -62,6 +64,14 @@ export const SECTION_META: Record<SectionType, SectionMeta> = {
     icon: "note-edit",
     editHref: "/admin/blog",
   },
+  testimonials: {
+    type: "testimonials",
+    label: "Testimonials",
+    shortLabel: "Testimonials",
+    icon: "user",
+    editHref: "/admin/testimonials",
+    inNav: false,
+  },
 };
 
 export function moveSection<T>(list: readonly T[], from: number, to: number): T[] {
@@ -96,4 +106,21 @@ export function navLabelOf(meta: Pick<SectionMeta, "navLabel" | "shortLabel">): 
 /** The lead of a section's list page (`/blog`): the entry's `listIntro`, else its home `intro` (OD-206). */
 export function listIntroOf(entry: { intro?: string; listIntro?: string }): string | undefined {
   return entry.listIntro ?? entry.intro;
+}
+
+/** Whether the section is listed in the home navbar and its mobile menu (`inNav` defaults to true, TST-027). */
+export function isInNav(meta: Pick<SectionMeta, "inNav">): boolean {
+  return meta.inNav !== false;
+}
+
+/**
+ * The home navbar (and footer menu) items of the rendered sections (PGS-063: each `id` is its section type), in page
+ * order, without the `inNav: false` ones (TST-027).
+ */
+export function navbarSectionsOf<T extends SectionType>(
+  rendered: readonly { id: T; label: string }[],
+): { id: T; label: string }[] {
+  return rendered
+    .filter((section) => isInNav(SECTION_META[section.id]))
+    .map(({ id, label }) => ({ id, label }));
 }

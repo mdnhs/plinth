@@ -11,7 +11,7 @@ export {
   type GalleryItemState,
 } from "./components/gallery-item";
 export { LogoField, type LogoFieldProps } from "./components/logo-field";
-export { LogoTile, logoVariantKey } from "./components/logo-tile";
+export { LogoTile, logoVariantKey, type LogoTileShape } from "./components/logo-tile";
 export { MobileGallery, type MobileGalleryProps } from "./components/mobile-gallery";
 export { SelectField, type SelectFieldProps, type SelectOption } from "./components/select-field";
 export {

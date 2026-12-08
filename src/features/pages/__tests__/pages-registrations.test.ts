@@ -325,6 +325,23 @@ describe("pages registrations", () => {
     });
   });
 
+  it("[TST-027] the footer menu leaves out a rendered section with inNav: false (Testimonials)", () => {
+    const view = buildFooterView({
+      footer: { wordmark: null, copyrightHolder: null, licenseLabel: null, licenseUrl: null },
+      fullName: "Alex Rivera",
+      siteTitle: "Site",
+      sections: [
+        { id: "projects", label: "Projects" },
+        { id: "testimonials", label: "Testimonials" },
+        { id: "stack", label: "Stack" },
+      ],
+      public: { about: false, privacy: false, terms: false },
+      contactHref: null,
+      year: 2026,
+    });
+    expect(view.links.map((link) => link.id)).toEqual(["projects", "stack"]);
+  });
+
   it("[PGS-002] the footer view uses the overrides first, then the site title without a profile", () => {
     const view = buildFooterView({
       footer: {

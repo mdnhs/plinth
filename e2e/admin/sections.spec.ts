@@ -63,17 +63,23 @@ test.beforeAll(async ({}, testInfo) => {
     production: false,
   });
   owner = await createTestOwner(auth);
+  // Start from the default order: a db test (e.g. TST-026) may leave another stored layout on the shared branch.
+  await resetLayout();
 });
+
+async function resetLayout() {
+  await db!
+    .insert(homepageLayout)
+    .values({ id: 1, sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })), version: 1 })
+    .onConflictDoUpdate({
+      target: homepageLayout.id,
+      set: { sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) },
+    });
+}
 
 test.afterAll(async () => {
   if (db) {
-    await db
-      .insert(homepageLayout)
-      .values({ id: 1, sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })), version: 1 })
-      .onConflictDoUpdate({
-        target: homepageLayout.id,
-        set: { sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) },
-      });
+    await resetLayout();
     if (owner) {
       await db.delete(user).where(eq(user.id, owner.id));
     }
@@ -279,7 +285,7 @@ test("[SEC-010] [SEC-020] [SEC-021] [SEC-022] [SEC-024] desktop /admin/sections 
     "Always shown",
   );
 
-  // Keyboard reorder: pick up Experience (index 0 of 6), move down once, drop -> saves automatically.
+  // Keyboard reorder: pick up Experience (index 0 of 7), move down once, drop -> saves automatically.
   const handle = page.getByRole("button", { name: "Reorder Experience" });
   await handle.focus();
   await page.keyboard.press("Space");

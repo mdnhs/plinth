@@ -78,6 +78,7 @@ const projectsFeature = await import("@/features/projects");
 await import("@/features/education");
 await import("@/features/tech-stack");
 await import("@/features/pages");
+await import("@/features/testimonials");
 await import("../index");
 const service = await import("../server/service");
 const { readPublicPosts, readPostSlug } = await import("../server/queries");

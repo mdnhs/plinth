@@ -18,6 +18,7 @@ import {
   projectSlugRedirect,
   siteSettings,
   techStackGroups,
+  testimonials,
   type BlogPostSnapshotRow,
 } from "../../../src/server/db/schema";
 import { seed } from "../../../src/server/db/seed";
@@ -178,6 +179,9 @@ export async function seedPublicBlog(fx: PublicFixture, options: PublicBlogOptio
   await db.delete(projectOrder);
   await db.delete(education);
   await db.delete(techStackGroups);
+  // The sample testimonials would add a Testimonials section (integration, 2026-12-08); the `site-settings` flip below
+  // revalidates their public read too.
+  await db.delete(testimonials);
   // The sample draft is not part of the public fixture's own rows (visibility cases add theirs).
   await db.delete(blogPost).where(eq(blogPost.status, "draft"));
   if (options.empty) await db.delete(blogPost);

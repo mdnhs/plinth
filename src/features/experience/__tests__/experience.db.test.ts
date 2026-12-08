@@ -82,6 +82,7 @@ await import("@/features/education");
 await import("@/features/tech-stack");
 await import("@/features/pages");
 await import("@/features/blog");
+await import("@/features/testimonials");
 await import("../index");
 const service = await import("../server/service");
 const { isExperienceUploadKeyReferenced } = await import("../server/queries");

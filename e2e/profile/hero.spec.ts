@@ -6,11 +6,14 @@ import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp } from "../../src/features/auth/testing/owner";
 import { createDb } from "../../src/server/db/client";
 import {
+  blogPost,
+  blogPostSlugRedirect,
   education,
   profile,
   project,
   projectSlugRedirect,
   techStackGroups,
+  testimonials,
   user,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
@@ -61,6 +64,11 @@ test.beforeAll(async ({ playwright }) => {
     await db.delete(project);
     // The sample tech stack would add a Tech Stack section: this spec expects Experience only.
     await db.delete(techStackGroups);
+    // The sample testimonials would add a Testimonials section: this spec expects Experience only.
+    await db.delete(testimonials);
+    // The sample blog posts would add a Blog section (integration, 2026-12-08): this spec expects Experience only.
+    await db.delete(blogPostSlugRedirect);
+    await db.delete(blogPost);
     // `/` is prerendered at build time from whatever the branch held then: publish through the admin API so the
     // profile cache tag is revalidated and `/` shows the seeded profile.
     const auth = createAuth({
@@ -109,6 +117,26 @@ test.beforeAll(async ({ playwright }) => {
         },
       });
       expect(stackOrder.status(), "PUT /api/admin/tech-stack/groups/order").toBe(200);
+      // And the testimonials tag after the rows were removed (saving the order does, TST-064).
+      const quotes = await (
+        await api.get(`${prodOrigin}/api/admin/testimonials`, { headers })
+      ).json();
+      const quotesOrder = await api.put(`${prodOrigin}/api/admin/testimonials/order`, {
+        headers,
+        data: { ids: [], version: quotes.orderVersion },
+      });
+      expect(quotesOrder.status(), "PUT /api/admin/testimonials/order").toBe(200);
+      // And the public blog reads after the posts were removed: they are tagged `site-settings` too, which any settings
+      // save revalidates (a never-public post's delete revalidates nothing, BLG-007).
+      const settings = await (await api.get(`${prodOrigin}/api/admin/settings`, { headers })).json();
+      const settingsSave = await api.patch(`${prodOrigin}/api/admin/settings`, {
+        headers,
+        data: {
+          version: settings.version,
+          seo: { structuredDataEnabled: settings.seo.structuredDataEnabled },
+        },
+      });
+      expect(settingsSave.status(), "PATCH /api/admin/settings").toBe(200);
     } finally {
       await api.dispose();
       await db.delete(user).where(eq(user.id, owner.id));

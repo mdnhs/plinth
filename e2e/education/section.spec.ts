@@ -7,7 +7,7 @@ import {
   educationUndrawnFigma,
   type Width,
 } from "../../src/features/education/components/public/education-public.figma";
-import { techStackGroups } from "../../src/server/db/schema";
+import { techStackGroups, testimonials } from "../../src/server/db/schema";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eDbLock } from "../support/db-lock";
@@ -28,6 +28,8 @@ import {
   revalidateEducationOrder,
   revalidateExperience,
   revalidateTechStack,
+  deleteBlogPosts,
+  revalidateTestimonials,
   serveE2eMedia,
   setPageTheme,
   stripeMasks,
@@ -295,9 +297,13 @@ test("[EDU-060] the Education section renders at its layout position and the nav
   // The sample tech stack is left out: this test compares Experience, Projects and Education (the Tech Stack section
   // has its own layout-position test, TEC-060).
   await db.delete(techStackGroups);
+  // The sample testimonials too (TST-060 has its own layout-position test).
+  await db.delete(testimonials);
   await revalidateExperience(api);
   await revalidateProjects(api);
   await revalidateTechStack(api);
+  await revalidateTestimonials(api);
+  await deleteBlogPosts(db, api);
   await openHome(page);
   const order = () =>
     page.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.id));

@@ -1,4 +1,4 @@
-import type { RenderedSection } from "@/features/sections";
+import { navbarSectionsOf, type RenderedSection } from "@/features/sections";
 import { copyrightLine, wordmarkLines } from "../lib/format";
 import { PAGE_PATHS, type AdminFooter, type FooterLink, type FooterView } from "../schemas/pages";
 
@@ -33,7 +33,8 @@ export type FooterViewInput = {
  * Privacy Policy and Terms while public, OD-216).
  */
 export function buildFooterView(input: FooterViewInput): FooterView {
-  const links: FooterLink[] = input.sections.map((section) => ({
+  // The navbar's items (TST-027): a section with `inNav: false` (Testimonials) renders on `/` but has no menu link.
+  const links: FooterLink[] = navbarSectionsOf(input.sections).map((section) => ({
     id: section.id,
     label: section.label,
     href: `/#${section.id}`,

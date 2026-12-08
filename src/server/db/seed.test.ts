@@ -109,4 +109,38 @@ describe("seed data", () => {
     const source = readFileSync(join(__dirname, "seed.ts"), "utf8");
     expect(source).not.toMatch(/sitePages|siteFooter|site_pages|site_footer/);
   });
+
+  it("[TST-002] the sample testimonials are three fictional people with the drawn quotes and roles, no photos", async () => {
+    const { SAMPLE_TESTIMONIALS, SAMPLE_TESTIMONIALS_SECTION } = await import("./seed-sample");
+    const { initialsFor, roleLine } = await import("@/features/testimonials");
+    expect(
+      SAMPLE_TESTIMONIALS.map((t) => [
+        t.authorName,
+        roleLine({ authorRole: t.authorRole ?? "", company: t.company ?? "" }),
+        initialsFor({ authorName: t.authorName, initials: t.initials ?? "" }),
+      ]),
+    ).toEqual([
+      ["Hana Sato", "Engineering Lead · Halcyon", "HS"],
+      ["Priya Desai", "Product Designer · Kestrel Labs", "PD"],
+      ["Pablo Ortiz", "Product Owner · Basketly", "PO"],
+    ]);
+    expect(SAMPLE_TESTIMONIALS.map((t) => t.quote)).toEqual([
+      "Alex turned a messy booking flow into something our whole team could reason about. Reviews got faster and bugs got rarer.",
+      "He cares about the details users never notice until they’re missing — keyboard support, loading states, empty states.",
+      "Reliable, clear in code review, and quick to pick up new tools. Our design system adoption doubled after his rework.",
+    ]);
+    // Derived initials (no override), every one shown, no photo.
+    expect(
+      SAMPLE_TESTIMONIALS.every(
+        (t) => t.initials === "" && t.visible === true && t.avatarKey === null,
+      ),
+    ).toBe(true);
+    expect(SAMPLE_TESTIMONIALS_SECTION).toEqual({
+      title: "Testimonials",
+      intro: "What teammates and clients say about working with me.",
+    });
+    // The default seed creates no testimonial and no section intro.
+    expect(JSON.stringify(seedModule)).not.toContain("What teammates");
+    expect(JSON.stringify(seedModule)).not.toContain("Halcyon");
+  });
 });

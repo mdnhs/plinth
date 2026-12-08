@@ -117,6 +117,7 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
       { type: "stack", visible: true },
       { type: "education", visible: false },
       { type: "blog", visible: true },
+      { type: "testimonials", visible: false },
     ] as const;
 
     const firstPut = await app.request("/api/admin/sections", {
@@ -161,6 +162,39 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
       }),
     ]);
     expect([a.status, b.status].sort()).toEqual([200, 409]);
+  });
+
+  it("[TST-026] a stored six-type layout reads seven with testimonials last and visible, and saves back as seven", async () => {
+    const cookie = await ownerCookie();
+    const stored = [
+      { type: "blog", visible: false },
+      { type: "experience", visible: true },
+      { type: "github", visible: true },
+      { type: "projects", visible: true, title: "Work" },
+      { type: "stack", visible: false },
+      { type: "education", visible: true },
+    ] as const;
+    // Raw JSONB as every install written before the Testimonials slice holds it.
+    await db
+      .insert(homepageLayout)
+      .values({ id: 1, sections: stored.map((s) => ({ ...s })), version: 3 });
+
+    const res = await app.request("/api/admin/sections", { headers: { cookie } });
+    expect(res.status).toBe(200);
+    const read = await res.json();
+    expect(read.version).toBe(3);
+    expect(read.sections).toEqual([...stored, { type: "testimonials", visible: true }]);
+
+    const put = await app.request("/api/admin/sections", {
+      method: "PUT",
+      headers: { "content-type": "application/json", origin: ORIGIN, cookie },
+      body: JSON.stringify({ sections: read.sections, version: 3 }),
+    });
+    expect(put.status).toBe(200);
+    const [row] = await db.select().from(homepageLayout);
+    expect(row!.sections).toHaveLength(7);
+    expect(row!.sections).toEqual([...stored, { type: "testimonials", visible: true }]);
+    expect(row!.version).toBe(4);
   });
 });
 
