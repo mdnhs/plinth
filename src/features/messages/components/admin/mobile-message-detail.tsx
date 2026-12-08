@@ -111,7 +111,7 @@ export function MobileMessageDetail({
           aria-label={`Topic: ${message.topic ?? "No topic"}. Change topic`}
           disabled={!writable}
           onClick={() => setPicking(true)}
-          className={`${CHIP} relative cursor-pointer outline-none after:absolute after:-inset-y-[9px] after:inset-x-0 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50`}
+          className={`${CHIP} relative cursor-pointer outline-none after:absolute after:-inset-y-[10px] after:-inset-x-[2px] focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50`}
         >
           {message.topic ?? "No topic"}
         </button>

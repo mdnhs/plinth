@@ -54,7 +54,7 @@ export function MobileComposer({
       {quickReplies.length > 0 ? (
         <div
           data-slot="mobile-quick-replies"
-          className="flex gap-space-1-5 overflow-x-auto [scrollbar-width:none]"
+          className="-my-[4px] flex gap-space-1-5 overflow-x-auto overflow-y-hidden py-[4px] [scrollbar-width:none]"
         >
           {quickReplies.map((reply, index) => (
             <button
@@ -62,14 +62,14 @@ export function MobileComposer({
               type="button"
               data-slot="mobile-quick-reply"
               onClick={() => insert(reply)}
-              className="relative shrink-0 cursor-pointer rounded-full border border-border px-space-3 py-space-2-5 text-caption leading-4 whitespace-nowrap text-foreground outline-none after:absolute after:-inset-y-[3px] after:inset-x-0 focus-visible:ring-focus"
+              className="relative shrink-0 cursor-pointer rounded-full border border-border px-space-3 py-space-2-5 text-caption leading-4 whitespace-nowrap text-foreground outline-none after:absolute after:-inset-y-[4px] after:inset-x-0 focus-visible:ring-focus"
             >
               {reply}
             </button>
           ))}
         </div>
       ) : null}
-      <div data-slot="mobile-composer-row" className="flex items-end gap-space-2">
+      <div data-slot="mobile-composer-row" className="flex items-center gap-space-2">
         <label htmlFor={`${id}-reply`} className="sr-only">
           {`Reply to ${message.name}`}
         </label>

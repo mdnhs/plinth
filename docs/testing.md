@@ -285,6 +285,22 @@ The hero's status pill text differs from Figma's sample ("Currently at Kestrel L
 | Overview attention row (`90:1188`), event (`90:1273`) | `iconBudget` 20 / 12 | within / 18 (20) | the unread messages row is first in the card (`priority` 10), so its action is the Primary "Reply" as drawn |
 | Sidebar item (`89:1000`, badge 2) | `iconBudget` 16 | within | |
 
+## Messages admin mobile (Messages plan Task 5, 2026-12-08)
+
+`e2e/admin/messages-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop spec, the browser clock frozen as there. Baselines are hosted-MCP 1x exports in `e2e/figma-baseline/mobile-390/messages-mobile-*.png` of the sub-frames of `109:5175` (search, filter, the two-row list, hint) and `109:5263` (sender, message card, actions, composer); the app bar `109:5264` and the tab bar `107:4843` are cut with the manifest `crop` (`[0, 39, 390, 57]`, `[0, 0, 390, 67]`, as the design-system bars). Touch is CDP `Input.dispatchTouchEvent`; the keyboard is emulated by shrinking the page's own viewport. Strict Light and Dark; visual Light. Strict only: the delete bottom sheet, the topic picker sheet, the empty state in the card look; the Undo toast is asserted above the tab bar.
+
+| Subject (node) | Option | Measured / budget | Why |
+|---|---|---|---|
+| Search (`109:5209`), filter (`116:5467`), hint (`109:5244`) | `iconBudget` 12 / none / 12 | within | |
+| List (`109:5221`) | `cornerCap` 28, `extraBudget` 60 | within | card corners; tag strokes follow label widths |
+| Tab bar (`107:4843`, badge 2) | `iconBudget` 28; the unread badge masked | within | the badge's 2px ring anti-aliases past the corner cap of its 9px radius (22 on one band); the badge is pinned by the strict layer |
+| App bar (`109:5264`) | `iconBudget` 20; the trailing Delete masked | within | the instance overrides its row's right padding to 12 (the component `107:4768`, which the shared bar follows, has 6) |
+| Sender (`109:5281`) | `iconBudget` 12, `extraBudget` 60 | 59 beyond | the name and email widths move the New badge and the copy icon |
+| Meta (`109:5295`) | no pixel layer | 20 to 35 per pill corner band (cap 26) | each pill follows its label's fractional width; the chip box is strict |
+| Message card (`109:5302`) | `cornerCap` 28 | within | |
+| Actions (`109:5305`) | `iconBudget` 16, `cornerCap` 28, `extraBudget` 40 | 37 beyond | each icon is centred with its label, so it sits on a half pixel |
+| Composer (`109:5250`) | `iconBudget` 16, `extraBudget` 60; two 30px bottom corners masked | within | the export is clipped by the device frame's 28px bottom corners |
+
 ## Tech stack admin mobile (Tech stack plan Task 5, 2026-12-08)
 
 `e2e/admin/tech-stack-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop spec. Only the mobile Content row `108:4961` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-tech-stack.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The page is undrawn (OD-183): the compact banner, the group cards and tiles at 358, the hint, Add group, the Display card, the actions sheet (the `108:5278` values of `mobile-experience.figma.ts`), the bottom-sheet editor and the group dialogs as bottom sheets are strict only, in Light and Dark (values in `mobile-tech-stack.figma.ts`). Touch is CDP `Input.dispatchTouchEvent`; the keyboard is emulated by shrinking the test page's own viewport. The Content row test saves the unchanged group order once first: the fixture rows are written straight to the database, so the cached nav count is revalidated through the API.

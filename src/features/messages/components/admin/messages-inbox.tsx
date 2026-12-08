@@ -113,6 +113,11 @@ export function MessagesInbox({
   const [, setDraftTick] = useState(0);
   const pathname = usePathname();
   const isDesktop = useIsDesktop();
+  // Read by the queued writes: on mobile a message that leaves (done, deleted) returns to the list, not the next one.
+  const desktop = useRef(isDesktop);
+  useEffect(() => {
+    desktop.current = isDesktop;
+  }, [isDesktop]);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const focusAfterClose = useRef<string | null>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -286,10 +291,12 @@ export function MessagesInbox({
           const stillOpen = isCurrent(message.id);
           // Only when the written message is still the open one: a queued write never steals the owner's newer pick.
           if (result.left && !quiet && stillOpen) {
-            // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054).
-            pendingFocus.current = result.next;
+            // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054);
+            // on mobile the detail closes back to the list (MSG-066).
+            const next = desktop.current ? result.next : null;
+            pendingFocus.current = next;
             setOpen(null);
-            goTo(result.next);
+            goTo(next);
           }
           router.refresh();
           return;
@@ -464,10 +471,12 @@ export function MessagesInbox({
         setConfirming(false);
         // The selection moves on only while the deleted message is still the owner's pick (URL and detail).
         if (isCurrent(message.id)) {
-          focusAfterClose.current = result.next;
-          pendingFocus.current = result.next;
+          // Desktop selects the next row; mobile returns to the list, where the Undo toast shows (MSG-066).
+          const next = desktop.current ? result.next : null;
+          focusAfterClose.current = next;
+          pendingFocus.current = next;
           setOpen(null);
-          goTo(result.next);
+          goTo(next);
         }
         toast({
           type: "success",
@@ -637,6 +646,8 @@ export function MessagesInbox({
       </div>
 
       <div ref={mobileRoot} className="flex flex-col lg:hidden">
+        {/* The mobile app bar shows the title; the page keeps its level-one heading for assistive tech. */}
+        <h1 className="sr-only">Messages</h1>
         <div className={showMobileDetail ? "hidden" : "contents"}>
           <MobileMessages
             items={items}
