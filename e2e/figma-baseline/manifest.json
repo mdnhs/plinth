@@ -1266,6 +1266,30 @@
     "crop": [0, 6058, 390, 640]
   },
   {
+    "name": "testimonials-home-section",
+    "nodeId": "2062:5743",
+    "project": "desktop-1920",
+    "crop": [0, 3105, 1920, 471]
+  },
+  {
+    "name": "testimonials-home-section",
+    "nodeId": "2062:5744",
+    "project": "desktop-1440",
+    "crop": [0, 3105, 1440, 471]
+  },
+  {
+    "name": "testimonials-home-section",
+    "nodeId": "65:2569",
+    "project": "tablet-768",
+    "crop": [0, 3147, 768, 647]
+  },
+  {
+    "name": "testimonials-home-section",
+    "nodeId": "2062:6940",
+    "project": "mobile-390",
+    "crop": [0, 4744, 390, 886]
+  },
+  {
     "name": "tech-stack-header",
     "nodeId": "97:2780",
     "project": "desktop-1440"

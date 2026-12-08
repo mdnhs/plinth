@@ -69,6 +69,12 @@ export {
   type TestimonialOverviewDeps,
 } from "./server/overview";
 export type { TestimonialFailure, TestimonialIssue } from "./server/errors";
+export { getTestimonialsHome } from "./server/home";
+export {
+  TestimonialsSection,
+  type TestimonialsSectionProps,
+} from "./components/public/testimonials-section";
+export { QuoteCard, type QuoteCardProps } from "./components/public/quote-card";
 export { visibleTestimonials } from "./lib/visibility";
 export {
   avatarTint,

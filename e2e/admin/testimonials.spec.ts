@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { QuoteDownIcon } from "@hugeicons/core-free-icons";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import {
   expect,
@@ -474,6 +474,69 @@ test("[TST-032] with no testimonials the card is the first-run empty state (stri
   );
   await empty.getByRole("button", { name: "Add testimonial" }).click();
   await expect(page.getByRole("dialog", { name: "Add testimonial" })).toBeVisible();
+  await context.close();
+});
+
+test("[TST-032] a failed read shows the admin error boundary (with Retry) inside the shell; the page loads again once the read works", async ({
+  browser,
+}) => {
+  // The order table is renamed on the test branch for this test only, so the uncached admin read throws (the public
+  // read never touches it, so `/` keeps its testimonials). `restore` (also run by `finally`) renames it back.
+  await resetTestimonials(db!);
+  await db!.execute(sql`alter table testimonials_order rename to testimonials_order_e2e_off`);
+  let restored = false;
+  const restore = async () => {
+    if (restored) return;
+    restored = true;
+    await db!.execute(sql`alter table testimonials_order_e2e_off rename to testimonials_order`);
+  };
+  try {
+    const { context, page } = await openPage(browser, "/admin/testimonials");
+    const boundary = page.getByText("Couldn't load this page");
+    await expect(boundary).toBeVisible();
+    await expect(
+      page.getByText("Something went wrong while reading the latest data. Try again in a moment."),
+    ).toBeVisible();
+    // Inside the shell: the sidebar is still there, the list is not.
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expect(page.locator('[data-slot="testimonials-list-card"]')).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    await restore();
+    await page.getByRole("button", { name: "Retry" }).click();
+    // reset() re-renders the segment; a refresh makes the server read again.
+    await expect(async () => {
+      if (await boundary.isVisible()) await page.reload();
+      await expect(page.locator('[data-slot="testimonials-list-card"]')).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 20_000 });
+    await context.close();
+  } finally {
+    await restore();
+  }
+});
+
+test("[TST-025] the Sections page lists the Testimonials row with its switch and Edit link", async ({
+  browser,
+}) => {
+  await resetLayout(db!);
+  const { context, page } = await openPage(browser, "/admin/sections");
+  const row = page
+    .locator('[data-slot="section-row"][data-section="testimonials"]')
+    .filter({ visible: true });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Testimonials");
+  await expect(row.getByRole("switch")).toBeChecked();
+  await expect(row.getByRole("link", { name: /Edit/ })).toHaveAttribute(
+    "href",
+    "/admin/testimonials",
+  );
+  // The default layout puts it right after Projects (OD-229).
+  const order = await page
+    .locator('[data-slot="section-row"]')
+    .filter({ visible: true })
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-section")));
+  expect(order.indexOf("testimonials")).toBe(order.indexOf("projects") + 1);
   await context.close();
 });
 

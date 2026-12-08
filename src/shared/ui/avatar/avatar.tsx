@@ -14,6 +14,8 @@ type AvatarProps = {
   tint?: AvatarTint;
   /** Shown instead of `initialsOf(name)` when not blank (TST-009). */
   initials?: string;
+  /** The generated variant widths of a remote (R2) picture; default the profile avatar's `-w128|256|512`. */
+  widths?: readonly number[];
 };
 
 export type AvatarTint = "brand" | "warning" | "muted";
@@ -54,7 +56,7 @@ const sizes: Record<AvatarSize, string> = {
  * letters inside are presentational. When the person's name is printed next to the avatar, hide the avatar
  * from assistive tech at the call site (`aria-hidden`) so the name is not read twice.
  */
-export function Avatar({ src, name, size, tint = "brand", initials }: AvatarProps) {
+export function Avatar({ src, name, size, tint = "brand", initials, widths }: AvatarProps) {
   // An empty name must not give an empty accessible name: "?" initials and the generic name "Avatar".
   const label = name.trim() || "Avatar";
   return (
@@ -79,6 +81,7 @@ export function Avatar({ src, name, size, tint = "brand", initials }: AvatarProp
             // Remote (R2) pictures need the variant loader, which only a client component may hold.
             <R2Image
               src={src.src}
+              widths={widths}
               width={src.width}
               height={src.height}
               alt=""

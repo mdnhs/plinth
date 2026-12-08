@@ -251,6 +251,15 @@ generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
 | `GET /api/tech-stack` | public (`s-maxage=60`) | `src/features/tech-stack` |
 | `GET /api/admin/tech-stack`, `POST /groups`, `PUT /groups/order`, `PUT|DELETE /groups/:id`, `PUT /groups/:id/order`, `POST /technologies`, `GET|PUT|DELETE /technologies/:id`, `PUT /settings`, `POST /media/process` | owner, 64 KB body | `src/features/tech-stack` |
 
+## Testimonials slice map (2026-12-08 plan)
+
+**Testimonials (`src/server/db/schema/testimonials.ts`, `src/features/testimonials`).** One table `testimonials` (quote, name, role, company, initials override, optional photo key and its `-w128|256` variants, `visible`, `position`, per-row `version`) and the single-row `testimonials_order` (the order version). No draft, no slug, no rating: Save publishes (OD-225). One tag `testimonials`; every public surface (the cached `getVisibleTestimonials()`, `GET /api/testimonials`, the home section, the Sections summary, the nav count, the mobile Content row line and the Overview stats and checklist) goes through `lib/visibility.ts` (TST-008); the Overview activity lists saves of hidden testimonials too (owner history, admin only, TST-077). The home section (`TestimonialsSection` / `QuoteCard`, server components, no client island; a `ul` grid of one, two from md and three from lg columns, an odd last card spanning both columns at md) reads `getTestimonialsHome()`, a cached read (tags `testimonials`, `site-settings`) returning the same `testimonialListPayload` as the API, so page and API cannot drift (TST-022). A photo renders through the shared `Avatar` with the logo widths (`widths={LOGO_WIDTHS}`, so the srcset holds only the stored `-w128` and `-w256`). **Not in any menu:** `SECTION_META.testimonials.inNav` is `false` (OD-230), so `navbarSectionsOf` leaves it out of the navbar and the mobile menu (and any later footer menu built from the same list); the `#testimonials` anchor stays. No JSON-LD, no sitemap source, no SEO rule (OD-234). `/` stays static (`scripts/check-prod-routes.mjs`). **No routes:** `/testimonials` and `/testimonials/<anything>` are Next's 404; Testimonials adds no proxy matcher, no route-status read and no `opengraph-image`.
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/testimonials` | public (`s-maxage=60`) | `src/features/testimonials` |
+| `GET|POST /api/admin/testimonials`, `GET|PUT|DELETE /:id`, `PUT /order`, `POST /media/process` | owner, 64 KB body | `src/features/testimonials` |
+
 ## Known gaps
 
 - **Orphaned uploads (Experience).** A photo, logo or share image is uploaded to R2 and processed as soon as it is picked, before the role is saved. If the owner then removes the tile, discards the edits, leaves without saving or the save fails, the uploaded original and its WebP variants stay in the bucket with no row referencing them. Delete (EXP-005) only removes keys a saved draft or published snapshot references. There is no sweep yet; a later cleanup job can list `uploads/` keys older than a day that no profile, role or settings row references and delete them.

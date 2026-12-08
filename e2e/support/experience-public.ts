@@ -21,6 +21,7 @@ import {
   projectSlugRedirect,
   siteSettings,
   techStackGroups,
+  testimonials,
   user,
   type ExperienceSnapshotRow,
 } from "../../src/server/db/schema";
@@ -357,6 +358,8 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await db.delete(education);
   // The sample tech stack would add a Tech Stack section (its technologies cascade with the groups).
   await db.delete(techStackGroups);
+  // The sample testimonials would add a Testimonials section (TST-060): these specs compare their own section only.
+  await db.delete(testimonials);
   const now = new Date();
   for (const [position, role] of roles.entries()) {
     await db.insert(experience).values({
@@ -382,6 +385,7 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await revalidateProjectsOrder(api);
   await revalidateEducationOrder(api);
   await revalidateTechStack(api);
+  await revalidateTestimonials(api);
 }
 
 /** Saves the (empty) education order: revalidates the `education` tag after the rows were removed. */
@@ -407,6 +411,20 @@ export async function revalidateTechStack(api: APIRequestContext) {
     data: { ids: stack.groups.map((g) => g.id), version: stack.groupsVersion },
   });
   expect(res.ok(), `PUT /api/admin/tech-stack/groups/order: ${res.status()}`).toBe(true);
+}
+
+/**
+ * Saves the current (usually empty) testimonials order: revalidates the `testimonials` tag after the rows were deleted
+ * straight from the database, so a cached `/` drops its Testimonials section (TST-060).
+ */
+export async function revalidateTestimonials(api: APIRequestContext) {
+  const got = await api.get(`${prodOrigin}/api/admin/testimonials`);
+  expect(got.ok(), `GET /api/admin/testimonials: ${got.status()} ${await got.text()}`).toBe(true);
+  const list = (await got.json()) as { items: { id: string }[]; orderVersion: number };
+  const res = await api.put(`${prodOrigin}/api/admin/testimonials/order`, {
+    data: { ids: list.items.map((i) => i.id), version: list.orderVersion },
+  });
+  expect(res.ok(), `PUT /api/admin/testimonials/order: ${res.status()}`).toBe(true);
 }
 
 /** Saves the (empty) projects order: revalidates the `projects` tag after the rows were removed. */

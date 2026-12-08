@@ -764,6 +764,24 @@ test("[TST-052] the mobile Content list ends with the Testimonials row in the 10
   await context.close();
 });
 
+test("[TST-025] the mobile Site tab lists the Testimonials row with its handle and switch, after Projects", async ({
+  browser,
+}) => {
+  await resetLayout(db!);
+  const { context, page } = await openPage(browser, "/admin/site");
+  const row = page.locator('[data-slot="mobile-section-row"][data-section="testimonials"]');
+  await expect(row).toBeVisible();
+  await expect(row.getByRole("button", { name: "Reorder Testimonials" })).toBeVisible();
+  await expect(
+    row.getByRole("switch", { name: "Show Testimonials on the homepage" }),
+  ).toBeChecked();
+  const order = await page
+    .locator('[data-slot="mobile-section-row"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-section")));
+  expect(order.indexOf("testimonials")).toBe(order.indexOf("projects") + 1);
+  await context.close();
+});
+
 test("[TST-076] the mobile Site row 'Testimonials' matches Figma 109:5460 (strict Light/Dark)", async ({
   browser,
 }) => {

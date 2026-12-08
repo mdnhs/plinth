@@ -11,6 +11,7 @@ import {
   project,
   projectSlugRedirect,
   techStackGroups,
+  testimonials,
   user,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
@@ -61,6 +62,8 @@ test.beforeAll(async ({ playwright }) => {
     await db.delete(project);
     // The sample tech stack would add a Tech Stack section: this spec expects Experience only.
     await db.delete(techStackGroups);
+    // The sample testimonials would add a Testimonials section: this spec expects Experience only.
+    await db.delete(testimonials);
     // `/` is prerendered at build time from whatever the branch held then: publish through the admin API so the
     // profile cache tag is revalidated and `/` shows the seeded profile.
     const auth = createAuth({
@@ -109,6 +112,15 @@ test.beforeAll(async ({ playwright }) => {
         },
       });
       expect(stackOrder.status(), "PUT /api/admin/tech-stack/groups/order").toBe(200);
+      // And the testimonials tag after the rows were removed (saving the order does, TST-064).
+      const quotes = await (
+        await api.get(`${prodOrigin}/api/admin/testimonials`, { headers })
+      ).json();
+      const quotesOrder = await api.put(`${prodOrigin}/api/admin/testimonials/order`, {
+        headers,
+        data: { ids: [], version: quotes.orderVersion },
+      });
+      expect(quotesOrder.status(), "PUT /api/admin/testimonials/order").toBe(200);
     } finally {
       await api.dispose();
       await db.delete(user).where(eq(user.id, owner.id));

@@ -5,7 +5,7 @@ import {
   techUndrawnFigma,
   type Width,
 } from "../../src/features/tech-stack/components/public/tech-stack-public.figma";
-import { education } from "../../src/server/db/schema";
+import { education, testimonials } from "../../src/server/db/schema";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { figmaEducation } from "../support/education-public";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -18,6 +18,7 @@ import {
   openFixture,
   revalidateEducationOrder,
   revalidateExperience,
+  revalidateTestimonials,
   setPageTheme,
   stripeMasks,
   type PublicFixture,
@@ -261,9 +262,12 @@ test("[TEC-060] the Tech Stack section renders at its layout position and the na
   // The sample roles, projects and education entry fill their tables again (the stack is kept: the sample adds its
   // own only to an empty table), so the section sits among the others.
   await seedSample(db);
+  // The sample testimonials are left out: this test compares Experience, Projects, Stack and Education.
+  await fx!.db.delete(testimonials);
   await revalidateExperience(api);
   await revalidateProjects(api);
   await revalidateEducationOrder(api);
+  await revalidateTestimonials(api);
   await openHome(page);
   const order = () =>
     page.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.id));

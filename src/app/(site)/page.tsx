@@ -21,6 +21,7 @@ import {
 import { buildMetadata, JsonLd } from "@/features/seo";
 import { getTechStackHome, TechStackSection } from "@/features/tech-stack";
 import { getSiteSettings } from "@/features/site-settings";
+import { getTestimonialsHome, TestimonialsSection } from "@/features/testimonials";
 import type { ThemeAccent } from "@/shared/lib/theme";
 
 export async function generateMetadata() {
@@ -42,10 +43,11 @@ async function layoutSections(
   sections: SectionConfig[],
   education: EducationHomeView,
 ): Promise<RenderedSection[]> {
-  const [timeline, projects, stack] = await Promise.all([
+  const [timeline, projects, stack, testimonials] = await Promise.all([
     getExperienceTimeline(),
     getHomeProjects(),
     getTechStackHome(),
+    getTestimonialsHome(),
   ]);
   const rendered: RenderedSection[] = [];
   for (const section of sections) {
@@ -93,6 +95,25 @@ async function layoutSections(
         id: "stack",
         label: navLabelOf(SECTION_META.stack),
         node: <TechStackSection key="stack" stack={stack} title={title} intro={section.intro} />,
+      });
+    }
+    if (section.type === "testimonials" && testimonials.length > 0) {
+      // TST-060: only visible testimonials (TST-008); title and intro from the layout (OD-104). `inNav: false`
+      // (TST-027, OD-230): `navbarSectionsOf` leaves it out of the navbar, the mobile menu and the footer; the
+      // `#testimonials` anchor stays. No JSON-LD (TST-075, OD-234).
+      const title = section.title ?? SECTION_META.testimonials.label;
+      rendered.push({
+        type: "testimonials",
+        id: "testimonials",
+        label: navLabelOf(SECTION_META.testimonials),
+        node: (
+          <TestimonialsSection
+            key="testimonials"
+            items={testimonials}
+            title={title}
+            intro={section.intro}
+          />
+        ),
       });
     }
     if (section.type === "education" && education.items.length > 0) {
