@@ -27,6 +27,8 @@ const dbLock = e2eDbLock(testUrl);
 let fx: PublicFixture | undefined;
 let notReady: string | undefined;
 
+/** The footer's copyright year: the current UTC year at render (PGS-065). */
+const YEAR = new Date().getUTCFullYear();
 const once = (info: TestInfo) =>
   test.skip(info.project.name !== "desktop-1440", "data rule, once at 1440");
 
@@ -87,7 +89,7 @@ test("[PGS-114] a body edit, a Terms hide, a footer copyright change and a secti
   expect(await legalLinks(page)).toContain("Terms");
   expect(await footerLinks(home)).toContain("Education");
   const beforeCopyright = await copyright(page);
-  expect(beforeCopyright).toBe("© 2026 Alex Rivera.");
+  expect(beforeCopyright).toBe(`© ${YEAR} Alex Rivera.`);
 
   // 1. A body edit on Privacy.
   const marker = `Updated policy paragraph ${Date.now()}.`;
@@ -112,8 +114,8 @@ test("[PGS-114] a body edit, a Terms hide, a footer copyright change and a secti
 
   // 3. The footer copyright changes on both pages.
   await saveFooter(api, { ...PUBLIC_FOOTER, copyrightHolder: "Rivera Studio" });
-  await reloadUntil(page, "/privacy", () => copyright(page), "© 2026 Rivera Studio.");
-  await reloadUntil(home, "/", () => copyright(home), "© 2026 Rivera Studio.");
+  await reloadUntil(page, "/privacy", () => copyright(page), `© ${YEAR} Rivera Studio.`);
+  await reloadUntil(home, "/", () => copyright(home), `© ${YEAR} Rivera Studio.`);
 
   // 4. A homepage section hidden: its footer menu link leaves both pages.
   await setSectionVisible(api, "education", false);

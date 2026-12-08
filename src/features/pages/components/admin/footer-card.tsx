@@ -214,7 +214,6 @@ export function FooterCard({
           </span>
           <p
             aria-labelledby="pages-footer-preview-label"
-            aria-live="polite"
             data-slot="pages-footer-preview"
             data-testid="pages-footer-preview-text"
             className="rounded-lg border border-border bg-surface-subtle px-space-3 py-space-2-5 text-mono-small leading-4 break-words text-muted-foreground"

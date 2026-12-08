@@ -5,7 +5,7 @@ import { axe } from "vitest-axe";
 import { LeaveDialog, useUnsavedChanges } from "@/features/admin-shell/client";
 import { Toaster } from "@/shared/ui/toast";
 import { TooltipProvider } from "@/shared/ui/tooltip";
-import { PageEditor } from "../components/admin/page-editor";
+import { BACK_GUARD, PageEditor } from "../components/admin/page-editor";
 import { PagesAdmin } from "../components/admin/pages-admin";
 import type { AdminPage, AdminPagesOverview } from "../schemas/pages";
 
@@ -171,6 +171,72 @@ describe("Pages admin components", () => {
       dirtyCount: 2,
       noun: "page",
     });
+  });
+
+  it("[PGS-035] edit, save, edit again keeps one Back guard; Discard changes then really goes back", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      json({ page: page({ title: "Privacy 2", version: 3 }) }),
+    ) as unknown as typeof fetch;
+    // Earlier tests leave a guard entry behind in this jsdom window: start from a plain entry.
+    window.history.replaceState(null, "", "/admin/pages/privacy");
+    const push = vi.spyOn(window.history, "pushState");
+    wrap(<PageEditor page={page()} storage={{ configured: true, mediaBaseUrl: null }} />);
+    fireEvent.change(screen.getByLabelText("Title", { exact: true }), {
+      target: { value: "Privacy 2" },
+    });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(window.history.state?.[BACK_GUARD]).toBe(true);
+    fireEvent.click(saveButton());
+    expect(await screen.findByText("Page saved")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Intro"), { target: { value: "Edited again" } });
+    expect(push).toHaveBeenCalledTimes(1);
+
+    // Browser Back leaves the guard entry: the leave dialog opens on the same page.
+    window.history.back();
+    expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
+    expect(window.history.state?.[BACK_GUARD]).toBeFalsy();
+    const back = vi.spyOn(window.history, "back");
+    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it("[PGS-111] every switch and the editor are described by their captions, helpers and errors", () => {
+    wrap(
+      <PageEditor
+        page={page({
+          key: "about",
+          options: { showExperience: true, showEducation: true, showStack: true },
+        })}
+        storage={{ configured: true, mediaBaseUrl: null }}
+      />,
+    );
+    expect(screen.getByRole("switch", { name: "Show on site" })).toHaveAccessibleDescription(
+      "Visitors can open this page and find it in the footer.",
+    );
+    expect(screen.getByRole("switch", { name: "Show in Google" })).toHaveAccessibleDescription(
+      "Let search engines list this page.",
+    );
+    expect(screen.getByRole("switch", { name: "Education" })).toHaveAccessibleDescription(
+      "The Education section from your homepage.",
+    );
+    fireEvent.change(screen.getByLabelText("Intro"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Text" }));
+    expect(screen.getByLabelText("Meta title")).toHaveAccessibleDescription(
+      "Shown as the blue link in Google. Aim for under 60.",
+    );
+  });
+
+  it("[PGS-111] a legal page's Show on site is described by its caption, error and last-updated lines", () => {
+    wrap(
+      <PageEditor
+        page={page({ body: null, visible: true, public: false, status: "empty" })}
+        storage={{ configured: true, mediaBaseUrl: null }}
+      />,
+    );
+    expect(screen.getByRole("switch", { name: "Show on site" })).toHaveAccessibleDescription(
+      "Visitors can open this page and find it in the footer. Add the policy text before showing this page. Last updated · Nov 24, 2026 Changes to the title, intro or text update this date.",
+    );
   });
 
   it("[PGS-036] the Not found editor previews the drawn copy until a field is filled", () => {

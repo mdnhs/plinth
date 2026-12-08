@@ -46,6 +46,8 @@ export type PageEditorProps = {
 };
 
 const SAVE = { label: "Save changes", busyLabel: "Saving…" } as const;
+/** The `history.state` key of the editor's browser-Back guard entry (PGS-035). */
+export const BACK_GUARD = "__pagesBackGuard";
 const FIELD_ORDER = ["title", "intro", "body", "visible", "metaTitle", "metaDescription"];
 
 /**
@@ -98,15 +100,22 @@ export function PageEditor({ page, storage, contactHref = null }: PageEditorProp
     }
   }, [discardVersion, baseline]);
 
-  // The browser Back asks first (PGS-035): while the form is dirty an extra history entry of this page sits on top,
-  // so Back lands on this page again and opens the leave dialog; "Discard changes" then goes back for real. (After a
-  // save the extra entry stays: one more Back press stays on the editor.)
+  // The browser Back asks first (PGS-035): while the form is dirty one guard entry of this page (marked in
+  // `history.state`) sits on top, so Back lands on this page again and opens the leave dialog; "Keep editing" puts the
+  // guard back, "Discard changes" goes back for real. A guard entry is pushed only when none is current, so edit, save,
+  // edit again keeps one guard. (After a save the guard stays: one more Back press stays on the editor.)
   useEffect(() => {
     if (!isDirty) return;
-    window.history.pushState(window.history.state, "", window.location.href);
+    const pushGuard = () =>
+      window.history.pushState(
+        { ...(window.history.state ?? {}), [BACK_GUARD]: true },
+        "",
+        window.location.href,
+      );
+    if (!window.history.state?.[BACK_GUARD]) pushGuard();
     let leaving = false;
     const onPop = () => {
-      if (leaving) return;
+      if (leaving || window.history.state?.[BACK_GUARD]) return;
       void useUnsavedChanges
         .getState()
         .confirmLeave()
@@ -115,7 +124,7 @@ export function PageEditor({ page, storage, contactHref = null }: PageEditorProp
             leaving = true;
             window.history.back();
           } else {
-            window.history.pushState(window.history.state, "", window.location.href);
+            pushGuard();
           }
         });
     };

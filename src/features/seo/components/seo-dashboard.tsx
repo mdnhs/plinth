@@ -233,7 +233,7 @@ export function SeoDashboard({
     if (!target || savingPath) return;
     setPageIndexed((prev) => ({ ...prev, [page.path]: indexed }));
     setSavingPath(page.path);
-    const res = await adminFetch(target.href, {
+    const res = await adminFetch<{ page: { version: number } }>(target.href, {
       method: "PUT",
       json: { indexed, version: target.version },
     });
@@ -251,6 +251,18 @@ export function SeoDashboard({
     }
     const fresh = await adminFetch<SeoDashboardData>("/api/admin/seo");
     if (fresh.ok) setData(fresh.data);
+    else if (res.ok) {
+      // Saved, but the card could not reload: the row keeps the saved value and the new version.
+      const version = res.data.page.version;
+      setData((prev) => ({
+        ...prev,
+        pages: prev.pages.map((row) =>
+          row.path === page.path && row.indexedSwitch
+            ? { ...row, indexed, indexedSwitch: { ...row.indexedSwitch, version } }
+            : row,
+        ),
+      }));
+    }
     clear();
     setSavingPath(null);
     if (res.ok) {
@@ -653,7 +665,7 @@ export function SeoDashboard({
                       key={page.path}
                       data-slot="seo-page-row"
                       data-path={page.path}
-                      className="border-b border-border"
+                      className="border-b border-border last:border-b-0"
                     >
                       <td className="py-space-3 pr-space-2 pl-space-6">
                         <div className="flex min-w-px flex-col gap-0.5">

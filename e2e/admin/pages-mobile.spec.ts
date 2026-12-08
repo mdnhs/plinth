@@ -196,10 +196,9 @@ test("[PGS-051] the editor is one column with the Mobile Action Bar; the keyboar
   await expectNoHorizontalOverflow(page);
   // The rich text editor's mobile toolbar fits the column.
   const toolbar = page.locator('[data-slot="rich-text-toolbar"]').first();
-  if (await toolbar.count()) {
-    const tb = (await toolbar.boundingBox())!;
-    expect(tb.x + tb.width).toBeLessThanOrEqual(374);
-  }
+  await expect(toolbar).toBeVisible();
+  const tb = (await toolbar.boundingBox())!;
+  expect(tb.x + tb.width).toBeLessThanOrEqual(374);
 
   // Save from the action bar (PGS-034 rules).
   const save = bar(page).getByRole("button", { name: "Save changes" });

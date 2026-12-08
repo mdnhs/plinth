@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import {
   pageEditorFigma as ef,
@@ -44,6 +44,8 @@ const light: E2eTheme = { mode: "light", accent: "green" };
 const dark: E2eTheme = { mode: "dark", accent: "green" };
 const violet: E2eTheme = { mode: "light", accent: "violet" };
 const themes = [light, dark, violet];
+/** The footer's copyright year: the current UTC year at render (PGS-065). */
+const YEAR = new Date().getUTCFullYear();
 const only1440 = (info: TestInfo) =>
   test.skip(info.project.name !== "desktop-1440", "runs on desktop-1440");
 
@@ -220,12 +222,12 @@ test("[PGS-032] the Footer card saves, validates, shows the 409 alert, guards le
   await expect(card.getByLabel("Wordmark")).toHaveAttribute("placeholder", "Alex\nRivera");
   const preview = card.getByTestId("pages-footer-preview-text");
   await expect(preview).toHaveText(
-    "© 2026 Alex Rivera. · License · Privacy Policy · Terms · Back to top",
+    `© ${YEAR} Alex Rivera. · License · Privacy Policy · Terms · Back to top`,
   );
 
   // Live preview and validation.
   await card.getByLabel("Copyright name").fill("Rivera Studio");
-  await expect(preview).toContainText("© 2026 Rivera Studio.");
+  await expect(preview).toContainText(`© ${YEAR} Rivera Studio.`);
   await card.getByLabel("License URL").fill("ftp://nope");
   await card.getByLabel("License URL").blur();
   await expect(
@@ -397,9 +399,14 @@ test("[PGS-034] save success, 409 with Reload, offline and 401", async ({ browse
   );
   await ed.getByLabel("Intro").fill("Second save, same editor.");
   await save.click();
-  await expect(page.getByText("Page saved"))
-    .toHaveCount(2, { timeout: 10_000 })
-    .catch(() => {});
+  // The second save uses the version the first one answered (no 409): it is stored.
+  await expect
+    .poll(async () => {
+      const res = await fx!.api.get(`${prodOrigin}/api/admin/pages/privacy`);
+      return ((await res.json()) as { page: { intro: string } }).page.intro;
+    })
+    .toBe("Second save, same editor.");
+  await expect(page.locator('[data-slot="pages-editor-conflict"]')).toHaveCount(0);
   const fresh = await (await fx!.api.get(`${prodOrigin}/api/admin/pages/privacy`)).json();
   expect(fresh.page).toMatchObject({ title: "Privacy", intro: "Second save, same editor." });
 
@@ -492,6 +499,26 @@ test("[PGS-035] leaving a dirty editor asks with the field count (Back, sidebar,
   await context.close();
 });
 
+test("[PGS-035] edit, save, edit again: the browser Back asks once and Discard changes leaves the editor", async ({
+  browser,
+}) => {
+  const { context, page } = await open(browser, "/admin/pages");
+  await listReady(page);
+  await rows(page).filter({ hasText: "Terms" }).getByRole("link").first().click();
+  await editorReady(page, "Terms");
+  const ed = editor(page);
+  await ed.getByLabel("Title", { exact: true }).fill("Terms of use");
+  await saveBar(page).getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Page saved")).toBeVisible();
+  await ed.getByLabel("Intro").fill("Edited again.");
+  await page.goBack();
+  await expect(leaveDialog(page)).toContainText("You changed 1 field on this page.");
+  await leaveDialog(page).getByRole("button", { name: "Discard changes" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages$/);
+  await listReady(page);
+  await context.close();
+});
+
 test("[PGS-036] the Not found editor has one card and previews the 404 row (strict Light, Dark, violet)", async ({
   browser,
 }) => {
@@ -572,6 +599,40 @@ test("[PGS-037] the editor shows the skeleton while it loads; an unknown key is 
   );
   await expect(page.locator('[data-slot="pages-editor"]')).toHaveCount(0);
   await context.close();
+});
+
+test("[PGS-037] a failed read shows the admin error boundary inside the shell; Retry loads the page once the read works", async ({
+  browser,
+}) => {
+  // A column of `site_pages` is renamed on the test branch for this test only, so the uncached admin read throws (a
+  // missing table reads as the defaults, a broken one does not); it is renamed back in `finally`.
+  await fx!.db.execute(sql`alter table site_pages rename column intro to intro_e2e_off`);
+  let restored = false;
+  const restore = async () => {
+    if (restored) return;
+    restored = true;
+    await fx!.db.execute(sql`alter table site_pages rename column intro_e2e_off to intro`);
+  };
+  try {
+    const { context, page } = await open(browser, "/admin/pages");
+    const boundary = page.getByText("Couldn't load this page");
+    await expect(boundary).toBeVisible();
+    await expect(
+      page.getByText("Something went wrong while reading the latest data. Try again in a moment."),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Admin" })).toBeVisible();
+    await expect(rows(page)).toHaveCount(0);
+    await restore();
+    await page.getByRole("button", { name: "Retry" }).click();
+    // reset() re-renders the segment; a reload makes the server read again.
+    await expect(async () => {
+      if (await boundary.isVisible()) await page.reload();
+      await expect(rows(page)).toHaveCount(4, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await context.close();
+  } finally {
+    await restore();
+  }
 });
 
 // ----- SEO card -----
@@ -726,6 +787,24 @@ test("[PGS-111] axe: the list with the Footer card, the editors, the Not found e
   }
   // Every field has its label and its helper and error described (the counter is shown, not announced: the shared
   // Input / Textarea rule, it changes with every keystroke).
+  await page.goto(`${prodOrigin}/admin/pages/privacy`);
+  await editorReady(page, "Privacy Policy");
+  await expect(page.getByRole("switch", { name: "Show on site" })).toHaveAccessibleDescription(
+    /^Visitors can open this page and find it in the footer\. Last updated · .+ Changes to the title, intro or text update this date\.$/,
+  );
+  await expect(page.getByRole("switch", { name: "Show in Google" })).toHaveAccessibleDescription(
+    "Let search engines list this page.",
+  );
+  await expect(editor(page).getByLabel("Meta title")).toHaveAccessibleDescription(
+    "Shown as the blue link in Google. Aim for under 60.",
+  );
+  await page.goto(`${prodOrigin}/admin/pages/about`);
+  await editorReady(page, "About");
+  for (const name of ["Experience", "Education", "Tech stack"]) {
+    await expect(page.getByRole("switch", { name })).toHaveAccessibleDescription(
+      `The ${name} section from your homepage.`,
+    );
+  }
   await page.goto(`${prodOrigin}/admin/pages/privacy`);
   await editorReady(page, "Privacy Policy");
   const intro = editor(page).getByLabel("Intro");

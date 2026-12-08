@@ -136,4 +136,16 @@ describe("SEO Pages card rows of the pages", () => {
       }),
     ).toHaveAttribute("aria-checked", "true");
   });
+
+  it("[PGS-101] a save whose card refresh fails keeps the saved value", async () => {
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (url === "/api/admin/pages/about/indexed") return json({ page: { version: 5 } });
+      return json({ error: { code: "internal", message: "x" } }, 500);
+    }) as unknown as typeof fetch;
+    const row = renderDashboard(data([about]));
+    const toggle = within(row).getByRole("switch", { name: "Show About in Google" });
+    fireEvent.click(toggle);
+    expect(await screen.findByText("About hidden from Google")).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+  });
 });

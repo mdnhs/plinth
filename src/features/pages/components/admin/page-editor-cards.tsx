@@ -34,6 +34,7 @@ export function ContentCard({
   mediaBaseUrl: string | null;
   onUploadImage?: (file: File) => Promise<{ key: string; width: number; height: number }>;
 }) {
+  const bodyErrorId = useId();
   return (
     <EditorCard slotPrefix={SLOT} slot="pages-content-card" title="Content">
       <Input
@@ -61,9 +62,10 @@ export function ContentCard({
           placeholder="Write the page…"
           mediaBaseUrl={mediaBaseUrl}
           onUploadImage={onUploadImage}
+          describedBy={errors.body ? bodyErrorId : undefined}
         />
         {errors.body ? (
-          <p role="alert" className="text-caption leading-4 text-destructive">
+          <p id={bodyErrorId} role="alert" className="text-caption leading-4 text-destructive">
             {errors.body}
           </p>
         ) : null}
@@ -81,6 +83,7 @@ const ABOUT_SECTIONS = [
 /** About's "On this page" (PGS-033, PGS-080): one switch per section shown under the text. */
 export function OnThisPageCard({ value, update }: Pick<FieldProps, "value" | "update">) {
   const options = value.options ?? { showExperience: true, showEducation: true, showStack: true };
+  const idBase = useId();
   return (
     <EditorCard
       slotPrefix={SLOT}
@@ -94,10 +97,12 @@ export function OnThisPageCard({ value, update }: Pick<FieldProps, "value" | "up
           slotPrefix={SLOT}
           title={label}
           description={`The ${label} section from your homepage.`}
+          descriptionId={`${idBase}-${field}`}
         >
           <Switch
             label={label}
             labelHidden
+            describedBy={`${idBase}-${field}`}
             checked={options[field]}
             onCheckedChange={(checked) => update({ options: { ...options, [field]: checked } })}
           />
@@ -123,7 +128,9 @@ export function ShowOnSiteCard({
   contentUpdatedAt: string | null;
 }) {
   const errorId = useId();
+  const captionId = useId();
   const dateId = useId();
+  const dateHelperId = useId();
   const legal = pageKey === "privacy" || pageKey === "terms";
   return (
     <EditorCard slotPrefix={SLOT} slot="pages-visibility-card" title="Visibility">
@@ -131,12 +138,19 @@ export function ShowOnSiteCard({
         slotPrefix={SLOT}
         title="Show on site"
         description="Visitors can open this page and find it in the footer."
+        descriptionId={captionId}
       >
         <Switch
           label="Show on site"
           labelHidden
           checked={value.visible}
-          describedBy={error ? errorId : undefined}
+          describedBy={[
+            captionId,
+            error ? errorId : null,
+            legal ? `${dateId} ${dateHelperId}` : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
           invalid={Boolean(error)}
           onCheckedChange={(visible) => update({ visible })}
         />
@@ -160,7 +174,7 @@ export function ShowOnSiteCard({
           >
             {lastUpdatedLine(contentUpdatedAt)}
           </span>
-          <span className="text-caption leading-4 text-muted-foreground">
+          <span id={dateHelperId} className="text-caption leading-4 text-muted-foreground">
             Changes to the title, intro or text update this date.
           </span>
         </div>
@@ -194,6 +208,7 @@ function SeoMeter({ value, warn, slot }: { value: string; warn: number; slot: st
  * Google".
  */
 export function SearchSharingCard({ value, update, errors, validate }: FieldProps) {
+  const googleId = useId();
   const title = metaCount(value.metaTitle, PAGES_LIMITS.metaTitleWarn);
   const description = metaCount(value.metaDescription, PAGES_LIMITS.metaDescriptionWarn);
   return (
@@ -245,10 +260,12 @@ export function SearchSharingCard({ value, update, errors, validate }: FieldProp
         slotPrefix={SLOT}
         title="Show in Google"
         description="Let search engines list this page."
+        descriptionId={googleId}
       >
         <Switch
           label="Show in Google"
           labelHidden
+          describedBy={googleId}
           checked={value.indexed}
           onCheckedChange={(indexed) => update({ indexed })}
         />
