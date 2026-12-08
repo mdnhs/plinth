@@ -5,7 +5,8 @@ import {
   readAdminNavCounts,
 } from "@/features/admin-shell";
 import type { HomepageLayout, SectionConfig } from "@/features/sections";
-import { readSectionSummaries } from "@/features/sections";
+import { getRenderedSections, readSectionSummaries } from "@/features/sections";
+import { getContactHref } from "@/features/pages";
 import { buildSitemap } from "@/features/seo";
 import type { ContactPageView, LetsTalkContent } from "../schemas/contact-settings";
 import type { InboxMessageSummary } from "../schemas/messages";
@@ -163,6 +164,28 @@ describe("messages registrations", () => {
         readLayout: async () => layout({ visible: true }),
       }),
     ).toBe("/#contact");
+  });
+
+  it("[MSG-042] [MSG-044] the hooks register the contact link provider and the contact section presence", async () => {
+    const register = (letsTalk: LetsTalkContent, view: ContactPageView) =>
+      registerMessagesHooks({
+        readUnreadCount: async () => 0,
+        readLetsTalk: async () => letsTalk,
+        readContactPage: async () => view,
+        readLayout: async () => layout({ visible: true }),
+      });
+    const contactRendered = async () =>
+      (await getRenderedSections({ readLayout: async () => layout({ visible: true }) })).some(
+        (section) => section.id === "contact",
+      );
+    register(content(), page());
+    expect(await getContactHref()).toBe("/contact");
+    expect(await contactRendered()).toBe(true);
+    register(content(), page({ visible: false }));
+    expect(await getContactHref()).toBe("/#contact");
+    register(EMPTY, page({ visible: false, content: EMPTY }));
+    expect(await getContactHref()).toBeNull();
+    expect(await contactRendered()).toBe(false);
   });
 
   it("[MSG-011] the link provider consumer: a visible page or section without content is no link", () => {

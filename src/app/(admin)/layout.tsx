@@ -59,4 +59,3 @@ export default async function AdminRootLayout({ children }: { children: ReactNod
     </html>
   );
 }
-

@@ -3,6 +3,7 @@ import { registerContactLink } from "@/features/pages";
 import {
   registerSectionPresence,
   registerSectionSummary,
+  type HomepageLayout,
   type SectionSummary,
 } from "@/features/sections";
 import { registerSitemapSource, type SitemapEntry } from "@/features/seo";
@@ -21,6 +22,8 @@ export type MessagesHookDeps = {
   readLetsTalk?: () => Promise<LetsTalkContent>;
   /** The Contact page view (default: the cached read with the same tags). */
   readContactPage?: () => Promise<ContactPageView>;
+  /** The homepage layout the contact link reads (default: the cached read tagged `homepage-layout`). */
+  readLayout?: () => Promise<HomepageLayout>;
   /** The admin Overview source's reads (MSG-085). */
   overview?: MessagesOverviewDeps;
 };
@@ -68,7 +71,7 @@ export function registerMessagesHooks(deps: MessagesHookDeps = {}): void {
   // Both read the cached reads tagged `contact`, `site-settings`, `profile` (and `homepage-layout` for the link), so
   // the cached footer and the home page pick up their tags (PGS-064).
   registerSectionPresence("contact", async () => contactSectionPresence(await readLetsTalk()));
-  registerContactLink(() => contactHref({ readContactPage }));
+  registerContactLink(() => contactHref({ readContactPage, readLayout: deps.readLayout }));
   // The page view is cached and tagged `contact`, so a settings save refreshes the sitemap too (MSG-008).
   registerSitemapSource(async () => contactSitemapEntries(await readContactPage()));
   registerMessagesOverview(deps.overview);

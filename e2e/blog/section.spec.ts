@@ -52,7 +52,7 @@ test("[BLG-060] the home page renders the Blog section at its layout position wi
 }) => {
   await openHome(page);
   const order = await page.evaluate(() =>
-    [...document.querySelectorAll("main > section")].map((s) => s.id),
+    [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
   );
   expect(order).toEqual(["hero", "blog"]);
   await expect(page.locator("section#blog")).toHaveClass(/scroll-mt-14/);

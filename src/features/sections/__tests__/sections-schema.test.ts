@@ -19,9 +19,10 @@ describe("sections layout schema", () => {
   });
 
   it("[SEC-001] [SEC-037] rejects duplicates, missing types, unknown types (hero, lets-talk), and extra fields", () => {
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: base.slice(0, base.length - 1), version: 1 }).success).toBe(
-      false,
-    );
+    expect(
+      homepageLayoutUpdateSchema.safeParse({ sections: base.slice(0, base.length - 1), version: 1 })
+        .success,
+    ).toBe(false);
     expect(
       homepageLayoutUpdateSchema.safeParse({
         sections: [...base.slice(0, base.length - 1), { type: "experience", visible: false }],
@@ -93,7 +94,9 @@ describe("the testimonials section type", () => {
     expect(homepageLayoutUpdateSchema.safeParse({ sections: all, version: 0 }).success).toBe(true);
     const without = base.filter((item) => item.type !== "testimonials");
     expect(without).toHaveLength(sectionTypes.length - 1);
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: without, version: 0 }).success).toBe(false);
+    expect(homepageLayoutUpdateSchema.safeParse({ sections: without, version: 0 }).success).toBe(
+      false,
+    );
     expect(
       homepageLayoutUpdateSchema.safeParse({
         sections: [...without, { type: "lets-talk", visible: true }],
@@ -136,13 +139,15 @@ describe("the contact section type", () => {
     expect(homepageLayoutUpdateSchema.safeParse({ sections: all, version: 0 }).success).toBe(true);
     const withoutContact = base.filter((item) => item.type !== "contact");
     expect(withoutContact).toHaveLength(sectionTypes.length - 1);
-    expect(homepageLayoutUpdateSchema.safeParse({ sections: withoutContact, version: 0 }).success).toBe(
-      false,
-    );
+    expect(
+      homepageLayoutUpdateSchema.safeParse({ sections: withoutContact, version: 0 }).success,
+    ).toBe(false);
   });
 
   it("[MSG-041] the default layout ends with contact, visible", () => {
     expect(HOMEPAGE_LAYOUT_DEFAULTS.at(-1)).toEqual({ type: "contact", visible: true });
-    expect(HOMEPAGE_LAYOUT_DEFAULTS.map((item) => item.type).sort()).toEqual([...sectionTypes].sort());
+    expect(HOMEPAGE_LAYOUT_DEFAULTS.map((item) => item.type).sort()).toEqual(
+      [...sectionTypes].sort(),
+    );
   });
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SECTION_META, isInNav, listIntroOf, navLabelOf, navbarSectionsOf } from "../lib/section-meta";
+import {
+  SECTION_META,
+  isInNav,
+  listIntroOf,
+  navLabelOf,
+  navbarSectionsOf,
+} from "../lib/section-meta";
 import { sectionTypes } from "../schemas/sections";
 
 describe("section nav label", () => {
@@ -68,7 +74,14 @@ describe("the contact section type", () => {
 
   it("[MSG-040] isInNav is false for contact and true for the existing section types", () => {
     expect(isInNav(SECTION_META.contact)).toBe(false);
-    for (const type of ["experience", "github", "projects", "stack", "education", "blog"] as const) {
+    for (const type of [
+      "experience",
+      "github",
+      "projects",
+      "stack",
+      "education",
+      "blog",
+    ] as const) {
       expect(isInNav(SECTION_META[type])).toBe(true);
     }
     expect(sectionTypes.filter((type) => !isInNav(SECTION_META[type]))).toContain("contact");

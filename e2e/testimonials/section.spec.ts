@@ -95,7 +95,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 
 const sectionOrder = (page: Page) =>
-  page.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.id));
+  page.evaluate(() => [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id));
 
 /** Reloads `/` until `read` answers `expected` (bounded): a skipped revalidation keeps the old page. */
 async function reloadUntil<T>(page: Page, read: () => Promise<T>, expected: T) {

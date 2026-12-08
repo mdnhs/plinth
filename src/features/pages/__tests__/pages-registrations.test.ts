@@ -348,12 +348,11 @@ describe("pages registrations", () => {
       footer: { wordmark: null, copyrightHolder: null, licenseLabel: null, licenseUrl: null },
       fullName: "Alex Rivera",
       siteTitle: "Site",
-      // `contact` (and `lets-talk` below) are not section types on this branch yet: the Messages lane adds `contact`.
       sections: [
         { id: "experience", label: "Experience" },
         { id: "contact", label: "Contact" },
         { id: "education", label: "Education" },
-      ] as unknown as RenderedSection[],
+      ] as RenderedSection[],
       public: { about: true, privacy: false, terms: false },
       year: 2026,
     };
@@ -366,16 +365,14 @@ describe("pages registrations", () => {
     ]);
     const ids = withProvider.links.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
-    // A provider pointing at a contact page also replaces a section linked at the same anchor.
-    const page = buildFooterView({
-      ...input,
-      sections: [
-        ...input.sections,
-        { id: "lets-talk", label: "Let's talk" } as unknown as RenderedSection,
-      ],
-      contactHref: "/#lets-talk",
-    });
-    expect(page.links.map((l) => l.id)).toEqual(["experience", "education", "about", "contact"]);
+    // The Contact page as the target: the rendered section is still left out, Contact is the page, once and last.
+    const page = buildFooterView({ ...input, contactHref: "/contact" });
+    expect(page.links.map((l) => [l.id, l.href])).toEqual([
+      ["experience", "/#experience"],
+      ["education", "/#education"],
+      ["about", "/about"],
+      ["contact", "/contact"],
+    ]);
     // Without a provider the footer has no Contact (PGS-064), even with the section rendered.
     expect(buildFooterView({ ...input, contactHref: null }).links.map((l) => l.id)).toEqual([
       "experience",

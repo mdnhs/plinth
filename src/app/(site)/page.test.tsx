@@ -73,7 +73,10 @@ vi.mock("@/features/sections", async (importOriginal) => {
   );
   real.registerSectionPresence("stack", async () => (await getTechStackHome()).groups.length > 0);
   real.registerSectionPresence("blog", async () => (await getBlogHome()).posts.length > 0);
-  real.registerSectionPresence("testimonials", async () => (await getTestimonialsHome()).length > 0);
+  real.registerSectionPresence(
+    "testimonials",
+    async () => (await getTestimonialsHome()).length > 0,
+  );
   real.registerSectionPresence("contact", async () => (await getLetsTalkHome()).visible);
   return {
     getHomepageLayout: () => getHomepageLayout(),
@@ -189,7 +192,10 @@ describe("public home page", () => {
   it("[MSG-070] the Let's Talk section renders last with the layout's title and intro while it has content; never in the navbar links", async () => {
     getPublishedProfile.mockResolvedValue({ fullName: "Alex Rivera" });
     getSiteSettings.mockResolvedValue(settings());
-    getTechStackHome.mockResolvedValue({ groups: [{ name: "G", technologies: [] }], display: DISPLAY });
+    getTechStackHome.mockResolvedValue({
+      groups: [{ name: "G", technologies: [] }],
+      display: DISPLAY,
+    });
     getLetsTalkHome.mockResolvedValue({ content: {}, visible: true });
     getHomepageLayout.mockResolvedValue(
       layout({ contact: { title: "Let's Talk", intro: "Have a role in mind?" } }),

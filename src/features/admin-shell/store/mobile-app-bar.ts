@@ -47,7 +47,7 @@ const store = create<MobileAppBarState>((set) => ({
   clearTrailing: (path) =>
     set((s) =>
       path === undefined || s.path === path ? { path: null, trailing: null, search: null } : s,
-  ),
+    ),
   detailPath: null,
   detail: null,
   setDetail: (path, detail) => set({ detailPath: path, detail }),

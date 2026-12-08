@@ -3,8 +3,9 @@ import { expect, test } from "../support/gallery-test";
 test("[DSN-008] icons render at 24px with currentColor stroke and 1.5 width", async ({ page }) => {
   await page.goto("/dev/components#icons");
   const items = page.locator("[data-icon]");
-  // The 45 Figma icons (64:919) plus the undrawn quote-down of the Testimonials sidebar item (OD-231).
-  expect(await items.count()).toBe(46);
+  // The 45 Figma icons (64:919) plus note-01 (the Blog empty state, `56:768`), loading-03 (the Let's Talk sending
+  // state, `60:391`) and the undrawn quote-down of the Testimonials sidebar item (OD-231): 48 (DSN-011).
+  expect(await items.count()).toBe(48);
   const data = await items.evaluateAll((els) =>
     els.map((el) => {
       const svg = el.querySelector("svg")!;
