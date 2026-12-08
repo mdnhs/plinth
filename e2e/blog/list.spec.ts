@@ -287,16 +287,34 @@ test("[BLG-067] the loading rows show while /blog loads after a client navigatio
   page,
 }, info) => {
   test.skip(widthOf(info) !== 1440, "once");
-  // Registered before the page loads: the link's prefetch of /blog is refused (prefetch off for this link: a finished
-  // prefetch of the static page would skip the loading state), and the navigation's own RSC answer is held so the
-  // loading boundary stays on screen until released.
+  // Registered before the page loads. The "View all posts" link keeps Next's default prefetch (the app is unchanged);
+  // the test refuses every prefetch of /blog instead (a finished prefetch of the static page would skip the loading
+  // state) and holds the navigation's own RSC answer, so the loading boundary stays on screen until released. Matched:
+  // `/blog?_rsc=…`, `/blog.rsc`, the Next 16 segment prefetches `/blog.segments/….segment.rsc`, and any /blog request
+  // sent with the `rsc` or a `next-router-*prefetch` header. The document request for /blog passes untouched.
   let release: () => void = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/\/blog(\.rsc|\?(.*&)?_rsc=)/, async (route) => {
-    if (route.request().headers()["next-router-prefetch"]) return route.abort();
-    await held;
-    await route.continue();
-  });
+  await page.route(
+    (url) => url.pathname === "/blog" || url.pathname.startsWith("/blog."),
+    async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const headers = request.headers();
+      const prefetch =
+        "next-router-prefetch" in headers ||
+        "next-router-segment-prefetch" in headers ||
+        url.pathname.startsWith("/blog.segments/");
+      const rsc =
+        prefetch ||
+        "rsc" in headers ||
+        url.searchParams.has("_rsc") ||
+        url.pathname.endsWith(".rsc");
+      if (!rsc) return route.continue();
+      if (prefetch) return route.abort();
+      await held;
+      await route.continue();
+    },
+  );
   await page.goto(`${prodOrigin}/`);
   await expect(page.locator("#blog")).toBeVisible();
   await page.locator("#blog").getByRole("link", { name: "View all posts" }).click();
