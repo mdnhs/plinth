@@ -76,4 +76,18 @@ describe("BlogPostRow", () => {
     expect(container.querySelector("[data-slot=thumbnail]")).toBeNull();
     expect(container.innerHTML).not.toContain("pr-[228px]");
   });
+
+  it("[BLG-062] the responsive row is stacked below 768 and one line each from 768, its preview only from 768", () => {
+    const { container } = render(
+      <BlogPostRow {...base} excerpt="Excerpt" thumbnail={thumbnail} variant="responsive" />,
+    );
+    expect(screen.getByRole("link").dataset.variant).toBe("responsive");
+    for (const el of [screen.getByRole("heading"), screen.getByText("Excerpt")]) {
+      expect(el.className).toContain("max-md:line-clamp-2");
+      expect(el.className).toContain("md:truncate");
+    }
+    const thumb = container.querySelector("[data-slot=thumbnail]") as HTMLElement;
+    expect(thumb.className).toContain("max-md:hidden");
+    expect(container.innerHTML).toContain("md:group-hover/row:pr-[228px]");
+  });
 });

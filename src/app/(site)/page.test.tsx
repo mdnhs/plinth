@@ -8,6 +8,7 @@ const getExperienceTimeline = vi.fn();
 const getHomepageLayout = vi.fn();
 const getHomeProjects = vi.fn();
 const getEducationHome = vi.fn();
+const getBlogHome = vi.fn();
 
 vi.mock("@/features/experience", () => ({
   getExperienceTimeline: () => getExperienceTimeline(),
@@ -26,6 +27,12 @@ vi.mock("@/features/projects", () => ({
   toProjectCardData: (p: { slug: string }) => ({ slug: p.slug }),
   ProjectsSection: (props: { title: string; intro?: string; projects: unknown[] }) => (
     <section data-testid="projects" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/blog", () => ({
+  getBlogHome: () => getBlogHome(),
+  BlogSection: (props: { title: string; intro?: string; posts: unknown[] }) => (
+    <section data-testid="blog" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/sections", async (importOriginal) => {
@@ -104,6 +111,8 @@ describe("public home page", () => {
     getHomeProjects.mockResolvedValue([]);
     getEducationHome.mockReset();
     getEducationHome.mockResolvedValue({ items: [], jsonLd: null });
+    getBlogHome.mockReset();
+    getBlogHome.mockResolvedValue({ posts: [] });
   });
 
   it("[PRO-041] with no published profile it renders a neutral empty state from the site title only", async () => {
@@ -308,5 +317,39 @@ describe("public home page", () => {
     getHomepageLayout.mockResolvedValue(layout({ education: { visible: false } }));
     render(await HomePage());
     expect(screen.queryByTestId("json-ld")).toBeNull();
+  });
+
+  it("[BLG-060] renders the Blog section at its layout position with the layout intro and a navbar link", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getBlogHome.mockResolvedValue({ posts: [{ slug: "post" }] });
+    getHomepageLayout.mockResolvedValue(layout({ blog: { intro: "Notes." } }));
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("blog").dataset.props!)).toEqual({
+      posts: [{ slug: "post" }],
+      title: "Blog",
+      intro: "Notes.",
+    });
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+      { id: "blog", label: "Blog" },
+    ]);
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(screen.getByTestId("blog"));
+  });
+
+  it("[BLG-060] no section and no navbar link when the layout hides it or no post is on the home page", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getBlogHome.mockResolvedValue({ posts: [{ slug: "post" }] });
+    getHomepageLayout.mockResolvedValue(layout({ blog: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("blog")).toBeNull();
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([]);
+    hidden.unmount();
+    getHomepageLayout.mockResolvedValue(layout());
+    getBlogHome.mockResolvedValue({ posts: [] });
+    render(await HomePage());
+    expect(screen.queryByTestId("blog")).toBeNull();
   });
 });

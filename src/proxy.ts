@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_PATH_HEADER, adminRedirect, resolveAdminSession } from "@/features/admin-shell";
+import { blogRouteDecision } from "@/features/blog/proxy";
 import { experienceRouteDecision } from "@/features/experience";
 import { projectRouteDecision } from "@/features/projects/proxy";
 import { isProduction } from "@/server/env";
@@ -20,7 +21,10 @@ import { isProduction } from "@/server/env";
  *    the request goes on to the page (fail open; the page keeps its own backstop).
  * 4. Projects URLs (/projects, /projects/<slug>; PRJ-008, PRJ-069, PRJ-070): the same, from `projectRouteDecision`
  *    (an unknown, draft or case-study-off slug and a list with no shown project are a real 404).
- * The matcher covers only /dev, /admin, the experience and the projects URLs; the pages keep their cached HTML
+ * 5. Blog post URLs (/blog/<slug>; BLG-071): the same, from `blogRouteDecision` with the visibility module's time rule
+ *    (an unknown, draft or not-yet-due slug is a real 404; an old slug of a public post a 308). `/blog` itself is not
+ *    checked: with no public post it answers 200 with the empty state (BLG-066).
+ * The matcher covers only /dev, /admin, the experience, the projects and the blog post URLs; the pages keep their cached HTML
  * (SET-010).
  */
 export async function proxy(request: NextRequest) {
@@ -43,6 +47,8 @@ export async function proxy(request: NextRequest) {
   if (experience) return answer(request, experience, "/experience", "/_experience-not-found");
   const projects = await projectRouteDecision(pathname);
   if (projects) return answer(request, projects, "/projects", "/_projects-not-found");
+  const blog = await blogRouteDecision(pathname);
+  if (blog) return answer(request, blog, "/blog", "/_blog-not-found");
   return NextResponse.next();
 }
 
@@ -76,5 +82,6 @@ export const config = {
     "/experience/:slug",
     "/projects",
     "/projects/:slug",
+    "/blog/:slug",
   ],
 };

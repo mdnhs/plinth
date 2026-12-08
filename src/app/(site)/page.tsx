@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BlogSection, getBlogHome } from "@/features/blog";
 import { EducationSection, getEducationHome, type EducationHomeView } from "@/features/education";
 import { ExperienceSection, getExperienceTimeline } from "@/features/experience";
 import {
@@ -39,7 +40,11 @@ async function layoutSections(
   sections: SectionConfig[],
   education: EducationHomeView,
 ): Promise<RenderedSection[]> {
-  const [timeline, projects] = await Promise.all([getExperienceTimeline(), getHomeProjects()]);
+  const [timeline, projects, blog] = await Promise.all([
+    getExperienceTimeline(),
+    getHomeProjects(),
+    getBlogHome(),
+  ]);
   const rendered: RenderedSection[] = [];
   for (const section of sections) {
     if (!section.visible) continue;
@@ -89,6 +94,15 @@ async function layoutSections(
             intro={section.intro}
           />
         ),
+      });
+    }
+    if (section.type === "blog" && blog.posts.length > 0) {
+      // BLG-060: up to three public posts with Show on homepage (BLG-012); title and intro from the layout (OD-104).
+      const title = section.title ?? SECTION_META.blog.label;
+      rendered.push({
+        id: "blog",
+        label: navLabelOf(SECTION_META.blog),
+        node: <BlogSection key="blog" posts={blog.posts} title={title} intro={section.intro} />,
       });
     }
   }
