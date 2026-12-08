@@ -97,7 +97,7 @@ async function strictPage(page: Page, w: Width, theme: E2eTheme, withBody: boole
 }
 
 const field_ = (page: Page) =>
-  letsTalk(page).locator('[data-slot="lets-talk-input"] input:not([name=website])');
+  letsTalk(page).locator('[data-slot="lets-talk-input"] input:not([name=contact_ref])');
 
 // ----- Figma -----
 

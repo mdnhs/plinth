@@ -116,7 +116,7 @@ export const form = (page: Page) => letsTalk(page).locator('[data-slot="lets-tal
 export const field = (page: Page) =>
   form(page)
     .locator('[data-slot="lets-talk-input"]')
-    .locator("input:not([name=website]), textarea");
+    .locator("input:not([name=contact_ref]), textarea");
 export const nextButton = (page: Page) => form(page).locator('[data-slot="lets-talk-next"]');
 
 /** Opens a page and waits until the form island has hydrated (its field is enabled). */

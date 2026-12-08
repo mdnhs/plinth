@@ -3,7 +3,7 @@ import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LetsTalkForm } from "../components/public/lets-talk-form";
 import { CONTACT_MAX_BODY_BYTES, MESSAGE_TOO_LARGE, jsonBytes } from "../lib/form";
-import { MESSAGE_ERRORS } from "../schemas/messages";
+import { HONEYPOT_FIELD, MESSAGE_ERRORS } from "../schemas/messages";
 
 type Answer = { status: number; body?: unknown };
 
@@ -72,6 +72,21 @@ async function send() {
 }
 
 describe("LetsTalkForm", () => {
+  it("[MSG-023] the honeypot has a field name browsers do not autofill and autocomplete=new-password; it is sent empty under that key", async () => {
+    renderForm();
+    const honeypot = document.querySelector('form input[aria-hidden="true"]') as HTMLInputElement;
+    expect(honeypot.name).toBe(HONEYPOT_FIELD);
+    expect(honeypot.name).not.toBe("website");
+    expect(honeypot).toHaveAttribute("autocomplete", "new-password");
+    expect(honeypot).toHaveAttribute("tabindex", "-1");
+    await toStep3();
+    await send();
+    await waitFor(() => expect(posts).toHaveLength(1));
+    const sent = JSON.parse(posts[0]!) as Record<string, unknown>;
+    expect(sent[HONEYPOT_FIELD]).toBe("");
+    expect(sent).not.toHaveProperty("website");
+  });
+
   it("[MSG-074] the in-form Back goes back in history, so the browser Back afterwards leaves the form one step further back", async () => {
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     renderForm();
@@ -153,7 +168,7 @@ describe("LetsTalkForm", () => {
         body,
         source: "section",
         token: "A".repeat(75),
-        website: "",
+        [HONEYPOT_FIELD]: "",
       });
     let name = "Sa";
     while (size(`${name}\u{20000}`) <= bytes) name += "\u{20000}";

@@ -10,7 +10,7 @@ import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
 import { StatCard } from "@/shared/ui/stat-card";
 import { toast } from "@/shared/ui/toast";
-import type { OverviewSnapshot } from "../server/overview-registry";
+import type { OverviewAttentionItem, OverviewSnapshot } from "../server/overview-registry";
 
 export type OverviewDashboardProps = {
   ownerName: string;
@@ -227,7 +227,7 @@ export function OverviewDashboard({ ownerName, siteUrl, snapshot }: OverviewDash
                           {item.title}
                         </span>
                         <span className="truncate text-caption leading-4 text-muted-foreground">
-                          {item.detail}
+                          <AttentionDetail item={item} />
                         </span>
                       </div>
                       <Button asChild variant={index === 0 ? "primary" : "outline"}>
@@ -284,7 +284,7 @@ export function OverviewDashboard({ ownerName, siteUrl, snapshot }: OverviewDash
                         className="shrink-0 text-muted-foreground"
                       />
                       <p className="min-w-px flex-1 truncate text-body-small text-foreground">
-                        <span className="font-semibold">{event.actor}</span> {event.verb}{" "}
+                        <bdi className="font-semibold">{event.actor}</bdi> {event.verb}{" "}
                         {event.subject}
                       </p>
                       <span className="shrink-0 text-caption leading-4 text-muted-foreground">
@@ -469,7 +469,7 @@ export function OverviewDashboard({ ownerName, siteUrl, snapshot }: OverviewDash
                         item.tone === "danger" ? "text-destructive" : "text-muted-foreground",
                       ].join(" ")}
                     >
-                      {item.detail}
+                      <AttentionDetail item={item} />
                     </span>
                   </div>
                   <Icon
@@ -499,6 +499,17 @@ export function OverviewDashboard({ ownerName, siteUrl, snapshot }: OverviewDash
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+/** An attention row's detail: a visitor-typed name isolated in `<bdi>` before the rest (MSG-090). */
+function AttentionDetail({ item }: { item: OverviewAttentionItem }) {
+  if (!item.detailName) return <>{item.detail}</>;
+  return (
+    <>
+      <bdi>{item.detailName}</bdi>
+      {` · ${item.detail}`}
     </>
   );
 }

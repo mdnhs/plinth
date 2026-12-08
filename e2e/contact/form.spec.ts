@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { letsTalkStatesFigma } from "../../src/features/messages/components/public/lets-talk-public.figma";
 import { FORM_STEPS } from "../../src/features/messages/lib/form";
-import { MESSAGE_ERRORS } from "../../src/features/messages/schemas/messages";
+import { HONEYPOT_FIELD, MESSAGE_ERRORS } from "../../src/features/messages/schemas/messages";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { PUBLIC_CONTACT_EMAIL, VISITOR } from "../fixtures/contact/public";
 import {
@@ -419,13 +419,15 @@ test("[MSG-090] the request carries only the fields, the source, the token and t
   const sent = await request;
   expect(sent.headers()["content-type"]).toContain("application/json");
   const body = JSON.parse(sent.postData() ?? "{}") as Record<string, unknown>;
-  expect(Object.keys(body).sort()).toEqual(["body", "email", "name", "source", "token", "website"]);
+  expect(Object.keys(body).sort()).toEqual(
+    ["body", "email", "name", "source", "token", HONEYPOT_FIELD].sort(),
+  );
   expect(body).toMatchObject({
     name: "Payload",
     email: "payload@example.com",
     body: "Check.",
     source: "section",
-    website: "",
+    [HONEYPOT_FIELD]: "",
   });
   await expect(slot(page, "lets-talk-success")).toBeVisible();
   const [row] = await messagesFrom(fx!, "payload@example.com");
@@ -475,7 +477,7 @@ test("[MSG-092] another origin cannot submit", async ({ playwright }, info) => {
     body: "From elsewhere.",
     source: "section",
     token,
-    website: "",
+    [HONEYPOT_FIELD]: "",
   };
   const res = await api.post(`${prodOrigin}/api/contact`, {
     headers: { origin: "https://evil.example.test", "x-forwarded-for": "10.96.1.1" },
@@ -561,7 +563,7 @@ test("[MSG-095] the form's names, live region, errors, focus, honeypot and reduc
     await openContact(page, path);
     await expect(page.getByRole("form", { name: /drop a line/i })).toBeVisible();
     // The honeypot is outside the accessibility tree and the tab order.
-    const honeypot = form(page).locator('input[name="website"]');
+    const honeypot = form(page).locator(`input[name="${HONEYPOT_FIELD}"]`);
     await expect(honeypot).toHaveAttribute("aria-hidden", "true");
     await expect(honeypot).toHaveAttribute("tabindex", "-1");
     // Role queries skip what is outside the accessibility tree: only the step's own field is a textbox.

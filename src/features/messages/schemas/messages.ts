@@ -157,13 +157,16 @@ export const messageInputSchema = z.object({
 });
 export type MessageInput = z.output<typeof messageInputSchema>;
 
+/** The honeypot's body key and input name (MSG-023): a name browsers do not autofill, unlike "website" or "url". */
+export const HONEYPOT_FIELD = "contact_ref";
+
 /**
- * The public POST body (MSG-020..MSG-024): the message plus the signed timing token and the honeypot `website`.
+ * The public POST body (MSG-020..MSG-024): the message plus the signed timing token and the honeypot `HONEYPOT_FIELD`.
  * Unknown keys are ignored.
  */
 export const contactSubmissionSchema = messageInputSchema.extend({
   token: z.string().max(256).optional(),
-  website: z.string().max(1000).optional(),
+  [HONEYPOT_FIELD]: z.string().max(1000).optional(),
 });
 export type ContactSubmission = z.output<typeof contactSubmissionSchema>;
 

@@ -1,3 +1,4 @@
+import { HONEYPOT_FIELD } from "../schemas/messages";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listAdminRoutes } from "@/features/auth/testing";
 import type { RateLimitResult } from "@/server/rate-limit/postgres";
@@ -258,7 +259,7 @@ describe("public contact API (no database)", () => {
   it("[MSG-022] every attempt spends the per-client budget, invalid and spam ones included", async () => {
     const { app, calls } = setup();
     await post(app, { ...valid, email: "nope" });
-    await post(app, { ...valid, website: "https://spam.example" });
+    await post(app, { ...valid, [HONEYPOT_FIELD]: "https://spam.example" });
     await post(app, "{not json");
     await post(app, { ...valid, token: "forged" });
     expect(calls.limits.filter((l) => l.name === "contact")).toHaveLength(4);
@@ -266,7 +267,9 @@ describe("public contact API (no database)", () => {
 
   it("[MSG-022] a honeypot-caught request does not spend the site-wide budget", async () => {
     const { app, calls } = setup();
-    expect((await post(app, { ...valid, token: token(), website: "bot" })).status).toBe(201);
+    expect((await post(app, { ...valid, token: token(), [HONEYPOT_FIELD]: "bot" })).status).toBe(
+      201,
+    );
     expect(calls.limits.map((l) => l.name)).toEqual(["contact"]);
   });
 
@@ -314,7 +317,7 @@ describe("public contact API (no database)", () => {
     const ok = setup();
     const success = await post(ok.app, { ...valid, token: token() });
     const spam = setup();
-    const honeypot = await post(spam.app, { ...valid, token: token(), website: "x" });
+    const honeypot = await post(spam.app, { ...valid, token: token(), [HONEYPOT_FIELD]: "x" });
     expect(honeypot.status).toBe(success.status);
     expect(await honeypot.text()).toBe(await success.text());
     expect(spam.calls.stored).toEqual([]);
@@ -324,14 +327,14 @@ describe("public contact API (no database)", () => {
   it("[MSG-023] the honeypot is read from the raw JSON before the schema caps, whatever its type or length", async () => {
     for (const website of ["x".repeat(5000), 42, true, ["a"], { a: 1 }]) {
       const { app, calls } = setup();
-      const res = await post(app, { ...valid, website });
+      const res = await post(app, { ...valid, [HONEYPOT_FIELD]: website });
       expect(res.status, JSON.stringify(website).slice(0, 20)).toBe(201);
       expect(await res.json()).toEqual({ ok: true });
       expect(calls.stored).toEqual([]);
     }
     // An empty honeypot is a person: the message goes on through the checks.
     const { app, calls } = setup();
-    expect((await post(app, { ...valid, token: token(), website: "" })).status).toBe(201);
+    expect((await post(app, { ...valid, token: token(), [HONEYPOT_FIELD]: "" })).status).toBe(201);
     expect(calls.stored).toHaveLength(1);
   });
 
@@ -348,7 +351,7 @@ describe("public contact API (no database)", () => {
     verify.mockClear();
 
     const spam = setup({ keys });
-    const honeypot = await post(spam.app, { ...valid, token: t, website: "filled" });
+    const honeypot = await post(spam.app, { ...valid, token: t, [HONEYPOT_FIELD]: "filled" });
     expect(spam.calls.settingsReads).toBe(1);
     expect(parse).toHaveBeenCalledTimes(1);
     expect(verify).toHaveBeenCalledTimes(1);
@@ -408,7 +411,7 @@ describe("public contact API (no database)", () => {
     expect((await post(app, valid)).status).toBe(201);
     expect(calls.stored).toHaveLength(1);
     expect(calls.limits.map((l) => l.name)).toEqual(["contact", "contactGlobal"]);
-    await post(app, { ...valid, website: "bot" });
+    await post(app, { ...valid, [HONEYPOT_FIELD]: "bot" });
     expect(calls.stored).toHaveLength(1);
   });
 
@@ -426,7 +429,7 @@ describe("public contact API (no database)", () => {
       ...valid,
       name: "  Sample sender A ",
       token: token(),
-      website: "",
+      [HONEYPOT_FIELD]: "",
       extra: "ignored",
     });
     expect(res.status).toBe(201);
@@ -466,11 +469,11 @@ describe("public contact API (no database)", () => {
     // rate limits > JSON parse
     expect((await post(setup(limited).app, "{oops")).status).toBe(429);
     // JSON parse > honeypot
-    const bad = await post(setup().app, '{"website":"x",');
+    const bad = await post(setup().app, `{"${HONEYPOT_FIELD}":"x",`);
     expect(bad.status).toBe(400);
     expect(await codeOf(bad)).toBe("invalid_json");
     // honeypot > form closed
-    expect((await post(setup(closed).app, { ...valid, website: "x" })).status).toBe(201);
+    expect((await post(setup(closed).app, { ...valid, [HONEYPOT_FIELD]: "x" })).status).toBe(201);
     // form closed > schema
     expect((await post(setup(closed).app, { ...valid, email: "x" })).status).toBe(409);
     // schema > token

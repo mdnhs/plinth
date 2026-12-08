@@ -216,7 +216,9 @@ describe("messages registrations", () => {
     expect(item).toEqual({
       id: "messages-unread",
       title: "2 unread messages",
-      detail: expect.stringMatching(/^Sample sender A · Freelance Next\.js project for a booking/u),
+      // The visitor's name travels apart from the first line, so the shell can isolate it in <bdi> (MSG-090).
+      detailName: "Sample sender A",
+      detail: expect.stringMatching(/^Freelance Next\.js project for a booking/u),
       // The shell draws the arrow after the label (90:1188 "Reply →").
       actionLabel: "Reply",
       href: "/admin/messages?id=00000000-0000-4000-8000-000000000001",
@@ -225,7 +227,7 @@ describe("messages registrations", () => {
       // Drawn first in the attention card (90:1188).
       priority: 10,
     });
-    const line = item!.detail.split(" · ")[1]!;
+    const line = item!.detail;
     expect([...line].length).toBeLessThanOrEqual(60);
     expect(line.endsWith("…")).toBe(true);
     const activity = await source.activity!();

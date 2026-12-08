@@ -128,9 +128,15 @@ Only the four variables above live in the environment. Every other credential (P
 | `security` | Postgres, every password re-entry under `/api/admin/security/*` | 10 per 15 min per owner |
 | Better Auth default | Postgres, `sign-out` and `get-session` (one bucket per client); every other `/api/auth/*` path is 404 (AUTH-049) | 100 per 60 s |
 | `upload` | Postgres, `POST /api/admin/storage/presign` (after the driver check, so a 409 costs nothing) | 30 per hour per owner |
-| `contact` | Postgres, reserved for the contact form slice | 5 per hour per client |
+| `contact` | Postgres, `POST /api/contact` (every attempt, before parsing; keyed by an HMAC of the client address, an IPv6 address by its /64) | 5 per hour per client |
+| `contactGlobal` | Postgres, `POST /api/contact`, spent only after the honeypot and the token pass (refused as 429 `site_busy`) | 50 per hour site-wide |
+| `contactNonce` | Postgres, each timing token's nonce (single use) | 1 per 2 hours per token |
 
 Budgets are code constants in `src/server/rate-limit/budgets.ts`; they are not settings. The client key rule and its Vercel assumption are in "Client address and sign-in rate limits" above.
+
+## Contact form behind other hosts and domains
+- **Origin check.** `POST /api/contact` accepts only requests whose `Origin` equals the origin of `NEXT_PUBLIC_SITE_URL` (MSG-021); anything else is 403. So a Vercel preview URL, or a `www` / apex host that is served without redirecting to the canonical one, cannot submit the form. Redirect every alternate host to the canonical domain (Vercel Domains: "Redirect to"), and test the form on the production domain, not on a preview.
+- **Client key.** The per-client budget reads the first `x-forwarded-for` address, then `x-real-ip`; with neither header the key is `"unknown"`. On Vercel the header is always set. On a host that sets neither, every visitor shares one key, so all of them share one 5-per-hour `contact` budget (and the 120-per-minute flood limit); set one of the headers at the proxy before going live there.
 
 ## Environment check and the build-time database probe
 The app validates the four variables on first use (`src/server/env.ts`); the owner scripts use the same check. `pnpm e2e` first probes its database (`assertE2eDatabaseReady`, `scripts/lib/probe-settings-table.mjs`) and fails with the fix to run when `site_settings` is missing, because the production build prerenders `/` from it. No other variable (`E2E_PORT`, `E2E_DEV_PORT`, `TEST_DATABASE_URL`, `R2_LIVE_TEST`) is app configuration; they are test-runner settings.

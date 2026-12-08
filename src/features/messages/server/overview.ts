@@ -47,7 +47,9 @@ export function messagesOverviewSource(deps: MessagesOverviewDeps = {}): Overvie
       const item: OverviewAttentionItem = {
         id: "messages-unread",
         title: unreadLabel(count),
-        detail: `${message.name} · ${firstLine(message.firstLine, PREVIEW_MAX)}`,
+        // The shell draws "<name> · <first line>" with the name in <bdi> (MSG-090).
+        detailName: message.name,
+        detail: firstLine(message.firstLine, PREVIEW_MAX),
         // The shell draws the arrow after the label (90:1188 "Reply →").
         actionLabel: "Reply",
         href: `/admin/messages?id=${message.id}`,

@@ -28,6 +28,7 @@ import {
   type FormStep,
   type FormValues,
 } from "../../lib/form";
+import { HONEYPOT_FIELD } from "../../schemas/messages";
 
 export type LetsTalkFormProps = {
   source: MessageSource;
@@ -174,7 +175,7 @@ function FormBody({
     ...values,
     source,
     token: current?.value,
-    website: honeypot.current?.value ?? "",
+    [HONEYPOT_FIELD]: honeypot.current?.value ?? "",
   });
 
   const post = async (current: Token | null): Promise<Response | null> => {
@@ -448,9 +449,9 @@ function FormBody({
       <input
         ref={honeypot}
         type="text"
-        name="website"
+        name={HONEYPOT_FIELD}
         tabIndex={-1}
-        autoComplete="off"
+        autoComplete="new-password"
         aria-hidden="true"
         defaultValue=""
         className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"

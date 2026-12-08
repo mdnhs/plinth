@@ -14,7 +14,7 @@ import {
   type ContactCrypto,
 } from "../lib/contact-crypto";
 import type { ContactSettings } from "../schemas/contact-settings";
-import { contactSubmissionSchema, type MessageInput } from "../schemas/messages";
+import { HONEYPOT_FIELD, contactSubmissionSchema, type MessageInput } from "../schemas/messages";
 import type { ValidationFailed } from "../server/errors";
 import { createMessage as storeMessage } from "../server/inbox";
 import { readContactSettings } from "../server/settings";
@@ -68,14 +68,14 @@ const limitBody: MiddlewareHandler<AppEnv> = bodyLimit({
 });
 
 /**
- * True when the honeypot field `website` holds anything (MSG-023). It is read from the raw JSON before any schema
+ * True when the honeypot field (`HONEYPOT_FIELD`) holds anything (MSG-023). It is read from the raw JSON before any schema
  * cap, so a long or non-string value is a filled honeypot too, never a validation error.
  */
 function honeypotFilled(raw: unknown): boolean {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
-  const website = (raw as Record<string, unknown>).website;
-  if (website === undefined || website === null) return false;
-  return typeof website === "string" ? website.length > 0 : true;
+  const value = (raw as Record<string, unknown>)[HONEYPOT_FIELD];
+  if (value === undefined || value === null) return false;
+  return typeof value === "string" ? value.length > 0 : true;
 }
 
 const VERIFICATION_FAILED = "Couldn't send your message. Please try again.";

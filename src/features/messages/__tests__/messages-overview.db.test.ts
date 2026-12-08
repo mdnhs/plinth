@@ -101,7 +101,8 @@ describe.skipIf(Boolean(notReady))("messages Overview on real rows", { timeout: 
     const [row] = await source().attention!();
     expect(row).toMatchObject({
       title: "2 unread messages",
-      detail: "Sample sender B · Hello from Sample sender B",
+      detailName: "Sample sender B",
+      detail: "Hello from Sample sender B",
       href: `/admin/messages?id=${newest.id}`,
     });
     expect((await source().activity!()).map((a) => a.actor)).toEqual([
@@ -117,7 +118,8 @@ describe.skipIf(Boolean(notReady))("messages Overview on real rows", { timeout: 
     const [after] = await source().attention!();
     expect(after).toMatchObject({
       title: "1 unread message",
-      detail: "Sample sender C · Hello from Sample sender C",
+      detailName: "Sample sender C",
+      detail: "Hello from Sample sender C",
     });
     expect((await source().activity!()).map((a) => a.actor)).not.toContain("Sample sender B");
   });

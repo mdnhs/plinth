@@ -1,3 +1,4 @@
+import { HONEYPOT_FIELD } from "../schemas/messages";
 import { Pool } from "pg";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetTestDb } from "@/server/db/test-helpers";
@@ -118,9 +119,9 @@ describe.skipIf(Boolean(notReady))(
         expect(res.status, `request ${n}`).toBe(201);
         // Honeypot-caught requests and requests without a token do not use up the site-wide budget.
         if (n % 10 === 0) {
-          expect((await post({ ...submission(n), website: "bot" }, `198.51.101.${n}`)).status).toBe(
-            201,
-          );
+          expect(
+            (await post({ ...submission(n), [HONEYPOT_FIELD]: "bot" }, `198.51.101.${n}`)).status,
+          ).toBe(201);
           const noToken: Record<string, unknown> = submission(n);
           delete noToken.token;
           expect((await post(noToken, `198.51.102.${n}`)).status).toBe(400);
@@ -168,7 +169,7 @@ describe.skipIf(Boolean(notReady))(
 
     it("[MSG-023] a filled honeypot stores nothing on the database", async () => {
       const res = await post(
-        { ...submission(1), website: "https://spam.example" },
+        { ...submission(1), [HONEYPOT_FIELD]: "https://spam.example" },
         "198.51.100.20",
       );
       expect(res.status).toBe(201);

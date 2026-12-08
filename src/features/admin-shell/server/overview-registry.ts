@@ -16,6 +16,11 @@ export type OverviewAttentionItem = {
   id: string;
   title: string;
   detail: string;
+  /**
+   * Text someone else typed (a visitor's name), drawn before `detail` as "<name> · <detail>" and isolated in `<bdi>`
+   * so a right-to-left name cannot reorder the line (MSG-090). Optional: other sources keep `detail` alone.
+   */
+  detailName?: string;
   actionLabel: string;
   href: string;
   icon: IconName;
@@ -26,6 +31,7 @@ export type OverviewAttentionItem = {
 
 export type OverviewActivityItem = {
   id: string;
+  /** Drawn SemiBold and isolated in `<bdi>` (a visitor's name may be right-to-left, MSG-090). */
   actor: string;
   verb: string;
   subject: string;

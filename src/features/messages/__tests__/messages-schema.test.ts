@@ -1,3 +1,4 @@
+import { HONEYPOT_FIELD } from "../schemas/messages";
 import { describe, expect, it } from "vitest";
 import {
   MESSAGE_ERRORS,
@@ -235,10 +236,12 @@ describe("messageInputSchema", () => {
   });
 
   it("[MSG-004] the submission adds an optional token and honeypot", () => {
-    expect(contactSubmissionSchema.parse({ ...valid, token: "t", website: "", extra: 1 })).toEqual({
+    expect(
+      contactSubmissionSchema.parse({ ...valid, token: "t", [HONEYPOT_FIELD]: "", extra: 1 }),
+    ).toEqual({
       ...valid,
       token: "t",
-      website: "",
+      [HONEYPOT_FIELD]: "",
     });
     expect(contactSubmissionSchema.safeParse({ ...valid, token: "x".repeat(257) }).success).toBe(
       false,
