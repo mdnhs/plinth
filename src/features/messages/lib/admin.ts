@@ -86,7 +86,7 @@ function neighbour(items: readonly InboxMessageSummary[], index: number): string
 }
 
 /** The summary fields of a full message. */
-export function summaryOf(message: InboxMessage): InboxMessageSummary {
+export function summaryOf(message: InboxMessageSummary): InboxMessageSummary {
   const { id, name, email, firstLine, topic, status, unread, createdAt, version } = message;
   return { id, name, email, firstLine, topic, status, unread, createdAt, version };
 }

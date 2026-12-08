@@ -9,6 +9,7 @@ import type { InboxMessage, InboxMessageSummary, InboxPage } from "../schemas/me
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/admin/messages",
 }));
 
 const A = "00000000-0000-4000-8000-00000000000a";

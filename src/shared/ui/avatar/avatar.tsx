@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { R2Image } from "@/shared/ui/r2-image";
 
-type AvatarSize = 24 | 32 | 36 | 40 | 44 | 48;
+type AvatarSize = 24 | 32 | 36 | 40 | 44 | 48 | 52;
 
 type AvatarProps = {
   /** A picture; without it the initials of `name` are shown. Only `src`, `width` and `height` are used. */
@@ -48,6 +48,7 @@ const sizes: Record<AvatarSize, string> = {
   40: "size-10 text-label-strong",
   44: "size-11 text-label-strong",
   48: "size-12 text-label-strong",
+  52: "size-13 text-label-strong",
 };
 
 /*

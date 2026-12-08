@@ -186,6 +186,7 @@ function TrailingAction({ action }: { action: MobileTrailingAction }) {
       aria-label={action.label}
       disabled={action.disabled}
       data-slot="mobile-app-bar-trailing"
+      onClick={action.onClick}
       className={className}
     >
       {icon}

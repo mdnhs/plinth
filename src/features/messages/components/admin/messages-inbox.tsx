@@ -1,10 +1,15 @@
 // client: inbox state, the ?tab/?q/?id URL state (nuqs), the writes with their toasts and Undo, and the delete dialog
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { adminFetch, showApiErrorToast, useOnline } from "@/features/admin-shell/client";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  adminFetch,
+  showApiErrorToast,
+  useMobileAppBar,
+  useOnline,
+} from "@/features/admin-shell/client";
 import { Button } from "@/shared/ui/button";
 import { SearchField } from "@/shared/ui/search-field";
 import { Tab, Tabs } from "@/shared/ui/tab";
@@ -34,6 +39,10 @@ import { DeleteMessageDialog } from "./delete-message-dialog";
 import { MessageDetail } from "./message-detail";
 import { MessageList } from "./message-list";
 import { MessagesEmpty } from "./messages-empty";
+import { MobileComposer } from "./mobile-composer";
+import { MobileMessageDetail } from "./mobile-message-detail";
+import { MobileMessages } from "./mobile-messages";
+import { useIsDesktop } from "./use-is-desktop";
 import { ReplyComposer } from "./reply-composer";
 import { useInboxClock } from "./use-inbox-clock";
 
@@ -100,6 +109,10 @@ export function MessagesInbox({
   const [confirming, setConfirming] = useState(false);
   // Composer drafts per message, in memory only (MSG-055); one store for the page's lifetime.
   const [drafts] = useState(createDraftStore);
+  // Re-renders the mobile "Open in mail" when the composer text changes (the drafts store is not state).
+  const [, setDraftTick] = useState(0);
+  const pathname = usePathname();
+  const isDesktop = useIsDesktop();
   const deleteButton = useRef<HTMLButtonElement>(null);
   const focusAfterClose = useRef<string | null>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -251,7 +264,7 @@ export function MessagesInbox({
     return next;
   }, []);
   const patch = useCallback(
-    (opened: InboxMessage, change: MessagePatch, quiet = false) => {
+    (opened: InboxMessageSummary, change: MessagePatch, quiet = false) => {
       const run = async () => {
         // The state before this write: the listed row, else the open message, else what was clicked.
         const current = state.current.selected;
@@ -344,10 +357,53 @@ export function MessagesInbox({
       ?.focus();
   }, [selected, items]);
 
+  // ----- Mobile: the list scroll is kept while a message is open, and restored on Back (MSG-066). -----
+  const mobileRoot = useRef<HTMLDivElement>(null);
+  const listScroll = useRef<number | null>(null);
+  const scroller = () => {
+    for (let el = mobileRoot.current?.parentElement ?? null; el; el = el.parentElement) {
+      const overflow = getComputedStyle(el).overflowY;
+      if ((overflow === "auto" || overflow === "scroll") && el.scrollHeight > el.clientHeight)
+        return el;
+    }
+    return document.scrollingElement as HTMLElement | null;
+  };
+  const showMobileDetail = !isDesktop && Boolean(selected);
+  useLayoutEffect(() => {
+    const el = scroller();
+    if (!el || isDesktop) return;
+    if (showMobileDetail) el.scrollTop = 0;
+    else if (listScroll.current !== null) {
+      el.scrollTop = listScroll.current;
+      listScroll.current = null;
+    }
+  }, [showMobileDetail, isDesktop]);
+
   const select = (messageId: string) => {
     if (messageId === state.current.id) return;
+    if (!isDesktop) listScroll.current = scroller()?.scrollTop ?? null;
     goTo(messageId);
   };
+
+  // The mobile detail's app bar: "Message", Back to the list, the trailing Delete; no tab bar (`109:5263`).
+  useEffect(() => {
+    if (!showMobileDetail) return;
+    useMobileAppBar.getState().setDetail(pathname, {
+      title: "Message",
+      onBack: () => goTo(null),
+      trailing: {
+        label: "Delete message",
+        icon: "delete-02",
+        disabled: !writable,
+        onClick: () => {
+          focusAfterClose.current = null;
+          setConfirming(true);
+        },
+      },
+      hideTabBar: true,
+    });
+    return () => useMobileAppBar.getState().clearDetail(pathname);
+  }, [showMobileDetail, pathname, writable, goTo]);
 
   // ----- Mark all as read (MSG-053). -----
   const markAll = () =>
@@ -453,130 +509,191 @@ export function MessagesInbox({
   const inboxEmpty = counts.all === 0 && !q && items.length === 0;
 
   return (
-    <div data-slot="messages-page" className="flex flex-1 flex-col gap-space-6">
-      <div
-        data-slot="messages-header"
-        className="flex flex-wrap items-end justify-between gap-space-4"
-      >
-        <div className="flex min-w-px flex-1 flex-col gap-space-1">
-          <h1 className="text-heading-admin-page text-foreground">Messages</h1>
-          <p className="text-body-small text-foreground-secondary">
-            Sent from the Let’s Talk form on your site.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-space-2">
-          <Button
-            variant="ghost"
-            leadingIcon="tick-02"
-            data-slot="messages-mark-all"
-            disabled={!writable || counts.unread === 0}
-            onClick={() => void markAll()}
-          >
-            Mark all as read
-          </Button>
-        </div>
-      </div>
-
-      <div
-        data-slot="messages-toolbar"
-        className="flex items-end gap-space-3 border-b border-border"
-      >
-        {/* Tabs 95:2325: the tablist fills the toolbar left of the search (812 at 1440). */}
-        <div className="flex min-w-px flex-1 [&>[role=tablist]]:flex-1">
-          <Tabs
-            value={tab}
-            onValueChange={(value) => {
-              state.current = { ...state.current, id: null };
-              void setUrl({ tab: value as InboxStatus, id: null });
-            }}
-            label="Message status"
-            gap={24}
-          >
-            {inboxStatuses.map((status) => (
-              // Named "New, 2 messages" (MSG-096) from its own text: a comma after the label and the
-              // hidden "messages" after the count.
-              <Tab
-                key={status}
-                value={status}
-                count={counts[status]}
-                countLabel={tabCountLabel(counts[status])}
-              >
-                {tabName(status)}
-                <span className="sr-only">,</span>
-              </Tab>
-            ))}
-          </Tabs>
-        </div>
-        <div data-slot="messages-search" className="flex w-[280px] shrink-0 pb-space-2">
-          <SearchField
-            value={search}
-            onChange={setSearch}
-            placeholder="Search name, email or topic…"
-            label="Search messages"
-          />
-        </div>
-      </div>
-
-      {inboxEmpty ? (
-        <MessagesEmpty onCopyLink={() => void copyLink()} />
-      ) : (
+    <div className="flex flex-1 flex-col">
+      <div data-slot="messages-page" className="hidden flex-1 flex-col gap-space-6 lg:flex">
         <div
-          data-slot="messages-inbox"
-          className="flex h-[640px] w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+          data-slot="messages-header"
+          className="flex flex-wrap items-end justify-between gap-space-4"
         >
-          <MessageList
+          <div className="flex min-w-px flex-1 flex-col gap-space-1">
+            <h1 className="text-heading-admin-page text-foreground">Messages</h1>
+            <p className="text-body-small text-foreground-secondary">
+              Sent from the Let’s Talk form on your site.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-space-2">
+            <Button
+              variant="ghost"
+              leadingIcon="tick-02"
+              data-slot="messages-mark-all"
+              disabled={!writable || counts.unread === 0}
+              onClick={() => void markAll()}
+            >
+              Mark all as read
+            </Button>
+          </div>
+        </div>
+
+        <div
+          data-slot="messages-toolbar"
+          className="flex items-end gap-space-3 border-b border-border"
+        >
+          {/* Tabs 95:2325: the tablist fills the toolbar left of the search (812 at 1440). */}
+          <div className="flex min-w-px flex-1 [&>[role=tablist]]:flex-1">
+            <Tabs
+              value={tab}
+              onValueChange={(value) => {
+                state.current = { ...state.current, id: null };
+                void setUrl({ tab: value as InboxStatus, id: null });
+              }}
+              label="Message status"
+              gap={24}
+            >
+              {inboxStatuses.map((status) => (
+                // Named "New, 2 messages" (MSG-096) from its own text: a comma after the label and the
+                // hidden "messages" after the count.
+                <Tab
+                  key={status}
+                  value={status}
+                  count={counts[status]}
+                  countLabel={tabCountLabel(counts[status])}
+                >
+                  {tabName(status)}
+                  <span className="sr-only">,</span>
+                </Tab>
+              ))}
+            </Tabs>
+          </div>
+          <div data-slot="messages-search" className="flex w-[280px] shrink-0 pb-space-2">
+            <SearchField
+              value={search}
+              onChange={setSearch}
+              placeholder="Search name, email or topic…"
+              label="Search messages"
+            />
+          </div>
+        </div>
+
+        {inboxEmpty ? (
+          <MessagesEmpty onCopyLink={() => void copyLink()} />
+        ) : (
+          <div
+            data-slot="messages-inbox"
+            className="flex h-[640px] w-full overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+          >
+            <MessageList
+              items={items}
+              selectedId={selected?.id ?? id}
+              tab={tab}
+              q={q}
+              clock={clock}
+              hasMore={Boolean(cursor)}
+              loadingMore={loadingMore}
+              onSelect={select}
+              onLoadMore={() => void loadMore()}
+              onClearSearch={() => {
+                typed.current = "";
+                setSearch("");
+                void setUrl({ q: null }, { history: "replace" });
+              }}
+            />
+            {selected ? (
+              <MessageDetail
+                key={selected.id}
+                message={selected}
+                topics={settings.topics}
+                clock={clock}
+                writable={writable}
+                deleteRef={deleteButton}
+                onPatch={(change) => void patch(selected, change)}
+                onDelete={() => {
+                  focusAfterClose.current = null;
+                  setConfirming(true);
+                }}
+                onCopyEmail={() => void copyEmail()}
+                composer={
+                  <ReplyComposer
+                    message={selected}
+                    quickReplies={settings.quickReplies}
+                    from={settings.contactEmail}
+                    siteTitle={settings.siteTitle}
+                    draft={drafts.get(selected.id)}
+                    onDraftChange={(text) => drafts.set(selected.id, text)}
+                  />
+                }
+              />
+            ) : (
+              <div
+                data-slot="message-detail-none"
+                className="flex min-w-px flex-1 items-center justify-center p-space-6"
+              >
+                <p className="text-body-small text-muted-foreground">
+                  Select a message to read it.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div ref={mobileRoot} className="flex flex-col lg:hidden">
+        <div className={showMobileDetail ? "hidden" : "contents"}>
+          <MobileMessages
             items={items}
-            selectedId={selected?.id ?? id}
+            counts={counts}
             tab={tab}
             q={q}
+            search={search}
             clock={clock}
+            writable={writable}
             hasMore={Boolean(cursor)}
             loadingMore={loadingMore}
+            empty={inboxEmpty}
+            onSearch={setSearch}
+            onTab={(value) => {
+              state.current = { ...state.current, id: null };
+              void setUrl({ tab: value, id: null });
+            }}
             onSelect={select}
+            onDone={(item) => void patch(item, { status: "done" })}
             onLoadMore={() => void loadMore()}
             onClearSearch={() => {
               typed.current = "";
               setSearch("");
               void setUrl({ q: null }, { history: "replace" });
             }}
+            onCopyLink={() => void copyLink()}
           />
-          {selected ? (
-            <MessageDetail
-              key={selected.id}
-              message={selected}
-              topics={settings.topics}
-              clock={clock}
-              writable={writable}
-              deleteRef={deleteButton}
-              onPatch={(change) => void patch(selected, change)}
-              onDelete={() => {
-                focusAfterClose.current = null;
-                setConfirming(true);
-              }}
-              onCopyEmail={() => void copyEmail()}
-              composer={
-                <ReplyComposer
-                  message={selected}
-                  quickReplies={settings.quickReplies}
-                  from={settings.contactEmail}
-                  siteTitle={settings.siteTitle}
-                  draft={drafts.get(selected.id)}
-                  onDraftChange={(text) => drafts.set(selected.id, text)}
-                />
-              }
-            />
-          ) : (
-            <div
-              data-slot="message-detail-none"
-              className="flex min-w-px flex-1 items-center justify-center p-space-6"
-            >
-              <p className="text-body-small text-muted-foreground">Select a message to read it.</p>
-            </div>
-          )}
         </div>
-      )}
+        {showMobileDetail && selected ? (
+          <MobileMessageDetail
+            key={selected.id}
+            message={selected}
+            topics={settings.topics}
+            clock={clock}
+            writable={writable}
+            siteTitle={settings.siteTitle}
+            draft={drafts.get(selected.id)}
+            onPatch={(change) => void patch(selected, change)}
+            onCopyEmail={() => void copyEmail()}
+            composer={
+              <MobileComposer
+                message={selected}
+                quickReplies={settings.quickReplies}
+                siteTitle={settings.siteTitle}
+                draft={drafts.get(selected.id)}
+                onDraftChange={(text) => {
+                  drafts.set(selected.id, text);
+                  setDraftTick((n) => n + 1);
+                }}
+              />
+            }
+          />
+        ) : null}
+      </div>
 
       <DeleteMessageDialog
+        variant={isDesktop ? "dialog" : "sheet"}
         open={confirming}
         name={selected?.name ?? ""}
         busy={busy}

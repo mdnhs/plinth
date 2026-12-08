@@ -1,6 +1,7 @@
 // client: the confirm dialog's open state and the focus return to the delete button
 "use client";
 
+import { BottomSheet } from "@/shared/ui/bottom-sheet";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
+import { Sheet } from "@/shared/ui/sheet";
 
 export type DeleteMessageDialogProps = {
   open: boolean;
@@ -20,6 +22,8 @@ export type DeleteMessageDialogProps = {
   onConfirm: () => void;
   /** Where the focus goes when the dialog closes without a delete (the delete button, MSG-056). */
   onCloseAutoFocus: (event: Event) => void;
+  /** Below lg the confirm is a bottom sheet (MSG-066; undrawn, the shared Bottom Sheet look). */
+  variant?: "dialog" | "sheet";
 };
 
 /**
@@ -35,7 +39,39 @@ export function DeleteMessageDialog({
   onOpenChange,
   onConfirm,
   onCloseAutoFocus,
+  variant = "dialog",
 }: DeleteMessageDialogProps) {
+  if (variant === "sheet") {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <BottomSheet
+          title="Delete this message?"
+          subtitle={`The message from ${name} will be permanently removed.`}
+          role="alertdialog"
+          onCloseAutoFocus={onCloseAutoFocus}
+          data-slot="delete-message-sheet"
+        >
+          <div className="flex flex-col gap-space-2 px-space-2 pt-space-2 pb-space-4">
+            <Button
+              variant="destructive"
+              className="min-h-11 w-full"
+              disabled={busy || disabled}
+              onClick={onConfirm}
+            >
+              Delete message
+            </Button>
+            <Button
+              variant="outline"
+              className="min-h-11 w-full"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </BottomSheet>
+      </Sheet>
+    );
+  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent role="alertdialog" onCloseAutoFocus={onCloseAutoFocus}>

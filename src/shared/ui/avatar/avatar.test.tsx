@@ -98,6 +98,13 @@ describe("Avatar", () => {
     expect(classes).not.toContain("text-label-strong");
   });
 
+  it("[MSG-066] the 52 size (the mobile detail sender 109:5281): size-13, Label/Strong", () => {
+    render(<Avatar name="Sample sender A" size={52} />);
+    const classes = screen.getByRole("img", { name: "Sample sender A" }).className.split(/\s+/);
+    expect(classes).toContain("size-13");
+    expect(classes).toContain("text-label-strong");
+  });
+
   it("[MSG-052] the 44 size (the inbox detail header 95:2390): size-11, Label/Strong", () => {
     render(<Avatar name="Sample sender A" size={44} />);
     const classes = screen.getByRole("img", { name: "Sample sender A" }).className.split(/\s+/);
