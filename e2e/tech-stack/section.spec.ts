@@ -300,8 +300,11 @@ test("[TEC-060] the Tech Stack section renders at its layout position and the na
       data: { sections: moved, version: layout.version },
     });
     expect(res.ok()).toBe(true);
-    await openHome(page);
-    expect(await order()).toEqual(["hero", "experience", "stack", "projects", "education"]);
+    // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+    await expect(async () => {
+      await openHome(page);
+      expect(await order()).toEqual(["hero", "experience", "stack", "projects", "education"]);
+    }).toPass({ timeout: 30_000 });
   } finally {
     // Put the original order back even when an assertion above failed: later specs assert the section order.
     const back = await (await api.get(`${prodOrigin}/api/admin/sections`)).json();

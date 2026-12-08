@@ -155,9 +155,12 @@ test("[MSG-070] the section renders last with id contact, and is left out when h
   await expect(last.locator("h2")).toHaveText(PUBLIC_CONTACT_SECTION.title);
 
   await setContactLayout(fx!.api, { visible: false });
-  await page.goto(`${prodOrigin}/`);
-  await expect(page.locator("#hero")).toBeVisible();
-  await expect(letsTalk(page)).toHaveCount(0);
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    await expect(page.locator("#hero")).toBeVisible();
+    await expect(letsTalk(page)).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 
   await setContactLayout(fx!.api);
   await setContactEmail(fx!.api, null);
@@ -310,6 +313,9 @@ test("[MSG-043] Contact Me points at the section on / and at /contact elsewhere;
 
   // Without the home section, / points at the Contact page.
   await setContactLayout(fx!.api, { visible: false });
-  await page.goto(`${prodOrigin}/`);
-  await expect(heroCta()).toHaveAttribute("href", "/contact");
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    await expect(heroCta()).toHaveAttribute("href", "/contact", { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });

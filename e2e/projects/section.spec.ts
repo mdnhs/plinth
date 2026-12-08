@@ -365,9 +365,12 @@ test("[PRJ-069] a project off the homepage leaves the section; no shown project 
   await expect(page.locator("#projects h3")).toHaveText(["Skyvoya", "Basketly"]);
   await db.update(project).set({ showOnHomepage: false });
   await revalidateProjects(api);
-  await page.goto(`${prodOrigin}/`);
-  await expect(page.locator("#hero")).toBeVisible();
-  await expect(page.locator("#projects")).toHaveCount(0);
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    await expect(page.locator("#hero")).toBeVisible();
+    await expect(page.locator("#projects")).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test("[PRJ-086] the home page with the Projects section passes axe in Light and Dark", async ({

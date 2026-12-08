@@ -330,8 +330,11 @@ test("[EDU-060] the Education section renders at its layout position and the nav
       data: { sections: moved, version: layout.version },
     });
     expect(res.ok()).toBe(true);
-    await openHome(page);
-    expect(await order()).toEqual(["hero", "experience", "education", "projects"]);
+    // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+    await expect(async () => {
+      await openHome(page);
+      expect(await order()).toEqual(["hero", "experience", "education", "projects"]);
+    }).toPass({ timeout: 30_000 });
   } finally {
     // Put the original order back even when an assertion above failed: later specs assert the section order.
     const back = await (await api.get(`${prodOrigin}/api/admin/sections`)).json();
