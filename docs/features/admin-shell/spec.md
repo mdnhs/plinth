@@ -53,7 +53,7 @@ Owner questions: OD-49..OD-60 and OD-71 in `docs/figma-issues.md` (named in the 
 
 - **ADM-030** Mobile Overview (`2062:12568`): see ADM-050.
 - **ADM-031** Mobile Site (`109:5316`, route `/admin/site`, below the breakpoint only; at desktop widths it redirects to `/admin/sections`): site status card (as ADM-011), HOMEPAGE SECTIONS list with "Saved automatically" (behaviour SEC-030..), SETTINGS rows "SEO & sharing", "Contact form", "Account & security" linking to `/admin/settings#seo`, `#contact` and `#account` (OD-56).
-- **ADM-032** The "Contact form" row links to a settings section that is out of scope: until the Contact form slice it scrolls to nothing and is not rendered (OD-56).
+- **ADM-032** The "Contact form" row (mail-01, between SEO & sharing and Account & security as drawn in `109:5487`) links to `/admin/settings#contact`; it is rendered since the Messages slice (OD-56, MSG-062).
 - **ADM-033** Mobile Content (`2062:12638`) is only the Content tab target in Phase 3: root app bar "Content", tab bar with Content active, empty body (no rows, no "New" button); its rows come with the content slices.
 - **ADM-034** Desktop-only screens below the breakpoint (`/admin/sections`, `/admin/seo`, `/admin/settings`): detail app bar with back to `/admin/site` and the page title, tab bar with Site active, single-column body. No Figma node exists for them (OD-56); layout tests check no horizontal scroll and 44px targets only.
 

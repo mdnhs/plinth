@@ -102,6 +102,8 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
   value?: string;
   /** Figma "Count pill" (shown when given). */
   count?: string | number;
+  /** Visually hidden words after the count, for the tab's name ("New, 2 messages", MSG-096). */
+  countLabel?: string;
   children: ReactNode;
 };
 
@@ -115,7 +117,16 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
  * utility, it sets `border-width: 1px` on all sides, which replaces the Active tab's 2px underline (and adds
  * 2px to a Default tab) while focused. Hover keeps the state colours. Plain strings, not cn: tailwind-merge would drop a text style next to a colour.
  */
-export function Tab({ active, value, count, children, className, onClick, ...props }: TabProps) {
+export function Tab({
+  active,
+  value,
+  count,
+  countLabel,
+  children,
+  className,
+  onClick,
+  ...props
+}: TabProps) {
   const ctx = useContext(TabsContext);
   const selected = value !== undefined && ctx ? ctx.value === value : !!active;
   return (
@@ -151,6 +162,7 @@ export function Tab({ active, value, count, children, className, onClick, ...pro
           }`}
         >
           {count}
+          {countLabel ? <span className="sr-only"> {countLabel}</span> : null}
         </span>
       ) : null}
     </button>

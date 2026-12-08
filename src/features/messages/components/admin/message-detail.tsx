@@ -115,6 +115,8 @@ export function MessageDetail({
         <Button
           variant="outline"
           data-slot="message-status-action"
+          // Figma "Mark as done" 139 wide (95:2404); Chrome sets the label a little narrower.
+          className="min-w-[139px]"
           leadingIcon={done ? "inbox" : "checkmark-circle-02"}
           disabled={!writable}
           onClick={() => onPatch({ status: done ? "new" : "done" })}

@@ -43,15 +43,18 @@ export function readInboxSearch(
 const TAB_NAMES: Record<InboxStatus, string> = { new: "New", done: "Done", all: "All" };
 export const tabName = (tab: InboxStatus) => TAB_NAMES[tab];
 
-/** A tab's accessible name with its count (MSG-096): "New, 2 messages". */
-export function tabLabel(tab: InboxStatus, counts: InboxCounts): string {
-  const count = counts[tab];
-  return `${TAB_NAMES[tab]}, ${count} ${count === 1 ? "message" : "messages"}`;
-}
+/** The hidden word after a tab's count (MSG-096: the tab reads "New, 2 messages"). */
+export const tabCountLabel = (count: number) => (count === 1 ? "message" : "messages");
 
-/** A row button's name (MSG-051): "<Name>, <unread|read>, <time>: <first line>". */
-export function rowLabel(item: InboxMessageSummary, time: string): string {
-  return `${item.name}, ${item.unread ? "unread" : "read"}, ${time}: ${item.firstLine}`;
+/**
+ * The visually hidden words of a row button (MSG-051): its name is read from its own text as "<Name>, <unread|read>,
+ * <time>: <first line>" (and the topic), so the visible text stays part of the name (WCAG 2.5.3).
+ */
+export function rowHiddenText(item: Pick<InboxMessageSummary, "unread">): {
+  afterName: string;
+  afterTime: string;
+} {
+  return { afterName: `, ${item.unread ? "unread" : "read"},`, afterTime: ":" };
 }
 
 const belongs = (tab: InboxStatus, status: InboxMessageSummary["status"]) =>

@@ -198,6 +198,23 @@ describe("Overview registry and OverviewDashboard", () => {
     }
   });
 
+  it("[MSG-085] attention items with a higher priority come first (unread messages are drawn first, 90:1188); equal ones keep their order", async () => {
+    const item = (id: string, priority?: number) => ({
+      id,
+      title: id,
+      detail: "",
+      actionLabel: "Go",
+      href: "/admin",
+      icon: "inbox" as const,
+      ...(priority === undefined ? {} : { priority }),
+    });
+    registerOverviewSource({ id: "a", attention: () => [item("a1"), item("a2")] });
+    registerOverviewSource({ id: "m", attention: () => [item("m1", 10)] });
+    registerOverviewSource({ id: "b", attention: () => [item("b1")] });
+    const data = await collectOverviewData();
+    expect(data.attention.map((i) => i.id)).toEqual(["m1", "a1", "a2", "b1"]);
+  });
+
   it("[ADM-043] the first attention action is Primary and the others Outline, each with a 34px icon tile", async () => {
     registerOverviewSource({
       id: "attention",

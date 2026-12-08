@@ -1394,7 +1394,8 @@
   {
     "name": "sections-row-contact",
     "nodeId": "91:1563",
-    "project": "desktop-1440"
+    "project": "desktop-1440",
+    "crop": [0, 0, 718, 62]
   },
   {
     "name": "overview-attention-messages",

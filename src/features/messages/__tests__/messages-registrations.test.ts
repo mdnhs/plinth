@@ -217,10 +217,13 @@ describe("messages registrations", () => {
       id: "messages-unread",
       title: "2 unread messages",
       detail: expect.stringMatching(/^Sample sender A · Freelance Next\.js project for a booking/u),
-      actionLabel: "Reply →",
+      // The shell draws the arrow after the label (90:1188 "Reply →").
+      actionLabel: "Reply",
       href: "/admin/messages?id=00000000-0000-4000-8000-000000000001",
       icon: "inbox",
       tone: "brand",
+      // Drawn first in the attention card (90:1188).
+      priority: 10,
     });
     const line = item!.detail.split(" · ")[1]!;
     expect([...line].length).toBeLessThanOrEqual(60);

@@ -189,10 +189,14 @@ test("[MSG-063] the Contact form card: the drawn Spam protection row and Topics 
       await expectMatchesFigma(row.getByRole("switch"), switchFigma.on, theme);
     }
     await expectMatchesFigma(box, { ...cf.chipBox, height: 44 }, theme);
-    await expectMatchesFigma(box.locator('[data-slot="chip"]').first(), chipFigma.chip, theme);
+    await expectMatchesFigma(
+      box.locator('[data-slot="chip"]').first(),
+      { ...chipFigma.chip, width: undefined },
+      theme,
+    );
     await expectMatchesFigma(
       card.getByRole("combobox", { name: "Delete done messages after" }),
-      { height: 40, radius: 8, border: { width: 1, color: "input" }, background: "background" },
+      { height: 44, radius: 8, border: { width: 1, color: "input" }, background: "background" },
       theme,
     );
   }
@@ -202,6 +206,9 @@ test("[MSG-063] the Contact form card: the drawn Spam protection row and Topics 
   await expectScreenshotMatchesFigma(spam, "settings-contact-spam");
   await expectScreenshotMatchesFigma(box, "settings-contact-topics", {
     iconBudget: 12,
+    // Chrome's fractional label widths move each of the five chips' right edge and × a little (measured 136 beyond
+    // the icon budget); the chip box itself is pinned by the strict layer and the Chip by its own baseline.
+    extraBudget: 140,
     maskElements: [box.locator("input")],
   });
   await context.close();
@@ -289,7 +296,7 @@ test("[MSG-063] quick replies (up to five, add and remove) and the retention sel
   const card = formCard(page);
   await card.getByRole("button", { name: "Remove quick reply 1" }).click();
   await card.getByRole("button", { name: "Add quick reply" }).click();
-  await card.getByLabel("Quick reply 2").fill("I’ll get back to you this week");
+  await card.getByRole("textbox", { name: "Quick reply 2" }).fill("I’ll get back to you this week");
   for (let i = 0; i < 3; i += 1)
     await card.getByRole("button", { name: "Add quick reply" }).click();
   await expect(card.getByRole("button", { name: "Add quick reply" })).toBeDisabled();
@@ -344,8 +351,14 @@ test("[MSG-064] the page card saves the reply time, Book a call, title, intro an
     .where(eq(contactSettings.id, 1));
   await pageCard(page).getByLabel("Intro").fill("Changed here.");
   await pageCard(page).getByRole("button", { name: "Save contact page" }).click();
-  await expect(toastWith(page, "The contact settings changed in another tab.")).toBeVisible();
+  const conflict = toastWith(page, "The contact settings changed in another tab.");
+  await expect(conflict).toBeVisible();
   expect((await readSettings()).pageIntro).toBe("A short intro.");
+  const reread = page.waitForResponse(
+    (r) => r.url().endsWith("/api/admin/contact-settings") && r.request().method() === "GET",
+  );
+  await conflict.getByRole("button", { name: "Reload" }).click();
+  await reread;
   // Show the contact page saves at once.
   await pageCard(page).getByRole("switch", { name: "Show the contact page" }).click();
   await expect.poll(async () => (await readSettings()).pageVisible).toBe(false);

@@ -18,7 +18,13 @@ export function MessagesEmpty({ onCopyLink }: { onCopyLink: () => void }) {
           title="No messages yet"
           description="When someone fills the Let’s Talk form, it lands here. Share your portfolio link to get the first one."
           action={
-            <Button variant="outline" leadingIcon="copy-01" onClick={onCopyLink}>
+            <Button
+              variant="outline"
+              leadingIcon="copy-01"
+              // Figma's Action is 169 wide (101:4471); Chrome sets the label a little narrower.
+              className="min-w-[169px]"
+              onClick={onCopyLink}
+            >
               Copy portfolio link
             </Button>
           }

@@ -17,7 +17,7 @@ import {
   removeRow,
   restoreRow,
   summaryOf,
-  tabLabel,
+  tabCountLabel,
   tabName,
 } from "../../lib/admin";
 import {
@@ -191,41 +191,58 @@ export function MessagesInbox({
     [take],
   );
 
+  // Writes to messages run one after the other, each with the newest version the page holds, so the silent "read"
+  // write of an opened message never makes the owner's next click a 409.
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
+  const queued = useCallback(<T,>(run: () => Promise<T>): Promise<T> => {
+    const next = writes.current.then(run, run);
+    writes.current = next;
+    return next;
+  }, []);
   const patch = useCallback(
-    async (message: InboxMessage, change: MessagePatch, quiet = false) => {
-      setBusy(true);
-      const res = await adminFetch<MessageAnswer>(`/api/admin/messages/${message.id}`, {
-        method: "PATCH",
-        json: { ...change, version: message.version },
-      });
-      setBusy(false);
-      if (res.ok) {
-        const result = take(res.data.message, summaryOf(message));
-        if (state.current.selected?.id === message.id) setSelected(res.data.message);
-        if (result.left && !quiet) {
-          // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054).
-          pendingFocus.current = result.next;
-          setSelected(null);
-          void setUrl({ id: result.next });
+    (opened: InboxMessage, change: MessagePatch, quiet = false) => {
+      const run = async () => {
+        const current = state.current.selected;
+        const message = current?.id === opened.id ? current : opened;
+        // The silent read write (quiet) leaves the controls enabled.
+        if (!quiet) setBusy(true);
+        const res = await adminFetch<MessageAnswer>(`/api/admin/messages/${message.id}`, {
+          method: "PATCH",
+          json: { ...change, version: message.version },
+        });
+        if (!quiet) setBusy(false);
+        if (res.ok) {
+          const result = take(res.data.message, summaryOf(message));
+          if (state.current.selected?.id === message.id) {
+            state.current = { ...state.current, selected: res.data.message };
+            setSelected(res.data.message);
+          }
+          if (result.left && !quiet) {
+            // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054).
+            pendingFocus.current = result.next;
+            setSelected(null);
+            void setUrl({ id: result.next });
+          }
+          router.refresh();
+          return;
         }
-        router.refresh();
-        return;
-      }
-      if (res.kind === "version_conflict") {
-        await reloadMessage(message.id);
-        toast({ type: "error", title: "This message changed in another tab." });
-        return;
-      }
-      if (res.kind === "error" && res.status === 404) {
-        void readList(state.current.tab, q);
-        setSelected(null);
-        void setUrl({ id: null }, { history: "replace" });
-        toast({ type: "error", title: "This message was deleted." });
-        return;
-      }
-      showApiErrorToast(res);
+        if (res.kind === "version_conflict") {
+          await reloadMessage(message.id);
+          toast({ type: "error", title: "This message changed in another tab." });
+          return;
+        }
+        if (res.kind === "error" && res.status === 404) {
+          void readList(state.current.tab, q);
+          setSelected(null);
+          void setUrl({ id: null }, { history: "replace" });
+          toast({ type: "error", title: "This message was deleted." });
+          return;
+        }
+        showApiErrorToast(res);
+      };
+      return queued(run);
     },
-    [take, reloadMessage, readList, q, router, setUrl],
+    [take, reloadMessage, readList, q, router, setUrl, queued],
   );
 
   // ----- Selection: ?id opens the message; an unread one is marked read once (MSG-053). -----
@@ -275,24 +292,25 @@ export function MessagesInbox({
   };
 
   // ----- Mark all as read (MSG-053). -----
-  const markAll = async () => {
-    setBusy(true);
-    const res = await adminFetch<{ count: number; updated: { id: string; version: number }[] }>(
-      "/api/admin/messages/read-all",
-      { method: "POST", json: {} },
-    );
-    setBusy(false);
-    if (!res.ok) return showApiErrorToast(res);
-    const now = state.current;
-    const result = applyAllRead({ items: now.items, counts: now.counts }, res.data.updated);
-    setItems(result.items);
-    setCounts(result.counts);
-    const mine = res.data.updated.find((pair) => pair.id === now.selected?.id);
-    if (mine && now.selected)
-      setSelected({ ...now.selected, unread: false, version: mine.version });
-    toast({ type: "success", title: "All messages marked as read" });
-    router.refresh();
-  };
+  const markAll = () =>
+    queued(async () => {
+      setBusy(true);
+      const res = await adminFetch<{ count: number; updated: { id: string; version: number }[] }>(
+        "/api/admin/messages/read-all",
+        { method: "POST", json: {} },
+      );
+      setBusy(false);
+      if (!res.ok) return showApiErrorToast(res);
+      const now = state.current;
+      const result = applyAllRead({ items: now.items, counts: now.counts }, res.data.updated);
+      setItems(result.items);
+      setCounts(result.counts);
+      const mine = res.data.updated.find((pair) => pair.id === now.selected?.id);
+      if (mine && now.selected)
+        setSelected({ ...now.selected, unread: false, version: mine.version });
+      toast({ type: "success", title: "All messages marked as read" });
+      router.refresh();
+    });
 
   // ----- Delete with Undo (MSG-056). -----
   const restore = async (message: InboxMessage, index: number) => {
@@ -320,42 +338,43 @@ export function MessagesInbox({
     showApiErrorToast(res);
   };
 
-  const remove = async () => {
-    const message = state.current.selected;
-    if (!message) return;
-    setBusy(true);
-    const res = await adminFetch<{ ok: true }>(`/api/admin/messages/${message.id}`, {
-      method: "DELETE",
-      json: { version: message.version },
-    });
-    setBusy(false);
-    if (res.ok) {
-      const now = state.current;
-      const result = removeRow({ items: now.items, counts: now.counts }, message.id, message);
-      setItems(result.items);
-      setCounts(result.counts);
-      focusAfterClose.current = result.next;
-      pendingFocus.current = result.next;
-      setConfirming(false);
-      setSelected(null);
-      void setUrl({ id: result.next });
-      toast({
-        type: "success",
-        title: "Message deleted",
-        description: `From ${message.name}.`,
-        action: { label: "Undo", onClick: () => void restore(message, result.index) },
+  const remove = () =>
+    queued(async () => {
+      const message = state.current.selected;
+      if (!message) return;
+      setBusy(true);
+      const res = await adminFetch<{ ok: true }>(`/api/admin/messages/${message.id}`, {
+        method: "DELETE",
+        json: { version: message.version },
       });
-      router.refresh();
-      return;
-    }
-    setConfirming(false);
-    if (res.kind === "version_conflict") {
-      await reloadMessage(message.id);
-      toast({ type: "error", title: "This message changed in another tab." });
-      return;
-    }
-    showApiErrorToast(res);
-  };
+      setBusy(false);
+      if (res.ok) {
+        const now = state.current;
+        const result = removeRow({ items: now.items, counts: now.counts }, message.id, message);
+        setItems(result.items);
+        setCounts(result.counts);
+        focusAfterClose.current = result.next;
+        pendingFocus.current = result.next;
+        setConfirming(false);
+        setSelected(null);
+        void setUrl({ id: result.next });
+        toast({
+          type: "success",
+          title: "Message deleted",
+          description: `From ${message.name}.`,
+          action: { label: "Undo", onClick: () => void restore(message, result.index) },
+        });
+        router.refresh();
+        return;
+      }
+      setConfirming(false);
+      if (res.kind === "version_conflict") {
+        await reloadMessage(message.id);
+        toast({ type: "error", title: "This message changed in another tab." });
+        return;
+      }
+      showApiErrorToast(res);
+    });
 
   // ----- Copy (MSG-052, MSG-058). -----
   const copyEmail = async () => {
@@ -399,7 +418,8 @@ export function MessagesInbox({
         data-slot="messages-toolbar"
         className="flex items-end gap-space-3 border-b border-border"
       >
-        <div className="flex min-w-px flex-1">
+        {/* Tabs 95:2325: the tablist fills the toolbar left of the search (812 at 1440). */}
+        <div className="flex min-w-px flex-1 [&>[role=tablist]]:flex-1">
           <Tabs
             value={tab}
             onValueChange={(value) => void setUrl({ tab: value as InboxStatus, id: null })}
@@ -407,13 +427,16 @@ export function MessagesInbox({
             gap={24}
           >
             {inboxStatuses.map((status) => (
+              // Named "New, 2 messages" (MSG-096) from its own text: a comma after the label and the
+              // hidden "messages" after the count.
               <Tab
                 key={status}
                 value={status}
                 count={counts[status]}
-                aria-label={tabLabel(status, counts)}
+                countLabel={tabCountLabel(counts[status])}
               >
                 {tabName(status)}
+                <span className="sr-only">,</span>
               </Tab>
             ))}
           </Tabs>

@@ -16,8 +16,8 @@ import {
   settingsFieldErrors,
   removeRow,
   restoreRow,
-  rowLabel,
-  tabLabel,
+  rowHiddenText,
+  tabCountLabel,
   topicOptions,
 } from "../lib/admin";
 import { replyMailto } from "../lib/mailto";
@@ -74,20 +74,15 @@ describe("messages admin lib", () => {
     expect(INBOX_SEARCH_DEBOUNCE_MS).toBe(250);
   });
 
-  it("[MSG-096] each tab is named with its count ('New, 2 messages', 'Done, 1 message')", () => {
-    expect(tabLabel("new", counts())).toBe("New, 2 messages");
-    expect(tabLabel("done", counts({ done: 1 }))).toBe("Done, 1 message");
-    expect(tabLabel("all", counts())).toBe("All, 7 messages");
+  it("[MSG-096] a tab's hidden count word: 'message' for one, 'messages' otherwise", () => {
+    expect(tabCountLabel(1)).toBe("message");
+    expect(tabCountLabel(2)).toBe("messages");
+    expect(tabCountLabel(0)).toBe("messages");
   });
 
-  it("[MSG-051] a row button is named '<Name>, <unread|read>, <time>: <first line>'", () => {
-    const a = row("Sample sender A", { firstLine: "A frontend role at your team" });
-    expect(rowLabel(a, "10:24")).toBe(
-      "Sample sender A, unread, 10:24: A frontend role at your team",
-    );
-    expect(rowLabel({ ...a, unread: false }, "Mon")).toBe(
-      "Sample sender A, read, Mon: A frontend role at your team",
-    );
+  it("[MSG-051] a row's hidden words make its name '<Name>, <unread|read>, <time>: <first line>'", () => {
+    expect(rowHiddenText({ unread: true })).toEqual({ afterName: ", unread,", afterTime: ":" });
+    expect(rowHiddenText({ unread: false })).toEqual({ afterName: ", read,", afterTime: ":" });
   });
 
   it("[MSG-054] marking done on New removes the row, selects the next row and moves the counts", () => {

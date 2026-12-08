@@ -36,8 +36,8 @@ Figma: Settings `99:3409` (General `99:3570`, SEO & sharing `99:3628`, Storage `
 
 ### Page
 
-- **SET-020** `/admin/settings` matches `99:3409` at 1440 (Light, Dark, one non-green accent): page header "Settings" / "Site-wide options. Each section saves on its own.", a 200-wide sub-nav (General, SEO & sharing, Account & security, Storage; Contact form and Backup & maintenance are not rendered until their slices) and the stacked section cards in that order.
-- **SET-021** Sub-nav links are in-page anchors (`#general`, `#seo`, `#account`, `#storage`); the active item follows scroll (`useScrollSpy`) and is `aria-current="location"`; anchors land below the sticky topbar.
+- **SET-020** `/admin/settings` matches `99:3409` at 1440 (Light, Dark, one non-green accent): page header "Settings" / "Site-wide options. Each section saves on its own.", a 200-wide sub-nav as drawn in `99:3558` (items padding 8/12, 2 apart, Label/Nav `muted-foreground`, the current one `muted` with Label/Strong; General, SEO & sharing, Contact form (the Messages slice, MSG-062), Account & security, Storage; Backup & maintenance is not rendered until its slice) and the stacked section cards in that order.
+- **SET-021** Sub-nav links are in-page anchors (`#general`, `#seo`, `#contact`, `#account`, `#storage`); the active item follows scroll (`useScrollSpy`) and is `aria-current="location"`; anchors land below the sticky topbar.
 - **SET-022** Each card loads its values on the server (`getSiteSettings` plus the secrets list) and saves independently with its own button; a save sends only that card's fields plus the current `version` and, on success, stores the returned `version` so the next card's save does not conflict.
 - **SET-023** A card with edits registers in the unsaved-changes store (ADM-036); leaving the page with a dirty card triggers ADM-037; the save button is enabled only while its card is dirty and valid.
 - **SET-024** Save states per card: Saving (button disabled, loading), success toast ("<Section> saved", OD-60), 400 field errors (ADM-063), 409 `version_conflict` error toast and input kept (ADM-065), 401 → ADM-007.
@@ -46,7 +46,7 @@ Figma: Settings `99:3409` (General `99:3570`, SEO & sharing `99:3628`, Storage `
 
 ### General
 
-- **SET-030** Fields: "Site title" (required, 1..80, SET-003) and "Contact email" (mail icon, optional, valid email, max 254, helper "Shown in Let's Talk and the footer."). "Save general" sends `{ title, contactEmail }`.
+- **SET-030** Fields: "Site title" (required, 1..80, SET-003) and "Contact email" (mail icon, optional, valid email, max 254, helper "Shown in Let’s Talk.", OD-216). "Save general" sends `{ title, contactEmail }`.
 - **SET-031** Domain row (globe icon): host of `NEXT_PUBLIC_SITE_URL`, "HTTPS active · managed by your hosting provider", badge "Connected". Read-only, no check is performed (OD-68).
 - **SET-032** Validation messages appear on blur and on save (ADM-063); an empty title gives "Site title is required" style errors (copy follows the `101:4462` pattern).
 

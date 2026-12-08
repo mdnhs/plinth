@@ -1,7 +1,7 @@
 import type { KeyboardEvent, Ref } from "react";
 import { Avatar } from "@/shared/ui/avatar";
 import { inboxTime, senderInitials, senderTint } from "../../lib/format";
-import { rowLabel } from "../../lib/admin";
+import { rowHiddenText } from "../../lib/admin";
 import type { InboxMessageSummary } from "../../schemas/messages";
 import type { InboxClock } from "./use-inbox-clock";
 
@@ -20,11 +20,13 @@ export type MessageRowProps = {
  * 13 Medium `muted-foreground`), the time (Caption) and the 8px `brand` unread dot; the first line (Body/Small, one
  * line with an ellipsis; `muted-foreground` when read); the topic Tag (1px `border`, radius xs, padding 2/6, Caption
  * `muted-foreground`) only when set (OD-242). The selected row is `brand-subtle` with a 3px `brand` bar. The row is a
- * button named "<Name>, <unread|read>, <time>: <first line>".
+ * button read from its own text as "<Name>, <unread|read>, <time>: <first line>" (and the topic): hidden words, not an
+ * aria-label, so the visible text stays part of the name.
  */
 export function MessageRow({ item, selected, onSelect, clock, onKeyDown, ref }: MessageRowProps) {
   const time = clock ? inboxTime(new Date(item.createdAt), clock.now, clock.timeZone) : "";
   const tone = item.unread ? "text-foreground" : "text-muted-foreground";
+  const hidden = rowHiddenText(item);
   return (
     <li data-slot="message-row-item" className="flex">
       <button
@@ -33,7 +35,6 @@ export function MessageRow({ item, selected, onSelect, clock, onKeyDown, ref }: 
         data-slot="message-row"
         data-id={item.id}
         data-state={item.unread ? "unread" : "read"}
-        aria-label={rowLabel(item, time)}
         aria-current={selected ? "true" : undefined}
         onClick={() => onSelect(item.id)}
         onKeyDown={onKeyDown}
@@ -69,12 +70,14 @@ export function MessageRow({ item, selected, onSelect, clock, onKeyDown, ref }: 
             >
               {item.name}
             </bdi>
+            <span className="sr-only">{hidden.afterName}</span>
             <span
               data-slot="message-row-time"
               className={`shrink-0 text-caption leading-4 whitespace-nowrap ${tone}`}
             >
               {time}
             </span>
+            <span className="sr-only">{hidden.afterTime}</span>
             {item.unread ? (
               <span
                 aria-hidden="true"

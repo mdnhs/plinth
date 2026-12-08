@@ -28,7 +28,7 @@ const PREVIEW_MAX = 60;
 
 /**
  * The messages' Overview contribution (MSG-085, OD-256): the unread count (no published items or drafts), one brand
- * attention row while anything is unread ("N unread messages" / "<name> · <first line>" / "Reply →" to that message)
+ * attention row while anything is unread ("N unread messages" / "<name> · <first line>" / "Reply" (with the shell's arrow) to that message, first in the card)
  * and "<Name> sent a message via Let’s Talk" for the five newest messages. No checklist item. Every read skips
  * deleted messages, so a delete leaves all three at once. One read of each kind per Overview request.
  */
@@ -48,10 +48,13 @@ export function messagesOverviewSource(deps: MessagesOverviewDeps = {}): Overvie
         id: "messages-unread",
         title: unreadLabel(count),
         detail: `${message.name} · ${firstLine(message.firstLine, PREVIEW_MAX)}`,
-        actionLabel: "Reply →",
+        // The shell draws the arrow after the label (90:1188 "Reply →").
+        actionLabel: "Reply",
         href: `/admin/messages?id=${message.id}`,
         icon: "inbox",
         tone: "brand",
+        // Drawn first in the attention card (90:1188).
+        priority: 10,
       };
       return [item];
     },
