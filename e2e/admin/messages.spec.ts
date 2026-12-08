@@ -661,31 +661,62 @@ test("[MSG-087] the Sections row and the live-order block of Let's Talk match Fi
     headers: { origin: prodOrigin },
     data: { settings: { topics: ADMIN_CONTACT_SETTINGS.topics }, version: settings.version },
   });
-  await page.reload();
-  const r = page
-    .locator('[data-slot="section-row"][data-section="contact"]')
-    .filter({ visible: true });
-  await expect(r).toContainText("Let's Talk");
-  await expect(r).toContainText("Email, 3-step form, socials");
-  const block = page.locator('[data-slot="preview-row"][data-section="contact"]');
-  for (const theme of themes) {
-    await applyTheme(page, theme);
+  // Figma 91:1178 draws Let's Talk as row 08 with Testimonials (09) below it; the real default places Testimonials
+  // after Projects (OD-229). Only this spec moves Testimonials after Let's Talk, so the row is numbered and stroked as
+  // drawn; the layout is put back afterwards.
+  const before = await (await context.request.get(`${prodOrigin}/api/admin/sections`)).json();
+  type Entry = { type: string; visible: boolean };
+  const original = before.sections as Entry[];
+  const drawn = [
+    ...original.filter((s) => s.type !== "testimonials"),
+    original.find((s) => s.type === "testimonials")!,
+  ];
+  const moved = await context.request.put(`${prodOrigin}/api/admin/sections`, {
+    headers: { origin: prodOrigin },
+    data: { sections: drawn, version: before.version },
+  });
+  expect(moved.ok(), `PUT sections: ${moved.status()}`).toBe(true);
+  try {
+    await page.reload();
+    const r = page
+      .locator('[data-slot="section-row"][data-section="contact"]')
+      .filter({ visible: true });
+    await expect(r).toContainText("Let's Talk");
+    await expect(r).toContainText("Email, 3-step form, socials");
+    const block = page.locator('[data-slot="preview-row"][data-section="contact"]');
+    for (const theme of themes) {
+      await applyTheme(page, theme);
+      await expect(r).toBeVisible();
+      await expectMatchesFigma(
+        r.locator('[data-slot="section-row-body"]'),
+        { ...sectionsFigma.row, border: undefined, height: 62 },
+        theme,
+      );
+      // Row 08 with Testimonials below: the whole row is the drawn 718 x 63 with its bottom stroke.
+      await expect(r).toContainText("08");
+      await expectMatchesFigma(r, sectionsFigma.row, theme);
+      await expectMatchesFigma(block, sectionsFigma.previewBlock, theme);
+    }
+    await applyTheme(page, light);
     await expect(r).toBeVisible();
-    await expectMatchesFigma(
+    // The baseline is the row cut above its stroke (manifest crop 718 x 62): the row body is that box.
+    await expectScreenshotMatchesFigma(
       r.locator('[data-slot="section-row-body"]'),
-      { ...sectionsFigma.row, border: undefined, height: 62 },
-      theme,
+      "sections-row-contact",
+      {
+        iconBudget: 24,
+      },
     );
-    // On this branch Let's Talk is the last row (Testimonials, drawn after it, merges later): the list's last row has
-    // no bottom stroke, so it is 62 high and the baseline is cut to the row without its stroke (manifest crop).
-    await expectMatchesFigma(r, { width: 718, height: 62, radius: 0 }, theme);
-    await expectMatchesFigma(block, sectionsFigma.previewBlock, theme);
+    await expectScreenshotMatchesFigma(block, "sections-preview-contact");
+  } finally {
+    const now = await (await context.request.get(`${prodOrigin}/api/admin/sections`)).json();
+    const restored = await context.request.put(`${prodOrigin}/api/admin/sections`, {
+      headers: { origin: prodOrigin },
+      data: { sections: original, version: now.version },
+    });
+    expect(restored.ok(), `restore the layout: ${restored.status()}`).toBe(true);
+    await context.close();
   }
-  await applyTheme(page, light);
-  await expect(r).toBeVisible();
-  await expectScreenshotMatchesFigma(r, "sections-row-contact", { iconBudget: 24 });
-  await expectScreenshotMatchesFigma(block, "sections-preview-contact");
-  await context.close();
 });
 
 test("[MSG-085] the Overview attention row and activity event of Messages match Figma 90:1188 / 90:1273 (strict Light/Dark/violet, visual Light)", async ({
