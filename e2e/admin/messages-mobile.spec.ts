@@ -549,13 +549,160 @@ test("[MSG-066] the focused composer stays above the on-screen keyboard; Send an
   );
   await expect(d.getByRole("link", { name: "Open in mail" })).toHaveAttribute("href", expected);
   await field.focus();
-  // The keyboard is emulated by shrinking the page's own viewport (Android resizes-content).
+  // A keyboard that resizes the page (Android with resizes-content), emulated by shrinking the page's own viewport;
+  // the overlaying keyboard (the default on iOS Safari and Chrome Android) is the next test.
   await page.setViewportSize({ width: 390, height: 480 });
   await expect(field).toBeFocused();
   const box = (await field.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(480);
   const send = (await page.getByRole("link", { name: "Open reply in mail app" }).boundingBox())!;
   expect(send.y + send.height).toBeLessThanOrEqual(480);
+  await context.close();
+});
+
+test("[MSG-066] an overlaying keyboard (fake visualViewport, innerHeight unchanged): the composer follows it and the focused field stays visible", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(
+    browser,
+    `/admin/messages?id=${SENDER_A.id}`,
+    async (p) => {
+      // iOS Safari / Chrome Android default: the keyboard overlays the page; only the visual viewport shrinks. The page
+      // gets a controllable stand-in (the EDU-051 pattern).
+      await p.addInitScript(() => {
+        const vv = Object.assign(new EventTarget(), {
+          width: 390,
+          height: 844,
+          offsetTop: 0,
+          offsetLeft: 0,
+          pageTop: 0,
+          pageLeft: 0,
+          scale: 1,
+          onresize: null,
+          onscroll: null,
+        });
+        Object.defineProperty(window, "visualViewport", { configurable: true, get: () => vv });
+        (window as unknown as { __vv: typeof vv }).__vv = vv;
+      });
+    },
+  );
+  await expect(detail(page)).toBeVisible();
+  const composer = page.locator('[data-slot="mobile-composer"]');
+  const field = page.getByRole("textbox", { name: "Reply to Sample sender A" });
+  await field.focus();
+  const setViewport = (patch: Record<string, number>) =>
+    page.evaluate((next) => {
+      const vv = (window as unknown as { __vv: EventTarget & Record<string, number> }).__vv;
+      Object.assign(vv, next);
+      vv.dispatchEvent(new Event("resize"));
+    }, patch);
+  // The keyboard opens over the page: 300px of it; the layout viewport (innerHeight) stays 844.
+  await setViewport({ height: 544 });
+  await expect(composer).toHaveAttribute("data-keyboard", "open");
+  await expect
+    .poll(async () => {
+      const box = (await composer.boundingBox())!;
+      return Math.round(box.y + box.height);
+    })
+    .toBe(544);
+  await expect(field).toBeFocused();
+  const fieldBox = (await field.boundingBox())!;
+  expect(fieldBox.y + fieldBox.height).toBeLessThanOrEqual(544);
+  // A pinch zoom moves nothing; closing the keyboard docks it back.
+  await setViewport({ height: 400, scale: 1.6 });
+  await expect
+    .poll(async () =>
+      Math.round((await composer.boundingBox())!.y + (await composer.boundingBox())!.height),
+    )
+    .toBe(544);
+  await setViewport({ height: 844, scale: 1 });
+  await expect(composer).not.toHaveAttribute("data-keyboard", "open");
+  await expect
+    .poll(async () =>
+      Math.round((await composer.boundingBox())!.y + (await composer.boundingBox())!.height),
+    )
+    .toBe(844);
+  await context.close();
+});
+
+test("[MSG-065] on the All tab a swiped New row is marked done and slides back into place", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/messages?tab=all");
+  await ready(page);
+  const touch = await finger(page);
+  const b = (await row(page, SENDER_A).boundingBox())!;
+  await touch.swipe({ x: b.x + 320, y: b.y + 40 }, { x: b.x + 320 - 215, y: b.y + 40 });
+  await expect.poll(async () => (await readRow(SENDER_A.id)).status).toBe("done");
+  await expect(row(page, SENDER_A)).toBeVisible();
+  await expect.poll(async () => (await row(page, SENDER_A).boundingBox())!.x).toBe(b.x);
+  await context.close();
+});
+
+test("[MSG-065] a swipe whose write fails snaps the row back and the message stays New", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/messages");
+  await ready(page);
+  await page.route(`${prodOrigin}/api/admin/messages/*`, (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { code: "internal", message: "Something went wrong" } }),
+        })
+      : route.fallback(),
+  );
+  const touch = await finger(page);
+  const b = (await row(page, SENDER_B).boundingBox())!;
+  await touch.swipe({ x: b.x + 320, y: b.y + 40 }, { x: b.x + 320 - 215, y: b.y + 40 });
+  await expect(toastWith(page, "Couldn't save changes")).toBeVisible();
+  await expect.poll(async () => (await row(page, SENDER_B).boundingBox())!.x).toBe(b.x);
+  expect((await readRow(SENDER_B.id)).status).toBe("new");
+  await context.close();
+});
+
+test("[MSG-066] Mark as done in the mobile detail returns to the list (design call), with the focus on the next row", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/messages");
+  await ready(page);
+  await row(page, SENDER_A).click();
+  await expect(detail(page)).toBeVisible();
+  await detail(page).getByRole("button", { name: "Mark as done" }).click();
+  await ready(page);
+  await expect(detail(page)).toHaveCount(0);
+  await expect(page).not.toHaveURL(/id=/);
+  await expect(row(page, SENDER_A)).toHaveCount(0);
+  await expect(row(page, SENDER_B)).toBeFocused();
+  expect((await readRow(SENDER_A.id)).status).toBe("done");
+  await context.close();
+});
+
+test("[MSG-096] the focus returns at 390: Cancel to the app bar's Delete, Back to the opened row, a delete to the next row", async ({
+  browser,
+}) => {
+  const { context, page } = await openPage(browser, "/admin/messages");
+  await ready(page);
+  await row(page, SENDER_A).click();
+  await expect(detail(page)).toBeVisible();
+  const remove = page.getByRole("button", { name: "Delete message" });
+  await remove.click();
+  const sheet = page.getByRole("alertdialog", { name: "Delete this message?" });
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(remove).toBeFocused();
+  await page.getByRole("button", { name: "Back" }).click();
+  await ready(page);
+  await expect(row(page, SENDER_A)).toBeFocused();
+  // A delete returns to the list (design call) with the focus on the row after the deleted one.
+  await row(page, SENDER_A).click();
+  await expect(detail(page)).toBeVisible();
+  await page.getByRole("button", { name: "Delete message" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete message" }).click();
+  await ready(page);
+  await expect(page).not.toHaveURL(/id=/);
+  await expect(row(page, SENDER_B)).toBeFocused();
   await context.close();
 });
 

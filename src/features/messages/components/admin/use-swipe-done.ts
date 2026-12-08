@@ -1,7 +1,7 @@
 // client: pointer tracking and the row offset of the swipe-to-done gesture
 "use client";
 
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 
 /** A release past this share of the row width marks the message done (MSG-065). */
 export const SWIPE_DONE_RATIO = 0.3;
@@ -34,8 +34,31 @@ type Start = { x: number; y: number; id: number; width: number; axis: SwipeAxis 
  * release past 30% slides the row out and calls `onDone`; a shorter one snaps back. A swipe never opens the row: the
  * click that ends it is swallowed. The detail's "Mark as done" is the non-gesture alternative (WCAG 2.5.1).
  */
-export function useSwipeDone({ onDone, disabled }: { onDone: () => void; disabled: boolean }) {
+export function useSwipeDone({
+  onDone,
+  disabled,
+  resetKey,
+}: {
+  /** Marks the message done; resolves false when the write failed (the row snaps back). */
+  onDone: () => Promise<boolean>;
+  disabled: boolean;
+  /** The row's status and version: when they change (a row that stays listed, the All tab) it snaps back. */
+  resetKey: string;
+}) {
   const [offset, setOffset] = useState(0);
+  // A new status or version means the write landed; a row still listed (All) comes back into place.
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
+    setOffset(0);
+  }
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [dragging, setDragging] = useState(false);
   const start = useRef<Start | null>(null);
   const swiped = useRef(false);
@@ -48,7 +71,10 @@ export function useSwipeDone({ onDone, disabled }: { onDone: () => void; disable
     const dx = event.clientX - s.x;
     if (!cancelled && swipeReleases(dx, s.width)) {
       setOffset(-s.width);
-      onDone();
+      void onDone().then((ok) => {
+        // A failed write (409, 404, offline, 5xx) leaves the message where it was: the row snaps back.
+        if (!ok && mounted.current) setOffset(0);
+      });
       return;
     }
     setOffset(0);

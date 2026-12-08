@@ -196,6 +196,14 @@ export function topicOptions(topics: readonly string[], current: string | null):
   return [...topics, current];
 }
 
+/** No message at all (MSG-058, `101:4471`), the desktop card and the mobile card (MSG-067). */
+export const EMPTY_INBOX = {
+  title: "No messages yet",
+  description:
+    "When someone fills the Let’s Talk form, it lands here. Share your portfolio link to get the first one.",
+  action: "Copy portfolio link",
+} as const;
+
 /** No search match (MSG-057). */
 export const noMatchText = (q: string) => `No messages match “${q}”.`;
 

@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Icon } from "@/shared/ui/icon/icon";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
-import { emptyTabText, noMatchText, rowHiddenText, tabName } from "../../lib/admin";
+import { EMPTY_INBOX, emptyTabText, noMatchText, rowHiddenText, tabName } from "../../lib/admin";
 import { inboxTime, senderInitials, senderTint } from "../../lib/format";
 import {
   inboxStatuses,
@@ -32,7 +32,8 @@ export type MobileMessagesProps = {
   onSearch: (value: string) => void;
   onTab: (tab: InboxStatus) => void;
   onSelect: (id: string) => void;
-  onDone: (item: InboxMessageSummary) => void;
+  /** Resolves false when the write failed (the swiped row snaps back). */
+  onDone: (item: InboxMessageSummary) => Promise<boolean>;
   onLoadMore: () => void;
   onClearSearch: () => void;
   onCopyLink: () => void;
@@ -54,7 +55,8 @@ function MobileRow({
   clock: InboxClock | null;
   writable: boolean;
   onSelect: (id: string) => void;
-  onDone: (item: InboxMessageSummary) => void;
+  /** Resolves false when the write failed (the swiped row snaps back). */
+  onDone: (item: InboxMessageSummary) => Promise<boolean>;
 }) {
   const time = clock ? inboxTime(new Date(item.createdAt), clock.now, clock.timeZone) : "";
   const hidden = rowHiddenText(item);
@@ -62,6 +64,7 @@ function MobileRow({
   const swipe = useSwipeDone({
     onDone: () => onDone(item),
     disabled: !writable || item.status === "done",
+    resetKey: `${item.status}:${item.version}`,
   });
   return (
     <li
@@ -192,11 +195,11 @@ export function MobileMessages({
         <div data-slot="mobile-messages-empty" className="rounded-xl border border-border bg-card">
           <EmptyState
             icon="inbox"
-            title="No messages yet"
-            description="When someone fills the Let’s Talk form, it lands here. Share your portfolio link to get the first one."
+            title={EMPTY_INBOX.title}
+            description={EMPTY_INBOX.description}
             action={
               <Button variant="outline" leadingIcon="copy-01" onClick={onCopyLink}>
-                Copy portfolio link
+                {EMPTY_INBOX.action}
               </Button>
             }
           />
@@ -205,7 +208,9 @@ export function MobileMessages({
         <section
           aria-label="Messages"
           data-slot="mobile-message-list"
-          className="overflow-hidden rounded-xl border border-border bg-card"
+          // The focus lands here after the open message left the list and no row follows it (MSG-096).
+          tabIndex={-1}
+          className="overflow-hidden rounded-xl border border-border bg-card outline-none focus-visible:ring-focus"
         >
           {items.length > 0 ? (
             <ul className="flex flex-col">

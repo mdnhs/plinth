@@ -75,6 +75,11 @@ const listUrl = (tab: InboxStatus, q: string, cursor?: string | null) => {
   return `/api/admin/messages?${params.toString()}`;
 };
 
+/** The mobile app bar's Delete (the focus returns there when the delete sheet is cancelled, MSG-096). */
+export const MOBILE_DELETE_ID = "message-delete-mobile";
+/** Back on the mobile list with no row to land on: the list itself takes the focus. */
+const LIST_FOCUS = "list";
+
 async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
@@ -121,6 +126,9 @@ export function MessagesInbox({
   const deleteButton = useRef<HTMLButtonElement>(null);
   const focusAfterClose = useRef<string | null>(null);
   const pendingFocus = useRef<string | null>(null);
+  // Mobile: where the focus goes when the detail closes (the opened row on Back, the next row after done or
+  // delete), since the focused control unmounts with the detail (MSG-096).
+  const mobileReturnFocus = useRef<string | null>(null);
 
   // Refs the async handlers read, so an answer is applied to the current list, not the one it started with. Every
   // writer updates them before its state setters: a queued write runs in a microtask, before React commits.
@@ -270,7 +278,7 @@ export function MessagesInbox({
   }, []);
   const patch = useCallback(
     (opened: InboxMessageSummary, change: MessagePatch, quiet = false) => {
-      const run = async () => {
+      const run = async (): Promise<boolean> => {
         // The state before this write: the listed row, else the open message, else what was clicked.
         const current = state.current.selected;
         const message = current?.id === opened.id ? current : opened;
@@ -289,31 +297,35 @@ export function MessagesInbox({
           // Only while the written message is still the owner's pick (URL and detail): a queued write never takes
           // away a newer pick, even one whose detail read has not answered yet.
           const stillOpen = isCurrent(message.id);
-          // Only when the written message is still the open one: a queued write never steals the owner's newer pick.
           if (result.left && !quiet && stillOpen) {
             // Mark as done on New (or Move to New on Done): the next row is selected and takes the focus (MSG-054);
             // on mobile the detail closes back to the list (MSG-066).
             const next = desktop.current ? result.next : null;
             pendingFocus.current = next;
+            // Mobile: back on the list, the focus goes to the row after the one that left (else the list).
+            mobileReturnFocus.current = result.next ?? LIST_FOCUS;
             setOpen(null);
             goTo(next);
           }
           router.refresh();
-          return;
+          return true;
         }
         if (res.kind === "version_conflict") {
           await reloadMessage(message.id);
           toast({ type: "error", title: "This message changed in another tab." });
-          return;
+          return false;
         }
         if (res.kind === "error" && res.status === 404) {
           void readList(state.current.tab, state.current.q);
-          setOpen(null);
-          goTo(null, "replace");
+          if (isCurrent(message.id)) {
+            setOpen(null);
+            goTo(null, "replace");
+          }
           toast({ type: "error", title: "This message was deleted." });
-          return;
+          return false;
         }
         showApiErrorToast(res);
+        return false;
       };
       return queued(run);
     },
@@ -376,6 +388,18 @@ export function MessagesInbox({
     return document.scrollingElement as HTMLElement | null;
   };
   const showMobileDetail = !isDesktop && Boolean(selected);
+  /** Focuses a mobile row by id (or the list when it is gone or `LIST_FOCUS`). */
+  const focusMobileTarget = (target: string) => {
+    const row =
+      target === LIST_FOCUS
+        ? null
+        : mobileRoot.current?.querySelector<HTMLElement>(
+            `[data-slot="mobile-message-row"][data-id="${target}"]`,
+          );
+    (
+      row ?? mobileRoot.current?.querySelector<HTMLElement>('[data-slot="mobile-message-list"]')
+    )?.focus({ preventScroll: true });
+  };
   useLayoutEffect(() => {
     const el = scroller();
     if (!el || isDesktop) return;
@@ -384,11 +408,19 @@ export function MessagesInbox({
       el.scrollTop = listScroll.current;
       listScroll.current = null;
     }
+    const target = mobileReturnFocus.current;
+    if (showMobileDetail || !target) return;
+    mobileReturnFocus.current = null;
+    focusMobileTarget(target);
   }, [showMobileDetail, isDesktop]);
 
   const select = (messageId: string) => {
     if (messageId === state.current.id) return;
-    if (!isDesktop) listScroll.current = scroller()?.scrollTop ?? null;
+    if (!isDesktop) {
+      listScroll.current = scroller()?.scrollTop ?? null;
+      // Back (in-app or the browser's) lands the focus on the row that was opened.
+      mobileReturnFocus.current = messageId;
+    }
     goTo(messageId);
   };
 
@@ -399,6 +431,7 @@ export function MessagesInbox({
       title: "Message",
       onBack: () => goTo(null),
       trailing: {
+        id: MOBILE_DELETE_ID,
         label: "Delete message",
         icon: "delete-02",
         disabled: !writable,
@@ -473,8 +506,13 @@ export function MessagesInbox({
         if (isCurrent(message.id)) {
           // Desktop selects the next row; mobile returns to the list, where the Undo toast shows (MSG-066).
           const next = desktop.current ? result.next : null;
-          focusAfterClose.current = next;
+          // A non-null value tells the sheet's close not to refocus the (now gone) Delete; on mobile the close
+          // focuses the row after the deleted one (the sheet's focus trap ends only then).
+          focusAfterClose.current = desktop.current
+            ? (next ?? LIST_FOCUS)
+            : (result.next ?? LIST_FOCUS);
           pendingFocus.current = next;
+          mobileReturnFocus.current = result.next ?? LIST_FOCUS;
           setOpen(null);
           goTo(next);
         }
@@ -666,7 +704,7 @@ export function MessagesInbox({
               void setUrl({ tab: value, id: null });
             }}
             onSelect={select}
-            onDone={(item) => void patch(item, { status: "done" })}
+            onDone={(item) => patch(item, { status: "done" })}
             onLoadMore={() => void loadMore()}
             onClearSearch={() => {
               typed.current = "";
@@ -713,8 +751,12 @@ export function MessagesInbox({
         onConfirm={() => void remove()}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (focusAfterClose.current) return;
-          deleteButton.current?.focus();
+          if (focusAfterClose.current) {
+            if (!isDesktop) focusMobileTarget(focusAfterClose.current);
+            return;
+          }
+          // Cancel: back to the Delete that opened it (the desktop button, or the mobile app bar's).
+          (isDesktop ? deleteButton.current : document.getElementById(MOBILE_DELETE_ID))?.focus();
         }}
       />
     </div>

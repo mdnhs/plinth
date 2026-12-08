@@ -46,7 +46,11 @@ export function DeleteMessageDialog({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <BottomSheet
           title="Delete this message?"
-          subtitle={`The message from ${name} will be permanently removed.`}
+          subtitle={
+            <>
+              The message from <bdi>{name}</bdi> will be permanently removed.
+            </>
+          }
           role="alertdialog"
           onCloseAutoFocus={onCloseAutoFocus}
           data-slot="delete-message-sheet"

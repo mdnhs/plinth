@@ -1,5 +1,6 @@
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { EMPTY_INBOX } from "../../lib/admin";
 
 /**
  * No message at all (MSG-058, Figma Empty State `101:4471`): the shared 520-wide `EmptyState` centred in the inbox
@@ -15,8 +16,8 @@ export function MessagesEmpty({ onCopyLink }: { onCopyLink: () => void }) {
       <div className="w-full max-w-[520px]">
         <EmptyState
           icon="inbox"
-          title="No messages yet"
-          description="When someone fills the Let’s Talk form, it lands here. Share your portfolio link to get the first one."
+          title={EMPTY_INBOX.title}
+          description={EMPTY_INBOX.description}
           action={
             <Button
               variant="outline"
@@ -25,7 +26,7 @@ export function MessagesEmpty({ onCopyLink }: { onCopyLink: () => void }) {
               className="min-w-[169px]"
               onClick={onCopyLink}
             >
-              Copy portfolio link
+              {EMPTY_INBOX.action}
             </Button>
           }
         />

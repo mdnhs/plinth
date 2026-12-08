@@ -2,6 +2,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { useKeyboardInset } from "@/shared/lib/use-keyboard-inset";
 import { Icon } from "@/shared/ui/icon/icon";
 import { REPLY_MAX, composerMailto, insertAtCaret } from "../../lib/admin";
 import type { InboxMessage } from "../../schemas/messages";
@@ -19,8 +20,8 @@ export type MobileComposerProps = {
  * 10/12/30, gap 10): the Quick replies (pills 38 high, 1px `border`, padding 10/12, Caption; hidden when none), the
  * Input row (gap 8): the Field (`muted`, radius 2xl, padding 12/16, Body/Small, "Reply to <Name>…") and the round 44
  * Send (`primary`, the 20px sent icon). Send is drawn as a send action; nothing is emailed (OD-245), so it opens the
- * reply in the mail app (`replyMailto`, OD-250) and is named "Open reply in mail app". Docked with `position: fixed`,
- * it stays above the on-screen keyboard (the viewport shrinks, MSG-066).
+ * reply in the mail app (`replyMailto`, OD-250) and is named "Open reply in mail app". Docked with `position: fixed`
+ * and lifted by `useKeyboardInset`, it stays above an on-screen keyboard that resizes or overlays the page (MSG-066).
  */
 export function MobileComposer({
   message,
@@ -31,6 +32,9 @@ export function MobileComposer({
 }: MobileComposerProps) {
   const id = useId();
   const field = useRef<HTMLTextAreaElement>(null);
+  const docked = useRef<HTMLDivElement>(null);
+  // An overlaying keyboard (iOS Safari, Chrome Android) shrinks only the visual viewport: the composer follows it.
+  useKeyboardInset(docked);
   const [text, setText] = useState(draft);
   const update = (next: string) => {
     setText(next);
@@ -48,8 +52,11 @@ export function MobileComposer({
   };
   return (
     <div
+      ref={docked}
       data-slot="mobile-composer"
-      className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-space-2-5 border-t border-border bg-background px-space-3 pt-space-2-5 pb-[30px] lg:hidden"
+      // Above the keyboard (`--keyboard-inset`); the drawn 30px bottom padding, or the home-indicator inset when it is
+      // larger (and none of it while the keyboard is open, it covers that area).
+      className="fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-30 flex flex-col gap-space-2-5 border-t border-border bg-background px-space-3 pt-space-2-5 pb-[max(30px,env(safe-area-inset-bottom))] data-[keyboard=open]:pb-space-2-5 lg:hidden"
     >
       {quickReplies.length > 0 ? (
         <div

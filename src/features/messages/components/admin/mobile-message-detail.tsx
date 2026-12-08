@@ -152,7 +152,14 @@ export function MobileMessageDetail({
       </div>
       {composer}
       <Sheet open={picking} onOpenChange={setPicking}>
-        <BottomSheet title="Topic" subtitle={`For the message from ${message.name}`}>
+        <BottomSheet
+          title="Topic"
+          subtitle={
+            <>
+              For the message from <bdi>{message.name}</bdi>
+            </>
+          }
+        >
           <div className="flex flex-col gap-space-1 pb-space-4">
             {[null, ...topicOptions(topics, message.topic)].map((topic) => {
               const current = (topic ?? null) === (message.topic ?? null);
