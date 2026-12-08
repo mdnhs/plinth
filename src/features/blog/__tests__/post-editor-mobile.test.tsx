@@ -307,6 +307,42 @@ describe("PostEditor below lg (BLG-052, BLG-053; OD-198)", () => {
     expect(document.activeElement).toBe(within(bar()).getByRole("button", { name: "Unschedule" }));
   });
 
+  it("[BLG-052] a pending focus return is dropped when the owner moved focus while the request ran", async () => {
+    let release: () => void = () => {};
+    answer = (call) =>
+      call.url.endsWith("/schedule")
+        ? new Promise((resolve) => {
+            release = () =>
+              resolve(
+                json(200, {
+                  post: {
+                    ...ready(),
+                    status: "scheduled",
+                    scheduledAt: (call.body as { at: string }).at,
+                    version: 3,
+                  },
+                }),
+              );
+          })
+        : json(200, { tags: [] });
+    setup({ post: ready() });
+    const link = within(bar()).getByRole("button", { name: "Schedule" });
+    act(() => link.focus());
+    fireEvent.click(link);
+    const sheet = await screen.findByRole("dialog", { name: "Schedule post" });
+    fireEvent.change(within(sheet).getByLabelText("Date"), { target: { value: "2027-01-10" } });
+    await act(async () =>
+      fireEvent.click(within(sheet).getByRole("button", { name: "Schedule post" })),
+    );
+    await wait(50);
+    // While the request runs the owner focuses the title: the pending return must not steal it back.
+    const title = screen.getByRole("textbox", { name: /title/i });
+    act(() => title.focus());
+    await act(async () => release());
+    await wait(50);
+    expect(document.activeElement).toBe(title);
+  });
+
   it("[BLG-052] a blocked Publish opens the settings sheet and focuses Excerpt there", async () => {
     setup({
       post: post({ editing: { ...post().editing, body: words("Some words") }, wordCount: 2 }),

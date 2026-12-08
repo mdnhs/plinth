@@ -293,6 +293,20 @@ The draft Status badge is compared without its width: Chrome sets "Draft" 0.52 p
 | Content row (`108:4970`, "5 published · 1 draft", 6) | `iconBudget` 44, no mask | the note-edit and arrow-right-02 icons; the line matches Figma's text |
 | Content row count | width not pinned | Figma's "6" box is 24, Chrome sets it 23.5 |
 
+## Blog public (Blog plan Task 6, 2026-12-08)
+
+`e2e/blog/{section,list,post,seo,publish}.spec.ts` (production server, test branch, `e2eDbLock`, serial) on the public fixture `e2e/fixtures/blog/public.ts`: the six drawn posts of `SAMPLE_BLOG_POSTS` (dates, reading times from word counts, the four drawn chips, the first pinned) plus one older post for "Page 1 of 2", the sample profile, `SAMPLE_BLOG_SECTION` intros, the UTC site zone, media under `E2E_MEDIA_BASE`; the other content slices emptied. The post page frames use `drawnArticle` (the first post's body cut to the drawn article `63:853`, so its meta reads "1 min read" where Figma prints 6; text is outside the pixel layer). Revalidation goes through the API (`revalidateBlog` republishes the oldest post; the "Structured data" switch is flipped to refresh `site-settings`). Baselines are hosted-MCP 1x exports: `blog-home-header` / `blog-home-content` (the row nodes at each width), `blog-list-page` and `blog-post-page` (the frames cut below the navbar to `main`, manifest `crop`), `blog-hover` (`146:8706` cut to its three rows, 830x345), `blog-empty` (`56:766`). Strict in Light at each width, Dark and violet at 1440 and 390; visual in Light. Undrawn, strict only: the skeleton (held RSC navigation), the copied toast, a long title, a Bengali post, a post without cover or tags.
+
+| Subject | Option | Why |
+|---|---|---|
+| Home rows | stripes masked; `iconBudget` 24 / 30 | the 20px arrow-up-right-01 vectors |
+| `/blog` | images, stripes and the chip group masked; `cornerCap` 28, `iconBudget` 30 | chip widths follow text width (strict checks them); row and pagination arrows |
+| Post page | images, stripes, navbar actions and the author avatar masked | Figma draws a photo avatar and a muted cover box; More posts draws other rows than the BLG-070 rule picks for the sample tags (text only) |
+| Hover `146:8706` | images masked, `imagePad` 24, `iconBudget` 40 | the cover thumbnail and its Shadow/lg |
+| Empty `56:766` | `iconBudget` 30, `extraBudget` 400 | the dashed border's dash phase |
+
+Budgets (BLG-088): the post page's own client chunks beyond the site layout under 3 KB gzip (manifest test in `rich-text-bundles.spec.ts`), the list island under 20 KB gzip, the serialised rows of 500 posts under 60 KB gzip (unit), CLS 0 with the cover as LCP (PerformanceObserver in `post.spec.ts`). The measured values were not recorded: the e2e run is pending (see the Task 6 report).
+
 ## Tech stack admin mobile (Tech stack plan Task 5, 2026-12-08)
 
 `e2e/admin/tech-stack-mobile.spec.ts` (mobile-390, 390x844 with touch; production server, test branch, `e2eDbLock`, serial), the admin fixture of the desktop spec. Only the mobile Content row `108:4961` is drawn: its baseline `e2e/figma-baseline/mobile-390/content-row-tech-stack.png` is a hosted-MCP 1x export of the node box (356x62, no crop). The page is undrawn (OD-183): the compact banner, the group cards and tiles at 358, the hint, Add group, the Display card, the actions sheet (the `108:5278` values of `mobile-experience.figma.ts`), the bottom-sheet editor and the group dialogs as bottom sheets are strict only, in Light and Dark (values in `mobile-tech-stack.figma.ts`). Touch is CDP `Input.dispatchTouchEvent`; the keyboard is emulated by shrinking the test page's own viewport. The Content row test saves the unchanged group order once first: the fixture rows are written straight to the database, so the cached nav count is revalidated through the API.

@@ -46,10 +46,10 @@ export function MobileActionsSheet({
   // The confirms open from state (no trigger): Cancel, Escape or a failed action return focus to the ⋯; after a
   // delete the card is gone and Radix keeps its default.
   const backToOpener = (event: Event) => {
-    const target = returnFocus?.();
-    if (!target?.isConnected) return;
+    const opener = returnFocus?.();
+    if (!opener?.isConnected) return;
     event.preventDefault();
-    target.focus();
+    opener.focus();
   };
   const run = async (subject: RowMenuPost, action: Exclude<PostAction, "copy" | "view">) => {
     if ((await runPostAction(subject, action, { onReload })) !== false) onDone(action);

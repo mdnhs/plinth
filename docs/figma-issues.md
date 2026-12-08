@@ -556,3 +556,13 @@ Proposed defaults the Blog spec (`docs/features/blog/spec.md`) and plan (`docs/s
 - "/" menu below lg: the shared Bottom Sheet "Insert block" with the seven rows as a `menu` (arrow keys, Home, End); a choice puts the caret back, closing without one types the "/" (as the dropdown). The "+" keeps its 24px box with a 44px hit area.
 - Keyboard: the floating toolbar keeps the drawn placement above the selection and flips below it only when there is no room above, inside the visual viewport (Floating UI's viewport boundary), and is placed again when the visual viewport resizes or scrolls or a scroller moves; the focused field, or the caret in the body, is scrolled into the band above the keyboard and above the docked bar. Verified with an emulated visual viewport in headless Chromium only: a real iOS or Android keyboard is not verified.
 - BLG-056 (the Create sheet item `108:5090`) is not built here: the shell-wide mobile Create sheet is a later admin-shell task.
+
+## Blog, Task 6 implementation notes (2026-12-08)
+
+- **Pagination arrows:** both "← Newer" and "Older" carry the trailing arrow-right-02 as drawn (`2019:3116`, `2019:3118`), so "← Newer" shows a left glyph in its text and a right arrow icon. Built as drawn; owner to confirm whether Newer should lose the icon.
+- **More posts in the frames** (`2019:3191`/`3192`) show the next two posts by date, while BLG-070 (OD-199) picks posts sharing the first tag first; with the sample tags the first post's More posts are the RBAC and TypeScript posts. The rule is kept; the pixel layer masks text, so the frames still compare.
+- **Reading time of the drawn post page:** the drawn article (`63:853`) is about 60 words, yet the meta reads "6 min read". The post page fixture uses the drawn article alone (1 min read); the list and home fixtures keep the 6-minute body.
+- **"More posts" header row** is 86 high in every frame (84 Section Header between top and bottom rules); built with both rules.
+- **Hover frame `146:8706`** is a note frame (894x435 with a caption); its three rows (830x345) are the baseline.
+- **`Blog / Empty` `2062:13856`** has a design-note caption above the card; only the card `56:766` is page UI.
+- **The 390 post cover** is 200 high, 320 at 768 and 380 from 1440 (`65:4710`, `73:1144`, `2019:3173`).
