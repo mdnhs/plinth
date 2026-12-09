@@ -469,7 +469,7 @@ test("[PGS-064] without a contact link provider the footer has no Contact item",
   await expect(footerParts(page).links.filter({ hasText: "Contact" })).toHaveCount(0);
 });
 
-test("[MSG-042] [PGS-062] [PGS-064] [PGS-071] [PGS-081] Contact follows the contact link: the page, else the home section, else none", async ({
+test("[MSG-042] [MSG-043] [PGS-062] [PGS-064] [PGS-071] [PGS-081] Contact follows the contact link: the page, else the home section, else none", async ({
   page,
 }, info) => {
   only(info, 1440);
@@ -496,19 +496,25 @@ test("[MSG-042] [PGS-062] [PGS-064] [PGS-071] [PGS-081] Contact follows the cont
     "Stack",
     "Education",
   ]);
+  // `exact`: the navbar's "Contact Me" button (MSG-043) is a second link with the same letters.
+  const contactMe = () => page.getByRole("link", { name: "Contact me", exact: true });
   await eventually(page, "/nope-contact", async () => {
-    await expect(page.getByRole("link", { name: "Contact me" })).toHaveAttribute(
-      "href",
-      "/contact",
-    );
+    await expect(contactMe()).toHaveAttribute("href", "/contact");
     await expect(contactItems()).toHaveCount(1);
   });
   await eventually(page, "/about", async () => {
-    await expect(page.getByRole("link", { name: "Contact me" })).toHaveAttribute(
-      "href",
-      "/contact",
-    );
+    await expect(contactMe()).toHaveAttribute("href", "/contact");
   });
+  // MSG-043: the navbar's Contact Me follows the same link on the other public pages (About, the Blog list).
+  for (const path of ["/about", "/blog"]) {
+    await eventually(page, path, async () => {
+      await expect(
+        page
+          .locator('[data-slot="home-top-bar-actions"]')
+          .getByRole("link", { name: "Contact Me", exact: true }),
+      ).toHaveAttribute("href", "/contact");
+    });
+  }
   // Only the home Let's Talk section renders: Contact points at it, still once and last.
   await setContactLink(fx!.api, "section");
   await eventually(page, "/experience", async () => {
@@ -520,7 +526,7 @@ test("[MSG-042] [PGS-062] [PGS-064] [PGS-071] [PGS-081] Contact follows the cont
   await setContactLink(fx!.api, "none");
   await eventually(page, "/nope-contact-2", async () => {
     await expect(contactItems()).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Contact me" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /contact me/i })).toHaveCount(0);
   });
 });
 

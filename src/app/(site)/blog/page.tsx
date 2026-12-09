@@ -9,6 +9,7 @@ import {
   blogJsonLd,
   getBlogListPage,
 } from "@/features/blog";
+import { getContactHref } from "@/features/pages";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { getHomepageLayout, listIntroOf, SECTION_META } from "@/features/sections";
 import { buildMetadata, canonicalUrl, JsonLd } from "@/features/seo";
@@ -56,6 +57,8 @@ export default async function BlogPage() {
       {profile ? (
         <HomeTopBar
           profile={toNavbarProfile(profile)}
+          // MSG-043: Contact Me follows the contact link (the Contact page, or the home section).
+          contactHref={(await getContactHref()) ?? undefined}
           resumeHref={profile.resumeUrl}
           hideMissingResume
           tabletPadding={24}
