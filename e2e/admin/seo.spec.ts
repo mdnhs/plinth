@@ -5,7 +5,14 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { experience, project, siteSettings, user } from "../../src/server/db/schema";
+import {
+  blogPost,
+  experience,
+  project,
+  sitePages,
+  siteSettings,
+  user,
+} from "../../src/server/db/schema";
 import { SITE_SETTINGS_DEFAULTS } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
@@ -35,6 +42,10 @@ async function resetSeoDb(targetDb: Db) {
   // without them; projects left behind would fail the projects-meta-description check (PRJ-078) the same way.
   await targetDb.delete(experience);
   await targetDb.delete(project);
+  // Integration (2026-12-08): posts and pages left by the Blog and Pages specs (or the sample seed) would fail the
+  // blog-title-length (BLG-079) and pages-meta-description (PGS-102) checks; this spec counts them passing.
+  await targetDb.delete(blogPost);
+  await targetDb.delete(sitePages);
   await targetDb
     .insert(siteSettings)
     .values({

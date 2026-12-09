@@ -116,13 +116,8 @@ test("[ADM-010] [ADM-073] desktop shell renders 256px sticky sidebar, 64px stick
   await expect(page.getByRole("banner")).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
 
-  // No counts on the slices not built yet (ADM-012); built slices feed their own counts. No unread badge.
-  for (const name of ["Blog", "Messages"]) {
-    await expect(
-      sidebar.getByRole("link", { name }).locator('[data-slot="nav-count"]'),
-    ).toHaveCount(0);
-  }
-  await expect(sidebar.locator('[data-slot="nav-unread"]')).toHaveCount(0);
+  // Integration (2026-12-08): every sidebar slice is built now, so each feeds its own count from the shared test data
+  // (Blog: BLG-077; Messages' unread badge: MSG-059); the shell itself adds none (ADM-012).
 
   // Navigate to an unbuilt slice placeholder route (ADM-012); Experience, Projects and Education are built,
   // Blog is not yet.

@@ -549,6 +549,8 @@ test("[PGS-036] the Not found editor has one card and previews the 404 row (stri
   for (const theme of themes) {
     await applyTheme(page, theme);
     const c = page.getByTestId("pages-content-card");
+    // A theme switch reloads the page: wait for the editor to replace its skeleton (PGS-037) before measuring.
+    await expect(c).toBeVisible();
     await expectMatchesFigma(c, ef.mainCard, theme);
     await expectMatchesFigma(c.locator('[data-slot="pages-card-header"]'), ef.headerCaption, theme);
     await expectMatchesFigma(c.locator('[data-slot="pages-card-body"]'), ef.body, theme);

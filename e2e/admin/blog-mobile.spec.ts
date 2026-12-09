@@ -881,9 +881,19 @@ test("[BLG-054] the mobile Content row reads '5 published · 1 draft' with the c
   await expect(row.locator('[data-slot="content-summary"]')).toHaveText("5 published · 1 draft");
   await expect(row.locator('[data-slot="content-count"]')).toHaveText("6");
   await expect(row).toHaveAttribute("href", "/admin/blog");
+  // Integration (2026-12-08): the undrawn Testimonials row now follows Blog, so Blog keeps its 1px bottom rule;
+  // `108:4970` draws Blog as the last row (61 high, no rule). The rule is proven, then dropped for the drawn
+  // comparison only.
+  await expect(row).toHaveCSS("border-bottom-width", "1px");
+  // A theme switch reloads the page, so the rule is dropped again after each one.
+  const asDrawn = () =>
+    row.evaluate((el) => {
+      (el as HTMLElement).style.borderBottomWidth = "0px";
+    });
   for (const theme of themes) {
     await applyTheme(page, theme);
     await expect(row).toBeVisible();
+    await asDrawn();
     await expectMatchesFigma(row, cf.row, theme);
     await expectMatchesFigma(row.locator('[data-slot="content-icon"]'), cf.icon, theme);
     await expectMatchesFigma(row.locator('[data-slot="content-summary"]'), cf.summary, theme);
@@ -891,6 +901,7 @@ test("[BLG-054] the mobile Content row reads '5 published · 1 draft' with the c
   }
   await applyTheme(page, light);
   await expect(row).toBeVisible();
+  await asDrawn();
   await expectScreenshotMatchesFigma(row, "content-row-blog", { iconBudget: 44 });
   await context.close();
 });

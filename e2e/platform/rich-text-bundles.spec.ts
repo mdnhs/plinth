@@ -12,7 +12,7 @@ import {
 } from "../support/experience-public";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 import { blogPost, blogPostSlugRedirect } from "../../src/server/db/schema";
-import { SAMPLE_BLOG_POSTS } from "../../src/server/db/seed-sample";
+import { SAMPLE_BLOG_POSTS, seedSample } from "../../src/server/db/seed-sample";
 import { revalidateBlog } from "../fixtures/blog/public";
 import { pageOnlyChunks } from "../support/blog-public";
 
@@ -38,10 +38,12 @@ test.beforeAll(async ({ playwright }, testInfo) => {
   notReady = await testDbNotReadyReason(testUrl);
   if (notReady) return;
   fx = await openFixture(playwright, testUrl!);
-  // An empty blog table gets the sample posts from the sample seed.
+  await seedPublicExperience(fx, figmaRoles("detail"));
+  // An empty blog table gets the sample posts from the sample seed. After the Experience fixture, which removes every
+  // post at integration (2026-12-08) so its own pages show only their section.
   await fx.db.delete(blogPostSlugRedirect);
   await fx.db.delete(blogPost);
-  await seedPublicExperience(fx, figmaRoles("detail"));
+  await seedSample(fx.db);
   await revalidateBlog(fx);
 });
 test.afterAll(async () => {
