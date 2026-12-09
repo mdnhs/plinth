@@ -119,12 +119,11 @@ test("[ADM-010] [ADM-073] desktop shell renders 256px sticky sidebar, 64px stick
   // Integration (2026-12-08): every sidebar slice is built now, so each feeds its own count from the shared test data
   // (Blog: BLG-077; Messages' unread badge: MSG-059); the shell itself adds none (ADM-012).
 
-  // Navigate to an unbuilt slice placeholder route (ADM-012); Experience, Projects and Education are built,
-  // Blog is not yet.
+  // Navigate through the sidebar (ADM-012). Integration (2026-12-08): every slice is built, so no sidebar route
+  // shows the empty placeholder any more.
   await sidebar.getByRole("link", { name: "Blog" }).click();
   await expect(page).toHaveURL(`${prodOrigin}/admin/blog`);
   await expect(page.getByRole("heading", { name: "Blog", level: 1 })).toBeVisible();
-  await expect(page.locator('[data-slot="admin-empty-slot"]')).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Blog" })).toHaveAttribute("aria-current", "page");
   await expect(topbar.getByText("Content")).toBeVisible();
   await expect(topbar.getByText("Blog")).toBeVisible();

@@ -60,7 +60,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  */
 export default function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
-    <Suspense fallback={null}>
+    // The prerendered shell already holds the site footer (Pages, PGS-060): a viewport-high placeholder keeps it below
+    // the fold while the post streams in, so it never shifts in view (BLG-088, CLS 0).
+    <Suspense fallback={<div aria-hidden="true" className="min-h-dvh" />}>
       <PostContent params={params} />
     </Suspense>
   );
