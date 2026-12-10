@@ -41,6 +41,7 @@ import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import { prodOrigin } from "../support/servers";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 import type { E2eTheme } from "../support/theme";
+import { clearGithubState } from "../support/github-fixture";
 
 /*
  * The home Education section (EDU-022, EDU-060..EDU-065, EDU-086, EDU-087) against the production server on the
@@ -294,6 +295,8 @@ test("[EDU-060] the Education section renders at its layout position and the nav
   const { db, api } = fx!;
   // The sample roles and projects fill the tables again (the fixture emptied them): Experience and Projects render.
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   // The sample tech stack is left out: this test compares Experience, Projects and Education (the Tech Stack section
   // has its own layout-position test, TEC-060).
   await db.delete(techStackGroups);

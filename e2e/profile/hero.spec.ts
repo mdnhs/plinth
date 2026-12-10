@@ -37,6 +37,7 @@ import {
   homeTopBarFigmaDesktop,
   homeTopBarOffsets,
 } from "../../src/features/profile/components/home-top-bar.figma";
+import { clearGithubState } from "../support/github-fixture";
 
 // Five icons (20px location-01, four 22px socials): Figma snaps their 1.5px strokes to whole pixels, Chrome
 // anti-aliases them. Measured 304 (1440) and 245 (390) outside the arcs; 8 + 5 x 60 = 308. See docs/testing.md.
@@ -57,6 +58,8 @@ test.beforeAll(async ({ playwright }) => {
     await db.delete(profile);
     // The default seed publishes no identity; the hero needs the fictional sample profile.
     await seedSample(db);
+    // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+    await clearGithubState(db);
     // The sample education entry and projects (re-inserted when another spec left the tables empty) would add their
     // sections after Experience: this spec expects Experience only.
     await db.delete(education);

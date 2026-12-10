@@ -38,6 +38,7 @@ import {
 import { setStructuredData } from "../../support/education-public";
 import { prodOrigin } from "../../support/servers";
 import { bodyOf } from "./admin";
+import { clearGithubState } from "../../support/github-fixture";
 
 export const SAMPLE = SAMPLE_BLOG_POSTS;
 export const FIRST = SAMPLE_BLOG_POSTS[0]!;
@@ -187,6 +188,8 @@ export async function seedPublicBlog(fx: PublicFixture, options: PublicBlogOptio
   await db.delete(blogPostSlugRedirect);
   await db.delete(blogPost);
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   // Only the Blog section on the home page.
   await db.delete(experience);
   await db.delete(experienceOrder);
