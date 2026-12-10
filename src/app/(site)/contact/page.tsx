@@ -42,7 +42,6 @@ export default async function ContactRoute() {
         <HomeTopBar
           profile={toNavbarProfile(profile)}
           resumeHref={profile.resumeUrl}
-          hideMissingResume
           tabletPadding={24}
           contactHref="#contact"
         />

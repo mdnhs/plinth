@@ -44,7 +44,6 @@ export default async function ExperiencePage() {
           // MSG-043: Contact Me follows the contact link (the Contact page, or the home section).
           contactHref={(await contactHref()) ?? undefined}
           resumeHref={profile.resumeUrl}
-          hideMissingResume
           tabletPadding={24}
         />
       ) : null}

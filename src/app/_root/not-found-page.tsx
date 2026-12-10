@@ -24,7 +24,6 @@ export async function NotFoundPage() {
             // MSG-043: Contact Me follows the contact link, as the 404's "Contact me" (PGS-064).
             contactHref={contactHref ?? undefined}
             resumeHref={profile.resumeUrl}
-            hideMissingResume
             tabletPadding={24}
           />
         ) : null

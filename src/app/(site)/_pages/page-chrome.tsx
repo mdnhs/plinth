@@ -13,7 +13,6 @@ export async function PageNavbar() {
       profile={toNavbarProfile(profile)}
       contactHref={contactHref ?? undefined}
       resumeHref={profile.resumeUrl}
-      hideMissingResume
       tabletPadding={24}
     />
   );

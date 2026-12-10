@@ -31,6 +31,13 @@ export function SmoothScroll() {
       lenis = new Lenis({
         anchors: true,
         prevent: (node) => node.closest("[data-lenis-prevent], [role='dialog'], [data-scroll-locked]") !== null,
+        // A horizontal-dominant swipe over `[data-lenis-x]` (the GitHub calendar) stays native so the strip scrolls; a
+        // vertical or diagonal one still goes through Lenis, so the page never fights a half-finished smooth scroll.
+        virtualScroll: ({ deltaX, deltaY, event }) => {
+          const target = event.target;
+          const overStrip = target instanceof Element && target.closest("[data-lenis-x]") !== null;
+          return !(overStrip && Math.abs(deltaX) > Math.abs(deltaY));
+        },
       });
       frame = requestAnimationFrame(raf);
     };
