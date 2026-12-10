@@ -160,6 +160,13 @@ describe("GithubSection (public)", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("[GHB-064] the calendar scroller keeps native wheel and trackpad scrolling under Lenis (data-lenis-prevent)", () => {
+    const { container } = renderSection(ready());
+    const scroller = slot(container, "github-scroller");
+    expect(scroller).toHaveAttribute("data-lenis-prevent");
+    expect(scroller).toHaveAttribute("role", "region");
+  });
+
   it("[GHB-065] pending renders the loading frame: muted cells, two bars, no numbers and no legend", () => {
     const { container } = renderSection(pending);
     const card = slot(container, "github-loading")!;

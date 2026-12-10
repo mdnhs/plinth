@@ -35,6 +35,9 @@ export function CalendarViewport({
       // A keyboard user scrolls the calendar with the arrow keys (GHB-064).
       tabIndex={0}
       data-slot="github-scroller"
+      // Lenis (the page's smooth scroll) leaves wheel and trackpad input here native, so a horizontal or diagonal
+      // swipe scrolls the calendar instead of the page (DSN-114).
+      data-lenis-prevent
       // The card clips outside the band, so the focus ring is an inset outline drawn over the cells.
       className={`${band} overflow-x-auto overflow-y-hidden overscroll-x-contain outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-solid focus-visible:outline-ring`}
     >

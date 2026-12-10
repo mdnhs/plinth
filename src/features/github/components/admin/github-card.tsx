@@ -82,6 +82,8 @@ export function GithubCard({ initial }: GithubCardProps) {
   const tokenRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const removedRef = useRef(false);
+  // Set by the failed-save toast's Retry, so a resubmit that finds nothing left to send still answers.
+  const retryRef = useRef(false);
   const hydrated = useHydrated();
   const online = useOnline();
 
@@ -117,7 +119,19 @@ export function GithubCard({ initial }: GithubCardProps) {
 
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
-    if (!dirty || saving) return;
+    const retried = retryRef.current;
+    retryRef.current = false;
+    if (saving) return;
+    if (!dirty) {
+      // A Retry after a partial commit whose re-read left the card clean: everything landed, so nothing is sent
+      // again; re-read once more and say so instead of doing nothing.
+      if (retried) {
+        const now = await reread();
+        if (now) toast({ type: "success", title: "GitHub is already saved" });
+        else toast({ type: "error", title: "Couldn't load the GitHub settings" });
+      }
+      return;
+    }
     const fieldErrors = { username: usernameError(reduced), token: tokenError(tokenValue) };
     setErrors(fieldErrors);
     if (fieldErrors.username || fieldErrors.token) return;
@@ -147,7 +161,12 @@ export function GithubCard({ initial }: GithubCardProps) {
         }
         // Retry resubmits the form as it is then (the re-read version, a token input cleared when it landed), never
         // this render's values: that would replay a stale version and keep the token alive in the toast.
-        showApiErrorToast(res, { onRetry: () => formRef.current?.requestSubmit() });
+        showApiErrorToast(res, {
+          onRetry: () => {
+            retryRef.current = true;
+            formRef.current?.requestSubmit();
+          },
+        });
       }
       setSaving(false);
       return;

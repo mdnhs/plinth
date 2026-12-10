@@ -2,15 +2,10 @@ import type { GithubDay, GithubWeek, HeatLevel } from "../schemas/github";
 import { CALENDAR_WEEKS, monthLabels, weekdayOf } from "./calendar";
 import { contributionsLine } from "./format";
 
-/** The drawn cell (`34:252`): 12px square, 3px apart, so one column or row every 15px (GHB-061). */
-export const HEAT_CELL = 12;
-export const HEAT_GAP = 3;
-export const HEAT_PITCH = HEAT_CELL + HEAT_GAP;
+/** The drawn cell (`34:252`): 12px square, 3px apart, so one column every 15px (GHB-061). */
+const HEAT_PITCH = 12 + 3;
 /** Days per column, Sunday on top (GHB-014). */
 export const HEAT_ROWS = 7;
-/** The drawn grid `34:251`: 53 columns x 7 rows = 792 x 102. */
-export const HEAT_GRID_WIDTH = CALENDAR_WEEKS * HEAT_PITCH - HEAT_GAP;
-export const HEAT_GRID_HEIGHT = HEAT_ROWS * HEAT_PITCH - HEAT_GAP;
 
 /** One column of the grid: seven weekday slots, `null` where a partial week has no day (GHB-014). */
 export type HeatColumn = (GithubDay | null)[];

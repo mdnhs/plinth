@@ -562,6 +562,42 @@ test("[GHB-044] Retry after a failed save resubmits the current state: the re-re
   await context.close();
 });
 
+test("[GHB-044] Retry after a partial commit that left the card clean re-reads the status and says it is saved", async ({
+  browser,
+}, testInfo) => {
+  only(testInfo, "desktop-1440");
+  await setGithubState(db!, { username: "alexrivera", token: null, snapshot: null });
+  const { context, page } = await openPage(browser);
+  const typed = "github_pat_E2E_RETRY_CLEAN_0123456789abcdef";
+  let puts = 0;
+  await page.route(`${prodOrigin}/api/admin/github`, async (route: Route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    puts += 1;
+    // Everything landed (the username and the token), then the answer failed.
+    await db!.update(siteSettings).set({ githubUsername: "octocat" }).where(eq(siteSettings.id, 1));
+    await storeGithubToken(db!, typed);
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "internal_error", message: "Something failed" } }),
+    });
+  });
+  await usernameInput(page).fill("octocat");
+  await tokenInput(page).fill(typed);
+  await saveButton(page).click();
+  const failed = toastWith(page, "Couldn't save changes");
+  await expect(failed).toBeVisible();
+  await expect(card(page).getByRole("img", { name: "Token saved" })).toBeVisible();
+  // The re-read made the card clean: nothing is left to send.
+  await expect(saveButton(page)).toBeDisabled();
+  await failed.getByRole("button", { name: "Retry" }).click();
+  // Retry is never silent: it re-reads the status and says the settings are saved, without another PUT.
+  await expect(toastWith(page, "GitHub is already saved")).toBeVisible();
+  expect(puts).toBe(1);
+  await expect(usernameInput(page)).toHaveValue("octocat");
+  await context.close();
+});
+
 // ----- Test connection -----
 
 test("[GHB-045] Test connection: disabled while dirty or unconfigured; each answer (fulfilled with page.route) shows its sentence", async ({
