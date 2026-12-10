@@ -61,6 +61,8 @@ describe.skipIf(Boolean(notReady))("github_snapshot schema", () => {
     const client = await pool!.connect();
     try {
       await client.query("begin");
+      // Other github db tests may leave the row behind; the delete is rolled back with the rest.
+      await client.query("delete from github_snapshot");
       await client.query("insert into github_snapshot (username) values ('octocat')");
       const row = await client.query("select id from github_snapshot");
       expect(row.rows[0].id).toBe(1);

@@ -6,22 +6,10 @@ export const settingsModes = ["light", "dark", "system"] as const;
 export const settingsAccents = themeAccents;
 
 const title = z.string().trim().min(1, "Site title is required").max(80);
-const description = z
-  .string()
-  .trim()
-  .max(160, "Keep meta description under 160 characters");
-const contactEmail = z
-  .string()
-  .trim()
-  .max(254)
-  .email("Enter a valid email address")
-  .nullable();
+const description = z.string().trim().max(160, "Keep meta description under 160 characters");
+const contactEmail = z.string().trim().max(254).email("Enter a valid email address").nullable();
 
-const metaTitle = z
-  .string()
-  .trim()
-  .max(60, "Keep meta title under 60 characters")
-  .nullable();
+const metaTitle = z.string().trim().max(60, "Keep meta title under 60 characters").nullable();
 /** Share image: a server-generated upload key only (no dot segments or free-form names). */
 const ogImageKey = originalUploadKeySchema.nullable();
 const titleTemplate = z
@@ -60,7 +48,7 @@ const publicBaseUrl = z
     }
   }, "Must be an https URL without credentials, query or fragment");
 /** GitHub usernames: up to 39 alphanumerics or single hyphens, not starting or ending with one. */
-const githubUsername = z
+export const githubUsername = z
   .string()
   .regex(/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/, "Not a valid GitHub username");
 

@@ -4,6 +4,7 @@ export {
   settingsModes,
   settingsAccents,
   secretKeys,
+  githubUsername,
   toPublicSettings,
   type SettingsInput,
   type SettingsPatch,

@@ -34,6 +34,8 @@ export default defineConfig({
       "next/font/google": fileURLToPath(
         new URL("./tests/stubs/next-font-google.ts", import.meta.url),
       ),
+      // `server-only` throws outside Next's react-server condition; tests get an empty module.
+      "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
     },
   },
   test: {
