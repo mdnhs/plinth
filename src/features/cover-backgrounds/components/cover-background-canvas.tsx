@@ -135,6 +135,15 @@ export function CoverBackgroundCanvas({
   }, [showLive, slug]);
 
   const poster = <CoverThumbnail slug={slug} />;
+  // The Figma poster is painted in the default palette. While the live canvas is still loading, a fill
+  // from the site's accent scale shows instead, so the first paint matches the theme.
+  const loadingFill = (
+    <div
+      data-slot="cover-loading-fill"
+      className="size-full bg-linear-to-br from-accent-900 to-accent-950"
+    />
+  );
+  const waitingForLive = showLive && !liveReady && config.useBrandColors;
 
   return (
     <div
@@ -145,7 +154,7 @@ export function CoverBackgroundCanvas({
       aria-hidden="true"
       className={["relative overflow-hidden bg-[#09090b]", className].filter(Boolean).join(" ")}
     >
-      {!showLive || !liveReady ? poster : null}
+      {!showLive || !liveReady ? (waitingForLive ? loadingFill : poster) : null}
       {showLive && Component ? (
         <div ref={liveRef} className="pointer-events-none absolute inset-0 size-full">
           <CoverErrorBoundary fallback={poster}>

@@ -17,6 +17,7 @@ type Columns = Partial<typeof siteSettings.$inferInsert>;
 export function defaultSiteSettings(): SiteSettings {
   return {
     ...SITE_SETTINGS_DEFAULTS,
+    accentCustom: null,
     contactEmail: null,
     storage: { accountId: null, bucket: null, accessKeyId: null, publicBaseUrl: null },
     storageCheck: { ok: null, reason: null },
@@ -40,6 +41,7 @@ function toSettings(row: Row): SiteSettings {
     // The table's check constraints guarantee these values.
     mode: row.mode as SiteSettings["mode"],
     accent: row.accent as SiteSettings["accent"],
+    accentCustom: row.accentCustom,
     title: row.title,
     description: row.description,
     contactEmail: row.contactEmail,
@@ -73,6 +75,7 @@ function toColumns(patch: SettingsPatch): Columns {
   const columns: Columns = {};
   if (patch.mode !== undefined) columns.mode = patch.mode;
   if (patch.accent !== undefined) columns.accent = patch.accent;
+  if (patch.accentCustom !== undefined) columns.accentCustom = patch.accentCustom;
   if (patch.title !== undefined) columns.title = patch.title;
   if (patch.description !== undefined) columns.description = patch.description;
   if (patch.contactEmail !== undefined) columns.contactEmail = patch.contactEmail;

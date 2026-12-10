@@ -18,6 +18,7 @@ const auth = createAuth({
 const full: SiteSettings = {
   mode: "dark",
   accent: "violet",
+  accentCustom: null,
   title: "Site",
   description: "About",
   contactEmail: "owner@example.com",
@@ -56,7 +57,13 @@ describe("settings routes without a database", () => {
       "public, s-maxage=60, stale-while-revalidate=300",
     );
     const body = await res.json();
-    expect(body).toEqual({ mode: "dark", accent: "violet", title: "Site", description: "About" });
+    expect(body).toEqual({
+      mode: "dark",
+      accent: "violet",
+      accentCustom: null,
+      title: "Site",
+      description: "About",
+    });
     const text = JSON.stringify(body);
     for (const hidden of ["storage", "github", "octocat", "media", "AKIA", "version"])
       expect(text).not.toContain(hidden);

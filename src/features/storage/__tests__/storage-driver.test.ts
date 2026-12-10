@@ -24,6 +24,7 @@ const config = {
 const settings = (storage: Partial<SiteSettings["storage"]> = {}): SiteSettings => ({
   mode: "system",
   accent: "green",
+  accentCustom: null,
   title: "t",
   description: "",
   contactEmail: null,

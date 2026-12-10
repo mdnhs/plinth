@@ -33,6 +33,8 @@ export const siteSettings = pgTable(
     id: smallint("id").primaryKey().default(1),
     mode: text("mode").notNull().default("system"),
     accent: text("accent").notNull().default("green"),
+    /** Owner-picked brand colour, `#rrggbb` lowercase; when set it replaces the preset accent. */
+    accentCustom: text("accent_custom"),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     contactEmail: text("contact_email"),
@@ -69,6 +71,10 @@ export const siteSettings = pgTable(
     check(
       "site_settings_accent_valid",
       sql`${table.accent} in ('green', 'blue', 'violet', 'orange', 'rose')`,
+    ),
+    check(
+      "site_settings_accent_custom_valid",
+      sql`${table.accentCustom} is null or ${table.accentCustom} ~ '^#[0-9a-f]{6}$'`,
     ),
   ],
 );

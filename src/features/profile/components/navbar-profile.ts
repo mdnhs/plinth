@@ -1,11 +1,11 @@
 import type { NavbarProfile } from "@/shared/ui/sticky-navbar";
 import type { PublishedProfile } from "../schemas/profile";
 
-/** The bar's short brand name (`OD-91`): Figma shows the sample name as "First L." (first word, last word's initial). */
+/** The bar's short brand name (`OD-91`): "First L." (first word, then the initial of the second word, so "Nazmul Hasan Sourab" reads "Nazmul H."). */
 export function navbarShortName(fullName: string): string {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
   if (words.length < 2) return words[0] ?? "";
-  return `${words[0]} ${words[words.length - 1]!.charAt(0)}.`;
+  return `${words[0]} ${words[1]!.charAt(0)}.`;
 }
 
 /**

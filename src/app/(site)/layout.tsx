@@ -33,13 +33,14 @@ export const viewport = rootViewport;
  */
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const theme = await getPublicTheme();
-  const { className, "data-accent": accent } = themeAttributes(theme);
+  const { className, "data-accent": accent, style } = themeAttributes(theme);
   const system = theme.mode === "system";
   return (
     <html
       lang="en"
       className={htmlClassName(className)}
       data-accent={accent}
+      style={style}
       // Only in system mode: SystemThemeScript adds `dark` to <html> before hydration on purpose, so React must
       // not report that one attribute. suppressHydrationWarning covers this element's own attributes only.
       suppressHydrationWarning={system || undefined}

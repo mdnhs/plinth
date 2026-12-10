@@ -1,27 +1,15 @@
 import { z } from "zod";
-import { themeAccents } from "@/shared/lib/theme";
+import { customAccentPattern, themeAccents } from "@/shared/lib/theme";
 import { originalUploadKeySchema } from "@/shared/lib/upload-key";
 
 export const settingsModes = ["light", "dark", "system"] as const;
 export const settingsAccents = themeAccents;
 
 const title = z.string().trim().min(1, "Site title is required").max(80);
-const description = z
-  .string()
-  .trim()
-  .max(160, "Keep meta description under 160 characters");
-const contactEmail = z
-  .string()
-  .trim()
-  .max(254)
-  .email("Enter a valid email address")
-  .nullable();
+const description = z.string().trim().max(160, "Keep meta description under 160 characters");
+const contactEmail = z.string().trim().max(254).email("Enter a valid email address").nullable();
 
-const metaTitle = z
-  .string()
-  .trim()
-  .max(60, "Keep meta title under 60 characters")
-  .nullable();
+const metaTitle = z.string().trim().max(60, "Keep meta title under 60 characters").nullable();
 /** Share image: a server-generated upload key only (no dot segments or free-form names). */
 const ogImageKey = originalUploadKeySchema.nullable();
 const titleTemplate = z
@@ -85,6 +73,7 @@ const seoSchema = z.strictObject({
 export const settingsSchema = z.strictObject({
   mode: z.enum(settingsModes),
   accent: z.enum(settingsAccents),
+  accentCustom: z.string().regex(customAccentPattern, "Use a #rrggbb colour").nullable(),
   title,
   description,
   contactEmail,
@@ -99,6 +88,7 @@ export const settingsPatchSchema = z
   .strictObject({
     mode: settingsSchema.shape.mode.optional(),
     accent: settingsSchema.shape.accent.optional(),
+    accentCustom: settingsSchema.shape.accentCustom.optional(),
     title: title.optional(),
     description: description.optional(),
     contactEmail: contactEmail.optional(),
@@ -127,13 +117,17 @@ export type SiteSettings = SettingsInput & {
   updatedAt: Date | null;
 };
 
-export type PublicSettings = Pick<SiteSettings, "mode" | "accent" | "title" | "description">;
+export type PublicSettings = Pick<
+  SiteSettings,
+  "mode" | "accent" | "accentCustom" | "title" | "description"
+>;
 
 /** Explicit pick: nothing but these four fields ever leaves the public route (SET-005). */
 export function toPublicSettings(settings: SiteSettings): PublicSettings {
   return {
     mode: settings.mode,
     accent: settings.accent,
+    accentCustom: settings.accentCustom,
     title: settings.title,
     description: settings.description,
   };

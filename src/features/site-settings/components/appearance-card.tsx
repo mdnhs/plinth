@@ -12,11 +12,15 @@ import { Button } from "@/shared/ui/button";
 import { FieldMessage } from "@/shared/ui/input/field-message";
 import { SegmentedControl } from "@/shared/ui/segmented-control";
 import { toast } from "@/shared/ui/toast";
+import { customAccentPattern } from "@/shared/lib/theme";
 import { settingsAccents, settingsModes, type SiteSettings } from "../schemas/settings";
 import { SettingsCard } from "./settings-card-shell";
 
 type Mode = (typeof settingsModes)[number];
 type Accent = (typeof settingsAccents)[number];
+type Choice = Accent | "custom";
+const CHOICES: readonly Choice[] = [...settingsAccents, "custom"];
+const DEFAULT_CUSTOM = "#6366f1";
 
 const MODE_LABELS: Record<Mode, string> = { light: "Light", dark: "Dark", system: "System" };
 const ACCENT_LABELS: Record<Accent, string> = {
@@ -26,6 +30,8 @@ const ACCENT_LABELS: Record<Accent, string> = {
   orange: "Orange",
   rose: "Rose",
 };
+const HEX_LIKE = /^#?[0-9a-fA-F]{6}$/;
+const normalizeHex = (raw: string) => (raw.startsWith("#") ? raw : `#${raw}`).toLowerCase();
 
 export type AppearanceCardProps = {
   settings: SiteSettings;
@@ -39,23 +45,25 @@ export type AppearanceCardProps = {
  */
 function AccentSwatches({
   value,
+  customHex,
   onValueChange,
   labelledBy,
   describedBy,
 }: {
-  value: Accent;
-  onValueChange: (value: Accent) => void;
+  value: Choice;
+  customHex: string | null;
+  onValueChange: (value: Choice) => void;
   labelledBy: string;
   describedBy: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const selected = settingsAccents.indexOf(value);
-  const count = settingsAccents.length;
+  const selected = CHOICES.indexOf(value);
+  const count = CHOICES.length;
 
   const move = (to: number) => {
     const next = ((to % count) + count) % count;
     refs.current[next]?.focus();
-    onValueChange(settingsAccents[next]!);
+    onValueChange(CHOICES[next]!);
   };
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -80,7 +88,7 @@ function AccentSwatches({
       data-slot="accent-swatches"
       className="flex h-10 items-center gap-space-3 px-space-1"
     >
-      {settingsAccents.map((accent, index) => {
+      {CHOICES.map((accent, index) => {
         const active = accent === value;
         return (
           <button
@@ -91,10 +99,19 @@ function AccentSwatches({
             type="button"
             role="radio"
             aria-checked={active}
-            aria-label={ACCENT_LABELS[accent]}
+            aria-label={accent === "custom" ? "Custom colour" : ACCENT_LABELS[accent]}
             tabIndex={index === (selected === -1 ? 0 : selected) ? 0 : -1}
-            data-accent={accent}
+            data-accent={accent === "custom" ? undefined : accent}
             data-slot="accent-swatch"
+            style={
+              accent === "custom"
+                ? {
+                    background:
+                      customHex ??
+                      "conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)",
+                  }
+                : undefined
+            }
             data-state={active ? "active" : "inactive"}
             onClick={() => onValueChange(accent)}
             onKeyDown={(e) => onKeyDown(e, index)}
@@ -122,6 +139,8 @@ function AccentSwatches({
 export function AppearanceCard({ settings, onSaved }: AppearanceCardProps) {
   const [mode, setMode] = useState<Mode>(settings.mode);
   const [accent, setAccent] = useState<Accent>(settings.accent);
+  const [custom, setCustom] = useState<string | null>(settings.accentCustom);
+  const [hexDraft, setHexDraft] = useState(settings.accentCustom ?? DEFAULT_CUSTOM);
   const [errors, setErrors] = useState<{ mode?: string; accent?: string }>({});
   const [saving, setSaving] = useState(false);
   const uid = useId();
@@ -133,7 +152,24 @@ export function AppearanceCard({ settings, onSaved }: AppearanceCardProps) {
   };
 
   const online = useOnline();
-  const dirty = mode !== settings.mode || accent !== settings.accent;
+  const dirty =
+    mode !== settings.mode || accent !== settings.accent || custom !== settings.accentCustom;
+  const choice: Choice = custom ? "custom" : accent;
+
+  const pick = (next: Choice) => {
+    if (next === "custom") {
+      const hex = custom ?? (customAccentPattern.test(hexDraft) ? hexDraft : DEFAULT_CUSTOM);
+      setCustom(hex);
+      setHexDraft(hex);
+      return;
+    }
+    setCustom(null);
+    setAccent(next);
+  };
+  const changeHex = (raw: string) => {
+    setHexDraft(raw);
+    if (HEX_LIKE.test(raw)) setCustom(normalizeHex(raw));
+  };
 
   useEffect(() => {
     useUnsavedChanges.getState().register("settings:appearance", { dirtyCount: dirty ? 1 : 0 });
@@ -152,13 +188,14 @@ export function AppearanceCard({ settings, onSaved }: AppearanceCardProps) {
     setErrors({});
     const res = await adminFetch<SiteSettings>("/api/admin/settings", {
       method: "PATCH",
-      json: { version: settings.version, mode, accent },
+      json: { version: settings.version, mode, accent, accentCustom: custom },
     });
     setSaving(false);
 
     if (res.ok) {
       setMode(res.data.mode);
       setAccent(res.data.accent);
+      setCustom(res.data.accentCustom);
       onSaved(res.data);
       toast({ type: "success", title: "Appearance saved" });
       return;
@@ -218,8 +255,9 @@ export function AppearanceCard({ settings, onSaved }: AppearanceCardProps) {
               Accent
             </span>
             <AccentSwatches
-              value={accent}
-              onValueChange={setAccent}
+              value={choice}
+              customHex={custom}
+              onValueChange={pick}
               labelledBy={ids.accent}
               describedBy={ids.accentMessage}
             />
@@ -227,8 +265,30 @@ export function AppearanceCard({ settings, onSaved }: AppearanceCardProps) {
               id={ids.accentMessage}
               slot="appearance-accent"
               error={errors.accent}
-              helper={`${ACCENT_LABELS[accent]} · buttons, links and highlights.`}
+              helper={`${choice === "custom" ? `Custom ${custom}` : ACCENT_LABELS[choice]} · buttons, links and highlights.`}
             />
+            {choice === "custom" ? (
+              <div data-slot="accent-custom" className="mt-space-2 flex items-center gap-space-2">
+                <input
+                  type="color"
+                  aria-label="Pick a colour"
+                  value={custom ?? DEFAULT_CUSTOM}
+                  onChange={(e) => changeHex(e.target.value)}
+                  className="h-9 w-12 cursor-pointer rounded-md border border-border bg-transparent p-0.5"
+                />
+                <input
+                  type="text"
+                  aria-label="Hex colour"
+                  value={hexDraft}
+                  onChange={(e) => changeHex(e.target.value)}
+                  onBlur={() => setHexDraft(custom ?? DEFAULT_CUSTOM)}
+                  maxLength={7}
+                  spellCheck={false}
+                  placeholder="#6366f1"
+                  className="h-9 w-28 rounded-md border border-border bg-transparent px-space-2 font-mono text-label-small text-foreground outline-none"
+                />
+              </div>
+            ) : null}
           </div>
         </fieldset>
       </SettingsCard>

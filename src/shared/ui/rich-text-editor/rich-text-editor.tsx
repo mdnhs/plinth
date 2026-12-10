@@ -141,6 +141,8 @@ export function RichTextEditor({
   // Label, description and placeholder can change after mount.
   const attributesKey = JSON.stringify(attributes);
   useEffect(() => {
+    // The editor is null for a moment after a hot reload or a strict-mode remount.
+    if (!editor) return;
     const next = JSON.parse(attributesKey);
     editor.setOptions({
       editorProps: canvas
@@ -151,6 +153,7 @@ export function RichTextEditor({
 
   // A new value from the caller (reset, load) replaces the document; our own echo does not.
   useEffect(() => {
+    if (!editor) return;
     const next = normalizeRichText(value);
     if (!sameJson(normalizeRichText(editor.getJSON()), next)) {
       editor.commands.setContent(next, { emitUpdate: false });

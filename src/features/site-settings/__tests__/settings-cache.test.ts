@@ -19,6 +19,7 @@ vi.mock("@/server/db/client", () => ({ getDb: () => fakeDb }));
 const sample: SiteSettings = {
   mode: "dark",
   accent: "blue",
+  accentCustom: null,
   title: "Saved",
   description: "",
   contactEmail: null,

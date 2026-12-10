@@ -10,8 +10,14 @@ import {
 } from "@/shared/lib/theme";
 
 /** Pure mapping from saved settings to the public theme (unit-tested without the Next cache). */
-export function publicThemeFrom(settings: Pick<SiteSettings, "mode" | "accent">): SiteTheme {
-  return { mode: settings.mode, accent: settings.accent };
+type SavedTheme = Pick<SiteSettings, "mode" | "accent"> & { accentCustom?: string | null };
+
+export function publicThemeFrom(settings: SavedTheme): SiteTheme {
+  return {
+    mode: settings.mode,
+    accent: settings.accent,
+    ...(settings.accentCustom ? { custom: settings.accentCustom } : {}),
+  };
 }
 
 /**
@@ -20,19 +26,25 @@ export function publicThemeFrom(settings: Pick<SiteSettings, "mode" | "accent">)
  */
 export function adminThemeFrom(
   cookieValues: { mode?: string; accent?: string },
-  saved: Pick<SiteSettings, "mode" | "accent">,
+  saved: SavedTheme,
 ): SiteTheme {
   const mode =
     typeof cookieValues.mode === "string" &&
     (themeModes as readonly string[]).includes(cookieValues.mode)
       ? (cookieValues.mode as SiteTheme["mode"])
       : saved.mode;
-  const accent =
+  const cookieAccent =
     typeof cookieValues.accent === "string" &&
     (themeAccents as readonly string[]).includes(cookieValues.accent)
       ? (cookieValues.accent as SiteTheme["accent"])
-      : saved.accent;
-  return { mode, accent };
+      : null;
+  // A valid override cookie picks a preset and so drops the saved custom colour.
+  if (cookieAccent) return { mode, accent: cookieAccent };
+  return {
+    mode,
+    accent: saved.accent,
+    ...(saved.accentCustom ? { custom: saved.accentCustom } : {}),
+  };
 }
 
 /**
