@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { BlogSection, getBlogHome } from "@/features/blog";
 import { EducationSection, getEducationHome, type EducationHomeView } from "@/features/education";
 import { ExperienceSection, getExperienceTimeline } from "@/features/experience";
+import { getGithubSectionView, GithubSection } from "@/features/github";
 import {
   getHeroProofStats,
   getPublishedProfile,
@@ -50,8 +51,9 @@ async function homeSections(
   education: EducationHomeView,
 ): Promise<HomeSection[]> {
   const has = (type: SectionType) => rendered.some((section) => section.id === type);
-  const [timeline, projects, stack, blog, testimonials, letsTalk] = await Promise.all([
+  const [timeline, github, projects, stack, blog, testimonials, letsTalk] = await Promise.all([
     has("experience") ? getExperienceTimeline() : null,
+    has("github") ? getGithubSectionView() : null,
     has("projects") ? getHomeProjects() : null,
     has("stack") ? getTechStackHome() : null,
     has("blog") ? getBlogHome() : null,
@@ -69,6 +71,14 @@ async function homeSections(
       sections.push({
         id,
         node: <ExperienceSection key={id} roles={timeline.roles} title={title} intro={intro} />,
+      });
+    }
+    if (id === "github" && github && github.state !== "absent") {
+      // GHB-060: the calendar, the loading frame (pending) or the error frame for a saved username; the header suffix
+      // is the username. A rejected read renders nothing for this request (GHB-003).
+      sections.push({
+        id,
+        node: <GithubSection key={id} view={github} title={title} intro={intro} />,
       });
     }
     if (id === "projects" && projects) {

@@ -85,3 +85,5 @@ export {
   type RefreshTrigger,
 } from "./server/refresh";
 export { getGithubHome, readGithubHome, type GithubHomeView } from "./server/home";
+export { getGithubSectionView } from "./server/section";
+export { GithubSection, type GithubSectionProps } from "./components/public/github-section";

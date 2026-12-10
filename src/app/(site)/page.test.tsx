@@ -11,6 +11,7 @@ const getEducationHome = vi.fn();
 const getTechStackHome = vi.fn();
 const getBlogHome = vi.fn();
 const getTestimonialsHome = vi.fn();
+const getGithubSectionView = vi.fn();
 const getLetsTalkHome = vi.fn();
 const contactHref = vi.fn();
 
@@ -30,6 +31,12 @@ vi.mock("@/features/tech-stack", () => ({
   getTechStackHome: () => getTechStackHome(),
   TechStackSection: (props: { title: string; intro?: string; stack: unknown }) => (
     <section data-testid="stack" data-props={JSON.stringify(props)} />
+  ),
+}));
+vi.mock("@/features/github", () => ({
+  getGithubSectionView: () => getGithubSectionView(),
+  GithubSection: (props: { title: string; intro?: string; view: unknown }) => (
+    <section data-testid="github" data-props={JSON.stringify(props)} />
   ),
 }));
 vi.mock("@/features/testimonials", () => ({
@@ -78,6 +85,10 @@ vi.mock("@/features/sections", async (importOriginal) => {
     async () => (await getTestimonialsHome()).length > 0,
   );
   real.registerSectionPresence("contact", async () => (await getLetsTalkHome()).visible);
+  real.registerSectionPresence(
+    "github",
+    async () => (await getGithubSectionView()).state !== "absent",
+  );
   return {
     getHomepageLayout: () => getHomepageLayout(),
     // The page passes its own layout read (`readLayout`); without one the mocked layout is read.
@@ -183,6 +194,8 @@ describe("public home page", () => {
     getBlogHome.mockResolvedValue({ posts: [] });
     getTestimonialsHome.mockReset();
     getTestimonialsHome.mockResolvedValue([]);
+    getGithubSectionView.mockReset();
+    getGithubSectionView.mockResolvedValue({ state: "absent" });
     getLetsTalkHome.mockReset();
     getLetsTalkHome.mockResolvedValue({ content: {}, visible: false });
     contactHref.mockReset();
@@ -673,5 +686,62 @@ describe("public home page", () => {
     expect(blocks).toHaveLength(1);
     expect(blocks[0]!.textContent).not.toContain("Hana Sato");
     expect(blocks[0]!.textContent).not.toContain("Reviews got faster.");
+  });
+  const githubView = {
+    state: "pending",
+    username: "alexrivera",
+    profileUrl: "https://github.com/alexrivera",
+  };
+
+  it("[GHB-060] renders the GitHub section after Experience with the layout title and intro and a navbar link", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getExperienceTimeline.mockResolvedValue({ roles: [{ slug: "a" }], stats: {} });
+    getGithubSectionView.mockResolvedValue(githubView);
+    getHomepageLayout.mockResolvedValue(
+      layout({
+        github: {
+          title: "GitHub Contributions",
+          intro: "Day-to-day commits across work and side projects.",
+        },
+      }),
+    );
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("github").dataset.props!)).toEqual({
+      view: githubView,
+      title: "GitHub Contributions",
+      intro: "Day-to-day commits across work and side projects.",
+    });
+    expect(screen.getByTestId("experience").nextElementSibling).toBe(screen.getByTestId("github"));
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
+      { id: "experience", label: "Experience" },
+      { id: "github", label: "GitHub" },
+    ]);
+  });
+
+  it("[GHB-060] without a layout title the section title is the section label", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getGithubSectionView.mockResolvedValue(githubView);
+    render(await HomePage());
+    expect(JSON.parse(screen.getByTestId("github").dataset.props!).title).toBe(
+      "GitHub contributions",
+    );
+  });
+
+  it("[GHB-060] no section and no navbar link when the layout hides it or no username is saved (or the read failed)", async () => {
+    getPublishedProfile.mockResolvedValue({ fullName: "Published Owner", bio: "" });
+    getSiteSettings.mockResolvedValue(settings());
+    getGithubSectionView.mockResolvedValue(githubView);
+    getHomepageLayout.mockResolvedValue(layout({ github: { visible: false } }));
+    const hidden = render(await HomePage());
+    expect(screen.queryByTestId("github")).toBeNull();
+    expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([]);
+    hidden.unmount();
+    getHomepageLayout.mockResolvedValue(layout());
+    // A saved username is required; a rejected read also arrives here as absent (GHB-003).
+    getGithubSectionView.mockResolvedValue({ state: "absent" });
+    render(await HomePage());
+    expect(screen.queryByTestId("github")).toBeNull();
   });
 });

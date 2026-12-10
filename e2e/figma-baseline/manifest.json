@@ -2075,5 +2075,57 @@
     "nodeId": "2022:5477",
     "project": "mobile-390",
     "crop": [0, 69, 390, 1050]
+  },
+  {
+    "name": "github-home-header",
+    "nodeId": "55:303",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "github-home-header",
+    "nodeId": "55:303",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "github-home-header",
+    "nodeId": "65:3622",
+    "project": "tablet-768"
+  },
+  {
+    "name": "github-home-header",
+    "nodeId": "65:1726",
+    "project": "mobile-390"
+  },
+  {
+    "name": "github-home-content",
+    "nodeId": "34:232",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "github-home-content",
+    "nodeId": "34:232",
+    "project": "desktop-1440"
+  },
+  {
+    "name": "github-home-content",
+    "nodeId": "65:3625",
+    "project": "tablet-768"
+  },
+  {
+    "name": "github-home-content",
+    "nodeId": "65:1729",
+    "project": "mobile-390"
+  },
+  {
+    "name": "github-loading",
+    "nodeId": "56:374",
+    "project": "desktop-1920",
+    "crop": [32, 68, 832, 162]
+  },
+  {
+    "name": "github-error",
+    "nodeId": "56:752",
+    "project": "desktop-1920",
+    "crop": [32, 68, 832, 205]
   }
 ]

@@ -2,6 +2,7 @@ import "./globals.css";
 // The global 404 renders outside every layout, so it loads the slices' hooks itself: the sections presence providers
 // (PGS-063) for the footer menu (PGS-062) and the contact link hook (PGS-064).
 import "@/features/experience";
+import "@/features/github";
 import "@/features/projects";
 import "@/features/education";
 import "@/features/tech-stack";
