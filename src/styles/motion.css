@@ -30,3 +30,11 @@
     transform: translateX(-50%);
   }
 }
+
+/* Theme mode switch: the new theme is revealed by a circle that grows from the toggle. The circle itself is a
+   clip-path animation started by ThemeModeToggle (compositor-friendly); the default cross-fade is switched off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
