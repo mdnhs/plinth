@@ -12,6 +12,7 @@ import {
 
 const ROW_ID = 1;
 
+/** Known types once each in stored order; a missing type is appended visible, in the default order (SEC-004). */
 function normalizeSections(raw: readonly SectionConfig[]): SectionConfig[] {
   const byType = new Map(raw.map((item) => [item.type, item]));
   const ordered: SectionConfig[] = [];
@@ -20,7 +21,7 @@ function normalizeSections(raw: readonly SectionConfig[]): SectionConfig[] {
       ordered.push(item);
     }
   }
-  for (const type of sectionTypes) {
+  for (const { type } of HOMEPAGE_LAYOUT_DEFAULTS) {
     if (!byType.has(type)) {
       ordered.push({ type, visible: true });
     }

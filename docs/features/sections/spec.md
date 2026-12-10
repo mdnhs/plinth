@@ -4,7 +4,7 @@ Feature code `SEC`. Source: design spec (homepage sections), master plan Phase 3
 
 **Status: in progress**
 
-**Delivered: SEC-001..SEC-003, SEC-010..SEC-015, SEC-020..SEC-025, SEC-030..SEC-032, SEC-035..SEC-038, SEC-046**
+**Delivered: SEC-001..SEC-004, SEC-010..SEC-015, SEC-020..SEC-025, SEC-030..SEC-032, SEC-035..SEC-038, SEC-046**
 
 - Phase 3 delivered: `homepage_layout` schema, cached queries, `/api/admin/sections`, desktop `/admin/sections` and mobile `/admin/site` layout editor.
 - Remaining: `SEC-040..SEC-041` (public homepage consumption in the home slice).
@@ -17,7 +17,8 @@ Scope: which homepage sections are visible and in what order. Section content is
 
 - **SEC-001** The section types are a fixed list in code: `experience`, `github`, `projects`, `stack`, `education`, `blog`, `testimonials`, `contact` (OD-75 (b): Testimonials added by TST-025; Let's Talk as `contact` by MSG-040). No type can be added or deleted from the admin.
 - **SEC-002** Hero is not a stored section: it is always first and always shown; the admin shows it as a locked row ("Always shown", lock icon, no drag handle, no switch).
-- **SEC-003** Default layout (seed and missing row): Experience, GitHub, Projects, Testimonials, Tech stack, Education, Blog, Let's Talk, all visible (Testimonials after Projects and Let's Talk last, as on the 1920 home; OD-229, MSG-041).
+- **SEC-003** Default layout (seed and missing row): the rows of the 1920 home `Home — Desktop 1920` `2062:5743` top to bottom: Experience, Projects, Testimonials, GitHub, Tech stack, Education, Blog, Let's Talk, all visible (OD-277; Testimonials right after Projects, OD-229; Let's Talk last, MSG-041). The 768 home `65:2569` draws the same rows (read from the node index), and OD-229 records Testimonials between Projects and GitHub at 1440 and 390 too; the admin lists `91:1178` and `109:5316` draw other orders and are reference only (OD-75).
+- **SEC-004** A stored layout that lacks a type (one saved before that type existed) reads it appended at the end, visible, in the default order (SEC-003), through `normalizeSections`; no data migration. Saving writes the completed layout.
 
 ## Desktop screen (`91:1178`, 1440)
 

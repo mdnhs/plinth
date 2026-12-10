@@ -13,11 +13,14 @@ import {
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { githubCardFigma as gf } from "../../src/features/github/components/admin/github-card.figma";
-import { sectionsFigma } from "../../src/features/sections/components/sections.figma";
+import {
+  sectionsDrawnOrder,
+  sectionsFigma,
+} from "../../src/features/sections/components/sections.figma";
 import { settingsFigma } from "../../src/features/site-settings/components/settings.figma";
 import { createDb, type Db } from "../../src/server/db/client";
 import { homepageLayout, siteSettings, user } from "../../src/server/db/schema";
-import { HOMEPAGE_LAYOUT_DEFAULTS, seed } from "../../src/server/db/seed";
+import { seed } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eDbLock } from "../support/db-lock";
 import { expectMatchesFigma } from "../support/figma-expect";
@@ -772,11 +775,12 @@ test("[GHB-046] the Sections row reads 'Synced from @alexrivera · 2 hours ago' 
 }, testInfo) => {
   only(testInfo, "desktop-1440");
   await setGithubState(db!, { username: "alexrivera", token: null, snapshot: "ready" });
-  // The default layout, as drawn (GitHub after Experience, with its bottom stroke); put back afterwards.
+  // The admin rows as drawn in 91:1178 (GitHub row 03 after Experience, with its bottom stroke); the default layout
+  // follows the home instead (SEC-003, OD-277). Put back afterwards.
   const [stored] = await db!.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
   await db!
     .update(homepageLayout)
-    .set({ sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) })
+    .set({ sections: sectionsDrawnOrder.map((type) => ({ type, visible: true })) })
     .where(eq(homepageLayout.id, 1));
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {

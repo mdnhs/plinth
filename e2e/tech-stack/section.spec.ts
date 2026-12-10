@@ -279,7 +279,8 @@ test("[TEC-060] the Tech Stack section renders at its layout position and the na
     page.evaluate(() =>
       [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
     );
-  // Default layout: experience, github, projects, stack, education, blog (sections without content are skipped).
+  // Default layout (SEC-003): experience, projects, testimonials, github, stack, education, blog, contact (sections
+  // without content are skipped).
   expect(await order()).toEqual(["hero", "experience", "projects", "stack", "education"]);
   await expect(page.locator("#stack")).toHaveClass(/scroll-mt-14/);
   await expect(page.locator("#stack h2")).toHaveText("Tech Stack");

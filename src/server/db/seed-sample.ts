@@ -1104,7 +1104,7 @@ async function seedSampleSections(db: Db): Promise<void> {
   const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
   if (!layout) return;
   type Entry = (typeof layout.sections)[number];
-  // Types a layout stored before their slice lacks, appended visible in type order (TST-026, MSG-041).
+  // Types a layout stored before their slice lacks, appended visible in the default order (TST-026, MSG-041, SEC-004).
   const missing = (["testimonials", "contact"] as const).filter(
     (type) => !layout.sections.some((section) => section.type === type),
   );

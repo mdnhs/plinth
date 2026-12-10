@@ -202,6 +202,32 @@ describe.skipIf(Boolean(notReady))("homepage layout on the test database", { tim
     expect(row!.version).toBe(4);
   });
 
+  it("[SEC-004] a stored layout missing types reads them appended at the end, visible, in the default order", async () => {
+    const cookie = await ownerCookie();
+    // Lacks github, testimonials and contact; the default order (SEC-003) puts testimonials before github.
+    const stored = [
+      { type: "blog", visible: false },
+      { type: "experience", visible: true },
+      { type: "projects", visible: true, title: "Work" },
+      { type: "stack", visible: false },
+      { type: "education", visible: true },
+    ] as const;
+    await db
+      .insert(homepageLayout)
+      .values({ id: 1, sections: stored.map((s) => ({ ...s })), version: 2 });
+
+    const res = await app.request("/api/admin/sections", { headers: { cookie } });
+    expect(res.status).toBe(200);
+    const read = await res.json();
+    expect(read.version).toBe(2);
+    expect(read.sections).toEqual([
+      ...stored,
+      { type: "testimonials", visible: true },
+      { type: "github", visible: true },
+      { type: "contact", visible: true },
+    ]);
+  });
+
   it("[MSG-041] a stored layout without contact reads it last and visible, and saves it back", async () => {
     const cookie = await ownerCookie();
     const stored = [

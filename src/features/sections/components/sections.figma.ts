@@ -149,3 +149,19 @@ export const sectionsRowOffsets = {
   switch: { x: 572, y: 21 },
   edit: { x: 622, y: 12 },
 } as const;
+
+/**
+ * The configurable rows as `91:1178` draws them (rows 02..09, after the locked Hero). Reference only: the default layout
+ * follows the 1920 home instead (SEC-003, OD-75, OD-277). E2e checks that compare one row with its drawn row (its
+ * number and bottom stroke) arrange this order first.
+ */
+export const sectionsDrawnOrder = [
+  "experience",
+  "github",
+  "projects",
+  "stack",
+  "education",
+  "blog",
+  "contact",
+  "testimonials",
+] as const;
