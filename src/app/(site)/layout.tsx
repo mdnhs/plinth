@@ -15,6 +15,8 @@ import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
 import { ModeCookieScript, SystemThemeScript } from "@/shared/ui/theme-script";
 import { PageStripes } from "@/shared/ui/page-stripes";
+import { ScrollProgress } from "@/shared/ui/motion-in";
+import { ScrollReveal } from "@/shared/ui/scroll-reveal";
 import { SmoothScroll } from "@/shared/ui/smooth-scroll";
 import { UrlStateProvider } from "@/shared/ui/url-state";
 import { buildRootMetadata } from "@/features/seo";
@@ -49,6 +51,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <body>
         <div id="top" tabIndex={-1} data-slot="page-top" className="outline-none" />
         <SmoothScroll />
+        <ScrollReveal />
+        <ScrollProgress />
         <UrlStateProvider>
           {/* The page's side stripes sit under every row (Figma `Background / side stripes`). */}
           <div className="relative">

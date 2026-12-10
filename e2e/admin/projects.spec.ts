@@ -119,6 +119,7 @@ function figmaProjects(): Seed[] {
     ogImageKey: null,
     showOnHomepage: true,
     showCaseStudy: true,
+    coverPattern: null,
   };
   return [
     {

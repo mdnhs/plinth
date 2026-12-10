@@ -58,6 +58,7 @@ export function toProjectPayload(project: PublicProject): ProjectPayload {
     repoUrl: project.repoUrl,
     featured: project.featured,
     cover: project.cover,
+    coverPattern: project.coverPattern,
     summary: project.summary,
     impact: project.impact,
     stack: project.stack,

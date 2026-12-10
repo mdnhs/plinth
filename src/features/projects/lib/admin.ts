@@ -156,6 +156,7 @@ const TRACKED: readonly (keyof ProjectSnapshotRow)[] = [
   "repoUrl",
   "featured",
   "coverKey",
+  "coverPattern",
   "summary",
   "impact",
   "details",

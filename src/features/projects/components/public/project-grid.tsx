@@ -94,6 +94,7 @@ export function ProjectGrid({ projects, headingLevel = 3, label }: ProjectGridPr
                   }
                 : undefined
             }
+            pattern={project.coverPattern}
             href={project.href ?? undefined}
             external={project.external}
             arrow={project.href !== null}

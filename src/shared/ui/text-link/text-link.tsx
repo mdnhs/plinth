@@ -16,7 +16,7 @@ type TextLinkProps = {
  */
 // Plain strings, not cn: tailwind-merge would drop text-label-strong next to text-foreground.
 const classes = [
-  "inline-flex items-center gap-space-1 text-label-strong text-foreground outline-none",
+  "group/link inline-flex items-center gap-space-1 text-label-strong text-foreground transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none",
   "hover:text-brand-foreground focus-visible:-m-px focus-visible:rounded-xs focus-visible:text-brand-foreground focus-visible:ring-focus",
 ].join(" ");
 
@@ -24,7 +24,11 @@ export function TextLink({ href, external = false, prefetch, children }: TextLin
   const content = (
     <>
       <span>{children}</span>
-      <Icon name="arrow-up-right-01" size={16} />
+      <Icon
+        name="arrow-up-right-01"
+        size={16}
+        className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5"
+      />
     </>
   );
   if (external) {

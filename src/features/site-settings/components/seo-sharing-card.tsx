@@ -245,11 +245,17 @@ export function SeoSharingCard({ settings, siteDomain, onSaved }: SeoSharingCard
                   className="h-[150px] w-full object-cover"
                 />
               ) : (
-                <div className="flex h-[150px] flex-col justify-end bg-muted p-space-4">
-                  <p className="truncate font-display text-lg font-semibold text-foreground">
+                <div className="relative flex h-[150px] flex-col justify-end overflow-hidden bg-[#efeff1] p-space-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/design-system/og-bg.png"
+                    alt=""
+                    className="pointer-events-none absolute inset-0 size-full object-cover"
+                  />
+                  <p className="relative truncate font-display text-lg font-semibold text-[#09090b]">
                     {settings.title}
                   </p>
-                  <p className="truncate text-caption text-muted-foreground">
+                  <p className="relative truncate text-caption text-[#63636b]">
                     {description.trim() || "Portfolio & Case Studies"}
                   </p>
                 </div>

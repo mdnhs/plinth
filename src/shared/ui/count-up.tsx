@@ -21,6 +21,7 @@ export function CountUp({ value, duration = 1400 }: { value: string; duration?: 
       matches.length === 0 ||
       !node ||
       typeof IntersectionObserver === "undefined" ||
+      typeof window.matchMedia !== "function" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;

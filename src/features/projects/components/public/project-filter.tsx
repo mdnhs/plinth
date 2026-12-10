@@ -19,7 +19,7 @@ function useActiveCategory(categories: readonly ProjectCategory[]) {
 
 function chipClass(pressed: boolean) {
   return (
-    "flex cursor-pointer items-start rounded-full px-space-3 py-space-1-5 text-label-xsmall leading-4 whitespace-nowrap outline-none focus-visible:ring-focus " +
+    "flex cursor-pointer items-start rounded-full px-space-3 py-space-1-5 text-label-xsmall leading-4 whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] outline-none focus-visible:ring-focus " +
     // `2019:2928`: the active chip is `primary` without a border (38x28); the others have the 1px `border` (x30).
     (pressed
       ? "bg-primary text-primary-foreground"

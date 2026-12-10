@@ -26,7 +26,7 @@ export function QuoteCard({ item, index, className = "" }: QuoteCardProps) {
     <li data-slot="quote-card-item" className={`flex min-w-0 ${className}`}>
       <figure
         data-slot="quote-card"
-        className="flex w-full min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-space-5"
+        className="flex w-full min-w-0 flex-col justify-between rounded-xl border border-border bg-background p-space-5 transition-[border-color,box-shadow] duration-300 hover:border-border-strong hover:shadow-xs"
       >
         <div data-slot="quote-card-top" className="flex flex-col gap-space-2 pb-space-4">
           <span

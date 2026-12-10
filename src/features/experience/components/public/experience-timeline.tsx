@@ -3,6 +3,7 @@ import { RichTextContent } from "@/shared/ui/rich-text-content";
 import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
 import type { PublicExperience } from "../../schemas/experience";
 import { splitTags, type TimelineRole } from "../../lib/public-view";
+import { DrawLine, PopIn } from "@/shared/ui/motion-in";
 import { ExperienceItem } from "./experience-item";
 
 export type TimelineEntry = TimelineRole<PublicExperience>;
@@ -42,12 +43,14 @@ export function ExperienceTimeline({
               className="flex w-10 shrink-0 flex-col items-center self-stretch"
             >
               {role.rail === "logo" ? (
-                <OrgLogo
-                  name={role.company}
-                  logoUrl={role.logo?.url ?? null}
-                  size={40}
-                  slot="experience-logo"
-                />
+                <PopIn>
+                  <OrgLogo
+                    name={role.company}
+                    logoUrl={role.logo?.url ?? null}
+                    size={40}
+                    slot="experience-logo"
+                  />
+                </PopIn>
               ) : (
                 <>
                   <span className="h-6 w-0.5 shrink-0 bg-border/75" />
@@ -70,7 +73,7 @@ export function ExperienceTimeline({
                 </>
               )}
               {last ? null : (
-                <span data-slot="experience-line" className="min-h-px w-0.5 flex-1 bg-border/75" />
+                <DrawLine data-slot="experience-line" className="min-h-px w-0.5 flex-1 bg-border/75" />
               )}
             </div>
             <article

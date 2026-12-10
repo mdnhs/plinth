@@ -33,6 +33,7 @@ function project(slug: string, overrides: Partial<PublicProject> = {}): PublicPr
     repoUrl: null,
     featured: false,
     cover: media(1),
+    coverPattern: null,
     summary: `${slug} summary`,
     impact: "Impact",
     details: structuredClone(EMPTY_RICH_TEXT),

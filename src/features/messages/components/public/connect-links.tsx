@@ -20,13 +20,19 @@ export function ConnectLinks({ socials }: { socials: readonly LetsTalkSocial[] }
               target="_blank"
               rel="me noopener"
               data-slot="lets-talk-social"
-              className="flex min-w-0 items-center gap-space-2 rounded-xs py-space-2 outline-none focus-visible:ring-focus"
+              className="group/social flex min-w-0 items-center gap-space-2 rounded-xs py-space-2 text-foreground transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none hover:text-brand-foreground focus-visible:text-brand-foreground focus-visible:ring-focus"
             >
-              <Icon name={SOCIAL_PLATFORM_META[social.platform].icon} size={18} />
+              <Icon
+                name={SOCIAL_PLATFORM_META[social.platform].icon}
+                size={18}
+                className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/social:-translate-y-0.5"
+              />
               <span aria-hidden="true" className="text-mono-small text-input">
                 /
               </span>
-              <span className="truncate text-mono-small text-foreground">{social.handle}</span>
+              <span className="truncate text-mono-small text-foreground transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/social:text-brand-foreground">
+                {social.handle}
+              </span>
               <span className="sr-only">
                 {` on ${SOCIAL_PLATFORM_META[social.platform].label} (opens in a new tab)`}
               </span>

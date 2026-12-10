@@ -135,6 +135,7 @@ export function figmaProjects(copy: Copy = "card", photos = 10): ProjectSnapshot
     ogImageKey: null,
     showOnHomepage: true,
     showCaseStudy: true,
+    coverPattern: null,
   };
   return [
     {

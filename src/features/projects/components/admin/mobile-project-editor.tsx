@@ -15,6 +15,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { PROJECT_LIMITS, type ProjectStatus } from "../../schemas/project";
 import type { EditorFields } from "./basics-card";
 import { CoverField, type CoverFieldProps } from "./cover-field";
+import { CoverPatternField } from "./cover-pattern-field";
 
 const MOBILE_CARD = "flex flex-col gap-space-4 rounded-xl border border-border bg-card p-space-4";
 
@@ -126,6 +127,11 @@ export function MobileProjectEditor({
             onBlur={() => validate("liveUrl")}
           />
           <CoverField {...cover} compact />
+          <CoverPatternField
+            value={value.coverPattern}
+            compact
+            onChange={(coverPattern) => update({ coverPattern })}
+          />
         </div>
       </div>
 

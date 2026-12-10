@@ -34,7 +34,7 @@ export function EducationItem({ entry, headingLevel = 3 }: EducationItemProps) {
       />
       <div
         data-slot="education-card"
-        className="flex min-w-0 flex-1 flex-col items-start rounded-lg border border-border bg-card px-space-5 py-[18px] md:flex-row md:items-center md:justify-between"
+        className="flex min-w-0 flex-1 flex-col items-start rounded-lg border border-border bg-card px-space-5 py-[18px] transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-border-strong hover:shadow-xs md:flex-row md:items-center md:justify-between"
       >
         <div data-slot="education-heading" className="flex min-w-0 flex-col gap-space-1-5">
           <Heading

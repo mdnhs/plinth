@@ -207,6 +207,7 @@ const sampleProject = (
   featured: false,
   coverKey: null,
   coverVariants: [],
+  coverPattern: null,
   details: { type: "doc", content: [paragraph(values.summary)] },
   gallery: [],
   metaTitle: "",

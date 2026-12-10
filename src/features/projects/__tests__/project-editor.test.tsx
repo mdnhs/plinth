@@ -598,6 +598,27 @@ describe("ProjectEditor (/admin/projects/[id])", () => {
     online.mockRestore();
   });
 
+  it("allows choosing, changing, and removing a hover background pattern", async () => {
+    const user = userEvent.setup();
+    setup({ project: null });
+    const row = screen.getByTestId("project-pattern-row");
+    expect(row).toHaveTextContent("Default hover background");
+
+    await user.click(within(row).getByRole("button", { name: "Choose" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("searchbox"), "arctic");
+    const arcticBtn = dialog.querySelector('[data-pattern="arctic"]') as HTMLButtonElement;
+    expect(arcticBtn).toBeTruthy();
+    await user.click(arcticBtn);
+    await user.click(within(dialog).getByRole("button", { name: "Apply" }));
+
+    expect(row).toHaveTextContent("Arctic");
+    expect(saveBar()).toHaveTextContent("1 field edited");
+
+    await user.click(within(row).getByRole("button", { name: "Remove" }));
+    expect(row).toHaveTextContent("Default hover background");
+  });
+
   it("[PRJ-085] every control is labelled and the editor has no axe violations", async () => {
     const { container } = setup();
     expect(await axe(container)).toHaveNoViolations();

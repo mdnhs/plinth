@@ -1,3 +1,7 @@
+// client: the active indicator slides between links with a motion shared layout animation
+"use client";
+
+import { motion } from "motion/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RollText } from "@/shared/ui/roll-text";
@@ -12,6 +16,8 @@ type NavLinkProps = {
    * centres the label (the Sticky Navbar links, 56 high, indicator flush with the bar's bottom hairline).
    */
   layout?: "inline" | "bar";
+  /** Links of one bar that share an id slide a single indicator between them (motion `layoutId`). */
+  indicatorId?: string;
   children: ReactNode;
 };
 
@@ -28,6 +34,7 @@ export function NavLink({
   active = false,
   current = "page",
   layout = "inline",
+  indicatorId,
   children,
 }: NavLinkProps) {
   return (
@@ -36,7 +43,7 @@ export function NavLink({
       data-slot="nav-link"
       aria-current={active ? current : undefined}
       className={[
-        "relative inline-flex rounded-md px-space-3 whitespace-nowrap outline-none focus-visible:-m-px focus-visible:ring-focus",
+        "relative inline-flex rounded-md px-space-3 whitespace-nowrap transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none focus-visible:-m-px focus-visible:ring-focus",
         layout === "bar" ? "h-full items-center" : "py-[13px]",
         active
           ? "text-label-strong text-brand-foreground"
@@ -45,9 +52,11 @@ export function NavLink({
     >
       {!active && typeof children === "string" ? <RollText>{children}</RollText> : children}
       {active ? (
-        <span
+        <motion.span
           data-indicator
           aria-hidden="true"
+          layoutId={indicatorId}
+          transition={{ type: "spring", stiffness: 260, damping: 28 }}
           className="absolute right-space-3 bottom-0 left-space-3 h-1 rounded-t-xs bg-brand"
         />
       ) : null}

@@ -5,6 +5,7 @@ import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { CountUp } from "@/shared/ui/count-up";
+import { Magnetic, Parallax } from "@/shared/ui/motion-in";
 import { RollIcon } from "@/shared/ui/roll-icon";
 import { RollText } from "@/shared/ui/roll-text";
 import { RevealWords } from "@/shared/ui/reveal-words";
@@ -66,12 +67,14 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
           data-slot="hero-cover"
           className="relative h-[150px] w-full overflow-hidden bg-accent-950 md:h-[200px] lg:h-[224px]"
         >
-          <CoverBackgroundCanvas
-            slug={profile.coverBgKey}
-            config={profile.coverBgConfig}
-            accent={accent}
-            className="size-full"
-          />
+          <Parallax className="absolute inset-x-0 -top-[60px] bottom-0">
+            <CoverBackgroundCanvas
+              slug={profile.coverBgKey}
+              config={profile.coverBgConfig}
+              accent={accent}
+              className="size-full"
+            />
+          </Parallax>
         </div>
 
         <div
@@ -211,21 +214,25 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
             className="fade-up flex flex-wrap items-center gap-space-3"
           >
             {contactHref ? (
-              <Button asChild>
-                <a href={contactHref}>
-                  <Icon name="mail-01" size={16} />
-                  <RollText>{profile.primaryCtaLabel}</RollText>
-                </a>
-              </Button>
+              <Magnetic>
+                <Button asChild>
+                  <a href={contactHref}>
+                    <Icon name="mail-01" size={16} />
+                    <RollText>{profile.primaryCtaLabel}</RollText>
+                  </a>
+                </Button>
+              </Magnetic>
             ) : null}
 
             {profile.resumeUrl ? (
-              <Button asChild variant="outline">
-                <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer">
-                  <Icon name="file-01" size={16} />
-                  <RollText>{profile.secondaryCtaLabel}</RollText>
-                </a>
-              </Button>
+              <Magnetic>
+                <Button asChild variant="outline">
+                  <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer">
+                    <Icon name="file-01" size={16} />
+                    <RollText>{profile.secondaryCtaLabel}</RollText>
+                  </a>
+                </Button>
+              </Magnetic>
             ) : (
               <Button type="button" variant="outline" disabled>
                 <Icon name="file-01" size={16} />

@@ -81,7 +81,8 @@
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(24px); }
 }
-.reveal-word {
+.reveal-word,
+.reveal-clip {
   display: inline-block;
   vertical-align: top;
   overflow: clip;
@@ -116,18 +117,16 @@
   transform: translateY(-100%);
 }
 
-/* Scroll-linked text reveal: the element fades and rises as it enters the viewport (pure CSS, no JS).
-   Browsers without scroll-driven animations just show it. */
-@keyframes scroll-reveal {
-  from { opacity: 0; transform: translateY(32px); filter: blur(6px); }
+/* GitHub heatmap wave: cells light up column by column the first time the grid is on screen. */
+@keyframes heat-in {
+  from { opacity: 0; transform: scale(0.4); }
 }
-@supports (animation-timeline: view()) {
-  .scroll-reveal {
-    animation: scroll-reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 55%;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .scroll-reveal { animation: none; }
-  }
+[data-slot="heatmap-grid"]:not([data-in-view]) [data-slot="heatmap-cell"] {
+  opacity: 0;
+}
+[data-slot="heatmap-grid"][data-in-view] [data-slot="heatmap-cell"] {
+  animation: heat-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--col, 0) * 18ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="heatmap-grid"]:not([data-in-view]) [data-slot="heatmap-cell"] { opacity: 1; }
 }

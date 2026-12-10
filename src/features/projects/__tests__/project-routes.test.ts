@@ -96,6 +96,7 @@ function publicProject(overrides: Partial<PublicProject> = {}): PublicProject {
     repoUrl: null,
     featured: false,
     cover: { url: `${MEDIA}/cover-w1600.webp`, variants: [] },
+    coverPattern: null,
     summary: "A booking app.",
     impact: "",
     details: structuredClone(EMPTY_RICH_TEXT),

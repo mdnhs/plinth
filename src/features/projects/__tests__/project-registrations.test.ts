@@ -41,6 +41,7 @@ function published(overrides: Partial<PublicProject>): PublicProject {
     repoUrl: null,
     featured: false,
     cover: null,
+    coverPattern: null,
     summary: "Summary.",
     impact: "",
     details: structuredClone(EMPTY_RICH_TEXT),

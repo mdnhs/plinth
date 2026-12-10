@@ -43,6 +43,7 @@ function rowToSnapshot(row: Row): ProjectSnapshotRow {
     featured: row.featured,
     coverKey: row.coverKey,
     coverVariants: row.coverVariants ?? [],
+    coverPattern: row.coverPattern ?? null,
     summary: row.summary,
     impact: row.impact,
     details: row.details,
@@ -69,6 +70,7 @@ function snapshotToColumns(input: ProjectEditable | ProjectSnapshotRow) {
     featured: input.featured,
     coverKey: input.coverKey,
     coverVariants: input.coverVariants,
+    coverPattern: input.coverPattern ?? null,
     summary: input.summary,
     impact: input.impact,
     details: input.details,
@@ -133,6 +135,7 @@ function toPublicProject(row: Row & { year: number }, base: string | null): Publ
     cover: coverUrl
       ? { url: coverUrl, variants: publicVariants(base, row.coverVariants ?? []) }
       : null,
+    coverPattern: row.coverPattern ?? null,
     summary: row.summary,
     impact: row.impact,
     details: row.details,

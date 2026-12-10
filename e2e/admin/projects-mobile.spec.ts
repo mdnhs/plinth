@@ -108,6 +108,7 @@ function figmaProjects(): Seed[] {
     showCaseStudy: true,
     role: "Frontend Lead",
     stack: [],
+    coverPattern: null,
   };
   const live = (n: number, slug: string, name: string, host: string): Seed => ({
     ...base,

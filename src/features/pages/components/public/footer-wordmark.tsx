@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Rise } from "@/shared/ui/motion-in";
 
 /**
  * Average advance of a Bricolage Grotesque Bold glyph in em, with headroom (the drawn "Alex" and "Rivera" measure
@@ -24,13 +25,14 @@ export function FooterWordmark({ lines }: { lines: string[] }) {
     >
       <span aria-hidden="true" className="flex flex-col items-start">
         {lines.map((line, index) => (
-          <span
+          <Rise
             key={index}
+            delay={index * 0.12}
             data-slot="site-footer-wordmark-line"
             className="block [line-height:round(0.88em,1px)] bg-linear-to-b from-foreground via-[color-mix(in_oklab,var(--foreground)_85%,transparent)] via-40% to-[color-mix(in_oklab,var(--foreground)_0%,transparent)] bg-clip-text text-transparent"
           >
             {line}
-          </span>
+          </Rise>
         ))}
       </span>
       <span className="sr-only">{lines.join(" ")}</span>

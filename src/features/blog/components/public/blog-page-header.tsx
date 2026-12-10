@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RevealWords } from "@/shared/ui/reveal-words";
 import { PageRow } from "@/shared/ui/page-row";
 
 /**
@@ -27,7 +28,7 @@ export function BlogPageHeader({
         data-slot="blog-page-title"
         className="text-heading-h2 w-full scroll-mt-14 break-words text-foreground md:text-heading-h1"
       >
-        {title}
+        <RevealWords delay={0.1}>{title}</RevealWords>
       </h1>
       {intro ? (
         <p data-slot="blog-page-intro" className="text-body-large w-full text-foreground-secondary">

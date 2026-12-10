@@ -207,4 +207,13 @@ describe("project validation", () => {
       false,
     );
   });
+
+  it("validates coverPattern against the 40 project pattern slugs or null", () => {
+    expect(paths(projectEditableSchema, valid({ coverPattern: "sunset" }))).toEqual([]);
+    expect(paths(projectEditableSchema, valid({ coverPattern: "sand-and-sky" }))).toEqual([]);
+    expect(paths(projectEditableSchema, valid({ coverPattern: null }))).toEqual([]);
+    expect(paths(projectEditableSchema, valid({ coverPattern: "not-a-pattern" }))).toEqual([
+      "coverPattern",
+    ]);
+  });
 });

@@ -53,13 +53,17 @@ export function ProfileStatusPill({
     >
       <span
         data-slot="profile-status-dot"
-        className={`size-2 shrink-0 rounded-full bg-success ${
+        className={`relative size-2 shrink-0 rounded-full bg-success ${
           variant === "hero"
             ? "shadow-[0_0_0_3px_color-mix(in_srgb,var(--success)_30%,transparent)]"
             : ""
         }`}
         aria-hidden="true"
-      />
+      >
+        {variant === "hero" ? (
+          <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
+        ) : null}
+      </span>
       <span>{text}</span>
     </span>
   );

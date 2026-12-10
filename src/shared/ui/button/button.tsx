@@ -18,7 +18,7 @@ export type ButtonVariant = "primary" | "outline" | "ghost" | "destructive";
  * Text labels roll on hover (RollText, same as the navbar). Plain strings, not cn: tailwind-merge would drop text-label-small next to a text colour.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-space-2 rounded-md px-space-4 py-space-2-5 text-label-small whitespace-nowrap transition-colors duration-200 outline-none select-none disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-space-2 rounded-md px-space-4 py-space-2-5 text-label-small whitespace-nowrap transition-[background-color,border-color,color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] outline-none select-none disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {

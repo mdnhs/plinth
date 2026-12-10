@@ -59,8 +59,8 @@ export function BackToTop() {
       data-state={visible ? "visible" : "hidden"}
       inert={!visible}
       className={[
-        "group pointer-events-none fixed right-[calc(var(--spacing-space-6)_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--spacing-space-6)_+_env(safe-area-inset-bottom,0px))] z-40 flex transition-[opacity,visibility] duration-200",
-        visible ? "visible opacity-100" : "invisible opacity-0",
+        "group pointer-events-none fixed right-[calc(var(--spacing-space-6)_+_env(safe-area-inset-right,0px))] bottom-[calc(var(--spacing-space-6)_+_env(safe-area-inset-bottom,0px))] z-40 flex transition-[opacity,visibility,transform] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)]",
+        visible ? "visible translate-y-0 scale-100 opacity-100" : "invisible translate-y-2 scale-95 opacity-0",
       ].join(" ")}
     >
       {/* A zero-width box centred over the button centres the tooltip by layout (no transform, which
@@ -81,9 +81,13 @@ export function BackToTop() {
         aria-label="Back to top"
         data-slot="back-to-top-button"
         onClick={toTop}
-        className="pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md outline-none hover:bg-accent active:bg-border focus-visible:ring-focus forced-colors:border-[CanvasText]"
+        className="group/btt pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-[background-color,border-color,transform,box-shadow] duration-200 outline-none hover:border-ring hover:bg-accent hover:shadow-lg active:scale-95 focus-visible:ring-focus forced-colors:border-[CanvasText]"
       >
-        <Icon name="arrow-up-01" size={20} />
+        <Icon
+          name="arrow-up-01"
+          size={20}
+          className="transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/btt:-translate-y-0.5"
+        />
       </button>
     </div>
   );

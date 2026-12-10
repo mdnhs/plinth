@@ -13,6 +13,8 @@ export type ProjectCardData = {
   stack: string[];
   /** The `-w960` cover variant (or the cover itself when it has no variants); null shows the dashed panel. */
   cover: { url: string; width: number; height: number } | null;
+  /** Hover background pattern slug (from `/design-system/project-patterns/<slug>.svg`); null uses the default wave. */
+  coverPattern: string | null;
   /** `/projects/<slug>` with the case study on, else the live site, else null (no link, no arrow; OD-141). */
   href: string | null;
   external: boolean;
@@ -41,6 +43,7 @@ export function toProjectCardData(project: PublicProject): ProjectCardData {
     impact: project.impact,
     stack: project.stack,
     cover,
+    coverPattern: project.coverPattern ?? null,
     href: caseStudy ? `/projects/${project.slug}` : liveUrl,
     external: !caseStudy && Boolean(liveUrl),
     category: categorySlug(project.category),

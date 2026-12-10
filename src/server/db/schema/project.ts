@@ -27,6 +27,7 @@ export type ProjectSnapshotRow = {
   featured: boolean;
   coverKey: string | null;
   coverVariants: MediaVariant[];
+  coverPattern: string | null;
   summary: string;
   impact: string;
   details: RichTextDoc;
@@ -60,6 +61,7 @@ export const project = pgTable(
     featured: boolean("featured").notNull().default(false),
     coverKey: text("cover_key"),
     coverVariants: jsonb("cover_variants").$type<MediaVariant[]>().notNull().default([]),
+    coverPattern: text("cover_pattern"),
     summary: text("summary").notNull().default(""),
     impact: text("impact").notNull().default(""),
     details: jsonb("details").$type<RichTextDoc>().notNull(),

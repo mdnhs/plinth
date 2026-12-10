@@ -25,9 +25,8 @@ export function TechPill({ item, showName = true, grayscale = false }: TechPillP
     <li
       data-slot="tech-pill"
       title={showName ? undefined : item.name}
-      className={`flex max-w-full shrink-0 items-center gap-space-2 rounded-md border border-border bg-background ${
-        showName ? "py-space-2 pr-space-3 pl-[10px]" : "p-space-2"
-      }`}
+      className={`group/pill flex max-w-full shrink-0 items-center gap-space-2 rounded-md border border-border bg-background transition-[border-color,background-color,box-shadow] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ring hover:bg-muted/60 hover:shadow-xs ${showName ? "py-space-2 pr-space-3 pl-[10px]" : "p-space-2"
+        }`}
     >
       {item.logo ? (
         <R2Image
@@ -38,19 +37,17 @@ export function TechPill({ item, showName = true, grayscale = false }: TechPillP
           height={20}
           sizes="20px"
           alt=""
-          className={`size-5 shrink-0 object-contain ${
-            grayscale
-              ? "grayscale transition-[filter] duration-200 group-hover/tech:grayscale-0 group-focus-within/tech:grayscale-0 motion-reduce:transition-none"
-              : ""
-          }`}
+          className={`size-5 shrink-0 object-contain transition-[filter,transform] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/pill:scale-110 motion-reduce:transition-none ${grayscale
+            ? "grayscale group-hover/tech:grayscale-0 group-focus-within/tech:grayscale-0"
+            : ""
+            }`}
         />
       ) : (
         <span
           data-slot="tech-pill-monogram"
           aria-hidden="true"
-          className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-xs px-px bg-primary whitespace-nowrap text-primary-foreground ${
-            size === "nano" ? "text-mono-nano" : "text-mono-micro"
-          }`}
+          className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-xs px-px bg-primary whitespace-nowrap text-primary-foreground transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/pill:scale-110 motion-reduce:transition-none ${size === "nano" ? "text-mono-nano" : "text-mono-micro"
+            }`}
         >
           {item.monogram}
         </span>

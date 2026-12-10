@@ -1,0 +1,12 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto("http://localhost:3000/", { waitUntil: "networkidle" });
+await p.waitForTimeout(1000);
+const h = (await p.$$('[data-slot="section-header"] h2'))[1];
+const read = () => h.evaluate((e) => [...e.querySelectorAll(".reveal-clip > span")].map((s) => getComputedStyle(s).transform));
+console.log("before", await read());
+await h.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 300));
+await p.waitForTimeout(1500);
+console.log("after", await read());
+await b.close();

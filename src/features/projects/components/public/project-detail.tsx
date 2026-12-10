@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RevealWords } from "@/shared/ui/reveal-words";
 import { Suspense } from "react";
 import { GALLERY_PHOTO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
@@ -52,7 +53,7 @@ export function ProjectDetail({ project, next }: ProjectDetailProps) {
           data-slot="detail-title"
           className="text-heading-h2 w-full text-foreground md:text-heading-h1"
         >
-          {project.name}
+          <RevealWords delay={0.1}>{project.name}</RevealWords>
         </h1>
         <p data-slot="detail-summary" className="text-body-large w-full text-foreground-secondary">
           {project.summary}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RevealWords } from "@/shared/ui/reveal-words";
 import { HatchRow, PageRow } from "@/shared/ui/page-row";
 import { RichTextContent } from "@/shared/ui/rich-text-content";
 import type { ContactPageView } from "../../schemas/contact-settings";
@@ -34,7 +35,7 @@ export function ContactPage({ page }: { page: ContactPageView }) {
           data-slot="contact-page-title"
           className="w-full text-heading-h2 break-words text-foreground md:text-heading-h1"
         >
-          {page.title || CONTACT_PAGE_FALLBACK_TITLE}
+          <RevealWords delay={0.1}>{page.title || CONTACT_PAGE_FALLBACK_TITLE}</RevealWords>
         </h1>
         {page.intro ? (
           <p

@@ -1,8 +1,20 @@
+// client: hover and focus motion (motion variants) for the thumbnail and arrow
+"use client";
+
+import { motion } from "motion/react";
 import Link from "next/link";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { GALLERY_PHOTO_WIDTHS } from "@/shared/lib/r2-image-loader";
 import { Icon } from "@/shared/ui/icon/icon";
 import { R2Image } from "@/shared/ui/r2-image";
+
+const MotionLink = motion.create(Link);
+const ROW_SPRING = { type: "spring", stiffness: 110, damping: 20, mass: 0.9 } as const;
+const thumbnailVariants = {
+  rest: { opacity: 0, rotate: 0, x: 0, y: 0 },
+  hover: { opacity: 1, rotate: 3, x: -3.79, y: 5.85 },
+};
+const arrowVariants = { rest: { x: 0, y: 0 }, hover: { x: 3, y: -3 } };
 
 type BlogPostRowProps = {
   title: string;
@@ -57,16 +69,19 @@ export function BlogPostRow({
       ? " md:group-hover/row:pr-[228px] md:group-focus-visible/row:pr-[228px]"
       : " group-hover/row:pr-[228px] group-focus-visible/row:pr-[228px]";
   return (
-    <Link
+    <MotionLink
       href={href}
+      initial="rest"
+      whileHover="hover"
+      whileFocus="hover"
       data-variant={variant === "default" ? undefined : variant}
       className={
-        "group/row relative flex w-full items-center gap-space-6 border-b border-border py-space-5 outline-none hover:bg-muted hover:px-space-3 focus-visible:bg-muted focus-visible:px-space-3 focus-visible:ring-focus"
+        "group/row relative flex w-full items-center gap-space-6 border-b border-border py-space-5 outline-none transition-[background-color,padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted hover:px-space-3 focus-visible:bg-muted focus-visible:px-space-3 focus-visible:ring-focus"
       }
     >
       <div
         className={
-          "flex min-w-0 flex-1 flex-col gap-space-1-5 overflow-hidden" + (preview ? reserve : "")
+          "flex min-w-0 flex-1 flex-col gap-space-1-5 overflow-hidden transition-[padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" + (preview ? reserve : "")
         }
       >
         {/* The title comes first in the source, so the link's name starts with it (BLG-062, WCAG 2.5.3: the name is
@@ -83,16 +98,20 @@ export function BlogPostRow({
           <p className={`text-body-small min-w-full ${clamp} text-muted-foreground`}>{excerpt}</p>
         ) : null}
       </div>
-      <Icon
-        name="arrow-up-right-01"
-        size={20}
-        className="text-muted-foreground group-hover/row:text-foreground group-focus-visible/row:text-foreground"
-      />
+      <motion.span
+        variants={arrowVariants}
+        transition={ROW_SPRING}
+        className="flex text-muted-foreground transition-colors duration-300 group-hover/row:text-foreground group-focus-visible/row:text-foreground"
+      >
+        <Icon name="arrow-up-right-01" size={20} />
+      </motion.span>
       {preview ? (
-        <div
+        <motion.div
           data-slot="thumbnail"
           aria-hidden="true"
-          className={`pointer-events-none absolute top-[calc(50%+0.5px)] right-[64px] h-[139px] w-[208px] -translate-y-1/2 rounded-xl border border-border opacity-0 shadow-lg group-hover/row:top-[calc(50%+6.35px)] group-hover/row:right-[67.79px] group-hover/row:rotate-3 group-hover/row:opacity-100 group-focus-visible/row:top-[calc(50%+6.35px)] group-focus-visible/row:right-[67.79px] group-focus-visible/row:rotate-3 group-focus-visible/row:opacity-100 [@media(hover:none)]:hidden${variant === "responsive" ? " max-md:hidden" : ""}`}
+          variants={thumbnailVariants}
+          transition={ROW_SPRING}
+          className={`pointer-events-none absolute top-[calc(50%+0.5px)] right-[64px] h-[139px] w-[208px] -translate-y-1/2 rounded-xl border border-border shadow-lg [@media(hover:none)]:hidden${variant === "responsive" ? " max-md:hidden" : ""}`}
         >
           {/* The R2 variant loader: a `-w480` cover URL stays a bucket variant (no remotePatterns needed). */}
           <R2Image
@@ -104,8 +123,8 @@ export function BlogPostRow({
             sizes="208px"
             className="size-full rounded-xl object-cover"
           />
-        </div>
+        </motion.div>
       ) : null}
-    </Link>
+    </MotionLink>
   );
 }

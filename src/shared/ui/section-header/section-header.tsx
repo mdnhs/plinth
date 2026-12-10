@@ -1,3 +1,4 @@
+import { ScrollWords } from "@/shared/ui/scroll-words";
 import { TextLink } from "@/shared/ui/text-link";
 
 type SectionHeaderProps = {
@@ -22,7 +23,7 @@ export function SectionHeader({ title, titleId, suffix, subtitle, action }: Sect
   return (
     <div
       data-slot="section-header"
-      className="scroll-reveal flex w-full items-end justify-between bg-background px-space-5 py-space-6 md:px-space-8"
+      className="flex w-full items-end justify-between bg-background px-space-5 py-space-6 md:px-space-8"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-space-1">
         <div className="flex items-baseline gap-space-2-5">
@@ -30,7 +31,7 @@ export function SectionHeader({ title, titleId, suffix, subtitle, action }: Sect
             id={titleId}
             className="text-heading-h2 whitespace-nowrap text-foreground max-md:text-[24px] max-md:leading-[29px]"
           >
-            {title}
+            <ScrollWords>{title}</ScrollWords>
           </h2>
           {suffix ? (
             <p className="text-label-default whitespace-pre text-muted-foreground">{suffix}</p>

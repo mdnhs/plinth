@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MediaVariant, ProjectSnapshotRow } from "@/server/db/schema";
+import { findProjectPattern } from "@/shared/lib/project-patterns";
 import { EMPTY_RICH_TEXT } from "@/shared/lib/rich-text/normalize";
 import { richTextDocSchema } from "@/shared/lib/rich-text/schema";
 import type { RichTextDoc } from "@/shared/lib/rich-text/types";
@@ -113,6 +114,11 @@ const editableFields = {
   featured: z.boolean(),
   coverKey: processedImageKeySchema.nullable(),
   coverVariants: z.array(variantSchema).max(4),
+  coverPattern: z
+    .string()
+    .refine((slug) => findProjectPattern(slug) !== null, "Choose a valid pattern")
+    .nullable()
+    .default(null),
   summary: text(PROJECT_LIMITS.summary, "the summary"),
   impact: text(PROJECT_LIMITS.impact, "the impact line"),
   details: richTextDocSchema.refine(
@@ -269,6 +275,7 @@ export function emptyProjectEditable(): ProjectSnapshotRow {
     featured: false,
     coverKey: null,
     coverVariants: [],
+    coverPattern: null,
     summary: "",
     impact: "",
     details: structuredClone(EMPTY_RICH_TEXT),
@@ -297,6 +304,7 @@ export type PublicProject = {
   repoUrl: string | null;
   featured: boolean;
   cover: { url: string; variants: PublicMediaVariant[] } | null;
+  coverPattern: string | null;
   summary: string;
   impact: string;
   details: RichTextDoc;

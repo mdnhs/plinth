@@ -29,9 +29,8 @@ describe("BlogPostRow", () => {
     expect(a.className).toContain("hover:bg-muted");
     expect(screen.getByRole("heading").className).toContain("group-hover/row:underline");
     const thumb = container.querySelector("[data-slot=thumbnail]") as HTMLElement;
-    expect(thumb.className).toContain("opacity-0");
-    expect(thumb.className).toContain("group-hover/row:opacity-100");
-    expect(thumb.className).toContain("group-hover/row:rotate-3");
+    // Motion variants lift it on hover: it starts transparent and unrotated.
+    expect(Number(thumb.style.opacity)).toBeLessThan(0.01);
   });
 
   it("[DSN-040] the thumbnail is optional and decorative, and touch devices get no preview", () => {

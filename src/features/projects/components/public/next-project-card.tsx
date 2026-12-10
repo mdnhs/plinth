@@ -12,7 +12,7 @@ export function NextProjectCard({ next }: { next: PublicProject }) {
     <nav
       data-slot="detail-next"
       aria-label="Next project"
-      className="flex w-full items-center justify-between gap-space-4 rounded-lg border border-border px-space-5 py-[18px]"
+      className="group/next flex w-full items-center justify-between gap-space-4 rounded-lg border border-border px-space-5 py-[18px] transition-[border-color,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-ring hover:bg-card hover:shadow-sm"
     >
       <div className="flex min-w-0 flex-col gap-space-1">
         <p className="text-mono-eyebrow text-muted-foreground">NEXT PROJECT</p>
@@ -29,7 +29,11 @@ export function NextProjectCard({ next }: { next: PublicProject }) {
           aria-label={`Next project: ${next.name}`}
         >
           <span>Next</span>
-          <Icon name="arrow-right-02" size={16} />
+          <Icon
+            name="arrow-right-02"
+            size={16}
+            className="transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/next:translate-x-0.5"
+          />
         </Link>
       </Button>
     </nav>

@@ -10,6 +10,7 @@ import { HOME_PROJECTS_MAX } from "../../lib/visibility";
 import { PROJECT_LIMITS } from "../../schemas/project";
 import { CategoryField } from "./category-field";
 import { CoverField, type CoverFieldProps } from "./cover-field";
+import { CoverPatternField } from "./cover-pattern-field";
 
 export type EditorFields = {
   value: ProjectSnapshotRow;
@@ -146,6 +147,10 @@ export function BasicsCard({
       </div>
       <div data-testid="project-desktop-cover" className="hidden lg:contents">
         <CoverField {...cover} />
+        <CoverPatternField
+          value={value.coverPattern}
+          onChange={(coverPattern) => update({ coverPattern })}
+        />
       </div>
     </EditorCard>
   );

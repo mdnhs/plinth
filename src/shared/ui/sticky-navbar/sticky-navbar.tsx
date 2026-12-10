@@ -68,6 +68,7 @@ export function StickyNavbar({
               active={s.id === activeId}
               current="location"
               layout="bar"
+              indicatorId="sticky-nav"
             >
               {s.label}
             </NavLink>

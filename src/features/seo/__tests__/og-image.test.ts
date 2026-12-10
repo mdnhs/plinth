@@ -6,7 +6,6 @@ import { themeAccents } from "@/shared/lib/theme";
 import {
   accentHex,
   defaultOgImage,
-  ogAccentBarWidth,
   ogImageContentType,
   ogImageSize,
 } from "../server/og-image";
@@ -38,14 +37,17 @@ describe("default Open Graph image", () => {
     expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
     expect(bytes.readUInt32BE(16)).toBe(1200);
     expect(bytes.readUInt32BE(20)).toBe(630);
-    // The accent bar on the left edge is the active accent.
+    // The Figma OG background (#EFEFF1) is rendered without the old left accent bar.
     const png = PNG.sync.read(bytes);
     const at = (x: number, y: number) => {
       const i = (y * png.width + x) * 4;
       return [png.data[i], png.data[i + 1], png.data[i + 2]];
     };
-    expect(at(Math.floor(ogAccentBarWidth / 2), 315)).toEqual(hexToRgb(accentHex.violet));
-    expect(at(600, 5)).not.toEqual(hexToRgb(accentHex.violet));
+    const [r, g, b] = at(12, 315);
+    expect(r).toBeGreaterThanOrEqual(235);
+    expect(g).toBeGreaterThanOrEqual(235);
+    expect(b).toBeGreaterThanOrEqual(235);
+    expect([r, g, b]).not.toEqual(hexToRgb(accentHex.violet));
   });
 
   it("[SEO-005] a non-Latin (Bengali) title still renders a PNG with the network unavailable", async () => {

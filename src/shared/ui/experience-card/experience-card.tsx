@@ -51,7 +51,7 @@ export function ExperienceCard({
     <Collapsible.Root
       open={open}
       onOpenChange={onOpenChange}
-      className="flex w-full flex-col gap-space-2-5 rounded-lg border border-border bg-card px-space-5 py-[18px]"
+      className="flex w-full flex-col gap-space-2-5 rounded-lg border border-border bg-card px-space-5 py-[18px] transition-[border-color,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-border-strong hover:shadow-xs"
     >
       <div className="flex items-center justify-between overflow-hidden">
         <div className="flex min-w-0 flex-1 flex-col gap-space-1-5">
@@ -77,11 +77,15 @@ export function ExperienceCard({
         <Collapsible.Trigger
           aria-label={`${role} at ${company}, details`}
           className={
-            "flex size-8 shrink-0 items-center justify-center rounded-md border border-border outline-none hover:bg-accent focus-visible:ring-focus " +
+            "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border transition-[background-color,border-color,transform] duration-200 outline-none hover:bg-accent active:scale-95 focus-visible:ring-focus " +
             (open ? "bg-accent" : "bg-background")
           }
         >
-          <Icon name={open ? "arrow-up-01" : "arrow-down-01"} size={18} />
+          <Icon
+            name="arrow-down-01"
+            size={18}
+            className={`transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${open ? "rotate-180" : ""}`}
+          />
         </Collapsible.Trigger>
       </div>
       <p className="text-body-small w-full overflow-hidden text-ellipsis text-muted-foreground">

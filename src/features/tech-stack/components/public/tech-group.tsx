@@ -48,7 +48,7 @@ export function TechGroup({ group, display, headingId }: TechGroupProps) {
       <h3
         id={headingId}
         data-slot="tech-group-label"
-        className="text-mono-eyebrow break-words text-foreground-secondary uppercase md:w-[150px] md:shrink-0"
+        className="text-mono-eyebrow break-words text-foreground-secondary uppercase transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/tech:text-foreground md:w-[150px] md:shrink-0"
       >
         {group.name}
       </h3>

@@ -52,9 +52,9 @@ describe("ProjectCard", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("hover:border-ring");
     expect(root.className).toContain("hover:shadow-md");
-    expect(container.querySelector("[data-slot=wave]")?.className).toContain(
-      "group-hover/card:opacity-100",
-    );
+    // The wave fades in through motion variants: it starts transparent inside its motion wrapper.
+    const wave = container.querySelector("[data-slot=wave]")?.parentElement as HTMLElement;
+    expect(Number(wave.style.opacity)).toBeLessThan(0.01);
     expect(container.querySelector("[data-slot=open]")?.className).toContain(
       "group-hover/card:bg-primary",
     );
@@ -165,5 +165,16 @@ describe("ProjectCard", () => {
       rect.mockRestore();
       width.mockRestore();
     }
+  });
+
+  it("renders a selected SVG hover pattern or falls back to the default wave", () => {
+    const { container, rerender } = render(<ProjectCard {...base} pattern="sunset" />);
+    expect(container.querySelector("[data-slot=wave]")?.getAttribute("src")).toBe(
+      "/design-system/project-patterns/sunset.svg",
+    );
+    rerender(<ProjectCard {...base} pattern={null} />);
+    expect(container.querySelector("[data-slot=wave]")?.getAttribute("src")).toContain(
+      "project-wave.jpg",
+    );
   });
 });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RevealWords } from "@/shared/ui/reveal-words";
 import { Suspense } from "react";
 import { isEmptyRichText } from "@/shared/lib/rich-text/normalize";
 import { Button } from "@/shared/ui/button";
@@ -80,7 +81,7 @@ export function ExperienceDetail({ role, next }: ExperienceDetailProps) {
               data-slot="detail-title"
               className="text-heading-h2 text-foreground md:text-heading-h1"
             >
-              {role.role}
+              <RevealWords delay={0.1}>{role.role}</RevealWords>
             </h1>
             <p
               data-slot="detail-company"

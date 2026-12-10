@@ -1,4 +1,5 @@
 import { PageRow } from "./page-row";
+import { RevealWords } from "@/shared/ui/reveal-words";
 
 /**
  * `/experience` page header (EXP-063): Figma `Row / Experience header` 1440 `2019:2679`, 390 `69:1339`. Padding
@@ -30,7 +31,7 @@ export function ExperiencePageHeader({
         data-slot="experience-page-title"
         className="text-heading-h2 whitespace-nowrap text-foreground md:text-heading-h1"
       >
-        {title}
+        <RevealWords delay={0.1}>{title}</RevealWords>
       </h1>
       {intro ? (
         <p

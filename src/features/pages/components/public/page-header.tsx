@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RevealWords } from "@/shared/ui/reveal-words";
 import { HatchRow, PageRow } from "@/shared/ui/page-row";
 
 /**
@@ -45,7 +46,7 @@ export function PageHeader({
         data-slot="page-title"
         className="w-full text-heading-h2 text-foreground [overflow-wrap:anywhere] md:text-heading-h1"
       >
-        {title}
+        <RevealWords delay={0.1}>{title}</RevealWords>
       </h1>
       {intro ? (
         <p
