@@ -20,6 +20,7 @@ export {
   CONTRIBUTIONS_QUERY,
   GITHUB_GRAPHQL_URL,
   GITHUB_MAX_BODY_BYTES,
+  GITHUB_MAX_RESET_MS,
   GITHUB_TIMEOUT_MS,
   fetchContributionCalendar,
   type GithubDeps,
@@ -27,11 +28,12 @@ export {
 } from "./server/client";
 export {
   GITHUB_FAILURE_CODES,
+  GITHUB_WARNINGS,
   isGithubFailureCode,
-  type GithubFailure,
   type GithubFailureCode,
   type GithubWarning,
-} from "./server/errors";
+} from "./lib/failure-codes";
+export type { GithubFailure } from "./server/errors";
 export {
   deleteGithubSnapshot,
   githubSaveNeedsRefresh,

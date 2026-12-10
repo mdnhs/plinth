@@ -162,6 +162,24 @@ describe("failure mapping", () => {
     });
   });
 
+  it("[GHB-012] an absurd reset from any header is clamped to one hour from now", async () => {
+    const hour = new Date(NOW.getTime() + 3_600_000);
+    const absurd: Record<string, string>[] = [
+      { "retry-after": "999999999" },
+      { "retry-after": "Fri, 01 Jan 2100 00:00:00 GMT" },
+      { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "999999999999" },
+    ];
+    for (const headers of absurd) {
+      const fetch = githubFetch(jsonResponse({ message: "limited" }, { status: 429, headers }));
+      expect(await run(fetch)).toEqual({
+        ok: false,
+        code: "rate_limited",
+        status: 429,
+        resetAt: hour,
+      });
+    }
+  });
+
   it("[GHB-012] 429 with retry-after is rate_limited, the reset that many seconds from now", async () => {
     const fetch = githubFetch(
       jsonResponse({ message: "secondary" }, { status: 429, headers: { "retry-after": "120" } }),

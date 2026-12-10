@@ -127,6 +127,15 @@ describe("server-only boundary", () => {
     }
   });
 
+  it("[GHB-022] the failure codes live in a client-safe lib module that imports nothing server-side", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/features/github/lib/failure-codes.ts"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/server-only|@\/server|\/server\//);
+    expect(source).not.toMatch(/^import /m);
+  });
+
   it("[GHB-022] readSecret is called only by the refresh service", () => {
     const root = join(process.cwd(), "src/features/github");
     const sources = (readdirSync(root, { recursive: true }) as string[])

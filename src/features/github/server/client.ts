@@ -64,17 +64,24 @@ async function readCappedBody(response: Response): Promise<string | null> {
   }
 }
 
-/** The reset of a rate limit: `retry-after` (seconds or an HTTP date) first, then `x-ratelimit-reset`. */
+/** GitHub's primary window is at most an hour; a later reset from a broken or hostile header is clamped. */
+export const GITHUB_MAX_RESET_MS = 60 * 60 * 1000;
+
+/**
+ * The reset of a rate limit: `retry-after` (seconds or an HTTP date) first, then `x-ratelimit-reset`, never more
+ * than `GITHUB_MAX_RESET_MS` from now, so one bad header cannot block refreshes (the owner's included) for long.
+ */
 function rateLimitReset(headers: Headers, now: Date): Date | undefined {
+  let at: number | undefined;
   const retryAfter = headers.get("retry-after")?.trim();
   if (retryAfter) {
-    if (/^\d{1,9}$/.test(retryAfter)) return new Date(now.getTime() + Number(retryAfter) * 1000);
-    const at = Date.parse(retryAfter);
-    if (Number.isFinite(at)) return new Date(at);
+    if (/^\d{1,9}$/.test(retryAfter)) at = now.getTime() + Number(retryAfter) * 1000;
+    else if (Number.isFinite(Date.parse(retryAfter))) at = Date.parse(retryAfter);
   }
   const reset = headers.get("x-ratelimit-reset")?.trim();
-  if (reset && /^\d{1,12}$/.test(reset)) return new Date(Number(reset) * 1000);
-  return undefined;
+  if (at === undefined && reset && /^\d{1,12}$/.test(reset)) at = Number(reset) * 1000;
+  if (at === undefined) return undefined;
+  return new Date(Math.min(at, now.getTime() + GITHUB_MAX_RESET_MS));
 }
 
 function graphqlErrorTypes(json: unknown): string[] {
