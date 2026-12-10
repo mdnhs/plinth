@@ -6,6 +6,10 @@ Feature code `GHB`. Source: design spec section 17b ("GitHub heatmap data"), mas
 
 Each task adds a `**Delivered: GHB-…**` line here (or extends it) only for the ids its tests prove, with one note per task as in the Testimonials spec; `pnpm check:spec-coverage` then enforces them. Do not add the line before the first id is proven.
 
+**Delivered: GHB-001, GHB-008**
+
+- Task 1 delivered the data model: migration `0018_github.sql` (additive; `github_snapshot` with the `id = 1` single-row check, no token or secret column; `drizzle-kit generate` reports no further change) and `cacheTags.github = "github"`. Tests: `src/features/github/__tests__/github-schema.db.test.ts`.
+
 The home page shows the owner's GitHub contribution calendar (the last 53 weeks, five heat levels) as the fixed section type `github` (it already exists: SEC-001, SEC-003, `SECTION_META.github`), and the hero shows the third proof stat "GitHub contributions this year". The data comes from the GitHub GraphQL API (`user(login) { contributionsCollection { contributionCalendar } }`), fetched on the server with a read-only token. Username and token are managed by the owner on `/admin/settings`; the token is stored encrypted and is never returned. The public page never calls GitHub: it renders the last stored snapshot from the database, so `/` stays static.
 
 **Owner decisions (2026-12-10, binding).**

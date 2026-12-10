@@ -12,6 +12,8 @@ export const cacheTags = {
   testimonials: "testimonials",
   /** Contact settings (Let's Talk, the Contact page); never the messages themselves (MSG-002). */
   contact: "contact",
+  /** The cached GitHub contribution snapshot (GHB-008). */
+  github: "github",
 } as const;
 
 /** Per-record tag, e.g. `tagFor("project", id)` gives `project:<id>`. */
