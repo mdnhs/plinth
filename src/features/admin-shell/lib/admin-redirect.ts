@@ -75,4 +75,3 @@ export function adminRedirect(
   const next = safeAdminNext(`${pathname}${search}`);
   return `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`;
 }
-

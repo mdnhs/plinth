@@ -28,7 +28,9 @@ describe("admin nav counts", () => {
   });
 
   it("[EXP-078] the mobile Content list shows the Experience count pill and summary line", async () => {
-    const { container } = render(<AdminContentList routes={ADMIN_CONTENT_ROUTES} counts={COUNTS} />);
+    const { container } = render(
+      <AdminContentList routes={ADMIN_CONTENT_ROUTES} counts={COUNTS} />,
+    );
     const row = screen.getByRole("link", { name: /Experience/ });
     expect(within(row).getByText("3 roles · 1 current")).toBeTruthy();
     const pill = row.querySelector('[data-slot="content-count"]');

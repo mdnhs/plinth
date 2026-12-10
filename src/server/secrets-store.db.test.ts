@@ -33,7 +33,11 @@ describe.skipIf(Boolean(notReady))("secrets store on the test database", () => {
   it("[PLT-014] status exposes only key, configured and updatedAt, never value or ciphertext", async () => {
     await saveSecret(`${PREFIX}status`, "super-secret-value", deps);
     const status = (await secretStatus(deps)).find((s) => s.key === `${PREFIX}status`);
-    expect(status).toEqual({ key: `${PREFIX}status`, configured: true, updatedAt: expect.any(Date) });
+    expect(status).toEqual({
+      key: `${PREFIX}status`,
+      configured: true,
+      updatedAt: expect.any(Date),
+    });
     expect(JSON.stringify(await secretStatus(deps))).not.toContain("super-secret-value");
     expect(Object.keys(status as object).sort()).toEqual(["configured", "key", "updatedAt"]);
     for (const entry of await secretStatus(deps)) {
@@ -42,8 +46,15 @@ describe.skipIf(Boolean(notReady))("secrets store on the test database", () => {
       expect(entry.updatedAt).toBeInstanceOf(Date);
     }
     // Stored shape: only ciphertext/iv/salt bytes, never the plaintext, and readSecret returns just the string.
-    const [row] = await db.select().from(secret).where(eq(secret.key, `${PREFIX}status`));
-    expect(Buffer.concat([row!.ciphertext, row!.iv, row!.salt]).includes(Buffer.from("super-secret-value"))).toBe(false);
+    const [row] = await db
+      .select()
+      .from(secret)
+      .where(eq(secret.key, `${PREFIX}status`));
+    expect(
+      Buffer.concat([row!.ciphertext, row!.iv, row!.salt]).includes(
+        Buffer.from("super-secret-value"),
+      ),
+    ).toBe(false);
     expect(await readSecret(`${PREFIX}status`, deps)).toBe("super-secret-value");
   });
 

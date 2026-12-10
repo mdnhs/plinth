@@ -9,11 +9,7 @@ export const instant = false;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function AdminSignInPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function AdminSignInPage({ searchParams }: { searchParams: SearchParams }) {
   await requireSignInPage();
   const params = await searchParams;
   const rawNext = Array.isArray(params.next) ? params.next[0] : params.next;
@@ -33,4 +29,3 @@ export default async function AdminSignInPage({
     />
   );
 }
-

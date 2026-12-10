@@ -89,4 +89,3 @@ export const profile = pgTable(
   },
   (table) => [check("profile_single_row", sql`${table.id} = 1`)],
 );
-

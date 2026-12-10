@@ -105,4 +105,3 @@ export async function adminFetch<T = unknown>(
 
   return { ok: false, kind: "error", status: response.status, code, message };
 }
-

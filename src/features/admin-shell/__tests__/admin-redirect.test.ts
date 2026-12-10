@@ -60,7 +60,9 @@ describe("adminRedirect", () => {
   });
 
   it("[ADM-005] a pending two-step challenge on a shell route goes to the code page, keeping next", () => {
-    expect(adminRedirect("/admin/seo", "", pending)).toBe("/admin/sign-in/code?next=%2Fadmin%2Fseo");
+    expect(adminRedirect("/admin/seo", "", pending)).toBe(
+      "/admin/sign-in/code?next=%2Fadmin%2Fseo",
+    );
   });
 
   it("[ADM-005] the code page without a pending challenge goes back to sign-in", () => {

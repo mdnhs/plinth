@@ -39,7 +39,9 @@ export async function encryptSecret(
 ): Promise<SecretRecord> {
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", deriveKey(keySource, salt), iv, { authTagLength: TAG_BYTES });
+  const cipher = createCipheriv("aes-256-gcm", deriveKey(keySource, salt), iv, {
+    authTagLength: TAG_BYTES,
+  });
   cipher.setAAD(aad(key));
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   return { ciphertext: Buffer.concat([body, cipher.getAuthTag()]), iv, salt };

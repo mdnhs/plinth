@@ -22,7 +22,14 @@ export const signInFigma = {
   rememberLabel: { height: 22, font: "body-small", color: "foreground", radius: 0 },
   forgot: { font: "caption", lineHeight: 18, color: "foreground", radius: 0 },
   submit: { width: 334, height: 38, radius: 8, background: "primary" },
-  footnote: { width: 348, height: 16, font: "caption", lineHeight: 16, color: "muted-foreground", radius: 0 },
+  footnote: {
+    width: 348,
+    height: 16,
+    font: "caption",
+    lineHeight: 16,
+    color: "muted-foreground",
+    radius: 0,
+  },
 } satisfies ComponentFigma;
 
 export const signInOffsets = {

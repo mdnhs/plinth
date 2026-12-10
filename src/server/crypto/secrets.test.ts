@@ -17,7 +17,9 @@ describe("secrets crypto", () => {
   it("[PLT-013] a tampered ciphertext reports reenter_required", async () => {
     const record = await encryptSecret("k1", "value", keySource);
     record.ciphertext[0] = (record.ciphertext[0] ?? 0) ^ 1;
-    await expect(decryptSecret("k1", record, keySource)).rejects.toBeInstanceOf(ReenterRequiredError);
+    await expect(decryptSecret("k1", record, keySource)).rejects.toBeInstanceOf(
+      ReenterRequiredError,
+    );
   });
 
   it("[PLT-013] a tampered iv or salt reports reenter_required", async () => {
@@ -39,12 +41,16 @@ describe("secrets crypto", () => {
 
   it("[PLT-013] an empty or malformed record reports reenter_required", async () => {
     const empty = { ciphertext: Buffer.alloc(0), iv: Buffer.alloc(0), salt: Buffer.alloc(0) };
-    await expect(decryptSecret("k1", empty, keySource)).rejects.toBeInstanceOf(ReenterRequiredError);
+    await expect(decryptSecret("k1", empty, keySource)).rejects.toBeInstanceOf(
+      ReenterRequiredError,
+    );
   });
 
   it("[PLT-013] a record moved to another key name reports reenter_required (AAD binds the key)", async () => {
     const record = await encryptSecret("a", "value", keySource);
-    await expect(decryptSecret("b", record, keySource)).rejects.toBeInstanceOf(ReenterRequiredError);
+    await expect(decryptSecret("b", record, keySource)).rejects.toBeInstanceOf(
+      ReenterRequiredError,
+    );
   });
 
   it("[PLT-013] a missing or broken key source is a config error, not reenter_required", async () => {

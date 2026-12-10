@@ -54,7 +54,9 @@ describe("memory rate limit", () => {
       await app.request("/", { headers });
       return key;
     };
-    expect(await keyOf({ "x-forwarded-for": "9.9.9.9, 8.8.8.8", "x-real-ip": "7.7.7.7" })).toBe("9.9.9.9");
+    expect(await keyOf({ "x-forwarded-for": "9.9.9.9, 8.8.8.8", "x-real-ip": "7.7.7.7" })).toBe(
+      "9.9.9.9",
+    );
     expect(await keyOf({ "x-real-ip": "7.7.7.7" })).toBe("7.7.7.7");
     expect(await keyOf({})).toBe("unknown");
   });

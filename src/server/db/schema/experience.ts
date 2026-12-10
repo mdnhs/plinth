@@ -20,7 +20,8 @@ export type ExperienceMediaVariant = MediaVariant;
 /** One gallery photo, in gallery order (EXP-001). */
 export type ExperienceGalleryItemRow = GalleryItemRow;
 
-export type ExperienceEmploymentType = "full-time" | "part-time" | "contract" | "freelance" | "internship";
+export type ExperienceEmploymentType =
+  "full-time" | "part-time" | "contract" | "freelance" | "internship";
 
 /** The editable shape of a role: the published columns and the `draft` snapshot hold the same fields (EXP-001). */
 export type ExperienceSnapshotRow = {
@@ -73,7 +74,10 @@ export const experience = pgTable(
     summary: text("summary").notNull().default(""),
     details: jsonb("details").$type<RichTextDoc>().notNull(),
     detailsText: text("details_text").notNull().default(""),
-    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
+    skills: text("skills")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     gallery: jsonb("gallery").$type<ExperienceGalleryItemRow[]>().notNull().default([]),
     metaTitle: text("meta_title").notNull().default(""),
     metaDescription: text("meta_description").notNull().default(""),

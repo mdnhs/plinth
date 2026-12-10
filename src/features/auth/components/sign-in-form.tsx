@@ -187,14 +187,9 @@ export function SignInForm({
           disabled={submitting || cooldown > 0}
           className="w-full"
         >
-          {submitting
-            ? "Signing in…"
-            : cooldown > 0
-              ? `Try again in ${cooldown}s`
-              : "Sign in"}
+          {submitting ? "Signing in…" : cooldown > 0 ? `Try again in ${cooldown}s` : "Sign in"}
         </Button>
       </form>
     </AuthCard>
   );
 }
-

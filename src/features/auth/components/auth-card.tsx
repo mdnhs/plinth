@@ -19,7 +19,10 @@ export function AuthCard({ children, footnote }: { children: ReactNode; footnote
         {children}
       </section>
       {footnote ? (
-        <p data-slot="auth-footnote" className="text-center text-caption leading-4 text-muted-foreground">
+        <p
+          data-slot="auth-footnote"
+          className="text-center text-caption leading-4 text-muted-foreground"
+        >
           {footnote}
         </p>
       ) : null}

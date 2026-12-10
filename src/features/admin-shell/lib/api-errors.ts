@@ -30,4 +30,3 @@ export function validationSummary(fieldErrors: Record<string, string>): string |
     ? "1 field needs attention before you can save."
     : `${count} fields need attention before you can save.`;
 }
-

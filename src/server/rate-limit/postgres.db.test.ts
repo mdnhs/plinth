@@ -41,7 +41,8 @@ describe.skipIf(Boolean(notReady))("postgres rate limiter on the test database",
 
   it("[PLT-006] the first limit calls pass and the next fails with the remaining seconds", async () => {
     const name = `${PREFIX}boundary`;
-    for (let i = 0; i < 5; i++) expect(await rateLimit(name, "ip", opts, deps)).toEqual({ ok: true });
+    for (let i = 0; i < 5; i++)
+      expect(await rateLimit(name, "ip", opts, deps)).toEqual({ ok: true });
     clock = new Date(clock.getTime() + 10_000);
     expect(await rateLimit(name, "ip", opts, deps)).toEqual({ ok: false, retryAfterSeconds: 50 });
     expect(await rateLimit(name, "other", opts, deps)).toEqual({ ok: true });
@@ -65,7 +66,12 @@ describe.skipIf(Boolean(notReady))("postgres rate limiter on the test database",
   });
 
   const keysOf = async (prefix: string) =>
-    (await db.select().from(rateLimitTable).where(like(rateLimitTable.name, `${prefix}%`)))
+    (
+      await db
+        .select()
+        .from(rateLimitTable)
+        .where(like(rateLimitTable.name, `${prefix}%`))
+    )
       .map((r) => `${r.name}/${r.key}`)
       .sort();
 
@@ -103,8 +109,12 @@ describe.skipIf(Boolean(notReady))("postgres rate limiter on the test database",
 
   it("[PLT-006] rejects a limit or windowSeconds that is not a positive integer", async () => {
     for (const bad of [0, -1, 1.5, Number.NaN]) {
-      await expect(rateLimit(`${PREFIX}v`, "a", { limit: bad, windowSeconds: 60 }, deps)).rejects.toThrow();
-      await expect(rateLimit(`${PREFIX}v`, "a", { limit: 5, windowSeconds: bad }, deps)).rejects.toThrow();
+      await expect(
+        rateLimit(`${PREFIX}v`, "a", { limit: bad, windowSeconds: 60 }, deps),
+      ).rejects.toThrow();
+      await expect(
+        rateLimit(`${PREFIX}v`, "a", { limit: 5, windowSeconds: bad }, deps),
+      ).rejects.toThrow();
     }
   });
 

@@ -11,4 +11,3 @@ export default async function AdminSeoPage() {
 
   return <SeoDashboard initialData={data} siteUrl={siteUrl} siteDomain={siteDomain} />;
 }
-

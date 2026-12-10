@@ -26,9 +26,7 @@ describe("database connection string SSL normalization", () => {
     const onWarn = (w: Error) => warnings.push(w.message);
     process.on("warning", onWarn);
     try {
-      const { pool } = createDb(
-        "postgresql://u:p@127.0.0.1:1/neondb?sslmode=require",
-      );
+      const { pool } = createDb("postgresql://u:p@127.0.0.1:1/neondb?sslmode=require");
       await pool.end();
     } finally {
       process.off("warning", onWarn);
@@ -36,4 +34,3 @@ describe("database connection string SSL normalization", () => {
     expect(warnings.some((m) => /SECURITY WARNING|sslmode/i.test(m))).toBe(false);
   });
 });
-

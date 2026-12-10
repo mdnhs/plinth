@@ -63,7 +63,10 @@ describe("cache tag registry and commitAndRevalidate", () => {
       .use(requestId())
       .post("/w", async (c) => c.json(await commitAndRevalidate(["a"], async () => ({ ok: true }))))
       .onError(errorHandler);
-    const res = await app.request("/w", { method: "POST", headers: { "x-request-id": "req-12345678" } });
+    const res = await app.request("/w", {
+      method: "POST",
+      headers: { "x-request-id": "req-12345678" },
+    });
     expect(res.status).toBe(500);
     const { error } = await res.json();
     expect(error.code).toBe("revalidate_failed");

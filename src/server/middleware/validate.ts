@@ -36,7 +36,10 @@ export function validate<T extends z.ZodType, Target extends keyof ValidationTar
       const path = issue.path.map(String);
       // Never echo a secret field's name. Zod 4 messages do not echo input values.
       if (path.some(isSecret)) {
-        return { path: path.map((p) => (isSecret(p) ? "[redacted]" : p)), message: "Invalid value" };
+        return {
+          path: path.map((p) => (isSecret(p) ? "[redacted]" : p)),
+          message: "Invalid value",
+        };
       }
       return { path, message: issue.message };
     });

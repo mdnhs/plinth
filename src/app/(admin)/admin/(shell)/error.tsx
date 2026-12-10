@@ -21,4 +21,3 @@ export default function AdminShellError({ reset }: { error: Error; reset: () => 
     </div>
   );
 }
-

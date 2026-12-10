@@ -10,4 +10,3 @@ export default async function AdminAuthLayout({ children }: { children: ReactNod
     </main>
   );
 }
-

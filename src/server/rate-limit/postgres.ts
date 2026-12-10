@@ -46,7 +46,8 @@ export async function rateLimit(
   { limit, windowSeconds }: { limit: number; windowSeconds: number },
   deps: RateLimitDeps = {},
 ): Promise<RateLimitResult> {
-  if (!Number.isInteger(limit) || limit < 1) throw new RangeError("limit must be a positive integer");
+  if (!Number.isInteger(limit) || limit < 1)
+    throw new RangeError("limit must be a positive integer");
   if (!Number.isInteger(windowSeconds) || windowSeconds < 1) {
     throw new RangeError("windowSeconds must be a positive integer");
   }
