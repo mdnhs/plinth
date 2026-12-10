@@ -26,6 +26,7 @@ import {
   type PublicFixture,
 } from "./experience-public";
 import { prodOrigin } from "./servers";
+import { clearGithubState } from "./github-fixture";
 
 /*
  * Fixtures of the public Projects e2e specs: the four projects of the Figma frames (Skyvoya, Tripwell, Canvasly,
@@ -264,6 +265,8 @@ export async function seedPublicProjects(
   await db.delete(projectSlugRedirect);
   await db.delete(project);
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   await db.delete(experience);
   await db.delete(project);
   await db.delete(projectOrder);

@@ -24,6 +24,7 @@ import {
   type PublicFixture,
 } from "./experience-public";
 import { prodOrigin } from "./servers";
+import { clearGithubState } from "./github-fixture";
 
 /*
  * Fixtures of the public Education e2e specs: the sample entry of the Figma home frames (Westbrook Institute of
@@ -129,6 +130,8 @@ export async function seedPublicEducation(
   await db.delete(profile);
   await db.delete(education);
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   await db.delete(experience);
   await db.delete(project);
   await db.delete(education);

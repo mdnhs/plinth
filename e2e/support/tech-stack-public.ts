@@ -40,6 +40,7 @@ import { setStructuredData } from "./education-public";
 import { expectMatchesFigma } from "./figma-expect";
 import { prodOrigin } from "./servers";
 import type { E2eTheme } from "./theme";
+import { clearGithubState } from "./github-fixture";
 
 /*
  * Fixtures of the public Tech Stack e2e specs: the home-drawn stack (`e2e/fixtures/tech-stack/public.ts`) inserted
@@ -119,6 +120,8 @@ export async function seedPublicStack(
   await db.delete(profile);
   await db.delete(education);
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   await db.delete(experience);
   await db.delete(project);
   await db.delete(education);

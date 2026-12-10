@@ -60,7 +60,7 @@ const publicBaseUrl = z
     }
   }, "Must be an https URL without credentials, query or fragment");
 /** GitHub usernames: up to 39 alphanumerics or single hyphens, not starting or ending with one. */
-const githubUsername = z
+export const githubUsername = z
   .string()
   .regex(/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/, "Not a valid GitHub username");
 

@@ -24,4 +24,20 @@ describe("hero proof stats registry", () => {
     registerHeroProofStat("e", 5, async () => ({ value: "5", label: "fifth" }));
     expect((await resolveHeroProofStats()).map((s) => s.value)).toEqual(["1", "2", "3", "4"]);
   });
+
+  it("[PRO-046] rethrows a Next prerender abort (an error carrying a digest) instead of hiding the stat", async () => {
+    registerHeroProofStat("a", 1, async () => ({ value: "1", label: "first" }));
+    for (const digest of ["DYNAMIC_SERVER_USAGE", "HANGING_PROMISE_REJECTION"]) {
+      const abort = Object.assign(new Error("prerender abort"), { digest });
+      registerHeroProofStat("bad", 2, async () => {
+        throw abort;
+      });
+      await expect(resolveHeroProofStats()).rejects.toBe(abort);
+    }
+    // A plain read failure still only drops that one stat.
+    registerHeroProofStat("bad", 2, async () => {
+      throw new Error("slice down");
+    });
+    expect((await resolveHeroProofStats()).map((s) => s.value)).toEqual(["1"]);
+  });
 });

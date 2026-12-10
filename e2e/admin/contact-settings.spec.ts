@@ -143,6 +143,7 @@ test("[MSG-062] the sub-nav lists Contact form between SEO & sharing and Account
     "Contact form",
     "Account & security",
     "Storage",
+    "GitHub",
   ]);
   const item = nav.getByRole("link", { name: "Contact form" });
   await expect(item).toHaveAttribute("href", "#contact");

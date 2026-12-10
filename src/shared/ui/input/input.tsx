@@ -14,6 +14,8 @@ type InputProps = Omit<ComponentProps<"input">, "aria-invalid"> & {
   counter?: string;
   /** Optional 16px leading icon inside the input box (e.g. auth email/password fields). */
   leadingIcon?: IconName;
+  /** Optional leading text adornment in the icon's slot (e.g. "@" before a handle); decorative, aria-hidden. */
+  leadingText?: string;
   /** Optional right-aligned action link/button in the label row (e.g. Forgot password?). */
   labelAction?: ReactNode;
 };
@@ -30,6 +32,7 @@ export function Input({
   helper,
   counter,
   leadingIcon,
+  leadingText,
   labelAction,
   id,
   className,
@@ -52,7 +55,9 @@ export function Input({
       id={fieldId}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy}
-      className={[FIELD_BOX, leadingIcon ? "pl-9" : "", className].filter(Boolean).join(" ")}
+      className={[FIELD_BOX, leadingIcon || leadingText ? "pl-9" : "", className]
+        .filter(Boolean)
+        .join(" ")}
     />
   );
 
@@ -76,14 +81,20 @@ export function Input({
           </span>
         ) : null}
       </div>
-      {leadingIcon ? (
+      {leadingIcon || leadingText ? (
         <div className="relative">
           {/* x 13 = the 1px stroke + the Box's 12px padding (Figma 87:717 Leading icon); was 1px left of it. */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-[13px] flex -translate-y-1/2 text-muted-foreground"
           >
-            <Icon name={leadingIcon} size={16} />
+            {leadingIcon ? (
+              <Icon name={leadingIcon} size={16} />
+            ) : (
+              <span data-slot="input-leading-text" className="text-body-small">
+                {leadingText}
+              </span>
+            )}
           </span>
           {box}
         </div>

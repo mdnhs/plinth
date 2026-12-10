@@ -127,6 +127,13 @@
       "when": 1796740231616,
       "tag": "0017_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796890001049,
+      "tag": "0018_github",
+      "breakpoints": true
     }
   ]
 }

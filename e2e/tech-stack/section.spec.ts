@@ -41,6 +41,7 @@ import {
 } from "../support/tech-stack-public";
 import { e2eTestDatabaseUrl } from "../support/test-db";
 import type { E2eTheme } from "../support/theme";
+import { clearGithubState } from "../support/github-fixture";
 
 /*
  * The home Tech Stack section (TEC-008, TEC-022, TEC-060..TEC-063, TEC-065, TEC-066, TEC-075, TEC-086, TEC-087)
@@ -263,6 +264,8 @@ test("[TEC-060] the Tech Stack section renders at its layout position and the na
   // The sample roles, projects and education entry fill their tables again (the stack is kept: the sample adds its
   // own only to an empty table), so the section sits among the others.
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   // The sample testimonials are left out: this test compares Experience, Projects, Stack and Education.
   await fx!.db.delete(testimonials);
   await revalidateExperience(api);

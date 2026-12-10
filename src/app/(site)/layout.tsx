@@ -2,6 +2,7 @@ import "../globals.css";
 // Registers the slices' hooks for every public page: the hero current role and proof stat (EXP-079, PRJ-080) and the
 // sections presence providers (PGS-063), so the footer menu lists every rendered section on every page (PGS-062).
 import "@/features/experience";
+import "@/features/github";
 import "@/features/projects";
 import "@/features/education";
 import "@/features/tech-stack";

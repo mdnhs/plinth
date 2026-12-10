@@ -39,6 +39,7 @@ import {
 import { setContactLayout, setContactSettings } from "./contact-public";
 import { revalidateProjects } from "./projects-public";
 import { prodOrigin } from "./servers";
+import { clearGithubState } from "./github-fixture";
 
 /*
  * Fixtures of the Pages e2e specs (footer, 404): the sample profile ("Alex Rivera"), the sample home sections
@@ -136,6 +137,8 @@ export async function seedPublicPages(fx: PublicFixture) {
   await db.delete(sitePages);
   await db.delete(siteFooter);
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   await db
     .update(siteSettings)
     .set({

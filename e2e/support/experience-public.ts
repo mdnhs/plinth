@@ -31,6 +31,7 @@ import { seed } from "../../src/server/db/seed";
 import { seedSample } from "../../src/server/db/seed-sample";
 import type { RichTextDoc } from "../../src/shared/lib/rich-text/types";
 import { e2eAuthSecret, prodOrigin } from "./servers";
+import { clearGithubState } from "./github-fixture";
 
 /*
  * Fixtures of the public Experience e2e specs: the three roles of the Figma page frames (Kestrel Labs, Halcyon
@@ -350,6 +351,8 @@ export async function seedPublicExperience(fx: PublicFixture, roles: Role[], int
   await db.delete(experience);
   await db.delete(profile);
   await seedSample(db);
+  // The sample GitHub handle and calendar would add a GitHub section and the third hero stat (GHB-090).
+  await clearGithubState(db);
   await db.delete(experience);
   await db.delete(experienceOrder);
   // The sample projects would add a Projects section to the home page: these specs compare Experience only.
@@ -441,9 +444,15 @@ export async function deleteBlogPosts(db: Db, api: APIRequestContext) {
   await db.delete(blogPost);
   const got = await api.get(`${prodOrigin}/api/admin/settings`);
   expect(got.ok(), `GET /api/admin/settings: ${got.status()}`).toBe(true);
-  const settings = (await got.json()) as { version: number; seo: { structuredDataEnabled: boolean } };
+  const settings = (await got.json()) as {
+    version: number;
+    seo: { structuredDataEnabled: boolean };
+  };
   const res = await api.patch(`${prodOrigin}/api/admin/settings`, {
-    data: { version: settings.version, seo: { structuredDataEnabled: settings.seo.structuredDataEnabled } },
+    data: {
+      version: settings.version,
+      seo: { structuredDataEnabled: settings.seo.structuredDataEnabled },
+    },
   });
   expect(res.ok(), `PATCH /api/admin/settings: ${res.status()} ${await res.text()}`).toBe(true);
 }

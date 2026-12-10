@@ -20,6 +20,8 @@ export {
 } from "./api/admin-messages-routes";
 export { adminContactSettingsRoutes } from "./api/admin-contact-settings-routes";
 export { requireSiteOrigin, siteOrigin } from "./server/site-origin";
+// The client address a public budget counts (an IPv6 address by its /64); the GitHub Retry reuses it (GHB-035).
+export { contactClientKey } from "./lib/client-key";
 export {
   contactSectionPresence,
   contactSitemapEntries,

@@ -153,6 +153,35 @@ describe("SettingsFrame and cards", () => {
     expect(screen.getByText("Contact cards")).toBeInTheDocument();
   });
 
+  it("[GHB-040] with the github slot the sub-nav lists GitHub (#github) after Storage and the card renders last", () => {
+    render(
+      <AdminProviders>
+        <SettingsFrame
+          initialSettings={makeSettings()}
+          {...baseProps}
+          contact={<section id="contact">Contact cards</section>}
+          github={<section id="github">GitHub card</section>}
+        />
+      </AdminProviders>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => [
+      a.textContent,
+      a.getAttribute("href"),
+    ]);
+    expect(links).toEqual([
+      ["General", "#general"],
+      ["SEO & sharing", "#seo"],
+      ["Contact form", "#contact"],
+      ["Account & security", "#account"],
+      ["Storage", "#storage"],
+      ["GitHub", "#github"],
+    ]);
+    const github = screen.getByText("GitHub card");
+    const storage = document.getElementById("storage")!;
+    expect(storage.compareDocumentPosition(github) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("[SET-023] [SET-024] [SET-030] [SET-031] [SET-032] [SET-035] [SET-036] [SET-038] [SET-049] saves General, increments shared version for SEO save, and updates unsaved guard", async () => {
     const initial = makeSettings();
     const afterGeneral: SiteSettings = {

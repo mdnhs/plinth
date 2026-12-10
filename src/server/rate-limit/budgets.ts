@@ -19,4 +19,8 @@ export const budgets = {
    */
   mediaProcess: { limit: 30, windowSeconds: 60 * 60 },
   seoCheck: { limit: 20, windowSeconds: 60 },
+  /** GitHub "Test connection", per owner (GHB-033). */
+  githubTest: { limit: 10, windowSeconds: 10 * 60 },
+  /** The public GitHub Retry, per client HMAC key as the contact budget (GHB-035). */
+  githubRetry: { limit: 5, windowSeconds: 10 * 60 },
 } as const satisfies Record<string, Budget>;

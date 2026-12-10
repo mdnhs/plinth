@@ -61,6 +61,14 @@ import {
   publicContactRoutes,
   type MessagesDeps,
 } from "@/features/messages";
+// Importing the feature also registers its slice hooks: the section presence, the Sections summary and the hero
+// proof stat (GHB-046, GHB-080).
+import {
+  adminGithubRoutes,
+  cronGithubRoutes,
+  publicGithubRoutes,
+  type GithubDeps,
+} from "@/features/github";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -114,6 +122,8 @@ type AppDeps = {
   testimonials?: TestimonialDeps;
   /** Messages and contact collaborators; tests bind them to fakes or the test database. */
   messages?: MessagesDeps;
+  /** GitHub collaborators; tests bind them to the test database and an injected `fetch` (never the network). */
+  github?: GithubDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -134,6 +144,7 @@ export function createApp({
   blog = {},
   testimonials = {},
   messages = {},
+  github = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -175,6 +186,9 @@ export function createApp({
       .route("/blog", publicBlogRoutes(blog))
       .route("/testimonials", publicTestimonialRoutes(testimonials))
       .route("/contact", publicContactRoutes(messages))
+      // The public Retry and the daily cron: no input, no secret, throttled in the service (GHB-034, GHB-035).
+      .route("/github", publicGithubRoutes(github))
+      .route("/cron/github-refresh", cronGithubRoutes(github))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -194,6 +208,7 @@ export function createApp({
       .route("/admin/testimonials", adminTestimonialRoutes(auth, testimonials))
       .route("/admin/messages", adminMessageRoutes(auth, messages))
       .route("/admin/contact-settings", adminContactSettingsRoutes(auth, messages))
+      .route("/admin/github", adminGithubRoutes(auth, github))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

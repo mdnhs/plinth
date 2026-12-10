@@ -14,3 +14,4 @@ export * from "./blog";
 export * from "./testimonials";
 export * from "./messages";
 export * from "./contact-settings";
+export * from "./github";
