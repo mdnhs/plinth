@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { profile, user } from "../../src/server/db/schema";
+import { profile, siteSettings, user } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { SAMPLE_PROFILE as PROFILE_DEFAULTS, seedSample } from "../../src/server/db/seed-sample";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -234,6 +234,17 @@ test("[PRO-014] desktop /admin/profile without storage shows the configure-stora
   browser,
 }, testInfo) => {
   onlyDesktopOrMobile(testInfo, "desktop-1440");
+  // Integration (2026-12-08): other slices' fixtures (Pages, Blog) write e2e storage settings to the shared row; this
+  // test needs storage not configured, so it clears them first.
+  await db!
+    .update(siteSettings)
+    .set({
+      storageAccountId: null,
+      storageBucket: null,
+      storageAccessKeyId: null,
+      storagePublicBaseUrl: null,
+    })
+    .where(eq(siteSettings.id, 1));
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await signInContext(context);
   const page = await context.newPage();

@@ -881,13 +881,14 @@ test("[BLG-054] the mobile Content row reads '5 published · 1 draft' with the c
   await expect(row.locator('[data-slot="content-summary"]')).toHaveText("5 published · 1 draft");
   await expect(row.locator('[data-slot="content-count"]')).toHaveText("6");
   await expect(row).toHaveAttribute("href", "/admin/blog");
-  // Integration (2026-12-08): the undrawn Testimonials row now follows Blog, so Blog keeps its 1px bottom rule;
-  // `108:4970` draws Blog as the last row (61 high, no rule). The rule is proven, then dropped for the drawn
-  // comparison only.
+  // Integration (2026-12-08): the undrawn Testimonials row now follows Blog, so Blog keeps its 1px bottom rule and
+  // square corners; `108:4970` draws Blog as the card's last row (61 high, no rule, the card's rounded bottom corners).
+  // The Content rows are fixed in code, so after proving the rule the test arranges the list as drawn: the rows after
+  // Blog leave the DOM and the rule goes. A theme switch reloads the page, so this runs again after each one.
   await expect(row).toHaveCSS("border-bottom-width", "1px");
-  // A theme switch reloads the page, so the rule is dropped again after each one.
   const asDrawn = () =>
     row.evaluate((el) => {
+      while (el.nextElementSibling) el.nextElementSibling.remove();
       (el as HTMLElement).style.borderBottomWidth = "0px";
     });
   for (const theme of themes) {

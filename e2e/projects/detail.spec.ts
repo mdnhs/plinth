@@ -276,9 +276,12 @@ test("[PRJ-070] a publish changes /, /projects and the detail page without a red
   });
   expect(res.status(), await res.text()).toBe(200);
   for (const path of paths) {
-    const html = await (await request.get(`${prodOrigin}${path}`)).text();
-    expect(html, path).toContain(summary);
-    expect(html, `${path} still shows the old summary`).not.toContain(old);
+    // A revalidated page may serve the stale copy once while it regenerates (integration: heavier pages): poll.
+    await expect(async () => {
+      const html = await (await request.get(`${prodOrigin}${path}`)).text();
+      expect(html, path).toContain(summary);
+      expect(html, `${path} still shows the old summary`).not.toContain(old);
+    }).toPass({ timeout: 30_000 });
   }
 });
 

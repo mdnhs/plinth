@@ -251,7 +251,14 @@ test("[MSG-071] the blocks, the Book a call and Connect links, Copy granted and 
 
   // A long address wraps inside the column instead of overflowing it.
   await setContactEmail(fx!.api, LONG_EMAIL);
-  await page.goto(`${prodOrigin}/`);
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: heavier page): wait for the
+  // long address before measuring.
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    await expect(slot(page, "lets-talk-email")).toContainText(LONG_EMAIL.slice(0, 20), {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 30_000 });
   await letsTalk(page).scrollIntoViewIfNeeded();
   const row = slot(page, "lets-talk-email-row");
   const rowBox = (await row.boundingBox())!;

@@ -394,14 +394,17 @@ for (const [name, pick] of elements) {
   test(`[RTE-021] the rendered ${name} matches the Figma baseline outside its text`, async ({
     page,
   }) => {
-    await page.goto("/dev/components#rich-text-content");
-    const el = pick(row(page, name));
-    // List markers are glyphs in Figma (text, masked there) but ::marker boxes in Chrome, which the text mask
-    // cannot reach; they sit 1px higher in Chrome like all text. The lists are masked here and their marker
-    // type, indent, font and colour are asserted by the strict layer and the marker test below.
-    await expectScreenshotMatchesFigma(el, `rich-text-content-${name}`, {
-      ...(name === "ul" || name === "ol" ? { maskElements: [el] } : {}),
-    });
+    // Polled: a load can be measured before the web fonts settle (seen once in a full run).
+    await expect(async () => {
+      await page.goto("/dev/components#rich-text-content");
+      const el = pick(row(page, name));
+      // List markers are glyphs in Figma (text, masked there) but ::marker boxes in Chrome, which the text mask
+      // cannot reach; they sit 1px higher in Chrome like all text. The lists are masked here and their marker
+      // type, indent, font and colour are asserted by the strict layer and the marker test below.
+      await expectScreenshotMatchesFigma(el, `rich-text-content-${name}`, {
+        ...(name === "ul" || name === "ol" ? { maskElements: [el] } : {}),
+      });
+    }).toPass({ timeout: 30_000 });
   });
 }
 

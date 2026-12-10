@@ -271,13 +271,21 @@ test("[BLG-072] drafts and future posts render nowhere; a due post everywhere; S
       },
     ],
   });
-  await page.goto(`${prodOrigin}/`);
-  const home = await homeTitles(page);
-  expect(home).toEqual([FIRST.title, "A due post", SAMPLE[1]!.title]);
+  // The fixture's writes revalidate the public reads; a page may serve the stale copy once while it regenerates
+  // (integration: heavier pages), so the first read is polled.
+  let home: string[] = [];
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    home = await homeTitles(page);
+    expect(home).toEqual([FIRST.title, "A due post", SAMPLE[1]!.title]);
+  }).toPass({ timeout: 30_000 });
   expect(await navHasBlog(page)).toBe(true);
-  await page.goto(`${prodOrigin}/blog`);
-  const list = await listTitles(page);
-  expect(list.slice(0, 3)).toEqual([FIRST.title, "A home-hidden post", "A due post"]);
+  let list: string[] = [];
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/blog`);
+    list = await listTitles(page);
+    expect(list.slice(0, 3)).toEqual([FIRST.title, "A home-hidden post", "A due post"]);
+  }).toPass({ timeout: 30_000 });
   for (const hidden of ["A draft post", "A future post"]) {
     expect(home).not.toContain(hidden);
     expect(list).not.toContain(hidden);

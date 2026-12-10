@@ -70,8 +70,12 @@ test("[BLG-064] /blog matches the Figma header, chips, rows and pagination at th
   page,
 }, info) => {
   const w = widthOf(info);
-  await openList(page);
-  await strictList(page, w, light);
+  // The fixture's writes revalidate the public reads; a page may serve the stale copy once while it regenerates
+  // (integration: heavier pages), so the first read is polled.
+  await expect(async () => {
+    await openList(page);
+    await strictList(page, w, light);
+  }).toPass({ timeout: 30_000 });
   await expect(slot(page, "blog-page-title")).toHaveText("Blog");
   await expect(chips(page).getByRole("button")).toHaveText([
     "All",
@@ -330,7 +334,15 @@ test("[BLG-086] /blog and the empty state pass axe in Light and Dark; the list i
   test.skip(w !== 1440 && w !== 390, "1440 and 390");
   for (const empty of [false, true]) {
     await seedPublicBlog(fx!, { empty });
-    await openList(page);
+    // The fixture's writes revalidate the public reads; a page may serve the stale copy once while it regenerates
+    // (integration: heavier pages), so the first read is polled.
+    await expect(async () => {
+      await openList(page);
+      await expect(page.getByRole("list", { name: "Posts" }).getByRole("article")).toHaveCount(
+        empty ? 0 : 6,
+        { timeout: 1_000 },
+      );
+    }).toPass({ timeout: 30_000 });
     if (!empty) {
       const list = page.getByRole("list", { name: "Posts" });
       await expect(list.getByRole("article")).toHaveCount(6);

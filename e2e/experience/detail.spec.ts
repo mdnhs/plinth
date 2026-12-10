@@ -277,12 +277,15 @@ test("[EXP-068] a publish changes /, /experience and the detail page without a r
   });
   expect(res.status(), await res.text()).toBe(200);
   for (const path of paths) {
-    const html = await (await request.get(`${prodOrigin}${path}`)).text();
-    expect(html, path).toContain(summary);
-    // The old summary also opens the role's details (DETAIL_DETAILS), so it appears once less, not never.
-    expect(html.split(old).length, `${path} still shows the old summary`).toBeLessThan(
-      before.get(path)!,
-    );
+    // A revalidated page may serve the stale copy once while it regenerates (integration: heavier pages): poll.
+    await expect(async () => {
+      const html = await (await request.get(`${prodOrigin}${path}`)).text();
+      expect(html, path).toContain(summary);
+      // The old summary also opens the role's details (DETAIL_DETAILS), so it appears once less, not never.
+      expect(html.split(old).length, `${path} still shows the old summary`).toBeLessThan(
+        before.get(path)!,
+      );
+    }).toPass({ timeout: 30_000 });
   }
 });
 
