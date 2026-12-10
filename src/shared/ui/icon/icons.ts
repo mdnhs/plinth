@@ -1,6 +1,8 @@
 import {
   Mail01Icon,
   File01Icon,
+  Sun03Icon,
+  Moon02Icon,
   GithubIcon,
   LinkedinIcon,
   Facebook01Icon,
@@ -54,6 +56,8 @@ import {
 export const icons = {
   "mail-01": Mail01Icon,
   "file-01": File01Icon,
+  "sun-03": Sun03Icon,
+  "moon-02": Moon02Icon,
   github: GithubIcon,
   linkedin: LinkedinIcon,
   "facebook-01": Facebook01Icon,

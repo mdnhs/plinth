@@ -20,7 +20,7 @@ const {
   registerProjectHooks,
   projectsSummaryText,
   projectsSitemapEntries,
-  featuredCaseStudiesStat,
+  projectsStat,
   PROJECTS_HERO_STAT_ORDER,
 } = await import("../server/registrations");
 const { projectsOverviewSource } = await import("../server/overview");
@@ -144,23 +144,23 @@ describe("projects slice hooks", () => {
     });
   });
 
-  it("[PRJ-080] the hero stat counts published, shown, featured projects with a case study", async () => {
+  it("[PRJ-080] the hero stat counts every published, shown project", async () => {
     expect(await resolveHeroProofStats()).toContainEqual({
-      value: "2",
-      label: "featured case studies",
+      value: "5",
+      label: "projects",
     });
     expect(PROJECTS_HERO_STAT_ORDER).toBe(4);
   });
 
   it("[PRJ-080] the hero stat is hidden when no project qualifies", () => {
-    expect(featuredCaseStudiesStat([])).toBeNull();
+    expect(projectsStat([])).toBeNull();
+    expect(projectsStat([published({ showOnHomepage: false })])).toBeNull();
     expect(
-      featuredCaseStudiesStat([
-        published({ featured: false }),
-        published({ featured: true, showCaseStudy: false }),
-        published({ featured: true, showOnHomepage: false }),
-      ]),
-    ).toBeNull();
+      projectsStat([published({ featured: false }), published({ showCaseStudy: false })]),
+    ).toEqual({
+      value: "2",
+      label: "projects",
+    });
   });
 });
 

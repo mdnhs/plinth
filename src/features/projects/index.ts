@@ -106,7 +106,7 @@ export {
   type ProjectDeps,
 } from "./api/project-routes";
 export {
-  featuredCaseStudiesStat,
+  projectsStat,
   PROJECTS_HERO_STAT_ORDER,
   projectsSitemapEntries,
   projectsSummaryText,

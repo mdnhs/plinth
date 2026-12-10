@@ -64,8 +64,17 @@ describe("buildMetadata", () => {
   it("[SEO-002] metadataBase is NEXT_PUBLIC_SITE_URL", async () => {
     const meta = await buildMetadata({ path: "/" }, deps);
     expect(meta.metadataBase?.toString()).toBe("https://alex.example/");
-    const root = await buildRootMetadata(deps);
+    const root = await buildRootMetadata({ ...deps, getAvatarUrl: async () => null });
     expect(root.metadataBase?.toString()).toBe("https://alex.example/");
+    expect(root.icons).toBeUndefined();
+    const withAvatar = await buildRootMetadata({
+      ...deps,
+      getAvatarUrl: async () => "https://cdn.example/me.webp",
+    });
+    expect(withAvatar.icons).toEqual({
+      icon: "https://cdn.example/me.webp",
+      apple: "https://cdn.example/me.webp",
+    });
     expect(root.title).toEqual({ default: "Alex Rivera", template: "%s | Alex Rivera" });
     expect(root.description).toBe("Product engineer.");
   });
