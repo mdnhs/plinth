@@ -14,6 +14,8 @@ import "@/features/testimonials";
 import "@/features/messages";
 // Registers the Pages rows of the SEO Pages card and the pages meta description rule (PGS-101, PGS-102).
 import "@/features/pages";
+// Registers the GitHub section presence and the Sections row summary (GHB-046).
+import "@/features/github";
 import { AdminProviders, SkipLink } from "@/features/admin-shell";
 import { getAdminTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";

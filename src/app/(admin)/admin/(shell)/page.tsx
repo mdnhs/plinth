@@ -8,6 +8,8 @@ import "@/features/tech-stack";
 import "@/features/blog";
 import "@/features/testimonials";
 import "@/features/messages";
+// GitHub registers no Overview source (OD-276); imported like the others so its hooks exist on this page (GHB-046).
+import "@/features/github";
 import { getPublishedProfile, ownerIdentity, registerProfileOverview } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";

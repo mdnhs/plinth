@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { requireAdminPage } from "@/features/admin-shell";
 import { getAuth, readOwnerSecondFactors, readOwnerSecuritySummary } from "@/features/auth";
+import { readGithubAdminView } from "@/features/github";
+import { GithubCard } from "@/features/github/client";
 import { readContactSettings } from "@/features/messages";
 import { ContactSettingsSection } from "@/features/messages/client";
 import { listSecretStatus, readSiteSettings, SettingsFrame } from "@/features/site-settings";
@@ -14,13 +16,16 @@ export default async function AdminSettingsPage() {
   const db = getDb();
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
 
-  const [settings, secrets, security, secondFactors, contactSettings] = await Promise.all([
-    readSiteSettings(db),
-    listSecretStatus({ db }),
-    readOwnerSecuritySummary(db, getAuth(), requestHeaders, owner.id, owner.email),
-    readOwnerSecondFactors(db, owner.id),
-    readContactSettings({ db }),
-  ]);
+  const [settings, secrets, security, secondFactors, contactSettings, githubView] =
+    await Promise.all([
+      readSiteSettings(db),
+      listSecretStatus({ db }),
+      readOwnerSecuritySummary(db, getAuth(), requestHeaders, owner.id, owner.email),
+      readOwnerSecondFactors(db, owner.id),
+      readContactSettings({ db }),
+      // The write-only token status only (configured, updatedAt, unreadable): never the value (GHB-020, GHB-030).
+      readGithubAdminView({ db }),
+    ]);
 
   const secretConfigured =
     secrets.find((item) => item.key === "storage.r2.secretAccessKey")?.configured ?? false;
@@ -37,6 +42,7 @@ export default async function AdminSettingsPage() {
       contact={
         <ContactSettingsSection initial={contactSettings} siteHost={new URL(siteUrl).host} />
       }
+      github={<GithubCard initial={githubView} />}
     />
   );
 }
