@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { cva } from "class-variance-authority";
 import { Slot } from "radix-ui";
+import { RollText } from "@/shared/ui/roll-text";
 import { Icon } from "@/shared/ui/icon/icon";
 import type { IconName } from "@/shared/ui/icon/icons";
 
@@ -14,10 +15,10 @@ export type ButtonVariant = "primary" | "outline" | "ghost" | "destructive";
  * grows by the border like Figma: 100x40). Primary Focus 59:376 has NO border (98x38), so Primary and
  * Destructive get only the 3px accent shadow of ring-focus, spelled out here because ring-focus adds
  * the border (docs/figma-issues.md).
- * Plain strings, not cn: tailwind-merge would drop text-label-small next to a text colour.
+ * Text labels roll on hover (RollText, same as the navbar). Plain strings, not cn: tailwind-merge would drop text-label-small next to a text colour.
  */
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-space-2 rounded-md px-space-4 py-space-2-5 text-label-small whitespace-nowrap outline-none select-none disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-space-2 rounded-md px-space-4 py-space-2-5 text-label-small whitespace-nowrap transition-colors duration-200 outline-none select-none disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -67,7 +68,7 @@ export function Button({
       {...props}
     >
       {leadingIcon ? <Icon name={leadingIcon} size={16} /> : null}
-      {children}
+      {typeof children === "string" ? <RollText>{children}</RollText> : children}
       {trailingIcon ? <Icon name={trailingIcon} size={16} /> : null}
     </button>
   );
