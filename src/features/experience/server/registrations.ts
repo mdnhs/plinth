@@ -1,8 +1,13 @@
 import { unstable_rethrow } from "next/navigation";
 import { registerAdminNavCount } from "@/features/admin-shell";
-import { registerCurrentRoleProvider } from "@/features/profile";
+import {
+  registerCurrentRoleProvider,
+  registerHeroProofStat,
+  type HeroProofStat,
+} from "@/features/profile";
 import { registerSectionPresence, registerSectionSummary } from "@/features/sections";
 import { registerSeoRule, registerSitemapSource, type SitemapEntry } from "@/features/seo";
+import { inclusiveMonths } from "../lib/period";
 import type { PublicExperience } from "../schemas/experience";
 import { registerExperienceOverview, type ExperienceOverviewDeps } from "./overview";
 import { experienceGalleryAltRule, EXPERIENCE_GALLERY_ALT_RULE_ID } from "./seo-rules";
@@ -13,7 +18,57 @@ export type ExperienceHookDeps = {
   readPublished?: () => Promise<PublicExperience[]>;
   /** The admin Overview source's reads (EXP-080). */
   overview?: ExperienceOverviewDeps;
+  /** The clock of the "years building" stat (EXP-092). */
+  now?: () => Date;
 };
+
+/** Hero proof stat order (the Figma row: years, companies, GitHub contributions, case studies): Projects is 4. */
+export const EXPERIENCE_YEARS_STAT_ORDER = 1;
+export const EXPERIENCE_COMPANIES_STAT_ORDER = 2;
+
+/** Roles the hero may count: published and shown on the homepage, like the "Currently at" role (EXP-089). */
+function shownRoles(roles: readonly PublicExperience[]): PublicExperience[] {
+  return roles.filter((role) => role.showOnHomepage);
+}
+
+/**
+ * The hero stat "building for the web" (EXP-092): whole years from the earliest shown role's start month to the month
+ * of `now`, written "4 yrs" as drawn ("1 yr" at one); null (the stat is hidden) when there is no role or under a year.
+ */
+export function yearsBuildingStat(
+  roles: readonly PublicExperience[],
+  now: Date,
+): HeroProofStat | null {
+  const starts = shownRoles(roles)
+    .map((role) => role.startMonth)
+    .filter((month): month is string => Boolean(month))
+    .sort();
+  const first = starts[0];
+  if (!first) return null;
+  const month = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+  const years = Math.floor(inclusiveMonths(first, month) / 12);
+  return years > 0
+    ? { value: `${years} ${years === 1 ? "yr" : "yrs"}`, label: "building for the web" }
+    : null;
+}
+
+/**
+ * The hero stat "product companies" (EXP-092): the number of distinct companies over the shown published roles (case
+ * and surrounding spaces ignored); null (the stat is hidden) at 0.
+ */
+export function productCompaniesStat(roles: readonly PublicExperience[]): HeroProofStat | null {
+  const companies = new Set(
+    shownRoles(roles)
+      .map((role) => role.company.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  return companies.size > 0
+    ? {
+        value: String(companies.size),
+        label: companies.size === 1 ? "product company" : "product companies",
+      }
+    : null;
+}
 
 /** "N roles · M current" (EXP-078) over the published roles. */
 export function experienceSummaryText(roles: readonly PublicExperience[]): string {
@@ -88,6 +143,13 @@ export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
     return roles.length > 0 ? { count: roles.length, summary: experienceSummaryText(roles) } : null;
   });
   registerCurrentRoleProvider(async () => currentRoleOf(await readPublished()));
+  const now = deps.now ?? (() => new Date());
+  registerHeroProofStat("experience-years", EXPERIENCE_YEARS_STAT_ORDER, async () =>
+    yearsBuildingStat(await readPublished(), now()),
+  );
+  registerHeroProofStat("experience-companies", EXPERIENCE_COMPANIES_STAT_ORDER, async () =>
+    productCompaniesStat(await readPublished()),
+  );
   // Published items, drafts, attention, activity and the "3 experience roles" rule on /admin (EXP-080).
   registerExperienceOverview(deps.overview);
 }

@@ -6,12 +6,20 @@ vi.mock("next/cache", () => ({ cacheTag: () => {}, cacheLife: () => {}, revalida
 
 const adminShell = await import("@/features/admin-shell");
 const { readAdminNavCounts } = adminShell;
-const { resolveCurrentCompany } = await import("@/features/profile");
+const { resolveCurrentCompany, resolveHeroProofStats } = await import("@/features/profile");
 const { readSectionSummaries } = await import("@/features/sections");
 const { buildSitemap, evaluateSeoRules } = await import("@/features/seo");
 const { defaultSiteSettings } = await import("@/features/site-settings");
-const { registerExperienceHooks, experienceSummaryText, experienceSitemapEntries, currentRoleOf } =
-  await import("../server/registrations");
+const {
+  registerExperienceHooks,
+  experienceSummaryText,
+  experienceSitemapEntries,
+  currentRoleOf,
+  yearsBuildingStat,
+  productCompaniesStat,
+  EXPERIENCE_YEARS_STAT_ORDER,
+  EXPERIENCE_COMPANIES_STAT_ORDER,
+} = await import("../server/registrations");
 const { experienceOverviewSource, registerExperienceOverview } = await import("../server/overview");
 const { experienceGalleryAltRule } = await import("../server/seo-rules");
 
@@ -281,5 +289,71 @@ describe("experience hooks and Next prerender aborts", () => {
     });
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
+  });
+});
+
+describe("experience hero proof stats (EXP-092)", () => {
+  const now = new Date("2026-12-08T00:00:00.000Z");
+
+  it("[EXP-092] years building: whole years from the earliest shown role to now, as the drawn '4 yrs'", () => {
+    const stat = yearsBuildingStat(
+      [
+        published({ startMonth: "2022-12", endMonth: "2024-01" }),
+        published({ startMonth: "2024-02", endMonth: null, isCurrent: true }),
+      ],
+      now,
+    );
+    // Dec 2022 to Dec 2026 inclusive is 49 months: 4 whole years.
+    expect(stat).toEqual({ value: "4 yrs", label: "building for the web" });
+  });
+
+  it("[EXP-092] years building: 1 yr is singular, under a year is hidden, a hidden role never counts", () => {
+    expect(yearsBuildingStat([published({ startMonth: "2025-12", isCurrent: true, endMonth: null })], now)).toEqual({
+      value: "1 yr",
+      label: "building for the web",
+    });
+    expect(yearsBuildingStat([published({ startMonth: "2026-06", isCurrent: true, endMonth: null })], now)).toBeNull();
+    expect(
+      yearsBuildingStat(
+        [
+          published({ startMonth: "2010-01", showOnHomepage: false }),
+          published({ startMonth: "2024-12", endMonth: null, isCurrent: true }),
+        ],
+        now,
+      ),
+    ).toEqual({ value: "2 yrs", label: "building for the web" });
+    expect(yearsBuildingStat([], now)).toBeNull();
+  });
+
+  it("[EXP-092] product companies: distinct shown companies, case and spacing ignored, singular at 1, hidden at 0", () => {
+    expect(
+      productCompaniesStat([
+        published({ company: "Tripwell" }),
+        published({ company: " tripwell " }),
+        published({ company: "Skyvoya" }),
+        published({ company: "Secret", showOnHomepage: false }),
+        published({ company: "  " }),
+      ]),
+    ).toEqual({ value: "2", label: "product companies" });
+    expect(productCompaniesStat([published({ company: "Acme" })])).toEqual({
+      value: "1",
+      label: "product company",
+    });
+    expect(productCompaniesStat([])).toBeNull();
+  });
+
+  it("[EXP-092] the registered sources sit before GitHub (order 1 and 2) and read the published roles", async () => {
+    registerExperienceHooks({
+      readPublished: async () => [
+        published({ startMonth: "2022-12", company: "Tripwell" }),
+        published({ startMonth: "2024-02", company: "Skyvoya" }),
+      ],
+      now: () => now,
+    });
+    const stats = await resolveHeroProofStats();
+    expect(stats.map((s) => s.label)).toContain("building for the web");
+    expect(stats.map((s) => s.label)).toContain("product companies");
+    expect(EXPERIENCE_YEARS_STAT_ORDER).toBeLessThan(EXPERIENCE_COMPANIES_STAT_ORDER);
+    expect(EXPERIENCE_COMPANIES_STAT_ORDER).toBeLessThan(3);
   });
 });
