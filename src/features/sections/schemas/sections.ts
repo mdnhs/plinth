@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-/** Fixed owner-scoped configurable section types (`SEC-001`, OD-75). Hero is locked first and never stored. */
+/**
+ * Fixed owner-scoped configurable section types (`SEC-001`, OD-75; `contact` is Let's Talk, MSG-040). Hero is locked first and never stored. New types are
+ * appended (TST-025): a stored layout without one reads it appended at the end, visible (`normalizeSections`).
+ */
 export const sectionTypes = [
   "experience",
   "github",
@@ -8,16 +11,25 @@ export const sectionTypes = [
   "stack",
   "education",
   "blog",
+  "testimonials",
+  "contact",
 ] as const;
 
 export type SectionType = (typeof sectionTypes)[number];
 
-export const sectionEntrySchema = z.strictObject({
-  type: z.enum(sectionTypes),
-  visible: z.boolean(),
-  title: z.string().trim().min(1).max(80).optional(),
-  intro: z.string().trim().min(1).max(200).optional(),
-});
+export const sectionEntrySchema = z
+  .strictObject({
+    type: z.enum(sectionTypes),
+    visible: z.boolean(),
+    title: z.string().trim().min(1).max(80).optional(),
+    intro: z.string().trim().min(1).max(200).optional(),
+    /** The lead of the section's own list page when it differs from the home `intro` (OD-206); Blog only. */
+    listIntro: z.string().trim().min(1).max(200).optional(),
+  })
+  .refine((entry) => entry.listIntro === undefined || entry.type === "blog", {
+    message: "Only the blog section has a list intro",
+    path: ["listIntro"],
+  });
 
 export type SectionConfig = z.infer<typeof sectionEntrySchema>;
 
@@ -46,4 +58,3 @@ export type SectionSummary = {
   text: string;
   tone?: "default" | "error";
 };
-

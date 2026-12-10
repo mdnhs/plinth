@@ -3,9 +3,9 @@ import {
   ExperiencePageHeader,
   ExperienceTimeline,
   getExperienceTimeline,
-  HatchRow,
   PageRow,
 } from "@/features/experience";
+import { contactHref } from "@/features/messages";
 import { getPublishedProfile, HomeTopBar, toNavbarProfile } from "@/features/profile";
 import { getHomepageLayout, SECTION_META } from "@/features/sections";
 import { buildMetadata } from "@/features/seo";
@@ -26,8 +26,8 @@ export async function generateMetadata() {
 /**
  * `/experience` (EXP-063, EXP-068, EXP-069): Figma 1440 `2019:2664`, 1920 `69:587`, 768 `73:1627`, 390 `69:1324`.
  * The navbar row (brand and Resume when a PDF exists, OD-109), the page header with stats, the timeline of the
- * shown roles and the hatch divider above the (later) footer. Static: tagged cached reads only. 404 without a shown
- * published role (OD-110).
+ * shown roles; the footer (with its hatch divider) comes from the site layout. Static: tagged cached reads only. 404
+ * without a shown published role (OD-110).
  */
 export default async function ExperiencePage() {
   const [timeline, copy, profile] = await Promise.all([
@@ -41,6 +41,8 @@ export default async function ExperiencePage() {
       {profile ? (
         <HomeTopBar
           profile={toNavbarProfile(profile)}
+          // MSG-043: Contact Me follows the contact link (the Contact page, or the home section).
+          contactHref={(await contactHref()) ?? undefined}
           resumeHref={profile.resumeUrl}
           hideMissingResume
           tabletPadding={24}
@@ -51,7 +53,6 @@ export default async function ExperiencePage() {
         <PageRow slot="experience-list" className="px-space-5 pb-space-12 md:px-space-8">
           <ExperienceTimeline roles={timeline.roles} headingLevel={2} />
         </PageRow>
-        <HatchRow slot="experience-list-divider" />
       </main>
     </>
   );

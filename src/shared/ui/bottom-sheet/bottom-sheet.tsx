@@ -22,7 +22,7 @@ import { SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/shared
 
 type BottomSheetProps = Omit<ComponentProps<typeof SheetContent>, "side" | "title"> & {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   children: ReactNode;
 };
 

@@ -22,6 +22,7 @@ import {
   techStackGroups,
   techStackSettings,
   technologies,
+  testimonials,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
 import { SAMPLE_TECH_STACK_SECTION, seedSample } from "../../src/server/db/seed-sample";
@@ -31,6 +32,8 @@ import {
   E2E_MEDIA_BASE,
   revalidateEducationOrder,
   revalidateTechStack,
+  deleteBlogPosts,
+  revalidateTestimonials,
   type PublicFixture,
 } from "./experience-public";
 import { setStructuredData } from "./education-public";
@@ -119,6 +122,8 @@ export async function seedPublicStack(
   await db.delete(experience);
   await db.delete(project);
   await db.delete(education);
+  // The sample testimonials would add a Testimonials section (TST-060): these specs compare the stack only.
+  await db.delete(testimonials);
   await db.delete(techStackGroups);
   await db.delete(techStackSettings);
   for (const [gi, group] of groups.entries()) {
@@ -154,6 +159,8 @@ export async function seedPublicStack(
   await revalidateOthers(api);
   await revalidateEducationOrder(api);
   await revalidateTechStack(api);
+  await revalidateTestimonials(api);
+  await deleteBlogPosts(db, api);
 }
 
 /** Leaves no stack, no display row and no storage settings behind; the layout entry back to its default. */

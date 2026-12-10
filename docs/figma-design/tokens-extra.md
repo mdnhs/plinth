@@ -20,10 +20,13 @@ Resolved on 2026-11-24 through the local Figma desktop MCP. Light values come fr
 | chart-heat-2 | `#4ade80` | `#15803d` | `2062:46856` |
 | chart-heat-3 | `#22c55e` | `#22c55e` | `2062:46856` |
 | chart-heat-4 | `#15803d` | `#4ade80` | `2062:46856` |
+| tint-blue | `#dbeafe` | `#062042` | Messages inbox Avatar fill `116:5621` (a literal in Figma, not a style; OD-256). Dark PROPOSED (not in Figma), see below |
 
 ## PROPOSED Dark values (Task 8, owner to confirm)
 
 `primary-hover` and `primary-pressed` exist in Figma only as Light literals (`#27272a`, `#000000`) on the Primary Button. Dark `--primary` is `#fafafa`, so inheriting the Light value would put dark grey under `--primary-foreground` `#18181b` text. The Dark values `#e4e4e7` (zinc 200) and `#d4d4d8` (zinc 300) are a mirrored "one step darker" proposal, NOT read from Figma.
+
+`tint-blue` (the Messages avatar fill, OD-256) is a Light literal `#dbeafe` (Tailwind blue 100) in `116:5621`; no Dark node draws it. The Dark value `#062042` is hue 214 at the saturation and lightness of `warning-subtle` Dark `#422006` (83%, 14%), so the four avatar tints keep one weight in Dark. NOT read from Figma.
 
 ## OPEN (ask the owner)
 

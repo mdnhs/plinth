@@ -82,6 +82,59 @@ function Instance({
   );
 }
 
+/*
+ * The writing canvas variant (OD-191) in the Writing canvas column (`98:3498`, text 684 wide on `background`):
+ * the drawn paragraph of `98:3519` (Body/Large with a bold run) and an empty line under it, where the e2e
+ * test puts the caret to show the "+" and the hint of `98:3522`, or selects text for the floating toolbar of
+ * `98:3506`. The hint is the drawn copy, passed in by the caller as the blog editor does. Figma text boxes are
+ * whole pixels, Chrome's fractional (the hint is 351.3 wide), so the frame pins the node widths (as Status badge).
+ */
+const canvasDoc: RichTextDoc = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "When we rebuilt the Tripwell booking flow, the state layer was the part everyone had opinions about. Search filters, fare rules, passenger details and payment all lived in one global store, and ",
+        },
+        { type: "text", text: "every change touched three reducers", marks: [{ type: "bold" }] },
+        { type: "text", text: "." },
+      ],
+    },
+    { type: "paragraph" },
+  ],
+};
+
+function CanvasInstance() {
+  const [value, setValue] = useState(canvasDoc);
+  return (
+    <div className="flex flex-col gap-space-2">
+      <div
+        data-figma="rich-text-canvas"
+        className="w-[684px] bg-background py-space-12 [&_[data-slot=rich-text-slash-hint]]:w-[384px] [&_[data-slot=rich-text-slash-hint-text]]:w-[352px]"
+      >
+        <RichTextEditor
+          variant="canvas"
+          value={value}
+          onChange={setValue}
+          label="Post body"
+          emptyLineHint="Type “/” for headings, images, code blocks and callouts"
+          onUploadImage={fakeUpload}
+          mediaBaseUrl={MEDIA_BASE}
+        />
+      </div>
+      <pre
+        data-testid="rich-text-canvas-json"
+        className="max-w-[684px] overflow-auto text-mono-xsmall whitespace-pre-wrap text-muted-foreground"
+      >
+        {JSON.stringify(value)}
+      </pre>
+    </div>
+  );
+}
+
 export function RichTextEditorEntry() {
   return (
     <div className="flex flex-col items-start gap-space-6">
@@ -93,6 +146,7 @@ export function RichTextEditorEntry() {
         upload
         placeholder="Write the details: what you did, with what, and the result."
       />
+      <CanvasInstance />
     </div>
   );
 }

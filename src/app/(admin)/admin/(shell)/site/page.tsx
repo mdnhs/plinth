@@ -8,15 +8,18 @@ import type { IconName } from "@/shared/ui/icon/icons";
 
 const MOBILE_SITE_LINKS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/admin/settings#seo", label: "SEO & sharing", icon: "globe-02" },
+  { href: "/admin/settings#contact", label: "Contact form", icon: "mail-01" },
   { href: "/admin/settings#account", label: "Account & security", icon: "lock" },
+  // PGS-050 (OD-209): the Pages row, in the `109:5477` row look.
+  { href: "/admin/pages", label: "Pages", icon: "file-01" },
   { href: "/admin/seo", label: "SEO", icon: "search-01" },
   { href: "/admin/settings", label: "All settings", icon: "settings-01" },
 ];
 
 /**
  * Site hub page (`/admin/site`, `ADM-031..032`, `SEC-030..032`, Figma `109:5316`):
- * site status banner, inline Homepage sections list below `lg`, and Settings anchor links
- * (omitting out-of-scope `#contact` per `ADM-032`).
+ * site status banner, inline Homepage sections list below `lg`, and Settings anchor links (the "Contact form" row
+ * reaches `#contact` since the Messages slice, `ADM-032`, MSG-062).
  */
 export default async function AdminSiteHubPage() {
   await requireAdminPage("/admin/site");

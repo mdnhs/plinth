@@ -73,6 +73,9 @@ await import("@/features/profile");
 const experienceFeature = await import("@/features/experience");
 const projectsFeature = await import("@/features/projects");
 await import("@/features/tech-stack");
+await import("@/features/pages");
+await import("@/features/blog");
+await import("@/features/testimonials");
 await import("../index");
 const service = await import("../server/service");
 const { readVisibleEducation, writeEducation, EducationMissingError } =

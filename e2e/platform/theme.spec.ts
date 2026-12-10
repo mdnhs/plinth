@@ -109,6 +109,14 @@ async function saveTheme(theme: SiteTheme) {
   const { version } = (await current.json()) as { version: number };
   const res = await api.patch("/api/admin/settings", { headers, data: { version, ...theme } });
   expect(res.status(), await res.text()).toBe(200);
+  // Integration (2026-12-08): the revalidated `/` may serve the stale copy once while it regenerates (the merged home
+  // page reads more), so wait until the saved theme is in the server HTML before a test reads it.
+  await expect(async () => {
+    const tag = (await (await api.get(`${prodOrigin}/`)).text()).match(/<html\b[^>]*>/i)?.[0] ?? "";
+    expect(tag).toContain(`data-accent="${theme.accent}"`);
+    if (theme.mode === "dark") expect(tag).toMatch(darkToken);
+    else expect(tag).not.toMatch(darkToken);
+  }).toPass({ timeout: 30_000 });
 }
 
 /** Raw server HTML of `/` (no JavaScript involved) and its opening <html> tag. */

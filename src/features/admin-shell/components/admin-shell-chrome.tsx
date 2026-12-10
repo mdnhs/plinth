@@ -1,7 +1,7 @@
 // client: connects Sidebar, Topbar, the ⌘K Search Card, unsaved-changes guard and sign-out
 "use client";
 
-import { useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ImageSource } from "@/shared/lib/image-source";
 import { MobileAppBar } from "@/shared/ui/admin/mobile-app-bar";
@@ -9,6 +9,7 @@ import { MobileTabBar } from "@/shared/ui/admin/mobile-tab-bar";
 import { AdminSidebar } from "@/shared/ui/admin/sidebar";
 import { AdminTopbar } from "@/shared/ui/admin/topbar";
 import { BottomSheet, BottomSheetItem } from "@/shared/ui/bottom-sheet";
+import { useToastClearance } from "@/shared/ui/toast";
 import { Icon } from "@/shared/ui/icon/icon";
 import { SearchField } from "@/shared/ui/search-field";
 import { Sheet } from "@/shared/ui/sheet";
@@ -18,6 +19,8 @@ import {
   ADMIN_MOBILE_TABS,
   ADMIN_NAV_GROUPS,
   withNavCounts,
+  withTabCounts,
+  type NavCountStat,
   ADMIN_PRIMARY_ITEM,
   breadcrumbForPath,
   hidesMobileTabBar,
@@ -25,6 +28,7 @@ import {
   mobileBackHrefForPath,
   mobileTabIdForPath,
   mobileTitleForPath,
+  mobileSearchForPath,
   mobileTrailingForPath,
 } from "../lib/admin-nav";
 import { useMobileAppBar } from "../store/mobile-app-bar";
@@ -94,8 +98,11 @@ export function AdminShellSidebar({
   ownerAvatar?: ImageSource;
   siteDomain: string;
   siteUrl: string;
-  /** Counts registered by content slices, by href (EXP-078); items without one show no count (ADM-012). */
-  navCounts?: Record<string, { count: number }>;
+  /**
+   * Counts registered by content slices, by href (EXP-078); items without one show no count (ADM-012); an
+   * `unread` count is the unread badge (MSG-059).
+   */
+  navCounts?: Record<string, NavCountStat>;
   className?: string;
 }) {
   const pathname = usePathname();
@@ -196,8 +203,13 @@ export function AdminShellMobileHeader({
   const { page } = breadcrumbForPath(pathname);
   const backHref = mobileBackHrefForPath(pathname);
   const override = useMobileAppBar((s) => s.trailing);
+  // A page's own Detail bar (the Messages `?id` detail, MSG-066) wins over the route's bar.
+  const detail = useMobileAppBar((s) => s.detail);
   const routeTrailing = mobileTrailingForPath(pathname);
   const trailing = routeTrailing ? { ...routeTrailing, ...override } : null;
+  const searchOverride = useMobileAppBar((s) => s.search);
+  const routeSearch = mobileSearchForPath(pathname);
+  const secondary = routeSearch ? { ...routeSearch, ...searchOverride } : null;
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -229,7 +241,14 @@ export function AdminShellMobileHeader({
           .filter(Boolean)
           .join(" ")}
       >
-        {isRoot ? (
+        {detail ? (
+          <MobileAppBar
+            type="detail"
+            title={detail.title}
+            onBack={() => detail.onBack()}
+            trailing={detail.trailing}
+          />
+        ) : isRoot ? (
           <MobileAppBar
             type="root"
             title={page}
@@ -243,6 +262,7 @@ export function AdminShellMobileHeader({
             title={mobileTitleForPath(pathname)}
             backHref={backHref}
             trailing={trailing}
+            secondary={secondary}
             onBack={handleBack}
             trailingLabel="Account menu"
             onTrailing={() => setAccountOpen(true)}
@@ -300,11 +320,20 @@ export function AdminShellMobileHeader({
 }
 
 /** Mobile bottom tab bar wired to pathname and the dirty-form navigation guard (`ADM-015..018`). */
-export function AdminShellMobileTabBar({ className }: { className?: string }) {
+export function AdminShellMobileTabBar({
+  navCounts,
+  className,
+}: {
+  /** The registered nav counts: an `unread` one puts its badge on the matching tab (ADM-022, MSG-059). */
+  navCounts?: Record<string, NavCountStat>;
+  className?: string;
+}) {
   const pathname = usePathname();
+  const tabs = useMemo(() => withTabCounts(ADMIN_MOBILE_TABS, navCounts), [navCounts]);
   const router = useRouter();
   const activeId = mobileTabIdForPath(pathname);
-  const hidden = hidesMobileTabBar(pathname);
+  const detailHidesTabBar = useMobileAppBar((s) => Boolean(s.detail?.hideTabBar));
+  const hidden = hidesMobileTabBar(pathname) || detailHidesTabBar;
 
   const handleSelect = (href: string, event: MouseEvent<HTMLAnchorElement>) => {
     if (
@@ -326,8 +355,19 @@ export function AdminShellMobileTabBar({ className }: { className?: string }) {
 
   if (hidden) return null;
   return (
-    <div className={["sticky bottom-0 z-40", className].filter(Boolean).join(" ")}>
-      <MobileTabBar items={ADMIN_MOBILE_TABS} activeId={activeId} onSelect={handleSelect} />
+    <DockedTabBar className={className}>
+      <MobileTabBar items={tabs} activeId={activeId} onSelect={handleSelect} />
+    </DockedTabBar>
+  );
+}
+
+/** The docked tab bar: while it is shown the toasts (a deleted message's Undo) sit above it (MSG-067). */
+function DockedTabBar({ className, children }: { className?: string; children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useToastClearance(bar, { docked: true });
+  return (
+    <div ref={bar} className={["sticky bottom-0 z-40", className].filter(Boolean).join(" ")}>
+      {children}
     </div>
   );
 }

@@ -104,4 +104,27 @@ describe("HomeNavbar", () => {
     fireEvent.click(row.getByRole("button", { name: "Open menu" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
+
+  it("[MSG-043] without a contact href there is no Contact Me, no mail button and no Let’s Talk menu row; with one each links to it", async () => {
+    const none = render(<HomeNavbar sections={[]} profile={{ name: "Test O." }} />);
+    expect(none.queryByRole("link", { name: "Contact Me" })).toBeNull();
+    expect(none.container.querySelector('[data-slot="mobile-navbar-contact"]')).toBeNull();
+    expect(none.container.querySelector('a[href="#contact"]')).toBeNull();
+    fireEvent.click(none.getAllByRole("button", { name: "Open menu" })[0]!);
+    const emptySheet = await screen.findByRole("dialog");
+    expect(within(emptySheet).queryByRole("link", { name: "Let’s Talk" })).toBeNull();
+    none.unmount();
+
+    const withContact = render(
+      <HomeNavbar sections={[]} profile={{ name: "Test O." }} contactHref="#contact" />,
+    );
+    const row = within(withContact.container.querySelector('[data-slot="home-top-bar"]') as HTMLElement);
+    expect(row.getByRole("link", { name: "Contact Me" })).toHaveAttribute("href", "#contact");
+    expect(
+      withContact.container.querySelector('[data-slot="mobile-navbar-contact"]'),
+    ).toHaveAttribute("href", "#contact");
+    fireEvent.click(row.getByRole("button", { name: "Open menu" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByRole("link", { name: "Let’s Talk" })).toHaveAttribute("href", "#contact");
+  });
 });

@@ -12,19 +12,20 @@ const root = process.cwd();
 const source = loadFigmaSource(root);
 
 describe("figma source for ComponentFigma", () => {
-  it("[TOOL-014] TokenName covers the 30 semantic tokens plus the extra set (Task 8 added 3)", () => {
+  it("[TOOL-014] TokenName covers the 30 semantic tokens plus the extra set (Task 8 added 3, Messages added tint-blue)", () => {
     const names = Object.keys(source.tokens);
     expect(names).toContain("primary");
     expect(names).toContain("muted-foreground");
     expect(names).toContain("overlay");
     expect(names).toContain("accent");
-    expect(names).toHaveLength(30 + 14);
+    expect(names).toContain("tint-blue");
+    expect(names).toHaveLength(30 + 15);
     // OPEN Dark values stay null (they inherit Light, as tokens.css does).
     expect(source.tokens.overlay).toEqual({ light: "#18181b", dark: null });
   });
 
-  it("[TOOL-015] the 38 text styles parse with family, size, line-height, weight and letter-spacing", () => {
-    expect(Object.keys(source.textStyles)).toHaveLength(38);
+  it("[TOOL-015] the 39 text styles parse with family, size, line-height, weight and letter-spacing", () => {
+    expect(Object.keys(source.textStyles)).toHaveLength(39);
     expect(source.textStyles["label-small"]).toEqual({
       family: "Manrope",
       size: 13,

@@ -12,8 +12,48 @@ own `<html>`/`<body>` (fonts, `globals.css`, metadata and viewport come from `sr
 - `src/app/(admin)/layout.tsx`, the owner's admin (`/admin/...`). Theme: `getAdminTheme()`.
 
 Navigating between groups is a full page load (Next route-group caveat), which is fine: public, dev and admin never
-link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled` rewrite) use Next's built-in 404,
-which needs no root layout.
+link to each other in-app. Unmatched URLs (and the proxy's `/_dev-route-disabled`, `/_experience-not-found`,
+`/_projects-not-found` and `/_pages-not-found` rewrites) render `src/app/global-not-found.tsx` (`experimental.globalNotFound` in
+`next.config.ts`, PGS-070) with a real HTTP 404: a full document of its own (Next renders no layout for it), with the
+public theme from the cached settings, the `#top` target, the navbar row, the 404 row (`NotFoundView`, copy from
+`getNotFoundCopy()`) and the site footer. It reads only tagged cached queries, so it is prerendered (`/_not-found` is
+`○`, checked by `scripts/check-prod-routes.mjs`). A proxy rewrite cannot carry a status; rewriting to an unmatched path
+is what yields the 404. `notFound()` inside a site page renders `src/app/(site)/not-found.tsx` (the same content in the
+site layout), a real 404 only before the shell streams.
+
+**Site footer (PGS-060).** `SiteFooter` (`src/features/pages`, a server component reading the cached `getFooter()`)
+is rendered once by the `(site)` layout after the page content, and by the global 404; no page renders its own, and
+the Experience and Projects pages no longer draw a divider above it (the footer brings its hatch divider). The footer
+menu comes from `getRenderedSections()` (the sections presence registry, the same list as the home navbar), so the
+layout and the global 404 import every presence-registering barrel for its side effects (`experience`, `projects`,
+`education`, `tech-stack`). Back to top is a plain `<a href="#top">` to the focusable first element of `body`.
+
+**About, Privacy and Terms (PGS-072, PGS-080, PGS-090, PGS-113).** `src/app/(site)/{about,privacy,terms}/page.tsx` are
+prerendered (`○`): they read only `getPublicPage(key)` (tags `pages`, `site-settings`) and the cached profile, layout,
+settings and section reads; About composes `ExperienceSection`, `EducationSection` and `TechStackSection` from their
+barrels (the `pages` feature imports no content feature) in drawn order, each only while its About switch is on and
+`getRenderedSections()` lists it. A `notFound()` gives a real 404 only before the shell streams (as for `/experience`),
+and a hide must turn a cached 200 page into a 404 on the next request, so the statuses come from
+`src/proxy.ts` (`pageRouteDecision` from the narrow entry `src/features/pages/proxy.ts`): one direct read of the
+`site_pages` row per request to the three URLs through `lib/visibility.ts` (`isPagePublic`), with the route-status
+statement timeout and deadline, a rewrite to `/_pages-not-found` (the global 404, real HTTP 404) while the page is not
+public, and fail open to the page (its `notFound()` is the backstop). Measured on the test branch (Task 4 fix round 1):
+a build with `site_pages` empty and one with the three pages hidden both succeed with `/about`, `/privacy` and `/terms`
+still `○` (Next prerenders the `notFound()` result), and with the proxy failing open (database unreachable at request
+time) those prerendered pages answer a real HTTP 404 with the drawn 404 content; with the proxy reading they answer
+404 as well. About renders one `ProfilePage` JSON-LD
+(`aboutJsonLd`) behind the Structured data switch; the legal pages and the 404 render none.
+
+**Admin 404 (PGS-075).** `src/app/(admin)/admin/(shell)/[...missing]/page.tsx` calls `notFound()`, rendered by the
+shell's `not-found.tsx` (the Empty State inside the shell; breadcrumb "Admin / Not found"). The admin page route table
+(`ADMIN_PAGE_ROUTES` in `src/features/admin-shell/lib/admin-routes.ts`, kept complete by `admin-routes.test.ts`)
+tells admin pages from unknown admin paths. A signed-out visitor is redirected to sign-in first (ADM-004). **Known
+gap:** the signed-in admin 404 answers HTTP 200. The shell layout and its `loading.tsx` stream before the page's
+`notFound()` runs, and the proxy cannot attach a status to a rewrite (`NextResponse.rewrite(url, { status: 404 })` was
+tried on Next 16.4.6 and still answered 200); a rewrite to an unmatched path would render the public 404 instead of
+the shell. Dropping `[...missing]/loading.tsx` was tried too (Pages Task 4): still 200, because the shell layout itself
+streams first, so the boundary stays. Admin responses carry `X-Robots-Tag: noindex` (SEO-007), so the page is never
+indexed.
 
 **Public theme (SET-009, SET-010).** `getPublicTheme()` (`src/server/theme.ts`) maps the owner's saved settings
 (`getSiteSettings()`, `'use cache'`, tag `site-settings`, `cacheLife("max")`) to `{ mode, accent }`. It reads no
@@ -251,9 +291,68 @@ generated (`uploads/<yyyy>/<uuid>.<ext>`). Tests use the in-memory fake driver.
 | `GET /api/tech-stack` | public (`s-maxage=60`) | `src/features/tech-stack` |
 | `GET /api/admin/tech-stack`, `POST /groups`, `PUT /groups/order`, `PUT|DELETE /groups/:id`, `PUT /groups/:id/order`, `POST /technologies`, `GET|PUT|DELETE /technologies/:id`, `PUT /settings`, `POST /media/process` | owner, 64 KB body | `src/features/tech-stack` |
 
+## Pages slice map (2026-12-08 plan)
+
+**Pages (`src/server/db/schema/pages.ts`, `src/features/pages`).** Two tables: `site_pages` (fixed keys `about`, `privacy`, `terms`, `not_found`; a version per key) and the single-row `site_footer` (`id = 1`). A missing table or row reads as the defaults (OD-208). No draft: Save publishes (OD-210). One cache tag `pages`; every write that can change public content goes through `commitAndRevalidate([cacheTags.pages], …)` (a hidden page that stays hidden revalidates nothing), body image cleanup after the commit and the revalidation (PGS-007). One visibility module (`lib/visibility.ts`, `isPagePublic`) serves every consumer: the cached reads, the public API, the proxy decision, the footer legal links, the sitemap, the SEO Pages card rows, the SEO rules and the About JSON-LD. The footer is rendered once by the `(site)` layout and by `src/app/global-not-found.tsx` (see "Site footer" above); `/about`, `/privacy`, `/terms` and the 404 are prerendered.
+
+**Pages admin (PGS-030..PGS-037, PGS-050, PGS-051; undrawn, OD-209).** `/admin/pages` (the list in the Education list card look and the Footer card in the Settings card look) and `/admin/pages/[key]` (the page editor in the Edit project look; the Not found page has one Content card and a 50% preview of the 404 row), both uncached owner reads (`readAdminPages`) with their own `loading.tsx`. The admin route table (`ADMIN_PAGE_ROUTES`) lists `/admin/pages/[key]` with its fixed keys (`ADMIN_PAGE_KEYS`), so `/admin/pages/contact` is the admin 404, as any unknown admin path. The editor registers its dirty field count with the unsaved-changes store (`pages:<key>`, `pages:footer`) and guards the browser Back with one extra history entry of the editor while it is dirty (after a save that entry stays, so one Back press stays on the editor). The SEO Pages card (`/admin/seo`) renders the registered page rows with their edit link and their own "In Google" switch (`PUT /api/admin/pages/:key/indexed` with the row's version: at once, put back on failure, the card reloaded on 409); the Home row keeps the site-wide indexing switch with its confirm.
+
+**Integration seams (Pages final review).** (1) Contact: the footer's "Contact", the 404's and About's "Contact me" come only from the contact link provider (`registerContactLink`, PGS-064); `buildFooterView` leaves out a rendered home section with id `contact` (OD-75 (b): the Messages lane's Let's Talk section, `/#contact`) or any section at the provider's own anchor, so the menu lists Contact once, last. The contact lane's provider module must be imported for its side effect in the `(site)` layout, `src/app/global-not-found.tsx` and the `(admin)` layout (the Not found editor's preview calls `getContactHref()` in `admin/(shell)/pages/[key]/page.tsx`), and its read must be cached and tagged, so the footer read (`getFooter`, `cacheLife("days")`) picks up its tag. (2) `ADMIN_PAGE_ROUTES` must gain every other lane's admin routes when they merge (`admin-routes.test.ts` fails until then). (3) A cached read that failed (the contact provider, a section presence provider) is cached as "absent" for the footer's daily life until the next revalidation of one of its tags.
+
+| Route | Access | Feature |
+|---|---|---|
+| Pages `/about`, `/privacy`, `/terms` (404 while not public, proxy decision), the global 404 | public, static | `src/app/(site)`, `src/app/global-not-found.tsx` |
+| `GET /api/pages/:key`, `GET /api/footer` | public (`s-maxage=60`) | `src/features/pages` |
+| `GET /api/admin/pages`, `PUT /footer`, `POST /media/process`, `GET|PUT /:key`, `PUT /:key/indexed` | owner, 256 KB body | `src/features/pages` |
+| `/admin/pages`, `/admin/pages/[key]` (`about`, `privacy`, `terms`, `not_found`) | owner | `src/app/(admin)/admin/(shell)/pages` |
+
+## Blog slice map (2026-12-08 plan)
+
+**Blog (`src/server/db/schema/blog-post.ts`, `src/features/blog`).** Draft/publish/schedule, version and slug-redirect model (the Projects model plus `scheduled`), tag `blog`. **Time-aware visibility:** `lib/visibility.ts` is the one rule set with an injected clock: a post is public when `published`, or `scheduled` with `scheduledAt <= now`, so a scheduled post appears without a write. Every cached public read (`getPublicPosts`, `resolvePostSlug`, and the page reads built on them in `server/home.ts`: `getBlogHome` tagged `blog` + `site-settings` + `profile`, `getBlogListPage`, `getBlogPostView`) sets its `cacheLife` from `blogCacheLife`: `"max"` with no post waiting, else a revalidate of the seconds to the next due time clamped to 60..900 s (expire 1 year, so `/` and `/blog` stay prerendered); the outer page reads inherit it. The admin list promotes due posts to `published` (no revalidation: nothing public changes).
+
+**Pages.** `/` renders `BlogSection` at its layout position (navbar link with it); `/blog` is static: the server passes every public row (capped at 500, dates formatted in the site time zone) to the client island `BlogList` / `BlogFilter`, which filter and page in the browser over `blogListView` (shared with `GET /api/blog`, BLG-022) with `?tag=` (replace) and `?page=` (push) through nuqs; Newer/Older are real links. `/blog/[slug]` is a prerendered shell (`generateStaticParams`) whose post renders per request from the tagged cached read (as Projects); its only own client code is the copy-link island. The cover and row thumbnails use the shared `R2Image` loader. An empty `/blog` answers 200 with the empty state and `noindex`.
+
+**Proxy.** `src/proxy.ts` matches `/blog/:slug` only (not `/blog`, never a 404) and asks `blogRouteDecision` from the narrow entry `src/features/blog/proxy.ts`: a direct read through the shared route-status helper (1 s statement timeout, 1.5 s deadline, fail open) decided by `routeDecisionOf` with the visibility time rule: live public post `pass`; an old slug of a post public now `redirect` (308 `no-store`); unknown, draft or not yet due `missing` (404). The list page's `opengraph-image-<hash>` segment is excluded.
+
+**Editor and preview.** The full-page editor autosaves (one save in flight, debounce, version carried forward, 409 stops autosave and keeps the text, 413 stops with one Try again, offline pauses; Publish/Schedule flush first). `/admin/blog/[id]/preview` renders the draft with the public post components (`PostHeader`, `PostBody`, `ShareRow` and `MorePosts` disabled) under the preview banner, owner-only, uncached, `noindex`.
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/blog?tag=&page=`, `GET /api/blog/:slug` (old slug: 308; unknown, draft, not due: 404 `no-store`) | public | `src/features/blog` |
+| Pages `/blog` (static), `/blog/[slug]` (static shell), `opengraph-image` of both (the post's per request, 404 for a hidden slug) | public | `src/app/(site)/blog` |
+| `/api/admin/blog` (list, create, tags, media), `/:id` (read, delete, draft, publish, schedule, unschedule, discard, unpublish, duplicate) | owner | `src/features/blog` |
+## Testimonials slice map (2026-12-08 plan)
+
+**Testimonials (`src/server/db/schema/testimonials.ts`, `src/features/testimonials`).** One table `testimonials` (quote, name, role, company, initials override, optional photo key and its `-w128|256` variants, `visible`, `position`, per-row `version`) and the single-row `testimonials_order` (the order version). No draft, no slug, no rating: Save publishes (OD-225). One tag `testimonials`; every public surface (the cached `getVisibleTestimonials()`, `GET /api/testimonials`, the home section, the Sections summary, the nav count, the mobile Content row line and the Overview stats and checklist) goes through `lib/visibility.ts` (TST-008); the Overview activity lists saves of hidden testimonials too (owner history, admin only, TST-077). The home section (`TestimonialsSection` / `QuoteCard`, server components, no client island; a `ul` grid of one, two from md and three from lg columns, an odd last card spanning both columns at md) reads `getTestimonialsHome()`, a cached read (tags `testimonials`, `site-settings`) returning the same `testimonialListPayload` as the API, so page and API cannot drift (TST-022). A photo renders through the shared `Avatar` with the logo widths (`widths={LOGO_WIDTHS}`, so the srcset holds only the stored `-w128` and `-w256`). **Not in any menu:** `SECTION_META.testimonials.inNav` is `false` (OD-230), so `navbarSectionsOf` leaves it out of the navbar and the mobile menu (and any later footer menu built from the same list); the `#testimonials` anchor stays. No JSON-LD, no sitemap source, no SEO rule (OD-234). `/` stays static (`scripts/check-prod-routes.mjs`). **No routes:** `/testimonials` and `/testimonials/<anything>` are Next's 404; Testimonials adds no proxy matcher, no route-status read and no `opengraph-image`.
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/testimonials` | public (`s-maxage=60`) | `src/features/testimonials` |
+| `GET|POST /api/admin/testimonials`, `GET|PUT|DELETE /:id`, `PUT /order`, `POST /media/process` | owner, 64 KB body | `src/features/testimonials` |
+## Messages slice map (2026-12-08 plan)
+
+**Messages (`src/server/db/schema/{messages,contact-settings}.ts`, `src/features/messages`).** The `messages` table stores only what the visitor typed (name, email, message), the `source` (`section` or `page`), status, read flag, topic and timestamps: no IP address, user agent, referrer or cookie (OD-247); a Done message is purged after the retention days. The single-row `contact_settings` holds the form switches, topics, quick replies, retention, the reply-time and Book a call fields and the Contact page text and SEO; the contact email stays in `site_settings` and the social links in the published profile (OD-241). **No mail:** the platform sends no email (no provider, no env variable); a reply is written in the owner's own mail app and the inbox is the only notification (OD-244, OD-245).
+
+**Public pipeline (`POST /api/contact`).** Origin must equal the site URL (403 otherwise), JSON only, an 8 KB cap; the per-client budget `contact` (5 per hour, keyed by an HMAC of the address, IPv6 by its /64) is spent before parsing; a filled honeypot (`contact_ref`, `HONEYPOT_FIELD`, read from the raw JSON) answers the normal 201 and stores nothing; a closed form answers 409 `form_closed`; with spam protection on, the signed single-use timing token (`GET /api/contact/token`, at least 3 s and at most 2 h old, its nonce spent once) must verify, else 400 `verification_failed`; only then is the site-wide budget `contactGlobal` (50 per hour) spent, refused as a distinct 429 `site_busy`; a duplicate within 10 minutes answers 201 and stores nothing (OD-246). Visitor text is untrusted: stored and answered as plain strings, rendered as text, never as HTML.
+
+**The form (`LetsTalkForm`, the client island in `LetsTalkContent`).** Three steps with `?step` as nuqs URL state (typed values only in memory, never in the URL or storage); the prerendered Suspense fallback (`LetsTalkFormFallback`) is step 1 disabled without reading the URL, so `/` and `/contact` stay static, with a `<noscript>` notice offering the email. The token is fetched on the first focus, again past 90 minutes and right after any failed send; a send waits until its token is old enough for the server; `verification_failed` is retried once with a fresh token.
+
+**Home section, Contact page and links.** `LetsTalkSection` renders at the layout's `contact` position (`id="contact"`) while the layout shows it and the content has a block (MSG-011); the `contact` section type is `inNav: false`, so the navbar's Contact Me button (to `#contact` on `/` when the section renders, `/contact` elsewhere) is not duplicated by a section link, and the footer lists "Contact" once through the Pages lane's contact link hook (`contactHref()`, registered at integration). `/contact` (static) renders `ContactPage`; `contactRouteDecision` in `src/proxy.ts` answers a real 404 while the page is off or empty and for anything below `/contact`. Every public read is a cached read tagged `contact`, `site-settings`, `profile` (and `homepage-layout` for the link).
+
+| Route | Access | Feature |
+|---|---|---|
+| `GET /api/contact/token`, `POST /api/contact` | public (no-store; origin-checked, 8 KB) | `src/features/messages` |
+| `GET /api/admin/messages`, `GET|PATCH|DELETE /api/admin/messages/:id`, `POST /:id/restore`, `POST /read-all` | owner, 16 KB body | `src/features/messages` |
+| `GET|PUT /api/admin/contact-settings` | owner | `src/features/messages` |
+
 ## Known gaps
+
+- **Blog (2026-12-08):** a scheduled post shows on the cached `/` and `/blog` within the clamped `cacheLife` (60 s minimum) after its time, not to the second. Only the proxy follows the due time at once (a direct read): the post page's `getBlogPostView(slug)` is a cached read that inherits the same ≥ 60 s `cacheLife`, so a "missing" entry cached before the due time (by the share image route or a fail-open request) can last up to about 60 s after it (OD-189); during that window the page answers its notFound() backstop. The post page also loads the shared `R2Image` client loader (already in the layout's chunks). The `/blog` OG card is the generic generated card, not a reproduction of `2095:17397`. Media keys only earlier draft saves dropped are never swept (OD-260). The blog section is added to `src/app/(site)/page.tsx` next to the Tech stack section of `feat/tech-stack` only at integration.
 
 - **Orphaned uploads (Experience).** A photo, logo or share image is uploaded to R2 and processed as soon as it is picked, before the role is saved. If the owner then removes the tile, discards the edits, leaves without saving or the save fails, the uploaded original and its WebP variants stay in the bucket with no row referencing them. Delete (EXP-005) only removes keys a saved draft or published snapshot references. There is no sweep yet; a later cleanup job can list `uploads/` keys older than a day that no profile, role or settings row references and delete them.
 - **Orphaned uploads (Education).** An institution logo is uploaded and processed when it is picked in the sheet (EDU-010), before Save: a logo the owner then removes, replaces before saving, or leaves behind with Cancel, Discard or a failed save stays in the bucket with no row referencing it. A delete whose revalidation fails after the row is gone answers 500 and skips the logo cleanup (EDU-013 runs only after a successful revalidation), so those objects stay too, with no row to retry from. The later sweep (above) must include the `education` reference source.
 - **Orphaned uploads (Tech stack).** A technology logo is uploaded and processed when it is picked in the sheet (TEC-012), before Save: a logo the owner then removes, replaces before saving, or leaves behind with Cancel, Discard or a failed save stays in the bucket with no row referencing it. A technology or group delete whose revalidation fails after the rows are gone answers 500 and skips the logo cleanup (TEC-015 runs only after a successful revalidation), so those objects stay too, with no row to retry from. The later sweep (above) must include the `tech-stack` reference source.
+- **Orphaned uploads (Pages).** A body image of About, Privacy or Terms is uploaded and processed when it is inserted (PGS-007), before Save: an image the owner removes before saving, or leaves behind with Discard or a failed save, stays in the bucket with no row referencing it. The later sweep (above) must include the `pages` reference source.
+- **Admin 404 status (PGS-075, PGS-037).** The signed-in admin 404 (an unknown admin path, `/admin/pages/contact` included) answers HTTP 200 with the admin Empty State; see "Admin 404" above.
+- **Orphaned uploads (Testimonials).** A photo is uploaded and processed when it is picked in the sheet (TST-010), before Save: a photo the owner then removes, replaces before saving, or leaves behind with Cancel, Discard or a failed save stays in the bucket with no row referencing it (as EXP-091). A delete whose revalidation fails after the row is gone answers 500 and skips the photo cleanup (TST-013 runs only after a successful revalidation), so those objects stay too, with no row to retry from. The later sweep (above) must include the `testimonials` reference source.
 - **Editor saves keep local edits (EXP-042, EXP-043).** After a save or a 409 Reload, fields the owner changed while the request was in flight keep the local value and every other field takes the server's (`keepLocalEdits`). Two tabs editing the same field still need the owner to choose (the 409 toast); there is no field-level merge UI.

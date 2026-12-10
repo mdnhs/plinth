@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { registerAdminNavCount } from "@/features/admin-shell";
 import { registerCurrentRoleProvider } from "@/features/profile";
-import { registerSectionSummary } from "@/features/sections";
+import { registerSectionPresence, registerSectionSummary } from "@/features/sections";
 import { registerSeoRule, registerSitemapSource, type SitemapEntry } from "@/features/seo";
 import type { PublicExperience } from "../schemas/experience";
 import { registerExperienceOverview, type ExperienceOverviewDeps } from "./overview";
@@ -47,8 +47,16 @@ export function currentRoleOf(roles: readonly PublicExperience[]): { company: st
 }
 
 /**
- * Plugs Experience into the other slices (EXP-076..EXP-080): sitemap, SEO audit rule, Sections summary, admin nav
- * count, the hero's current role and the admin Overview. Every public read goes through the cached `getPublishedExperience`, so a
+ * The home Experience section renders (PGS-063): a published role is shown on the homepage, the same rule the
+ * timeline uses (`toTimelineRoles`).
+ */
+export function experienceSectionPresent(roles: readonly PublicExperience[]): boolean {
+  return roles.some((role) => role.showOnHomepage);
+}
+
+/**
+ * Plugs Experience into the other slices (EXP-076..EXP-080): sitemap, SEO audit rule, Sections summary and presence, admin
+ * nav count, the hero's current role and the admin Overview. Every public read goes through the cached `getPublishedExperience`, so a
  * cached consumer (the sitemap, the published profile's current company) picks up its `experience` tag and is
  * refreshed when a role is published or removed.
  */
@@ -70,6 +78,10 @@ export function registerExperienceHooks(deps: ExperienceHookDeps = {}): void {
   registerSectionSummary("experience", async () => ({
     text: experienceSummaryText(await readPublished()),
   }));
+  // The home navbar, the footer menu and About list the section only while it renders (PGS-063).
+  registerSectionPresence("experience", async () =>
+    experienceSectionPresent(await readPublished()),
+  );
   registerAdminNavCount("/admin/experience", async () => {
     // Published roles only, like the summary line (OD-117: drafts are not counted by default).
     const roles = await readPublished();

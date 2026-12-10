@@ -132,6 +132,7 @@ Vibrant fills use 400–500; text uses 800.
 | destructive-muted | `#FEE2E2` | Error icon container |
 | destructive-border | `#FECACA` | Border for destructive-subtle, danger zones |
 | destructive-strong | `#B91C1C` | Error text on destructive tints |
+| tint-blue | `#DBEAFE` | Messages inbox Avatar fill (`116:5621`, a literal; OD-256). Dark `#062042` PROPOSED (tokens-extra.md) |
 
 Spacing frames also reference `brand-muted` (`#DCFCE7`) and `brand-border` (`#BBF7D0`).
 
@@ -185,6 +186,7 @@ All Bricolage text uses `font-variation-settings: "opsz" 14, "wdth" 100`.
 | Label/Group | SemiBold | 11 / 16 px | uppercase, +0.66 px tracking |
 | Label/Badge Small | Bold | 11 / 14 px | |
 | Caption | Regular (label says Regular, sample renders Medium) | 12 / auto | |
+| Display/Quote mark | Bold | 44 / 30 px | the Testimonials card quote mark (`125:359`, `text-display-quote`, OD-236); Manrope despite the Display name; read with `get_variable_defs` 2026-12-08 |
 
 **Geist Mono**
 

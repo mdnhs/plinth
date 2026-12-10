@@ -20,6 +20,7 @@ import {
   Mortarboard01Icon,
   CodeIcon,
   NoteEditIcon,
+  Note01Icon,
   InboxIcon,
   Settings01Icon,
   Logout01Icon,
@@ -44,9 +45,12 @@ import {
   Menu01Icon,
   Tick02Icon,
   ArrowLeft01Icon,
+  QuoteDownIcon,
+  Loading03Icon,
 } from "@hugeicons/core-free-icons";
 
-// Names are the Figma "Icons (Hugeicons · stroke-rounded)" set (node 64:919).
+// Names are the Figma "Icons (Hugeicons · stroke-rounded)" set (node 64:919), plus `quote-down` (same library and
+// style) for the undrawn Testimonials sidebar item (OD-231).
 export const icons = {
   "mail-01": Mail01Icon,
   "file-01": File01Icon,
@@ -69,6 +73,7 @@ export const icons = {
   "mortarboard-01": Mortarboard01Icon,
   code: CodeIcon,
   "note-edit": NoteEditIcon,
+  "note-01": Note01Icon,
   inbox: InboxIcon,
   "settings-01": Settings01Icon,
   "logout-01": Logout01Icon,
@@ -93,6 +98,9 @@ export const icons = {
   "menu-01": Menu01Icon,
   "tick-02": Tick02Icon,
   "arrow-left-01": ArrowLeft01Icon,
+  "quote-down": QuoteDownIcon,
+  // The Let's Talk sending state (`60:391`, MSG-073).
+  "loading-03": Loading03Icon,
 } as const;
 
 export type IconName = keyof typeof icons;

@@ -1,8 +1,12 @@
 import { toPlainText } from "../../shared/lib/rich-text/plain-text";
 import { RICH_TEXT_MAX_CHARS } from "../../shared/lib/rich-text/schema";
 import type { Db } from "./client";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
+import type { RichTextBlock, RichTextDoc } from "../../shared/lib/rich-text/types";
 import {
+  blogPost,
+  type BlogPostSnapshotRow,
+  contactSettings,
   education,
   experience,
   type ExperienceGalleryItemRow,
@@ -12,9 +16,12 @@ import {
   homepageLayout,
   project,
   type ProjectSnapshotRow,
+  sitePages,
+  siteSettings,
   techStackGroups,
   techStackSettings,
   technologies,
+  testimonials,
 } from "./schema";
 
 /**
@@ -48,7 +55,12 @@ export const SAMPLE_PROFILE: ProfileSnapshotRow = {
   showStatusBadge: true,
   openToWork: false,
   socialLinks: [
-    { id: "social-github", platform: "github", url: "https://github.com/alexrivera", enabled: true },
+    {
+      id: "social-github",
+      platform: "github",
+      url: "https://github.com/alexrivera",
+      enabled: true,
+    },
     {
       id: "social-linkedin",
       platform: "linkedin",
@@ -109,7 +121,11 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
       ],
     },
     skills: ["Next.js", "TypeScript", "React", "Design systems"],
-    gallery: [samplePhoto(1, "Checkout redesign"), samplePhoto(2, "Search results"), samplePhoto(3, "")],
+    gallery: [
+      samplePhoto(1, "Checkout redesign"),
+      samplePhoto(2, "Search results"),
+      samplePhoto(3, ""),
+    ],
     metaTitle: "",
     metaDescription: "",
     ogImageKey: null,
@@ -127,10 +143,13 @@ export const SAMPLE_EXPERIENCE: ExperienceSnapshotRow[] = [
     isCurrent: false,
     logoKey: null,
     logoVariants: [],
-    summary: "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
+    summary:
+      "Built the merchant dashboard and the storefront theme engine for a commerce platform.",
     details: {
       type: "doc",
-      content: [paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores.")],
+      content: [
+        paragraph("Shipped the merchant dashboard and a theme engine used by 2,000 stores."),
+      ],
     },
     skills: ["React", "Redux", "Node.js"],
     gallery: [samplePhoto(4, "Merchant dashboard"), samplePhoto(5, "Theme editor")],
@@ -327,6 +346,418 @@ export const SAMPLE_TECH_STACK_SECTION = {
   intro: "Tools and technologies I use to design, build and ship products.",
 } as const;
 
+type SampleDoc = NonNullable<typeof sitePages.$inferInsert.body>;
+const h2 = (text: string) => ({
+  type: "heading" as const,
+  attrs: { level: 2 as const },
+  content: [{ type: "text" as const, text }],
+});
+const p = (text: string) => ({
+  type: "paragraph" as const,
+  content: [{ type: "text" as const, text }],
+});
+const ul = (...items: string[]) => ({
+  type: "bulletList" as const,
+  content: items.map((text) => ({ type: "listItem" as const, content: [p(text)] })),
+});
+
+/** The drawn date of the legal pages' "Last updated · Nov 24, 2026" (`2022:2072`, PGS-003). */
+export const SAMPLE_PAGES_UPDATED_AT = "2026-11-24T12:00:00.000Z";
+
+/**
+ * The sample About, Privacy Policy and Terms pages (PGS-003, OD-213), as drawn (`2022:1757` / `2022:1770`,
+ * `2022:2072` / `2022:2085`, `2022:2154` / `2022:2167`): visible, About with all three sections on, Privacy hidden
+ * from Google (the SEO row `2089:16736`). No `not_found` row and no footer row: both read as their defaults.
+ */
+export const SAMPLE_PAGES: {
+  key: "about" | "privacy" | "terms";
+  title: string;
+  intro: string;
+  body: SampleDoc;
+  indexed: boolean;
+}[] = [
+  {
+    key: "about",
+    title: "About",
+    intro:
+      "Software engineer in Lisbon building fast, accessible products for travel and commerce.",
+    body: {
+      type: "doc",
+      content: [
+        h2("Hi, I’m Alex"),
+        p(
+          "I’ve spent the last four years turning messy product ideas into calm, fast interfaces — airline booking flows, OTA platforms, editors and commerce dashboards. I care about the details users feel: speed, clarity and accessibility.",
+        ),
+        p(
+          "Outside work I write about frontend architecture, design systems and the tools that make engineering teams faster.",
+        ),
+      ],
+    },
+    indexed: true,
+  },
+  {
+    key: "privacy",
+    title: "Privacy Policy",
+    intro: "How this site handles your information.",
+    body: {
+      type: "doc",
+      content: [
+        h2("What this page covers"),
+        p(
+          "Placeholder text — replace it with your own policy before publishing. This is not legal advice.",
+        ),
+        h2("Information I collect"),
+        ul(
+          "Messages you send through the contact form (name, email, message)",
+          "Anonymous usage analytics (pages visited, device type)",
+          "No cookies for advertising",
+        ),
+        h2("How it’s used"),
+        p(
+          "Your message is only used to reply to you. Analytics help me understand which pages are useful. Nothing is sold or shared with third parties.",
+        ),
+        h2("Your choices"),
+        p("Email hello@alexrivera.dev to see, correct or delete anything you’ve sent."),
+      ],
+    },
+    indexed: false,
+  },
+  {
+    key: "terms",
+    title: "Terms",
+    intro: "The rules for using this site and its content.",
+    body: {
+      type: "doc",
+      content: [
+        h2("About these terms"),
+        p(
+          "Placeholder text — replace it with your own terms before publishing. This is not legal advice.",
+        ),
+        h2("Using this site"),
+        ul(
+          "Content is for personal, non-commercial reading",
+          "Code snippets in blog posts may be reused with credit",
+          "Don’t attempt to break or overload the site",
+        ),
+        h2("Work & projects"),
+        p(
+          "Project screenshots belong to their respective clients and are shown with permission. Freelance work is covered by a separate agreement.",
+        ),
+        h2("Changes"),
+        p("These terms may change; the date at the top shows the latest version."),
+      ],
+    },
+    indexed: true,
+  },
+];
+
+/**
+ * Word-like segments with the fixed "en" locale, as the blog counts words (BLG-011). A copy, because server code may
+ * not import a feature's internals; `blog-sample.test.ts` checks the sample reading times with the feature's own
+ * `countWords`, so the two cannot drift unnoticed.
+ */
+function countWords(text: string): number {
+  let words = 0;
+  for (const segment of new Intl.Segmenter("en", { granularity: "word" }).segment(text))
+    if (segment.isWordLike) words += 1;
+  return words;
+}
+
+/** Filler sentences of the sample post bodies: plain words only, so every counter agrees on their length. */
+const SAMPLE_BODY_SENTENCES = [
+  "A small decision made early tends to shape every screen that follows it.",
+  "We wrote the rule down first and only then changed the code to match it.",
+  "Measuring before and after kept the discussion honest and short.",
+  "Each step shipped on its own so the team could stop at any point without breaking the product.",
+  "The hardest part was naming things in a way that both designers and engineers could read.",
+  "Reviews got faster once the patterns were written next to the components that used them.",
+  "We kept a short list of the trade offs we accepted and why we accepted them.",
+  "Users never saw the refactor; they only noticed that pages felt quicker and more consistent.",
+];
+
+/**
+ * A sample body of exactly `words` words (BLG-011: the drawn reading time follows from the word count, never from an
+ * override): the given opening blocks, then paragraphs of filler sentences, the last one cut to the exact count.
+ */
+function sampleBody(words: number, opening: RichTextBlock[] = []): RichTextDoc {
+  const blocks: RichTextBlock[] = [...opening];
+  let count = countWords(toPlainText({ type: "doc", content: blocks }, 100_000));
+  let sentence = 0;
+  while (count < words) {
+    const paragraph: string[] = [];
+    for (let i = 0; i < 4 && count < words; i += 1) {
+      const next = SAMPLE_BODY_SENTENCES[sentence % SAMPLE_BODY_SENTENCES.length]!;
+      sentence += 1;
+      const room = words - count;
+      const tokens = next.split(" ");
+      const taken = tokens.slice(0, room).join(" ");
+      paragraph.push(tokens.length > room ? `${taken}.` : taken);
+      count += Math.min(room, tokens.length);
+    }
+    blocks.push({ type: "paragraph", content: [{ type: "text", text: paragraph.join(" ") }] });
+  }
+  return { type: "doc", content: blocks };
+}
+
+/** The drawn article of the post page (`63:853`): heading, paragraph, list and blockquote. */
+const SAMPLE_DRAWN_ARTICLE: RichTextBlock[] = [
+  { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Why tokens first" }] },
+  {
+    type: "paragraph",
+    content: [
+      {
+        type: "text",
+        text: "Sample article text: the CMS content renders here using the rich text styles \u2014 paragraphs in Body/Default, headings in Bricolage, lists, quotes and code blocks exactly as in the style guide.",
+      },
+    ],
+  },
+  {
+    type: "bulletList",
+    content: [
+      "Start with colour, radius and spacing tokens",
+      "Build variants on top of the tokens",
+      "Document usage next to the component",
+    ].map((text) => ({
+      type: "listItem" as const,
+      content: [{ type: "paragraph" as const, content: [{ type: "text" as const, text }] }],
+    })),
+  },
+  {
+    type: "blockquote",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          {
+            type: "text",
+            text: "Consistency is a feature your users feel before they can name it.",
+          },
+        ],
+      },
+    ],
+  },
+];
+
+function samplePost(
+  values: Pick<BlogPostSnapshotRow, "slug" | "title" | "excerpt" | "tags" | "body"> &
+    Partial<BlogPostSnapshotRow>,
+): BlogPostSnapshotRow {
+  return {
+    coverKey: null,
+    coverVariants: [],
+    coverAlt: "",
+    pinned: false,
+    showOnHomepage: true,
+    metaTitle: "",
+    metaDescription: "",
+    ogImageKey: null,
+    publishDate: null,
+    ...values,
+  };
+}
+
+/** Words of a drawn reading time: the middle of its minute (6 min = 1,001..1,200 words, BLG-011). */
+const wordsFor = (minutes: number) => minutes * 200 - 100;
+
+/**
+ * SAMPLE blog posts (BLG-002): the six rows of the drawn `/blog` list (`63:962`) with their dates and reading times,
+ * tags covering the four drawn chips (most used first: Design Systems, AI & Agents, Performance, Next.js; the first
+ * tag is the post's topic, OD-188), the first post pinned with the drawn article (`63:853`). `publishedAt` is noon
+ * UTC of the drawn date. Never seeded in production.
+ */
+export const SAMPLE_BLOG_POSTS: (BlogPostSnapshotRow & { publishedAt: string; minutes: number })[] =
+  [
+    {
+      ...samplePost({
+        slug: "building-a-design-system-with-shadcn-ui-and-tailwind",
+        title: "Building a design system with shadcn/ui and Tailwind",
+        excerpt:
+          "Tokens, variants, and the small decisions that keep a component library consistent as it grows.",
+        tags: ["Design Systems"],
+        body: sampleBody(wordsFor(6), SAMPLE_DRAWN_ARTICLE),
+        pinned: true,
+        ...sampleCover(201),
+      }),
+      publishedAt: "2026-11-12T12:00:00.000Z",
+      minutes: 6,
+    },
+    {
+      ...samplePost({
+        slug: "automating-frontend-work-with-claude-code-and-mcp",
+        title: "Automating frontend work with Claude Code and MCP",
+        excerpt:
+          "How coding agents, tool calling, and MCP servers fit into a day-to-day frontend workflow.",
+        tags: ["AI & Agents"],
+        body: sampleBody(wordsFor(8)),
+        ...sampleCover(202),
+      }),
+      publishedAt: "2026-10-28T12:00:00.000Z",
+      minutes: 8,
+    },
+    {
+      ...samplePost({
+        slug: "cutting-initial-page-load-by-30-in-a-next-js-app",
+        title: "Cutting initial page load by 30% in a Next.js app",
+        excerpt: "What we measured, what we changed, and which fixes actually moved the numbers.",
+        tags: ["Performance", "Next.js"],
+        body: sampleBody(wordsFor(5)),
+        ...sampleCover(203),
+      }),
+      publishedAt: "2026-09-15T12:00:00.000Z",
+      minutes: 5,
+    },
+    {
+      ...samplePost({
+        slug: "role-based-access-control-in-a-b2b-booking-platform",
+        title: "Role-based access control in a B2B booking platform",
+        excerpt: "Modelling roles and permissions so the UI and the API agree on who can do what.",
+        tags: ["Design Systems"],
+        body: sampleBody(wordsFor(7)),
+        ...sampleCover(204),
+      }),
+      publishedAt: "2026-08-20T12:00:00.000Z",
+      minutes: 7,
+    },
+    {
+      ...samplePost({
+        slug: "migrating-a-legacy-codebase-to-typescript-one-module-at-a-time",
+        title: "Migrating a legacy codebase to TypeScript, one module at a time",
+        excerpt:
+          "A pragmatic order of operations that kept the team shipping during the migration.",
+        tags: ["Design Systems", "AI & Agents"],
+        body: sampleBody(wordsFor(4)),
+        ...sampleCover(205),
+      }),
+      publishedAt: "2026-07-09T12:00:00.000Z",
+      minutes: 4,
+    },
+    {
+      ...samplePost({
+        slug: "building-an-image-editor-plugin-with-konva",
+        title: "Building an image editor plugin with Konva",
+        excerpt:
+          "Canvas rendering, export pipelines, and keeping large images smooth in the browser.",
+        tags: ["Performance"],
+        body: sampleBody(wordsFor(6)),
+        ...sampleCover(206),
+      }),
+      publishedAt: "2026-06-18T12:00:00.000Z",
+      minutes: 6,
+    },
+  ];
+
+/**
+ * The sample never-published draft (BLG-002, the admin draft row `98:3289`): no excerpt, a 2 min body, the drawn
+ * tags and the drawn (edited) slug (OD-195), last edited 3 hours before the seed ran.
+ */
+export const SAMPLE_BLOG_DRAFT: BlogPostSnapshotRow & { minutes: number } = {
+  ...samplePost({
+    slug: "zustand-vs-redux-booking-flow",
+    title: "Zustand vs Redux for a booking flow",
+    excerpt: "",
+    tags: ["State management", "React"],
+    body: sampleBody(wordsFor(2)),
+  }),
+  minutes: 2,
+};
+
+/** The sample intros of the blog section (OD-206): the home header (`54:3746`) and the `/blog` lead (`63:947`). */
+export const SAMPLE_BLOG_SECTION = {
+  intro: "Notes on frontend architecture, tooling and performance.",
+  listIntro: "Notes on frontend architecture, design systems, and AI-assisted development.",
+} as const;
+
+/**
+ * The sample testimonials (TST-002, OD-238): three fictional people with the quotes, roles and companies drawn on the
+ * 1920 home (`125:360`, `125:370`, `125:380`), whose names derive the drawn initials HS, PD and PO (no override), all
+ * shown, no photos. No real person is named.
+ */
+export const SAMPLE_TESTIMONIALS: Omit<
+  typeof testimonials.$inferInsert,
+  "id" | "position" | "version"
+>[] = [
+  {
+    quote:
+      "Alex turned a messy booking flow into something our whole team could reason about. Reviews got faster and bugs got rarer.",
+    authorName: "Hana Sato",
+    authorRole: "Engineering Lead",
+    company: "Halcyon",
+    initials: "",
+    avatarKey: null,
+    avatarVariants: [],
+    visible: true,
+  },
+  {
+    quote:
+      "He cares about the details users never notice until they’re missing — keyboard support, loading states, empty states.",
+    authorName: "Priya Desai",
+    authorRole: "Product Designer",
+    company: "Kestrel Labs",
+    initials: "",
+    avatarKey: null,
+    avatarVariants: [],
+    visible: true,
+  },
+  {
+    quote:
+      "Reliable, clear in code review, and quick to pick up new tools. Our design system adoption doubled after his rework.",
+    authorName: "Pablo Ortiz",
+    authorRole: "Product Owner",
+    company: "Basketly",
+    initials: "",
+    avatarKey: null,
+    avatarVariants: [],
+    visible: true,
+  },
+];
+
+/** The sample title and intro of the home Testimonials section (TST-002, TST-060, OD-104), as drawn (`125:345`). */
+export const SAMPLE_TESTIMONIALS_SECTION = {
+  title: "Testimonials",
+  intro: "What teammates and clients say about working with me.",
+} as const;
+
+/** The sample contact email (MSG-002, OD-241), as drawn in the Direct inbox (`36:238`); stored in site settings. */
+export const SAMPLE_CONTACT_EMAIL = "hello@alexrivera.dev";
+
+/** The sample "Good to know" body of the Contact page, as drawn (`2022:1629`). */
+const SAMPLE_CONTACT_PAGE_BODY: RichTextDoc = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Good to know" }] },
+    {
+      type: "bulletList",
+      content: [
+        "Open to full-time roles and freelance projects",
+        "Based in Lisbon (WET), happy to overlap with US and EU hours",
+        "Most freelance projects run 4–12 weeks",
+      ].map((text) => ({ type: "listItem" as const, content: [paragraph(text)] })),
+    },
+  ],
+};
+
+/**
+ * The sample contact settings (MSG-002, OD-241): the drawn Let's Talk availability line and Book a call link
+ * (`125:1297`, a `.test` URL), the drawn topics and quick replies (`99:3684`, `95:2307`) and the drawn Contact page
+ * (`2022:1616`, `2022:1627`). Everything else keeps the defaults.
+ */
+export const SAMPLE_CONTACT_SETTINGS = {
+  replyTimeLabel: "Usually replies within 24 hours",
+  bookCallLabel: "Book a 15-min call",
+  bookCallUrl: "https://cal.example.test/alex/15min",
+  topics: ["Job", "Freelance", "Collaboration", "Speaking", "Just saying hi"],
+  quickReplies: ["Thanks, will reply soon", "Let’s schedule a call"],
+  pageTitle: "Let’s talk",
+  pageIntro: "Tell me about your project, role or idea. I usually reply within 24 hours.",
+  pageBody: SAMPLE_CONTACT_PAGE_BODY,
+} as const;
+
+/** The sample title and intro of the home Let's Talk section (MSG-070, OD-104), as drawn (`55:335`). */
+export const SAMPLE_CONTACT_SECTION = {
+  title: "Let's Talk",
+  intro: "Have a role or project in mind? I usually reply within 24 hours.",
+} as const;
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -416,22 +847,189 @@ async function seedSampleTechStack(db: Db): Promise<void> {
 }
 
 /**
- * Gives the layout's `stack` entry the sample title and intro (TEC-060) when it has neither, so an owner-set or
- * test-set title is never overwritten. Idempotent; does nothing without a layout row (the default seed creates it).
+ * Inserts the sample contact settings row when there is none and sets the sample contact email when none is set (the
+ * layout's `contact` entry gets its sample title and intro in `seedSampleSections`). Idempotent: an owner-set or
+ * test-set value is never overwritten. A database without the contact settings table is skipped with a warning.
  */
-async function seedSampleTechStackSection(db: Db): Promise<void> {
+async function seedSampleContact(db: Db): Promise<void> {
+  try {
+    await db.select({ id: contactSettings.id }).from(contactSettings).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample contact skipped: the contact settings table is missing (run the migrations)",
+    );
+    return;
+  }
+  const { pageBody, topics, quickReplies, ...rest } = SAMPLE_CONTACT_SETTINGS;
+  const now = new Date();
+  await db
+    .insert(contactSettings)
+    .values({
+      id: 1,
+      ...rest,
+      topics: [...topics],
+      quickReplies: [...quickReplies],
+      pageBody: structuredClone(pageBody),
+      pageBodyText: toPlainText(pageBody, RICH_TEXT_MAX_CHARS),
+      pageContentUpdatedAt: now,
+      version: 1,
+    })
+    .onConflictDoNothing();
+  await db
+    .update(siteSettings)
+    .set({ contactEmail: SAMPLE_CONTACT_EMAIL })
+    .where(and(eq(siteSettings.id, 1), isNull(siteSettings.contactEmail)));
+}
+
+/** The sample title and intro each layout entry gets (TEC-060, TST-060, MSG-070), by section type. */
+const SAMPLE_SECTION_TEXTS = {
+  stack: SAMPLE_TECH_STACK_SECTION,
+  testimonials: SAMPLE_TESTIMONIALS_SECTION,
+  contact: SAMPLE_CONTACT_SECTION,
+} as const;
+
+/**
+ * Inserts the sample posts (published, the first pinned) and the sample draft into an empty `blog_post` table.
+ * Idempotent. A database without migration `0014` is skipped with a warning, so the rest of the sample seed still
+ * runs.
+ */
+async function seedSampleBlog(db: Db): Promise<void> {
+  let existing: { id: string }[];
+  try {
+    existing = await db.select({ id: blogPost.id }).from(blogPost).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn("sample blog skipped: the blog_post table is missing (run the migrations)");
+    return;
+  }
+  if (existing.length > 0) return;
+  const stats = (body: RichTextDoc) => {
+    const bodyText = toPlainText(body, 100_000);
+    return { bodyText, wordCount: countWords(bodyText) };
+  };
+  /** The snapshot alone: no sample-only fields. */
+  const snapshotOf = (value: BlogPostSnapshotRow & { minutes: number; publishedAt?: string }) => {
+    const copy: Partial<typeof value> = structuredClone(value);
+    delete copy.minutes;
+    delete copy.publishedAt;
+    return copy as BlogPostSnapshotRow;
+  };
+  const draft = snapshotOf(SAMPLE_BLOG_DRAFT);
+  await db.insert(blogPost).values([
+    ...SAMPLE_BLOG_POSTS.map((sample) => {
+      const post: Partial<BlogPostSnapshotRow> = snapshotOf(sample);
+      delete post.publishDate;
+      return {
+        ...(post as Omit<BlogPostSnapshotRow, "publishDate">),
+        ...stats(sample.body),
+        status: "published" as const,
+        publishedAt: new Date(sample.publishedAt),
+        firstPublishedAt: new Date(sample.publishedAt),
+      };
+    }),
+    {
+      slug: draft.slug,
+      status: "draft" as const,
+      body: { type: "doc" as const, content: [{ type: "paragraph" as const }] },
+      draft: { ...draft, wordCount: stats(draft.body).wordCount },
+      draftUpdatedAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+    },
+  ]);
+}
+
+/**
+ * Gives the layout's `stack`, `testimonials` and `contact` entries their sample title and intro when an entry has
+ * neither (TEC-060, TST-060, MSG-070) and its `blog` entry the sample intro and `/blog` lead when it has neither (OD-206), so an
+ * owner-set or test-set value is never overwritten. A layout stored before the `testimonials` or `contact` type
+ * existed gets the entry appended (visible, last), as the layout read does (TST-026, MSG-041). One layout write (the version moves by one at
+ * most). Idempotent; does nothing without a layout row (the default seed creates it).
+ */
+async function seedSampleSections(db: Db): Promise<void> {
   const [layout] = await db.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
-  const entry = layout?.sections.find((section) => section.type === "stack");
-  if (!layout || !entry || entry.title !== undefined || entry.intro !== undefined) return;
+  if (!layout) return;
+  type Entry = (typeof layout.sections)[number];
+  // Types a layout stored before their slice lacks, appended visible in type order (TST-026, MSG-041).
+  const missing = (["testimonials", "contact"] as const).filter(
+    (type) => !layout.sections.some((section) => section.type === type),
+  );
+  const sections: Entry[] = [
+    ...layout.sections,
+    ...missing.map((type) => ({ type, visible: true })),
+  ];
+  const sampleText = (section: Entry) => {
+    if (section.type === "blog") {
+      return section.intro === undefined && section.listIntro === undefined
+        ? SAMPLE_BLOG_SECTION
+        : null;
+    }
+    return section.type in SAMPLE_SECTION_TEXTS &&
+      section.title === undefined &&
+      section.intro === undefined
+      ? SAMPLE_SECTION_TEXTS[section.type as keyof typeof SAMPLE_SECTION_TEXTS]
+      : null;
+  };
+  if (!sections.some(sampleText)) return;
   await db
     .update(homepageLayout)
     .set({
-      sections: layout.sections.map((section) =>
-        section.type === "stack" ? { ...section, ...SAMPLE_TECH_STACK_SECTION } : section,
-      ),
+      sections: sections.map((section) => ({ ...section, ...sampleText(section) })),
       version: layout.version + 1,
     })
     .where(and(eq(homepageLayout.id, 1), eq(homepageLayout.version, layout.version)));
+}
+
+/**
+ * Inserts the sample testimonials into an empty `testimonials` table, in order. Idempotent. A database without the
+ * testimonials migration is skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSampleTestimonials(db: Db): Promise<void> {
+  let existing: { id: string }[];
+  try {
+    existing = await db.select({ id: testimonials.id }).from(testimonials).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample testimonials skipped: the testimonials table is missing (run the migrations)",
+    );
+    return;
+  }
+  if (existing.length > 0) return;
+  await db
+    .insert(testimonials)
+    .values(SAMPLE_TESTIMONIALS.map((item, position) => ({ ...structuredClone(item), position })));
+}
+
+/**
+ * Inserts the sample pages (PGS-003) as visible rows with version 1, each only when that page has no row, so an
+ * owner-written or test-written page is never overwritten. Idempotent. A database without the Pages migration is
+ * skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSamplePages(db: Db): Promise<void> {
+  try {
+    await db.select({ key: sitePages.key }).from(sitePages).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn("sample pages skipped: the site_pages table is missing (run the migrations)");
+    return;
+  }
+  const updatedAt = new Date(SAMPLE_PAGES_UPDATED_AT);
+  await db
+    .insert(sitePages)
+    .values(
+      SAMPLE_PAGES.map((page) => ({
+        ...structuredClone(page),
+        bodyText: toPlainText(page.body, RICH_TEXT_MAX_CHARS),
+        visible: true,
+        options:
+          page.key === "about"
+            ? { showExperience: true, showEducation: true, showStack: true }
+            : null,
+        contentUpdatedAt: updatedAt,
+        version: 1,
+      })),
+    )
+    .onConflictDoNothing();
 }
 
 /** Inserts the sample profile as a published row (`id = 1`) when no profile exists yet. Idempotent. */
@@ -460,7 +1058,16 @@ export async function seedSample(db: Db): Promise<void> {
   await seedSampleEducation(db);
   // Last, so a database without the tech stack tables still gets everything else.
   await seedSampleTechStack(db);
-  await seedSampleTechStackSection(db);
+  // After the tech stack, so a database without the blog tables still gets everything else.
+  await seedSampleBlog(db);
+  // After the blog, so a database without the testimonials table still gets everything else.
+  await seedSampleTestimonials(db);
+  // Before the section texts; a database without the contact settings table still gets everything else.
+  await seedSampleContact(db);
+  // The sample Tech stack, Testimonials, Let's Talk and Blog section titles and intros on the homepage layout.
+  await seedSampleSections(db);
+  // Last, so a database without the Pages tables still gets everything else.
+  await seedSamplePages(db);
 }
 
 async function seedSampleExperience(db: Db): Promise<void> {

@@ -170,13 +170,16 @@ test("[PRJ-075] after a published rename or a case study turned off, the share i
   await publish(idOf("skyvoya"), { slug: "skyvoya-air", name: "Skyvoya Air" });
   await publish(idOf("tripwell"), { showCaseStudy: false });
 
-  expect(await status(og), "old slug").toBe(404);
-  const renamed = await page.request.get(ogOf("skyvoya-air"));
-  expect(renamed.status(), "new slug").toBe(200);
-  expect(renamed.headers()["content-type"]).toBe("image/png");
-  // The generated card now carries the new name, not the cached old card.
-  expect(Buffer.compare(await renamed.body(), oldBytes)).not.toBe(0);
-  expect(await status(ogOf("tripwell")), "case study off").toBe(404);
+  // A revalidated route may serve the stale copy once while it regenerates (integration: heavier pages): poll.
+  await expect(async () => {
+    expect(await status(og), "old slug").toBe(404);
+    const renamed = await page.request.get(ogOf("skyvoya-air"));
+    expect(renamed.status(), "new slug").toBe(200);
+    expect(renamed.headers()["content-type"]).toBe("image/png");
+    // The generated card now carries the new name, not the cached old card.
+    expect(Buffer.compare(await renamed.body(), oldBytes)).not.toBe(0);
+    expect(await status(ogOf("tripwell")), "case study off").toBe(404);
+  }).toPass({ timeout: 30_000 });
 });
 
 test("[PRJ-076] a detail page renders one CreativeWork with the project fields and the profile Person", async ({
@@ -221,11 +224,14 @@ test("[PRJ-077] the sitemap lists /projects and every public detail URL, and dro
   await db.update(project).set({ status: "draft" }).where(eq(project.slug, "canvasly"));
   await db.update(project).set({ showOnHomepage: false });
   await revalidateProjects(api);
-  sitemap = await (await request.get(`${prodOrigin}/sitemap.xml`)).text();
-  expect(sitemap).not.toContain(`<loc>${prodOrigin}/projects</loc>`);
-  expect(sitemap).not.toContain("/projects/tripwell");
-  expect(sitemap).not.toContain("/projects/canvasly");
-  expect(sitemap).toContain(`<loc>${prodOrigin}/projects/skyvoya</loc>`);
+  // A revalidated route may serve the stale copy once while it regenerates (integration: heavier pages): poll.
+  await expect(async () => {
+    sitemap = await (await request.get(`${prodOrigin}/sitemap.xml`)).text();
+    expect(sitemap).not.toContain(`<loc>${prodOrigin}/projects</loc>`);
+    expect(sitemap).not.toContain("/projects/tripwell");
+    expect(sitemap).not.toContain("/projects/canvasly");
+    expect(sitemap).toContain(`<loc>${prodOrigin}/projects/skyvoya</loc>`);
+  }).toPass({ timeout: 30_000 });
 });
 
 test("[PRJ-078] the admin SEO page reports the project pages without a meta description as an error", async ({
@@ -269,10 +275,15 @@ test("[PRJ-080] the hero shows 'featured case studies' for featured public case 
     .set({ featured: true, showCaseStudy: false })
     .where(eq(project.slug, "canvasly"));
   await revalidateProjects(api);
-  await open(page, `${prodOrigin}/`);
-  await expect(stat().locator("dd")).toHaveText("2");
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: heavier page): poll.
+  await expect(async () => {
+    await open(page, `${prodOrigin}/`);
+    await expect(stat().locator("dd")).toHaveText("2", { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await db.update(project).set({ featured: false });
   await revalidateProjects(api);
-  await open(page, `${prodOrigin}/`);
-  await expect(stat()).toHaveCount(0);
+  await expect(async () => {
+    await open(page, `${prodOrigin}/`);
+    await expect(stat()).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });

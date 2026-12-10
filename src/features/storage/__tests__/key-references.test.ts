@@ -13,13 +13,26 @@ afterEach(() => {
   for (const name of REQUIRED_UPLOAD_KEY_SOURCES) registerUploadKeyReferenceSource(name, null);
 });
 
-function registerAll(overrides: Partial<Record<string, (db: Db, key: string) => Promise<boolean>>> = {}) {
-  for (const name of REQUIRED_UPLOAD_KEY_SOURCES) registerUploadKeyReferenceSource(name, overrides[name] ?? no);
+function registerAll(
+  overrides: Partial<Record<string, (db: Db, key: string) => Promise<boolean>>> = {},
+) {
+  for (const name of REQUIRED_UPLOAD_KEY_SOURCES)
+    registerUploadKeyReferenceSource(name, overrides[name] ?? no);
 }
 
 describe("upload key reference registry", () => {
   it("[EXP-005] a key is free only when every required source answers no", async () => {
-    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual(["education", "experience", "profile", "projects", "site-settings", "tech-stack"]);
+    expect([...REQUIRED_UPLOAD_KEY_SOURCES].sort()).toEqual([
+      "blog",
+      "education",
+      "experience",
+      "pages",
+      "profile",
+      "projects",
+      "site-settings",
+      "tech-stack",
+      "testimonials",
+    ]);
     registerAll();
     expect(await isUploadKeyReferencedAnywhere(db, "k")).toBe(false);
     registerAll({ experience: async (_db, key) => key === "k" });
@@ -48,6 +61,17 @@ describe("upload key reference registry", () => {
     expect(await isUploadKeyReferencedAnywhere(db, "other")).toBe(false);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     registerUploadKeyReferenceSource("projects", null);
+    expect(await isUploadKeyReferencedAnywhere(db, "other")).toBe(true);
+    log.mockRestore();
+  });
+
+  it("[PGS-007] the pages source is required: a key a page body holds, or a missing pages source, is never free", async () => {
+    expect(REQUIRED_UPLOAD_KEY_SOURCES).toContain("pages");
+    registerAll({ pages: async (_db, key) => key === "body-image" });
+    expect(await isUploadKeyReferencedAnywhere(db, "body-image")).toBe(true);
+    expect(await isUploadKeyReferencedAnywhere(db, "other")).toBe(false);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    registerUploadKeyReferenceSource("pages", null);
     expect(await isUploadKeyReferencedAnywhere(db, "other")).toBe(true);
     log.mockRestore();
   });

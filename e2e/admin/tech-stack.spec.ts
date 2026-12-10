@@ -1053,16 +1053,28 @@ test("[TEC-035] tile reorder by Alt+arrows: the focus stays on the moved tile, r
     "shadcn/ui",
   ]);
   // The ends are refused and said (again on a repeated press).
-  await tile(page, "Next.js").focus();
-  await page.keyboard.press("Alt+ArrowLeft");
-  await expect(tileLive(page, "Frontend")).toHaveText(
-    "Next.js is already first, position 1 of 5 in Frontend.",
-  );
-  await tile(page, "shadcn/ui").focus();
-  await page.keyboard.press("Alt+ArrowRight");
-  await expect(tileLive(page, "Frontend")).toHaveText(
-    "shadcn/ui is already last, position 5 of 5 in Frontend.",
-  );
+  // A refused press is a no-op, so it is pressed again until the live region says so (a late answer of the moves
+  // above can still overwrite the region once). The saves above must be settled first, and the press only goes out
+  // while the end tile holds the focus, so a late focus restore can never move another tile.
+  await page.waitForLoadState("networkidle");
+  await expect(async () => {
+    await tile(page, "Next.js").focus();
+    await expect(tile(page, "Next.js")).toBeFocused({ timeout: 1_000 });
+    await page.keyboard.press("Alt+ArrowLeft");
+    await expect(tileLive(page, "Frontend")).toHaveText(
+      "Next.js is already first, position 1 of 5 in Frontend.",
+      { timeout: 1_000 },
+    );
+  }).toPass({ timeout: 15_000 });
+  await expect(async () => {
+    await tile(page, "shadcn/ui").focus();
+    await expect(tile(page, "shadcn/ui")).toBeFocused({ timeout: 1_000 });
+    await page.keyboard.press("Alt+ArrowRight");
+    await expect(tileLive(page, "Frontend")).toHaveText(
+      /^shadcn\/ui is already last, position 5 of 5 in Frontend\.​?$/,
+      { timeout: 1_000 },
+    );
+  }).toPass({ timeout: 15_000 });
   await page.keyboard.press("Alt+ArrowDown");
   await expect(tileLive(page, "Frontend")).toHaveText(
     /^shadcn\/ui is already last, position 5 of 5 in Frontend\.​?$/,

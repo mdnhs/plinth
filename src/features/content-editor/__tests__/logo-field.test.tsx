@@ -135,4 +135,71 @@ describe("LogoTile", () => {
     expect(logoVariantKey("a.webp", [], 96)).toBe("a.webp");
     expect(logoVariantKey(null, variants, 96)).toBeNull();
   });
+
+  it("[TST-035] the circle shape rounds the tile fully and cover-crops the photo; square stays the default", () => {
+    const photo = "https://media.example/uploads/p-w256.webp";
+    const { row: circleRow, unmount } = setup({ shape: "circle", hasLogo: true, logoUrl: photo });
+    const circle = circleRow.querySelector('[data-slot="logo-tile"]')!;
+    expect(circle).toHaveClass("size-12", "rounded-full");
+    expect(circle).not.toHaveClass("rounded-md");
+    expect(circle.querySelector("img")).toHaveClass("object-cover");
+    expect(circle.querySelector("img")).not.toHaveClass("object-contain");
+    unmount();
+
+    const { container } = render(
+      <LogoTile company="Hana Sato" logoUrl={null} size={48} shape="circle" />,
+    );
+    const initials = container.querySelector('[data-slot="logo-tile"]')!;
+    expect(initials).toHaveClass("rounded-full");
+    expect(initials).toHaveTextContent("HS");
+
+    const { row: squareRow } = setup({ hasLogo: true, logoUrl: photo });
+    const square = squareRow.querySelector('[data-slot="logo-tile"]')!;
+    expect(square).toHaveClass("size-12", "rounded-md");
+    expect(square).not.toHaveClass("rounded-full");
+    expect(square.querySelector("img")).toHaveClass("object-contain");
+  });
+
+  it("[TST-035] a photo row names its empty state, accepts rasters only and shows the given placeholder without a photo", () => {
+    const { row, rerender } = setup({
+      label: "Photo",
+      shape: "circle",
+      emptyLabel: "No photo yet",
+      accept: "image/png,image/jpeg,image/webp",
+      placeholder: <span data-testid="initials-avatar">HS</span>,
+      uploadLabel: "Upload",
+    });
+    expect(row).toHaveTextContent("No photo yet");
+    expect(row).not.toHaveTextContent("No logo yet");
+    expect(within(row).getByTestId("initials-avatar")).toBeInTheDocument();
+    expect(row.querySelector('[data-slot="logo-tile"]')).toBeNull();
+    expect(row.querySelector('input[type="file"]')).toHaveAttribute(
+      "accept",
+      "image/png,image/jpeg,image/webp",
+    );
+    expect(within(row).getByRole("button", { name: "Upload" })).toBeInTheDocument();
+    // With a photo the tile shows it and the placeholder is gone.
+    rerender(
+      <LogoField
+        label="Photo"
+        name="Hana Sato"
+        logoUrl="https://media.example/uploads/p-w256.webp"
+        hasLogo
+        fileName={null}
+        uploading={false}
+        disabled={false}
+        helper={HELPER}
+        error={null}
+        testId="experience-logo-row"
+        shape="circle"
+        emptyLabel="No photo yet"
+        placeholder={<span data-testid="initials-avatar">HS</span>}
+        onFile={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    expect(within(row).queryByTestId("initials-avatar")).toBeNull();
+    expect(row.querySelector('[data-slot="logo-tile"] img')).toBeInTheDocument();
+    expect(row).toHaveTextContent("Photo");
+  });
 });

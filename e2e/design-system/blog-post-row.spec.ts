@@ -221,3 +221,62 @@ test("[DSN-040] the thumbnail image is the local asset, object-fit cover, fillin
   ]);
   expect(sizes).toEqual([206, 137, 0, 0, 208, 139]);
 });
+
+for (const theme of themes) {
+  test(`[BLG-062] the stacked 390 row 65:2238 matches Figma in ${theme.mode}/${theme.accent}`, async ({
+    page,
+  }) => {
+    await page.goto("/dev/components#blog-post-row");
+    const r = row(page, "stacked");
+    await expectMatchesFigma(r, f.stacked, theme);
+    await expectBottomBorderOnly(r);
+    await expectMatchesFigma(r.getByRole("heading"), f.stackedTitle, theme);
+    await expectMatchesFigma(
+      r.getByText("Tokens, variants", { exact: false }),
+      f.stackedExcerpt,
+      theme,
+    );
+  });
+}
+
+test("[BLG-062] the stacked row matches the Figma baseline outside its text", async ({ page }) => {
+  await force(page, "stacked", light);
+  // Chrome's line clamp ends the excerpt after the last whole word ("as it…"), Figma mid-word ("as it grow…"):
+  // the excerpt box is masked like its text; its box and clamp are asserted by the strict layer and below.
+  await expectScreenshotMatchesFigma(frame(page, "stacked"), "blog-post-row-stacked", {
+    maskImages: true,
+    maskElements: [row(page, "stacked").getByText("Tokens, variants", { exact: false })],
+  });
+});
+
+test("[BLG-062] stacked: title and excerpt clamp at two lines with an ellipsis, the arrow centred", async ({
+  page,
+}) => {
+  await page.goto("/dev/components#blog-post-row");
+  const r = row(page, "stacked");
+  for (const el of [r.getByRole("heading"), r.getByText("Tokens, variants", { exact: false })]) {
+    const s = await el.evaluate((n) => ({
+      clamp: getComputedStyle(n).webkitLineClamp,
+      overflow: getComputedStyle(n).overflow,
+      clipped: n.scrollHeight > n.clientHeight,
+    }));
+    expect(s.clamp).toBe("2");
+    expect(s.overflow).toBe("hidden");
+    // The drawn excerpt is longer than two lines at 306 wide (Figma ends it with "grow…").
+    if ((await el.evaluate((n) => n.tagName)) === "P") expect(s.clipped).toBe(true);
+  }
+  const [a, b] = await Promise.all([r.locator("> svg").boundingBox(), r.boundingBox()]);
+  expect(a!.y + a!.height / 2).toBeCloseTo(b!.y + (b!.height - 1) / 2, 0);
+  expect(b!.x + b!.width - (a!.x + a!.width)).toBeCloseTo(0, 0);
+});
+
+test("[BLG-062] stacked: hover shows no thumbnail and keeps the text full width", async ({
+  page,
+}) => {
+  await force(page, "stacked", light);
+  const r = row(page, "stacked");
+  await r.hover({ position: { x: 100, y: 80 } });
+  await expect(r.locator("[data-slot=thumbnail]")).toHaveCount(0);
+  const stack = r.locator("> div").first();
+  expect(await stack.evaluate((el) => getComputedStyle(el).paddingRight)).toBe("0px");
+});

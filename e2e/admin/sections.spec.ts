@@ -63,17 +63,23 @@ test.beforeAll(async ({}, testInfo) => {
     production: false,
   });
   owner = await createTestOwner(auth);
+  // Start from the default order: a db test (e.g. TST-026) may leave another stored layout on the shared branch.
+  await resetLayout();
 });
+
+async function resetLayout() {
+  await db!
+    .insert(homepageLayout)
+    .values({ id: 1, sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })), version: 1 })
+    .onConflictDoUpdate({
+      target: homepageLayout.id,
+      set: { sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) },
+    });
+}
 
 test.afterAll(async () => {
   if (db) {
-    await db
-      .insert(homepageLayout)
-      .values({ id: 1, sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })), version: 1 })
-      .onConflictDoUpdate({
-        target: homepageLayout.id,
-        set: { sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) },
-      });
+    await resetLayout();
     if (owner) {
       await db.delete(user).where(eq(user.id, owner.id));
     }
@@ -279,7 +285,10 @@ test("[SEC-010] [SEC-020] [SEC-021] [SEC-022] [SEC-024] desktop /admin/sections 
     "Always shown",
   );
 
-  // Keyboard reorder: pick up Experience (index 0 of 6), move down once, drop -> saves automatically.
+  // Keyboard reorder: pick up Experience (index 0 of N, N = the configurable rows listed), move down once, drop
+  // -> saves automatically.
+  const configurableRows = page.locator('[data-slot="section-row"]:not([data-section="hero"])');
+  await expect(configurableRows).toHaveCount(HOMEPAGE_LAYOUT_DEFAULTS.length);
   const handle = page.getByRole("button", { name: "Reorder Experience" });
   await handle.focus();
   await page.keyboard.press("Space");
@@ -382,7 +391,13 @@ test("[ADM-031] [ADM-032] [SEC-030] [SEC-031] [SEC-032] mobile /admin/site shows
   await expect(page.getByRole("switch", { name: "Show Blog on the homepage" })).toBeVisible();
   await expect(page.locator('a[href="/admin/settings#seo"]')).toBeVisible();
   await expect(page.locator('a[href="/admin/settings#account"]')).toBeVisible();
-  await expect(page.locator('a[href="/admin/settings#contact"]')).toHaveCount(0);
+  // The Messages slice renders the "Contact form" row (ADM-032, MSG-062), between SEO & sharing and Account & security.
+  await expect(page.locator('a[href="/admin/settings#contact"]')).toHaveText("Contact form");
+  await expect(page.locator('a[href^="/admin/settings#"]').filter({ visible: true })).toHaveText([
+    "SEO & sharing",
+    "Contact form",
+    "Account & security",
+  ]);
 
   const handleBox = (await page.getByRole("button", { name: "Reorder Experience" }).boundingBox())!;
   expect(handleBox.width).toBeGreaterThanOrEqual(44);

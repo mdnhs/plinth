@@ -279,8 +279,9 @@ test("[PRJ-060] the page renders the hero, then the Projects section, and the na
   page,
 }) => {
   await openHome(page);
+  // Let's Talk renders last whenever the sample contact content exists (MSG-070, e2e/contact): not this spec's subject.
   const order = await page.evaluate(() =>
-    [...document.querySelectorAll("main > section")].map((s) => s.id),
+    [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
   );
   expect(order).toEqual(["hero", "projects"]);
   await expect(page.locator("#projects")).toHaveClass(/scroll-mt-14/);
@@ -364,9 +365,12 @@ test("[PRJ-069] a project off the homepage leaves the section; no shown project 
   await expect(page.locator("#projects h3")).toHaveText(["Skyvoya", "Basketly"]);
   await db.update(project).set({ showOnHomepage: false });
   await revalidateProjects(api);
-  await page.goto(`${prodOrigin}/`);
-  await expect(page.locator("#hero")).toBeVisible();
-  await expect(page.locator("#projects")).toHaveCount(0);
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    await expect(page.locator("#hero")).toBeVisible();
+    await expect(page.locator("#projects")).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });
 
 test("[PRJ-086] the home page with the Projects section passes axe in Light and Dark", async ({

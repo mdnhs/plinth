@@ -84,6 +84,24 @@ describe("Overview registry and OverviewDashboard", () => {
     expect(partial.failedSources.attention).toEqual(["broken-source"]);
   });
 
+  it("[BLG-080] the quick action Write a post and the mobile quick add Post open the writing editor", async () => {
+    const snapshot = await collectOverviewData();
+    render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Alex Rivera"
+          siteUrl="https://alexrivera.dev"
+          snapshot={snapshot}
+        />
+      </AdminProviders>,
+    );
+    expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
+      "href",
+      "/admin/blog/new",
+    );
+    expect(screen.getByRole("link", { name: "Post" })).toHaveAttribute("href", "/admin/blog/new");
+  });
+
   it("[ADM-040] [ADM-042] [ADM-043] [ADM-045] [ADM-046] [ADM-050] renders zero state without fake numbers, copies link, and passes axe", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
@@ -118,7 +136,7 @@ describe("Overview registry and OverviewDashboard", () => {
     );
     expect(screen.getByRole("link", { name: "Write a post" })).toHaveAttribute(
       "href",
-      "/admin/blog",
+      "/admin/blog/new",
     );
     expect(screen.getByRole("link", { name: "Edit hero" })).toHaveAttribute(
       "href",
@@ -150,6 +168,51 @@ describe("Overview registry and OverviewDashboard", () => {
     expect(empty).toHaveTextContent(
       "New messages, unfinished drafts, and missing media alerts show up here.",
     );
+  });
+
+  it("[MSG-090] a visitor's name in an attention detail and an activity actor is isolated in <bdi>, so a right-to-left name cannot reorder the line", async () => {
+    const name = "سارة أحمد";
+    registerOverviewSource({
+      id: "visitor",
+      attention: () => [
+        {
+          id: "unread",
+          title: "1 unread message",
+          detailName: name,
+          detail: "Hello there",
+          actionLabel: "Reply",
+          href: "/admin/messages?id=x",
+          icon: "inbox",
+        },
+      ],
+      activity: () => [
+        {
+          id: "received",
+          actor: name,
+          verb: "sent a message via",
+          subject: "Let’s Talk",
+          relativeTime: "1 hour ago",
+          icon: "inbox",
+        },
+      ],
+    });
+    render(
+      <AdminProviders>
+        <OverviewDashboard
+          ownerName="Owner"
+          siteUrl="https://example.test"
+          snapshot={await collectOverviewData()}
+        />
+      </AdminProviders>,
+    );
+    // Desktop and mobile attention rows, and the activity row: the name alone inside <bdi>, the rest outside it.
+    const isolated = [...document.querySelectorAll("bdi")].filter((el) => el.textContent === name);
+    expect(isolated.length).toBeGreaterThanOrEqual(3);
+    for (const bdi of isolated) expect(bdi.parentElement!.textContent).not.toBe(name);
+    const row = document.querySelector('[data-slot="overview-attention-row"]')!;
+    expect(row.textContent).toContain(`${name} · Hello there`);
+    const event = document.querySelector('[data-slot="overview-event"]')!;
+    expect(event.textContent).toContain(`${name} sent a message via Let’s Talk`);
   });
 
   it("[ADM-045] recent activity rows follow Figma 90:1266: no dividers, 22px rows, gap 16, padding 16/20/20", async () => {
@@ -196,6 +259,23 @@ describe("Overview registry and OverviewDashboard", () => {
       expect(event.className).toContain("gap-space-3");
       expect(event.querySelector("svg")!.getAttribute("width")).toBe("16");
     }
+  });
+
+  it("[MSG-085] attention items with a higher priority come first (unread messages are drawn first, 90:1188); equal ones keep their order", async () => {
+    const item = (id: string, priority?: number) => ({
+      id,
+      title: id,
+      detail: "",
+      actionLabel: "Go",
+      href: "/admin",
+      icon: "inbox" as const,
+      ...(priority === undefined ? {} : { priority }),
+    });
+    registerOverviewSource({ id: "a", attention: () => [item("a1"), item("a2")] });
+    registerOverviewSource({ id: "m", attention: () => [item("m1", 10)] });
+    registerOverviewSource({ id: "b", attention: () => [item("b1")] });
+    const data = await collectOverviewData();
+    expect(data.attention.map((i) => i.id)).toEqual(["m1", "a1", "a2", "b1"]);
   });
 
   it("[ADM-043] the first attention action is Primary and the others Outline, each with a 34px icon tile", async () => {

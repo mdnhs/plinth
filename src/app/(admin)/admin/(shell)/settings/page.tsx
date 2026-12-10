@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { requireAdminPage } from "@/features/admin-shell";
 import { getAuth, readOwnerSecondFactors, readOwnerSecuritySummary } from "@/features/auth";
+import { readContactSettings } from "@/features/messages";
+import { ContactSettingsSection } from "@/features/messages/client";
 import { listSecretStatus, readSiteSettings, SettingsFrame } from "@/features/site-settings";
 import { buildCorsRule } from "@/features/storage";
 import { getDb } from "@/server/db/client";
@@ -12,11 +14,12 @@ export default async function AdminSettingsPage() {
   const db = getDb();
   const siteUrl = getEnv().NEXT_PUBLIC_SITE_URL;
 
-  const [settings, secrets, security, secondFactors] = await Promise.all([
+  const [settings, secrets, security, secondFactors, contactSettings] = await Promise.all([
     readSiteSettings(db),
     listSecretStatus({ db }),
     readOwnerSecuritySummary(db, getAuth(), requestHeaders, owner.id, owner.email),
     readOwnerSecondFactors(db, owner.id),
+    readContactSettings({ db }),
   ]);
 
   const secretConfigured =
@@ -31,6 +34,9 @@ export default async function AdminSettingsPage() {
       account={{ email: security.email, passwordUpdatedAt: security.passwordUpdatedAt }}
       initialSessions={security.sessions}
       secondFactors={secondFactors}
+      contact={
+        <ContactSettingsSection initial={contactSettings} siteHost={new URL(siteUrl).host} />
+      }
     />
   );
 }

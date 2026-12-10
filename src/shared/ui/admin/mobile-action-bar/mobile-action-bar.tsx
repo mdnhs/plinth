@@ -1,7 +1,7 @@
 // client: interactive Save draft, Publish and Discard actions for mobile editors
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { useToastClearance } from "@/shared/ui/toast";
@@ -24,6 +24,13 @@ export type MobileActionBarProps = {
   single?: { label: string; busyLabel: string };
   /** A text link at the end of the status line in place of Discard, shown in every state (EDU-051 Delete). */
   statusAction?: { label: string; onClick: () => void; destructive?: boolean };
+  /** The status line's own content in place of the built-in states (BLG-052: the blog editor's save status). */
+  status?: ReactNode;
+  /**
+   * The single primary is drawn at 50% (`aria-disabled`) but stays pressable, so pressing it can point at what to
+   * fix (BLG-042 on mobile).
+   */
+  blocked?: boolean;
   className?: string;
 };
 
@@ -41,6 +48,8 @@ export function MobileActionBar({
   disabled = false,
   single,
   statusAction,
+  status,
+  blocked = false,
   className,
 }: MobileActionBarProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -68,7 +77,8 @@ export function MobileActionBar({
         className="flex items-center justify-between gap-space-2 text-caption leading-4"
       >
         <div className="flex min-w-px flex-1 items-center gap-space-1-5">
-          {isDirty ? (
+          {status}
+          {!status && isDirty ? (
             <>
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warning" />
               <span className="truncate font-medium text-foreground">
@@ -77,14 +87,14 @@ export function MobileActionBar({
             </>
           ) : null}
 
-          {isSaving ? (
+          {!status && isSaving ? (
             <>
               <Icon name="refresh" size={14} className="text-muted-foreground" />
               <span className="truncate text-muted-foreground">Saving…</span>
             </>
           ) : null}
 
-          {isSaved ? (
+          {!status && isSaved ? (
             <>
               <Icon name="checkmark-circle-02" size={14} className="text-brand" />
               <span className="truncate text-muted-foreground">
@@ -129,9 +139,10 @@ export function MobileActionBar({
         <Button
           variant="primary"
           disabled={isSaving || disabled}
+          aria-disabled={blocked || undefined}
           onClick={onPublish}
           data-slot="mobile-action-bar-primary"
-          className="relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]"
+          className={`relative w-full after:absolute after:inset-x-0 after:-inset-y-[3px]${blocked ? " opacity-50" : ""}`}
         >
           {isSaving ? single.busyLabel : single.label}
         </Button>

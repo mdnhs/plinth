@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BlogSection, getBlogHome } from "@/features/blog";
 import { EducationSection, getEducationHome, type EducationHomeView } from "@/features/education";
 import { ExperienceSection, getExperienceTimeline } from "@/features/experience";
 import {
@@ -9,16 +10,21 @@ import {
   toNavbarProfile,
 } from "@/features/profile";
 import { HomeNavbar } from "@/features/profile/client";
+import { contactHref, getLetsTalkHome, LetsTalkSection } from "@/features/messages";
 import { getHomeProjects, ProjectsSection, toProjectCardData } from "@/features/projects";
 import {
   getHomepageLayout,
-  navLabelOf,
+  getRenderedSections,
+  navbarSectionsOf,
   SECTION_META,
+  type RenderedSection,
   type SectionConfig,
+  type SectionType,
 } from "@/features/sections";
 import { buildMetadata, JsonLd } from "@/features/seo";
 import { getTechStackHome, TechStackSection } from "@/features/tech-stack";
 import { getSiteSettings } from "@/features/site-settings";
+import { getTestimonialsHome, TestimonialsSection } from "@/features/testimonials";
 import type { ThemeAccent } from "@/shared/lib/theme";
 
 export async function generateMetadata() {
@@ -30,84 +36,95 @@ export async function generateMetadata() {
   });
 }
 
-type RenderedSection = { id: string; label: string; node: ReactNode };
+type HomeSection = { id: SectionType; node: ReactNode };
 
 /**
- * The page sections after the hero, in the homepage layout order (SEC-040, SEC-041): a section renders only when the
- * layout shows it and its slice has content; slices without a public section yet render nothing.
+ * The page sections after the hero (SEC-040, SEC-041): exactly the sections `getRenderedSections` lists (PGS-063:
+ * layout order, shown by the layout, present by their slice's visibility rule), so the navbar, the footer menu and
+ * the page cannot drift. The list is final: a listed section always renders (no second emptiness check here). Slices
+ * without a public section yet register no presence and render nothing.
  */
-async function layoutSections(
-  sections: SectionConfig[],
+async function homeSections(
+  rendered: RenderedSection[],
+  configs: SectionConfig[],
   education: EducationHomeView,
-): Promise<RenderedSection[]> {
-  const [timeline, projects, stack] = await Promise.all([
-    getExperienceTimeline(),
-    getHomeProjects(),
-    getTechStackHome(),
+): Promise<HomeSection[]> {
+  const has = (type: SectionType) => rendered.some((section) => section.id === type);
+  const [timeline, projects, stack, blog, testimonials, letsTalk] = await Promise.all([
+    has("experience") ? getExperienceTimeline() : null,
+    has("projects") ? getHomeProjects() : null,
+    has("stack") ? getTechStackHome() : null,
+    has("blog") ? getBlogHome() : null,
+    has("testimonials") ? getTestimonialsHome() : null,
+    has("contact") ? getLetsTalkHome() : null,
   ]);
-  const rendered: RenderedSection[] = [];
-  for (const section of sections) {
-    if (!section.visible) continue;
-    if (section.type === "experience" && timeline.roles.length > 0) {
-      // EXP-060: title = the layout's title override or the section label; intro from the layout (OD-104).
-      const title = section.title ?? SECTION_META.experience.label;
-      rendered.push({
-        id: "experience",
-        label: navLabelOf(SECTION_META.experience),
-        node: (
-          <ExperienceSection
-            key="experience"
-            roles={timeline.roles}
-            title={title}
-            intro={section.intro}
-          />
-        ),
+  const sections: HomeSection[] = [];
+  for (const { id } of rendered) {
+    const config = configs.find((section) => section.type === id);
+    // OD-104: the title is the layout's override or the section label; the intro comes from the layout.
+    const title = config?.title ?? SECTION_META[id].label;
+    const intro = config?.intro;
+    if (id === "experience" && timeline) {
+      // EXP-060
+      sections.push({
+        id,
+        node: <ExperienceSection key={id} roles={timeline.roles} title={title} intro={intro} />,
       });
     }
-    if (section.type === "projects" && projects.length > 0) {
-      // PRJ-060: at most four shown projects (PRJ-014); title and intro from the layout (OD-104).
-      const title = section.title ?? SECTION_META.projects.label;
-      rendered.push({
-        id: "projects",
-        label: navLabelOf(SECTION_META.projects),
+    if (id === "projects" && projects) {
+      // PRJ-060: at most four shown projects (PRJ-014).
+      sections.push({
+        id,
         node: (
           <ProjectsSection
-            key="projects"
+            key={id}
             projects={projects.map(toProjectCardData)}
             title={title}
-            intro={section.intro}
+            intro={intro}
           />
         ),
       });
     }
-    if (section.type === "stack" && stack.groups.length > 0) {
+    if (id === "stack" && stack) {
       // TEC-060, TEC-066: only visible technologies in non-empty groups (TEC-008); the navbar says "Stack" (navLabel,
-      // OD-184); title and intro from the layout (OD-104). No JSON-LD (TEC-075, OD-184).
-      const title = section.title ?? SECTION_META.stack.label;
-      rendered.push({
-        id: "stack",
-        label: navLabelOf(SECTION_META.stack),
-        node: <TechStackSection key="stack" stack={stack} title={title} intro={section.intro} />,
+      // OD-184, through the presence registry); title and intro from the layout (OD-104). No JSON-LD (TEC-075, OD-184).
+      sections.push({
+        id,
+        node: <TechStackSection key={id} stack={stack} title={title} intro={intro} />,
       });
     }
-    if (section.type === "education" && education.items.length > 0) {
-      // EDU-060: only visible entries (EDU-008); title and intro from the layout (OD-104).
-      const title = section.title ?? SECTION_META.education.label;
-      rendered.push({
-        id: "education",
-        label: navLabelOf(SECTION_META.education),
-        node: (
-          <EducationSection
-            key="education"
-            entries={education.items}
-            title={title}
-            intro={section.intro}
-          />
-        ),
+    if (id === "testimonials" && testimonials) {
+      // TST-060: only visible testimonials (TST-008). `inNav: false` (TST-027, OD-230): `navbarSectionsOf` leaves it
+      // out of the navbar, the mobile menu and the footer; the `#testimonials` anchor stays. No JSON-LD (TST-075).
+      sections.push({
+        id,
+        node: <TestimonialsSection key={id} items={testimonials} title={title} intro={intro} />,
+      });
+    }
+    if (id === "education") {
+      // EDU-060: only visible entries (EDU-008).
+      sections.push({
+        id,
+        node: <EducationSection key={id} entries={education.items} title={title} intro={intro} />,
+      });
+    }
+    if (id === "blog" && blog) {
+      // BLG-060: up to three public posts with Show on homepage (BLG-012); present by the Blog presence provider.
+      sections.push({
+        id,
+        node: <BlogSection key={id} posts={blog.posts} title={title} intro={intro} />,
+      });
+    }
+    if (id === "contact" && letsTalk?.visible) {
+      // MSG-070: the Let's Talk block when MSG-011 has content; present by the Messages presence provider (MSG-044).
+      // Not in the navbar's section links (`inNav: false`): Contact Me points here instead (MSG-043).
+      sections.push({
+        id,
+        node: <LetsTalkSection key={id} content={letsTalk.content} title={title} intro={intro} />,
       });
     }
   }
-  return rendered;
+  return sections;
 }
 
 export default async function HomePage() {
@@ -128,7 +145,19 @@ export default async function HomePage() {
       </main>
     );
   }
-  const sections = await layoutSections(layout.sections, education);
+  // The layout read above is the one the presence registry uses, so both see the same section list.
+  const [rendered, provided] = await Promise.all([
+    getRenderedSections({ readLayout: async () => layout }),
+    contactHref(),
+  ]);
+  const sections = await homeSections(rendered, layout.sections, education);
+  // MSG-043: Contact Me, the 390 mail button, the menu's "Let’s Talk" and the hero CTA go to the section on this page
+  // while it renders, else to the contact link (the Contact page), else they are left out.
+  const contactTarget = sections.some((s) => s.id === "contact")
+    ? "#contact"
+    : provided === "/contact"
+      ? "/contact"
+      : undefined;
   // EDU-075: the credentials of the rendered section only (off with the SEO "Structured data" switch, OD-81).
   const educationJsonLd =
     settings.seo.structuredDataEnabled && sections.some((s) => s.id === "education")
@@ -136,11 +165,13 @@ export default async function HomePage() {
       : null;
   return (
     <>
-      {/* PRO-041: the navbar lists only the sections this page renders. */}
+      {/* PRO-041, PGS-063: the navbar lists the rendered sections, the same list as the footer menu; TST-027: never an
+          `inNav: false` one. */}
       <HomeNavbar
-        sections={sections.map(({ id, label }) => ({ id, label }))}
+        sections={navbarSectionsOf(rendered)}
         profile={toNavbarProfile(profile)}
         resumeHref={profile.resumeUrl}
+        contactHref={contactTarget}
       />
       {educationJsonLd ? <JsonLd data={educationJsonLd} /> : null}
       <main>
@@ -148,6 +179,7 @@ export default async function HomePage() {
           profile={profile}
           accent={settings.accent as ThemeAccent}
           proofStats={proofStats}
+          contactHref={contactTarget}
         />
         {sections.map((s) => s.node)}
       </main>

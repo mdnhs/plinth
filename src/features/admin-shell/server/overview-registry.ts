@@ -16,14 +16,22 @@ export type OverviewAttentionItem = {
   id: string;
   title: string;
   detail: string;
+  /**
+   * Text someone else typed (a visitor's name), drawn before `detail` as "<name> · <detail>" and isolated in `<bdi>`
+   * so a right-to-left name cannot reorder the line (MSG-090). Optional: other sources keep `detail` alone.
+   */
+  detailName?: string;
   actionLabel: string;
   href: string;
   icon: IconName;
   tone?: "default" | "brand" | "danger";
+  /** Higher first in the attention card (default 0; equal items keep the source order). Unread messages: 10. */
+  priority?: number;
 };
 
 export type OverviewActivityItem = {
   id: string;
+  /** Drawn SemiBold and isolated in `<bdi>` (a visitor's name may be right-to-left, MSG-090). */
   actor: string;
   verb: string;
   subject: string;
@@ -136,7 +144,10 @@ export async function collectOverviewData(): Promise<OverviewSnapshot> {
     if (value.hints?.drafts) hints.drafts = value.hints.drafts;
   }
 
-  const attention = attentionRes.ok.flatMap((item) => item.value);
+  // Stable sort: a higher priority first (the drawn card lists the unread messages first, 90:1188).
+  const attention = attentionRes.ok
+    .flatMap((item) => item.value)
+    .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
   const activity = activityRes.ok.flatMap((item) => item.value);
   const checklist = checklistRes.ok.flatMap((item) => item.value);
 

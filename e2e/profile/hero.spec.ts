@@ -6,11 +6,14 @@ import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp } from "../../src/features/auth/testing/owner";
 import { createDb } from "../../src/server/db/client";
 import {
+  blogPost,
+  blogPostSlugRedirect,
   education,
   profile,
   project,
   projectSlugRedirect,
   techStackGroups,
+  testimonials,
   user,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
@@ -61,6 +64,11 @@ test.beforeAll(async ({ playwright }) => {
     await db.delete(project);
     // The sample tech stack would add a Tech Stack section: this spec expects Experience only.
     await db.delete(techStackGroups);
+    // The sample testimonials would add a Testimonials section: this spec expects Experience only.
+    await db.delete(testimonials);
+    // The sample blog posts would add a Blog section (integration, 2026-12-08): this spec expects Experience only.
+    await db.delete(blogPostSlugRedirect);
+    await db.delete(blogPost);
     // `/` is prerendered at build time from whatever the branch held then: publish through the admin API so the
     // profile cache tag is revalidated and `/` shows the seeded profile.
     const auth = createAuth({
@@ -109,6 +117,52 @@ test.beforeAll(async ({ playwright }) => {
         },
       });
       expect(stackOrder.status(), "PUT /api/admin/tech-stack/groups/order").toBe(200);
+      // And the testimonials tag after the rows were removed (saving the order does, TST-064).
+      const quotes = await (
+        await api.get(`${prodOrigin}/api/admin/testimonials`, { headers })
+      ).json();
+      const quotesOrder = await api.put(`${prodOrigin}/api/admin/testimonials/order`, {
+        headers,
+        data: { ids: [], version: quotes.orderVersion },
+      });
+      expect(quotesOrder.status(), "PUT /api/admin/testimonials/order").toBe(200);
+      // The contact link and the home Let's Talk on (integration, 2026-12-08): another spec (the Pages fixture) may have
+      // switched them off; written through the API so the `contact` and `homepage-layout` tags are revalidated.
+      const contact = await (
+        await api.get(`${prodOrigin}/api/admin/contact-settings`, { headers })
+      ).json();
+      const contactSave = await api.put(`${prodOrigin}/api/admin/contact-settings`, {
+        headers,
+        data: {
+          settings: { pageVisible: true, formEnabled: true },
+          version: contact.settings.version,
+        },
+      });
+      expect(contactSave.status(), "PUT /api/admin/contact-settings").toBe(200);
+      const layout = await (await api.get(`${prodOrigin}/api/admin/sections`, { headers })).json();
+      const layoutSave = await api.put(`${prodOrigin}/api/admin/sections`, {
+        headers,
+        data: {
+          sections: (layout.sections as { type: string; visible: boolean }[]).map((s) =>
+            s.type === "contact" ? { ...s, visible: true } : s,
+          ),
+          version: layout.version,
+        },
+      });
+      expect(layoutSave.status(), "PUT /api/admin/sections").toBe(200);
+      // And the public blog reads after the posts were removed: they are tagged `site-settings` too, which any settings
+      // save revalidates (a never-public post's delete revalidates nothing, BLG-007).
+      const settings = await (
+        await api.get(`${prodOrigin}/api/admin/settings`, { headers })
+      ).json();
+      const settingsSave = await api.patch(`${prodOrigin}/api/admin/settings`, {
+        headers,
+        data: {
+          version: settings.version,
+          seo: { structuredDataEnabled: settings.seo.structuredDataEnabled },
+        },
+      });
+      expect(settingsSave.status(), "PATCH /api/admin/settings").toBe(200);
     } finally {
       await api.dispose();
       await db.delete(user).where(eq(user.id, owner.id));
@@ -300,10 +354,10 @@ test("[PRO-047] the navbar is hidden while the hero is in view and appears after
   // The bar slides in (reveal transition): wait for it to settle before reading its box.
   await expect.poll(async () => (await visibleBar.boundingBox())!.y).toBe(0);
   expect((await visibleBar.boundingBox())!.height).toBe(56);
-  // The sample seed publishes three shown roles: Experience is the only section after the hero (EXP-060), and the
-  // navbar links exactly it.
+  // The sample seed publishes three shown roles and the sample contact content: Experience and Let's Talk follow the
+  // hero (EXP-060, MSG-070), and the navbar links only Experience (the contact section is `inNav: false`, MSG-043).
   expect(await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id))).toEqual(
-    ["hero", "experience"],
+    ["hero", "experience", "contact"],
   );
   if (!mobile)
     expect(

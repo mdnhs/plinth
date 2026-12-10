@@ -28,7 +28,7 @@ export function ProjectCardEntry() {
     <div className="flex flex-col items-start gap-space-4">
       <div
         data-figma="project-card-default"
-        className="w-[408px] bg-border [&_li]:min-w-[43px] [&_li:last-child]:min-w-[34px] [&_[data-slot=impact]]:min-w-[153px]"
+        className="w-[408px] bg-border [&_[data-slot=project-card-tag]]:min-w-[43px] [&_[data-slot=project-card-more]]:min-w-[34px] [&_[data-slot=impact]]:min-w-[153px]"
       >
         <ProjectCard {...base} />
       </div>
@@ -36,13 +36,13 @@ export function ProjectCardEntry() {
         data-figma="project-card-hover"
         className="h-[486px] w-[448px] bg-border pt-[12px] pl-[20px]"
       >
-        <div className="w-[408px] [&_li]:min-w-[43px] [&_li:last-child]:min-w-[34px] [&_[data-slot=impact]]:min-w-[153px]">
+        <div className="w-[408px] [&_[data-slot=project-card-tag]]:min-w-[43px] [&_[data-slot=project-card-more]]:min-w-[34px] [&_[data-slot=impact]]:min-w-[153px]">
           <ProjectCard {...base} />
         </div>
       </div>
       <div
         data-figma="project-card-dimmed"
-        className="w-[408px] bg-border [&_li]:min-w-[43px] [&_li:last-child]:min-w-[34px] [&_[data-slot=impact]]:min-w-[153px]"
+        className="w-[408px] bg-border [&_[data-slot=project-card-tag]]:min-w-[43px] [&_[data-slot=project-card-more]]:min-w-[34px] [&_[data-slot=impact]]:min-w-[153px]"
       >
         <ProjectCard {...base} dimmed />
       </div>

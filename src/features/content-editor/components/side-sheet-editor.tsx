@@ -2,15 +2,9 @@
 "use client";
 
 import { Dialog as SheetPrimitive } from "radix-ui";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useSyncExternalStore,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useCallback, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { useUnsavedChanges } from "@/features/admin-shell/client";
+import { useLgUp } from "@/shared/lib/use-lg-up";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Sheet, SheetContent } from "@/shared/ui/sheet";
 
@@ -33,28 +27,6 @@ export function useSideSheetClose(dirtyCount: number, onRequestClose: () => void
     }
     onRequestClose();
   }, [dirtyCount, onRequestClose]);
-}
-
-/** The `lg` breakpoint (Tailwind's 64rem): from here up the sheet is the side panel, below it the bottom sheet. */
-const LG_UP = "(min-width: 64rem)";
-
-function subscribeLgUp(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const query = window.matchMedia(LG_UP);
-  query.addEventListener?.("change", onChange);
-  return () => query.removeEventListener?.("change", onChange);
-}
-
-/**
- * Which form the sheet takes (EDU-051). The sheet's content is only mounted in the browser (Radix portals after
- * mount), so reading the media query here cannot mismatch the server HTML; without `matchMedia` it is the panel.
- */
-function useLgUp() {
-  return useSyncExternalStore(
-    subscribeLgUp,
-    () => (typeof window.matchMedia === "function" ? window.matchMedia(LG_UP).matches : true),
-    () => true,
-  );
 }
 
 /**
@@ -135,6 +107,8 @@ export type SideSheetEditorProps = {
   formId: string;
   /** `data-slot` prefix of the header, body and footer; default `side-sheet`. */
   slot?: string;
+  /** A sheet opened from state (no trigger): where focus goes when it closes (BLG-052). */
+  onCloseAutoFocus?: (event: Event) => void;
 };
 
 /**
@@ -161,6 +135,7 @@ export function SideSheetEditor({
   noun = "entry",
   formId,
   slot = "side-sheet",
+  onCloseAutoFocus,
 }: SideSheetEditorProps) {
   const register = useUnsavedChanges((s) => s.register);
   const unregister = useUnsavedChanges((s) => s.unregister);
@@ -171,8 +146,8 @@ export function SideSheetEditor({
   useEffect(() => () => unregister(formId), [formId, unregister]);
 
   const requestClose = useSideSheetClose(dirtyCount, onRequestClose);
-  const lgUp = useLgUp();
-  const bottom = !lgUp;
+  // The panel until the browser knows the width (the sheet content mounts in the browser only, EDU-051).
+  const bottom = useLgUp() === false;
   const contentRef = useRef<HTMLDivElement>(null);
   useKeyboardInset(open && bottom, contentRef, `${slot}-body`);
 
@@ -193,6 +168,7 @@ export function SideSheetEditor({
         // The scrim is handled by its own press (shared Sheet), so Radix's outside press is ignored for it (one close
         // path, no double close).
         onOverlayPointerDown={() => void requestClose()}
+        onCloseAutoFocus={onCloseAutoFocus}
         // Focus starts on the first field of the body (Radix would pick the header's Close).
         onOpenAutoFocus={(event) => {
           const first = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(

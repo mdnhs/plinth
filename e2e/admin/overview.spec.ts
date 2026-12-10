@@ -6,11 +6,14 @@ import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
 import {
+  blogPost,
+  blogPostSlugRedirect,
   education,
   experience,
   project,
   projectSlugRedirect,
   techStackGroups,
+  testimonials,
   user,
 } from "../../src/server/db/schema";
 import { seed } from "../../src/server/db/seed";
@@ -66,6 +69,12 @@ test.beforeAll(async ({}, testInfo) => {
   // The sample tech stack would add 18 published items and a missing-logo attention row (TEC-077); deleting the
   // groups cascades to their technologies.
   await db.delete(techStackGroups);
+  // The sample testimonials would add 3 published items and a done "2+ testimonials" check (TST-077).
+  await db.delete(testimonials);
+  // The sample blog posts would add published items, a draft and the "First blog post pinned" check (BLG-080;
+  // integration, 2026-12-08).
+  await db.delete(blogPostSlugRedirect);
+  await db.delete(blogPost);
   const auth = createAuth({
     db,
     secret: e2eAuthSecret,

@@ -5,7 +5,14 @@ import { expect, test, type BrowserContext, type TestInfo } from "@playwright/te
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { createDb, type Db } from "../../src/server/db/client";
-import { experience, project, siteSettings, user } from "../../src/server/db/schema";
+import {
+  blogPost,
+  experience,
+  project,
+  sitePages,
+  siteSettings,
+  user,
+} from "../../src/server/db/schema";
 import { SITE_SETTINGS_DEFAULTS } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
@@ -35,6 +42,10 @@ async function resetSeoDb(targetDb: Db) {
   // without them; projects left behind would fail the projects-meta-description check (PRJ-078) the same way.
   await targetDb.delete(experience);
   await targetDb.delete(project);
+  // Integration (2026-12-08): posts and pages left by the Blog and Pages specs (or the sample seed) would fail the
+  // blog-title-length (BLG-079) and pages-meta-description (PGS-102) checks; this spec counts them passing.
+  await targetDb.delete(blogPost);
+  await targetDb.delete(sitePages);
   await targetDb
     .insert(siteSettings)
     .values({
@@ -199,9 +210,10 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   await page.reload();
   await expect(page.getByText(/last checked/i)).toBeVisible();
 
-  // Save Defaults fixes empty description -> Run SEO check improves score to 88 / 100 (7 of 8 checks: the six
-  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, and the Projects
-  // projects-meta-description rule, PRJ-078, which both pass with no roles or projects).
+  // Save Defaults fixes empty description -> Run SEO check improves score to 92 / 100 (11 of 12 checks: the six
+  // built-in checks plus Experience's experience-gallery-alt rule, EXP-077, the Projects
+  // projects-meta-description rule, PRJ-078, the three pages-meta-description rules, PGS-102, and the Blog
+  // blog-title-length rule, BLG-079, which all pass with no roles, projects, pages or posts).
   await page.getByLabel("Title template").fill("%s — Plinth Studio");
   await page
     .getByLabel("Default description")
@@ -214,8 +226,8 @@ test("[SEO-021] [SEO-022] [SEO-024] [SEO-025] [SEO-027] [SEO-028] [SEO-029] [SEO
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Run SEO check" }).click();
-  await expect(page.getByText("7 of 8 checks passed")).toBeVisible();
-  await expect(page.getByText("88 / 100")).toBeVisible();
+  await expect(page.getByText("11 of 12 checks passed")).toBeVisible();
+  await expect(page.getByText("92 / 100")).toBeVisible();
 
   // Disable indexing via confirmation dialog -> live GET /robots.txt returns Disallow: / and GET / contains noindex (SEO-030).
   await page.getByRole("switch", { name: "Let search engines index the site" }).click();

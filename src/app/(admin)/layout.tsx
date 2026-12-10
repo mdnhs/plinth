@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "../globals.css";
-// Registers the Experience, Projects, Education and Tech stack hooks (Sections summary, nav count, SEO rule; EXP-077,
-// EXP-078, PRJ-078, PRJ-079, EDU-076, TEC-076, TEC-078) for every admin page.
+// Registers the Experience, Projects, Education, Tech stack, Blog, Testimonials and Messages hooks (Sections summary, nav count,
+// SEO rule; EXP-077, EXP-078, PRJ-078, PRJ-079, EDU-076, TEC-076, TEC-078, BLG-077, BLG-079, TST-076, MSG-059, MSG-087) for every admin
+// page.
 import "@/features/experience";
 import "@/features/projects";
 import "@/features/education";
 import "@/features/tech-stack";
+import "@/features/blog";
+import "@/features/testimonials";
+// Messages also registers the contact link provider (MSG-042) the Not found editor preview reads (PGS-064).
+import "@/features/messages";
+// Registers the Pages rows of the SEO Pages card and the pages meta description rule (PGS-101, PGS-102).
+import "@/features/pages";
 import { AdminProviders, SkipLink } from "@/features/admin-shell";
 import { getAdminTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
@@ -52,4 +59,3 @@ export default async function AdminRootLayout({ children }: { children: ReactNod
     </html>
   );
 }
-

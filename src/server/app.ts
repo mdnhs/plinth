@@ -34,6 +34,33 @@ import {
   publicTechStackRoutes,
   type TechStackDeps,
 } from "@/features/tech-stack";
+// Importing the feature also registers the `pages` upload key reference source, which every media cleanup requires
+// (PGS-007), and its sitemap, SEO card and SEO rule hooks (PGS-100..PGS-102).
+import {
+  adminPagesRoutes,
+  publicFooterRoutes,
+  publicPagesRoutes,
+  type PagesDeps,
+} from "@/features/pages";
+// Importing the feature also registers the `blog` upload key reference source, which every media cleanup requires
+// (BLG-015), and its slice hooks (BLG-077..BLG-080).
+import { adminBlogRoutes, publicBlogRoutes, type BlogDeps } from "@/features/blog";
+// Importing the feature also registers the `testimonials` upload key reference source, which every media cleanup
+// requires (TST-013), and its slice hooks (TST-076, TST-077).
+import {
+  adminTestimonialRoutes,
+  publicTestimonialRoutes,
+  type TestimonialDeps,
+} from "@/features/testimonials";
+// Importing the feature also registers its slice hooks: the unread nav badge, the Sections summary, the sitemap entry
+// and the Overview source (MSG-059, MSG-082, MSG-085, MSG-087).
+import {
+  adminContactSettingsRoutes,
+  adminMessageRoutes,
+  messagesAdminNoStore,
+  publicContactRoutes,
+  type MessagesDeps,
+} from "@/features/messages";
 import { adminSectionsRoutes, type SectionsDeps } from "@/features/sections";
 import { adminProfileRoutes, publicProfileRoutes, type ProfileDeps } from "@/features/profile";
 import { adminSeoRoutes, type SeoDeps } from "@/features/seo";
@@ -79,6 +106,14 @@ type AppDeps = {
   education?: EducationDeps;
   /** Tech stack collaborators; tests bind them to the test database / fake storage. */
   techStack?: TechStackDeps;
+  /** Pages and footer collaborators; tests bind them to the test database / fake storage. */
+  pages?: PagesDeps;
+  /** Blog collaborators; tests bind them to the test database / fake storage / a clock. */
+  blog?: BlogDeps;
+  /** Testimonials collaborators; tests bind them to the test database / fake storage. */
+  testimonials?: TestimonialDeps;
+  /** Messages and contact collaborators; tests bind them to fakes or the test database. */
+  messages?: MessagesDeps;
 };
 
 /** Every `/api/*` route lives here (mounted by the Next.js route handler). */
@@ -95,6 +130,10 @@ export function createApp({
   projects = {},
   education = {},
   techStack = {},
+  pages = {},
+  blog = {},
+  testimonials = {},
+  messages = {},
 }: AppDeps = {}) {
   const wiredStorage: StorageDeps = {
     ...storage,
@@ -114,6 +153,8 @@ export function createApp({
     new Hono<AppEnv>({ strict: false })
       .basePath("/api")
       .use(requestId())
+      // Every messages admin answer is private, no-store: the guard's refusals and the limiter's 429 too (MSG-030).
+      .use(messagesAdminNoStore())
       .use(memoryRateLimit({ exempt: ["/api/health"] }))
       .get("/health", async (c) => {
         const up = await checkDb();
@@ -129,6 +170,11 @@ export function createApp({
       .route("/projects", publicProjectRoutes(projects))
       .route("/education", publicEducationRoutes(education))
       .route("/tech-stack", publicTechStackRoutes(techStack))
+      .route("/pages", publicPagesRoutes(pages))
+      .route("/footer", publicFooterRoutes(pages))
+      .route("/blog", publicBlogRoutes(blog))
+      .route("/testimonials", publicTestimonialRoutes(testimonials))
+      .route("/contact", publicContactRoutes(messages))
       // Every /api/admin/* route takes requireOwner (AUTH-007; checked by the route-table test).
       .route("/admin/me", adminMe(auth))
       .route("/admin/profile", adminProfileRoutes(auth, profile))
@@ -143,6 +189,11 @@ export function createApp({
       .route("/admin/projects", adminProjectRoutes(auth, projects))
       .route("/admin/education", adminEducationRoutes(auth, education))
       .route("/admin/tech-stack", adminTechStackRoutes(auth, techStack))
+      .route("/admin/pages", adminPagesRoutes(auth, pages))
+      .route("/admin/blog", adminBlogRoutes(auth, blog))
+      .route("/admin/testimonials", adminTestimonialRoutes(auth, testimonials))
+      .route("/admin/messages", adminMessageRoutes(auth, messages))
+      .route("/admin/contact-settings", adminContactSettingsRoutes(auth, messages))
       .notFound(notFoundHandler)
       .onError(errorHandler)
   );

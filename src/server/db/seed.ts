@@ -17,9 +17,13 @@ export const HOMEPAGE_LAYOUT_DEFAULTS: readonly HomepageSectionRow[] = [
   { type: "experience", visible: true },
   { type: "github", visible: true },
   { type: "projects", visible: true },
+  // TST-026, OD-229: Testimonials right after Projects, as on the 1920 home.
+  { type: "testimonials", visible: true },
   { type: "stack", visible: true },
   { type: "education", visible: true },
   { type: "blog", visible: true },
+  // Let's Talk, last as on the 1920 home (MSG-041).
+  { type: "contact", visible: true },
 ];
 
 /**

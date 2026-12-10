@@ -9,3 +9,8 @@ export * from "./experience";
 export * from "./project";
 export * from "./education";
 export * from "./tech-stack";
+export * from "./pages";
+export * from "./blog";
+export * from "./testimonials";
+export * from "./messages";
+export * from "./contact-settings";

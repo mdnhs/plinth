@@ -48,9 +48,22 @@ for (const file of files(appDir)) {
 // SET-010: routes that must keep a prerendered static shell. A request-bound root layout (cookies(), headers()
 // with `instant = false`) turns them into dynamic routes, which are not in the prerender manifest.
 // EXP-068: the Experience list is static; a detail page is a prerendered static shell (layout, navbar) whose role
-// renders per request from the tagged cached read (partial prerendering). PRJ-070: the same for Projects.
-const STATIC_SHELL_ROUTES = ["/", "/experience", "/projects"];
-const PARTIAL_SHELL_ROUTES = ["/experience/[slug]", "/projects/[slug]"];
+// renders per request from the tagged cached read (partial prerendering). PRJ-070: the same for Projects. BLG-071: the
+// same for the Blog (`/blog` static, a post page a prerendered shell).
+// PGS-113: the global 404 (`src/app/global-not-found.tsx`, built as `/_not-found`) and the About, Privacy and Terms
+// pages are prerendered too. MSG-076: the Contact page is static too (its form reads ?step in the browser only).
+const STATIC_SHELL_ROUTES = [
+  "/",
+  "/experience",
+  "/projects",
+  "/blog",
+  "/_not-found",
+  "/about",
+  "/privacy",
+  "/terms",
+  "/contact",
+];
+const PARTIAL_SHELL_ROUTES = ["/experience/[slug]", "/projects/[slug]", "/blog/[slug]"];
 for (const route of STATIC_SHELL_ROUTES) {
   const info = prerender.routes?.[route];
   if (!info) shellProblems.push(`${route} is not prerendered (dynamic, no static shell)`);
@@ -79,8 +92,12 @@ function stripComments(source) {
 }
 
 const siteDir = join(process.cwd(), "src", "app", "(site)");
+// PGS-113: the global 404 and the not-found content it shares with the (site) group render outside that folder.
+const NOT_FOUND_FILES = ["global-not-found.tsx", join("_root", "not-found-page.tsx")]
+  .map((file) => join(process.cwd(), "src", "app", file))
+  .filter((file) => existsSync(file));
 if (existsSync(siteDir)) {
-  for (const file of files(siteDir)) {
+  for (const file of [...files(siteDir), ...NOT_FOUND_FILES]) {
     if (!/\.(ts|tsx)$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
     const text = stripComments(readFileSync(file, "utf8"));
     for (const [pattern, label] of REQUEST_BOUND)

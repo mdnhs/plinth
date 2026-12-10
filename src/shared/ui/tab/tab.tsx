@@ -29,6 +29,8 @@ type TabsProps = {
   onValueChange: (value: string) => void;
   /** Accessible name of the tablist. */
   label?: string;
+  /** The gap between tabs: 20 (ours, no Figma row) or 24 (the Messages toolbar `95:2325`). */
+  gap?: 20 | 24;
   children: ReactNode;
 };
 
@@ -38,7 +40,7 @@ type TabsProps = {
  * has no tab stop by design. Roving tabindex: only the selected tab is in the tab order; Arrow Left/Right and Up/Down move to the previous/next tab
  * (wrapping), Home and End to the first and last. Figma has no tab-row node, so the 20px gap is ours.
  */
-export function Tabs({ value, onValueChange, label, children }: TabsProps) {
+export function Tabs({ value, onValueChange, label, gap = 20, children }: TabsProps) {
   const list = useRef<HTMLDivElement>(null);
   // Dev diagnostic only (no DOM writes): after every render check the tablist's own tabs.
   useEffect(() => {
@@ -85,7 +87,7 @@ export function Tabs({ value, onValueChange, label, children }: TabsProps) {
         aria-label={label}
         data-slot="tabs"
         onKeyDown={onKeyDown}
-        className="flex items-end gap-space-5"
+        className={`flex items-end ${gap === 24 ? "gap-space-6" : "gap-space-5"}`}
       >
         {children}
       </div>
@@ -100,6 +102,8 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
   value?: string;
   /** Figma "Count pill" (shown when given). */
   count?: string | number;
+  /** Visually hidden words after the count, for the tab's name ("New, 2 messages", MSG-096). */
+  countLabel?: string;
   children: ReactNode;
 };
 
@@ -113,7 +117,16 @@ type TabProps = Omit<ComponentProps<"button">, "value" | "children"> & {
  * utility, it sets `border-width: 1px` on all sides, which replaces the Active tab's 2px underline (and adds
  * 2px to a Default tab) while focused. Hover keeps the state colours. Plain strings, not cn: tailwind-merge would drop a text style next to a colour.
  */
-export function Tab({ active, value, count, children, className, onClick, ...props }: TabProps) {
+export function Tab({
+  active,
+  value,
+  count,
+  countLabel,
+  children,
+  className,
+  onClick,
+  ...props
+}: TabProps) {
   const ctx = useContext(TabsContext);
   const selected = value !== undefined && ctx ? ctx.value === value : !!active;
   return (
@@ -149,6 +162,7 @@ export function Tab({ active, value, count, children, className, onClick, ...pro
           }`}
         >
           {count}
+          {countLabel ? <span className="sr-only"> {countLabel}</span> : null}
         </span>
       ) : null}
     </button>

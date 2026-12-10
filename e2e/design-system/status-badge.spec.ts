@@ -65,3 +65,18 @@ test("[DSN-092] the label stays visible when colours are forced; the pill gets a
   });
   expect(outline).toEqual(["solid", "1px"]);
 });
+
+for (const theme of themes) {
+  test(`[BLG-031] scheduled (undrawn, OD-197) has the Draft pill's box in the info tone in ${theme.mode}/${theme.accent}`, async ({
+    page,
+  }) => {
+    await page.goto("/dev/components#status-badge");
+    await expect(badge(page, "scheduled")).toHaveText("Scheduled");
+    await expectMatchesFigma(badge(page, "scheduled"), statusBadgeFigma.scheduled, theme);
+    await expectMatchesFigma(
+      badge(page, "scheduled").locator('[data-slot="status-dot"]'),
+      statusBadgeFigma.dotWarning,
+      theme,
+    );
+  });
+}

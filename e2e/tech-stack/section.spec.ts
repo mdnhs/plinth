@@ -5,7 +5,7 @@ import {
   techUndrawnFigma,
   type Width,
 } from "../../src/features/tech-stack/components/public/tech-stack-public.figma";
-import { education } from "../../src/server/db/schema";
+import { education, testimonials } from "../../src/server/db/schema";
 import { seedSample } from "../../src/server/db/seed-sample";
 import { figmaEducation } from "../support/education-public";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
@@ -18,6 +18,8 @@ import {
   openFixture,
   revalidateEducationOrder,
   revalidateExperience,
+  deleteBlogPosts,
+  revalidateTestimonials,
   setPageTheme,
   stripeMasks,
   type PublicFixture,
@@ -261,12 +263,19 @@ test("[TEC-060] the Tech Stack section renders at its layout position and the na
   // The sample roles, projects and education entry fill their tables again (the stack is kept: the sample adds its
   // own only to an empty table), so the section sits among the others.
   await seedSample(db);
+  // The sample testimonials are left out: this test compares Experience, Projects, Stack and Education.
+  await fx!.db.delete(testimonials);
   await revalidateExperience(api);
   await revalidateProjects(api);
   await revalidateEducationOrder(api);
+  await revalidateTestimonials(api);
+  await deleteBlogPosts(db, api);
   await openHome(page);
+  // Let's Talk renders last whenever the sample contact content exists (MSG-070, e2e/contact): not this spec's subject.
   const order = () =>
-    page.evaluate(() => [...document.querySelectorAll("main > section")].map((s) => s.id));
+    page.evaluate(() =>
+      [...document.querySelectorAll("main > section:not(#contact)")].map((s) => s.id),
+    );
   // Default layout: experience, github, projects, stack, education, blog (sections without content are skipped).
   expect(await order()).toEqual(["hero", "experience", "projects", "stack", "education"]);
   await expect(page.locator("#stack")).toHaveClass(/scroll-mt-14/);
@@ -291,8 +300,11 @@ test("[TEC-060] the Tech Stack section renders at its layout position and the na
       data: { sections: moved, version: layout.version },
     });
     expect(res.ok()).toBe(true);
-    await openHome(page);
-    expect(await order()).toEqual(["hero", "experience", "stack", "projects", "education"]);
+    // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+    await expect(async () => {
+      await openHome(page);
+      expect(await order()).toEqual(["hero", "experience", "stack", "projects", "education"]);
+    }).toPass({ timeout: 30_000 });
   } finally {
     // Put the original order back even when an assertion above failed: later specs assert the section order.
     const back = await (await api.get(`${prodOrigin}/api/admin/sections`)).json();

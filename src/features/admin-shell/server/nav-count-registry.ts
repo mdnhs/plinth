@@ -5,6 +5,12 @@ export type AdminNavCount = {
   summary?: string;
   /** `error` shows the summary line in the destructive colour (e.g. "3 logos missing", TEC-076). */
   tone?: "default" | "error";
+  /**
+   * `count` (default) is the plain total beside the item; `unread` is the drawn unread badge (`89:893`) on the
+   * sidebar item and the tab bar badge (ADM-022), named "<Item>, N unread" (ADM-071), shown only while N > 0
+   * (MSG-059).
+   */
+  variant?: "count" | "unread";
 };
 
 type NavCountProvider = () => Promise<AdminNavCount | null>;

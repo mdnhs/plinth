@@ -39,13 +39,12 @@ function textLength(node: unknown): number {
 }
 
 /**
- * RTE-002: a stored document. It accepts exactly the canonical documents `normalizeRichText` produces (only
- * RTE-001 nodes, marks and attributes, depth at most 8), with at most 20,000 characters of text, 5,000
- * nodes and 100 images.
+ * RTE-002: a stored document with at most `maxChars` characters of text (default 20,000; a blog post allows more,
+ * BLG-009), 5,000 nodes and 100 images. It accepts exactly the canonical documents `normalizeRichText` produces
+ * (only RTE-001 nodes, marks and attributes, depth at most 8).
  */
-export const richTextDocSchema: z.ZodType<RichTextDoc> = z
-  .custom<RichTextDoc>()
-  .superRefine((value, ctx) => {
+export function richTextDocSchemaWithLimit(maxChars: number): z.ZodType<RichTextDoc> {
+  return z.custom<RichTextDoc>().superRefine((value, ctx) => {
     const tooBig = sizeIssue(value);
     if (tooBig) {
       ctx.addIssue({ code: "custom", message: tooBig });
@@ -55,13 +54,18 @@ export const richTextDocSchema: z.ZodType<RichTextDoc> = z
       ctx.addIssue({ code: "custom", message: "Unsupported rich text content" });
       return;
     }
-    if (textLength(value) > RICH_TEXT_MAX_CHARS) {
+    if (textLength(value) > maxChars) {
       ctx.addIssue({
         code: "custom",
-        message: `Rich text is longer than ${RICH_TEXT_MAX_CHARS} characters`,
+        message: `Rich text is longer than ${maxChars} characters`,
       });
     }
   });
+}
+
+/** RTE-002: a stored document within the default limits. */
+export const richTextDocSchema: z.ZodType<RichTextDoc> =
+  richTextDocSchemaWithLimit(RICH_TEXT_MAX_CHARS);
 
 /** The save path: size caps on the raw value, then normalize, then validate as a stored document. */
 export const richTextInputSchema: z.ZodType<RichTextDoc> = z.unknown().transform((value, ctx) => {

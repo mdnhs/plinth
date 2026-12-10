@@ -168,5 +168,36 @@ describe("SectionsEditor and MobileSiteSections", () => {
     expect(screen.getByRole("button", { name: "Reorder Blog" })).toHaveClass("size-11");
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it("[SEC-030] the mobile Site rows follow 109:5374: padding 10/14/10/10, Caption label, 20px icons, 44x44 handle", () => {
+    render(
+      <AdminProviders>
+        <MobileSiteSections initialLayout={initialLayout} />
+      </AdminProviders>,
+    );
+    const rows = document.querySelectorAll('[data-slot="mobile-section-row"]');
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      const classes = row.className.split(/\s+/);
+      for (const c of ["py-[10px]", "pr-[14px]", "pl-[10px]", "h-[52px]"])
+        expect(classes).toContain(c);
+    }
+    const row = document.querySelector('[data-section="testimonials"]')!;
+    const label = row.querySelector('[data-slot="mobile-section-label"]')!;
+    expect(label.className.split(/\s+/)).toContain("text-caption");
+    expect(label).toHaveTextContent("Testimonials");
+    const icons = row.querySelectorAll(
+      '[data-slot="mobile-section-handle"] svg, [data-slot="mobile-section-icon"] svg',
+    );
+    expect(icons).toHaveLength(2);
+    for (const svg of icons) {
+      expect(svg.getAttribute("width")).toBe("20");
+      expect(svg.getAttribute("height")).toBe("20");
+    }
+    expect(row.querySelector('[data-slot="mobile-section-icon"]')!.className).toContain("size-5");
+    const handle = row.querySelector('[data-slot="mobile-section-handle"]')!;
+    for (const c of ["size-11", "-ml-[10px]", "pl-[10px]"])
+      expect(handle.className.split(/\s+/)).toContain(c);
+  });
 });
 

@@ -537,9 +537,17 @@ test("[TEC-050] touch (emulated): a long press lifts a tile and drags it without
   await page.waitForTimeout(300);
   expect(orders).toEqual([]);
   await expect(sheet(page)).toHaveCount(0);
-  await page.reload();
-  await ready(page);
-  expect(await tileNames(page, "AI")).toEqual(["MCP", "Claude", "OpenAI", "Gemini"]);
+  // The drop's PUT was awaited as a request, not its answer: reload until the stored order is read back.
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        await ready(page);
+        return tileNames(page, "AI");
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual(["MCP", "Claude", "OpenAI", "Gemini"]);
   await context.close();
 });
 

@@ -44,6 +44,11 @@ export const siteSettings = pgTable(
     seoCheckAt: timestamp("seo_check_at", { withTimezone: true }),
     seoCheckResult: jsonb("seo_check_result").$type<SeoCheckStoredResult | null>(),
     githubUsername: text("github_username"),
+    /**
+     * The site time zone (OD-189): an IANA name (`Europe/Berlin`), set from the owner's browser zone on the first
+     * blog post save; null means UTC. Blog dates and schedule times are shown in it.
+     */
+    timeZone: text("time_zone"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()

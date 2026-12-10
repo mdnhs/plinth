@@ -266,8 +266,15 @@ export async function compareWithFigma(
       );
     }
     const shapes = await shapeRegions(locator);
-    // Icons inside masked elements are not compared, so they get no allowance either.
-    for (const el of options.maskElements ?? []) shapes.icons -= await el.locator("svg").count();
+    // Icons inside masked elements are not compared, so they get no allowance either. Only icons inside the compared
+    // element count: a mask outside it (the page stripes beside a full-width row) must not lower the allowance of the
+    // icons that are compared (a negative count gave a negative budget, Blog Task 6 e2e).
+    const root = await locator.elementHandle();
+    for (const el of options.maskElements ?? [])
+      shapes.icons -= await el
+        .locator("svg")
+        .evaluateAll((svgs, r) => svgs.filter((svg) => (r as Element).contains(svg)).length, root);
+    shapes.icons = Math.max(0, shapes.icons);
     const corners = shapes.corners.flatMap((c) =>
       toPixelRects([c], scale, 0, width, height).map((r) => ({
         ...r,

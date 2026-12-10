@@ -85,7 +85,9 @@ export function StackPills({ tags }: { tags: string[] }) {
       ref={row}
       data-slot="project-card-tags"
       aria-label="Stack"
-      className="relative flex flex-nowrap items-start gap-space-1-5 overflow-hidden"
+      // `relative` (for the probes) stacks the row above the title link's stretched hit area: it lets clicks through,
+      // so the whole card stays one link (DSN-038). The pills hold no controls.
+      className="pointer-events-none relative flex flex-nowrap items-start gap-space-1-5 overflow-hidden"
     >
       {visible.map((tag, i) => (
         <li key={`${tag}-${i}`} data-slot="project-card-tag" className={`${pill} text-foreground`}>

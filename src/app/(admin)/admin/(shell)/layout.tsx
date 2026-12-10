@@ -67,7 +67,7 @@ export default async function AdminShellLayout({ children }: { children: ReactNo
               {children}
             </main>
           </div>
-          <AdminShellMobileTabBar className="shrink-0 lg:hidden" />
+          <AdminShellMobileTabBar navCounts={navCounts} className="shrink-0 lg:hidden" />
         </div>
         <LeaveDialog />
       </div>
