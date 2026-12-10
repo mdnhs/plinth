@@ -1,5 +1,5 @@
-"use client";
 // client: posts the retry and reloads
+"use client";
 
 import { useState } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
