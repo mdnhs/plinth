@@ -22,7 +22,7 @@ const USER_AGENT = "plinth-portfolio";
 /** A token can only be sent when it is a plain header value; anything else never reaches `fetch` (GHB-021). */
 const TOKEN_SHAPE = /^[\x21-\x7e]{1,255}$/;
 
-export type GithubDeps = { fetch?: typeof fetch; now?: () => Date };
+export type GithubClientDeps = { fetch?: typeof fetch; now?: () => Date };
 
 export type GithubFetchResult =
   { ok: true; calendar: GithubCalendar; warnings: GithubWarning[] } | GithubFailure;
@@ -112,7 +112,7 @@ function warningsFor(token: string, headers: Headers): GithubWarning[] {
  */
 export async function fetchContributionCalendar(
   input: { login: string; token: string },
-  deps: GithubDeps = {},
+  deps: GithubClientDeps = {},
 ): Promise<GithubFetchResult> {
   const { login, token } = input;
   if (!githubUsername.safeParse(login).success) return githubFailure("invalid_username");

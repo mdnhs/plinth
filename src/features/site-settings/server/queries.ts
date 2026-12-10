@@ -8,6 +8,9 @@ import type { SettingsPatch, SiteSettings } from "../schemas/settings";
 const ROW_ID = 1;
 
 type Row = typeof siteSettings.$inferSelect;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+/** The process database or a transaction: a slice may write the settings row inside its own transaction (GHB-007). */
+export type SettingsExecutor = Db | Tx;
 type Columns = Partial<typeof siteSettings.$inferInsert>;
 
 /** The documented defaults, returned when the row is missing (version 0 = no row yet). */
@@ -96,7 +99,7 @@ function toColumns(patch: SettingsPatch): Columns {
 }
 
 /** Uncached read of the single row; defaults when it is missing (SET-002). */
-export async function readSiteSettings(db: Db): Promise<SiteSettings> {
+export async function readSiteSettings(db: SettingsExecutor): Promise<SiteSettings> {
   const [row] = await db.select().from(siteSettings).where(eq(siteSettings.id, ROW_ID));
   return row ? toSettings(row) : defaultSiteSettings();
 }
@@ -106,7 +109,10 @@ export async function readSiteSettings(db: Db): Promise<SiteSettings> {
  * two writers holding the same version exactly one matches. With `version 0` (no row yet): an insert that does
  * nothing on conflict. No row back means the version was stale: VersionConflictError, nothing written.
  */
-export async function writeSiteSettings(db: Db, patch: SettingsPatch): Promise<SiteSettings> {
+export async function writeSiteSettings(
+  db: SettingsExecutor,
+  patch: SettingsPatch,
+): Promise<SiteSettings> {
   const columns = toColumns(patch);
   const [row] =
     patch.version === 0

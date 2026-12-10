@@ -43,7 +43,7 @@ async function loadGithubHome(db: Db): Promise<GithubHomeView> {
 }
 
 /** Next's control-flow rejections (prerender abort, dynamic usage) carry a `digest` and must reach Next. */
-function isNextControlFlow(error: unknown): boolean {
+export function isNextControlFlow(error: unknown): boolean {
   return typeof error === "object" && error !== null && "digest" in error;
 }
 

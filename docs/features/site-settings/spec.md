@@ -7,7 +7,7 @@ Feature code `SET`. Source: design spec sections 7, 8b, 17b; Figma admin Setting
 **Delivered: SET-001..SET-012, SET-020..SET-026, SET-030..SET-032, SET-035..SET-038, SET-040..SET-047, SET-049**
 
 - Phase 2 & 3 delivered: `site_settings` table & cached/uncached services, encrypted secrets, theme, and `/admin/settings` UI cards (General, SEO & sharing, Account & security, Storage).
-- Remaining: deferred out-of-scope settings cards (Contact form, Backup & maintenance, GitHub username UI).
+- Remaining: deferred out-of-scope settings cards (Contact form, Backup & maintenance). The GitHub username and token UI is the GitHub slice (`docs/features/github/spec.md`, GHB-040..GHB-048); its API writes the username through this feature's `writeSiteSettings` (GHB-031).
 
 ## Data and service
 

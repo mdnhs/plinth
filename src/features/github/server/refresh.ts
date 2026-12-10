@@ -6,7 +6,7 @@ import { ReenterRequiredError, type KeySource } from "@/server/crypto/secrets";
 import { getDb, type Db } from "@/server/db/client";
 import { githubSnapshot } from "@/server/db/schema";
 import { readSecret } from "@/server/secrets-store";
-import { fetchContributionCalendar, type GithubDeps } from "./client";
+import { fetchContributionCalendar, type GithubClientDeps } from "./client";
 import type { GithubFailureCode, GithubWarning } from "./errors";
 import { SNAPSHOT_ID } from "./snapshot";
 
@@ -23,7 +23,7 @@ export const RETRY_MIN_AGE = "10 minutes";
 /** A rate limit without a reset header still blocks automatic refreshes this long. */
 const DEFAULT_RATE_LIMIT_SECONDS = 60;
 
-export type RefreshDeps = GithubDeps & { db?: Db; keySource?: KeySource };
+export type RefreshDeps = GithubClientDeps & { db?: Db; keySource?: KeySource };
 
 export type RefreshResult =
   | { ok: true; total: number; fetchedAt: Date; warnings: GithubWarning[] }
@@ -49,6 +49,23 @@ function ageCondition(trigger: RefreshTrigger): SQL | undefined {
 
 function secondsUntil(at: Date, now: Date): number {
   return Math.max(1, Math.ceil((at.getTime() - now.getTime()) / 1000));
+}
+
+/**
+ * Whether the stored token can still be decrypted (GHB-023): false after `BETTER_AUTH_SECRET` was rotated, so the
+ * admin asks for it again. The decrypted value is dropped here and never leaves this module (GHB-020); with no stored
+ * token it answers true (nothing is unreadable). Database errors propagate.
+ */
+export async function githubTokenReadable(
+  deps: { db?: Db; keySource?: KeySource } = {},
+): Promise<boolean> {
+  try {
+    await readSecret(GITHUB_TOKEN_KEY, { db: deps.db ?? getDb(), keySource: deps.keySource });
+    return true;
+  } catch (error) {
+    if (error instanceof ReenterRequiredError) return false;
+    throw error;
+  }
 }
 
 /**

@@ -24,7 +24,9 @@ export { SettingsFrame, type SettingsFrameProps } from "./components/settings-fr
 export {
   defaultSiteSettings,
   readSiteSettings,
+  writeSiteSettings,
   writeStorageCheck,
+  type SettingsExecutor,
   readSeoCheckRecord,
   writeSeoCheckRecord,
 } from "./server/queries";

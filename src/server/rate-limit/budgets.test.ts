@@ -13,6 +13,8 @@ describe("budgets", () => {
       upload: { limit: 30, windowSeconds: 3600 },
       mediaProcess: { limit: 30, windowSeconds: 3600 },
       seoCheck: { limit: 20, windowSeconds: 60 },
+      githubTest: { limit: 10, windowSeconds: 600 },
+      githubRetry: { limit: 5, windowSeconds: 600 },
     });
   });
 
