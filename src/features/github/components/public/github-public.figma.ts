@@ -163,3 +163,70 @@ export function githubErrorFigma(w: Width) {
     },
   } satisfies ComponentFigma;
 }
+
+/**
+ * The hero "Proof stats" row with all four stats (GHB-082), read with get_metadata on 2026-12-10: 1920 `123:7330`
+ * (830 x 63), 768 `123:7344` (704 x 79, the GitHub label wraps) and 390 `123:7358` (350 x 133, a 2 x 2 wrap of 168px
+ * stats with gap 12, the GitHub stat opening the second row). A 1px `border` top and 20 padding-top; from 768 four
+ * flexible columns divided by 1px `border` lines with 20 on each side (first and last without the outer 20); each stat
+ * is a Display/Stat value (24) over a Caption `muted-foreground` label (16 a line), gap 2. `at` is the stat's offset in
+ * the row's border box.
+ */
+export type HeroStatsWidth = 1920 | 768 | 390;
+
+type FigmaValues = ComponentFigma[string];
+
+export function githubHeroStatsFigma(w: HeroStatsWidth): {
+  row: FigmaValues;
+  stats: { at: { x: number; y: number }; figma: FigmaValues }[];
+  value: FigmaValues;
+  label: FigmaValues;
+  githubLabelHeight: number;
+} {
+  const stats =
+    w === 390
+      ? [
+          { at: { x: 0, y: 21 }, width: 168, height: 42 },
+          { at: { x: 180, y: 21 }, width: 168, height: 42 },
+          { at: { x: 0, y: 75 }, width: 168, height: 58 },
+          { at: { x: 180, y: 75 }, width: 168, height: 42 },
+        ]
+      : w === 768
+        ? [
+            { at: { x: 0, y: 21 }, width: 165.25, height: 42 },
+            { at: { x: 165.25, y: 21 }, width: 186.25, height: 42 },
+            { at: { x: 351.5, y: 21 }, width: 186.25, height: 58 },
+            { at: { x: 537.75, y: 21 }, width: 166.25, height: 42 },
+          ]
+        : [
+            { at: { x: 0, y: 21 }, width: 196.75, height: 42 },
+            { at: { x: 196.75, y: 21 }, width: 217.75, height: 42 },
+            { at: { x: 414.5, y: 21 }, width: 217.75, height: 42 },
+            { at: { x: 632.25, y: 21 }, width: 197.75, height: 42 },
+          ];
+  const columns = w !== 390;
+  return {
+    row: {
+      width: w === 1920 ? 830 : w === 768 ? 704 : 350,
+      height: w === 1920 ? 63 : w === 768 ? 79 : 133,
+      padding: [20, 0, 0, 0],
+      border: { width: [1, 0, 0, 0], color: "border" },
+      radius: 0,
+    },
+    stats: stats.map(({ at, width, height }, i) => ({
+      at,
+      figma: {
+        width,
+        height,
+        gap: 2,
+        padding: columns ? [0, i === 3 ? 0 : 20, 0, i === 0 ? 0 : 20] : [0, 0, 0, 0],
+        ...(columns && i > 0 ? { border: { width: [0, 0, 0, 1], color: "border" } } : {}),
+        radius: 0,
+      },
+    })),
+    value: { height: 24, font: "display-stat", color: "foreground", radius: 0 },
+    label: { font: "caption", lineHeight: 16, color: "muted-foreground", radius: 0 },
+    /** The GitHub stat's label: one line at 1920, two (32) at 768 and 390. */
+    githubLabelHeight: w === 1920 ? 16 : 32,
+  };
+}

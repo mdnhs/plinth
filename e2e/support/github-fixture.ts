@@ -7,7 +7,8 @@ import {
 import type { Db } from "../../src/server/db/client";
 import { githubSnapshot, secret, siteSettings } from "../../src/server/db/schema";
 import { saveSecret } from "../../src/server/secrets-store";
-import { e2eAuthSecret } from "./servers";
+import { expect, type APIRequestContext } from "@playwright/test";
+import { e2eAuthSecret, prodOrigin } from "./servers";
 
 /**
  * GitHub state for the e2e, written straight to the Neon test branch: the username, the snapshot row and the
@@ -101,4 +102,14 @@ export async function readGithubUsername(db: Db): Promise<string | null> {
 export async function tokenStored(db: Db): Promise<boolean> {
   const rows = await db.select().from(secret).where(eq(secret.key, GITHUB_TOKEN_KEY));
   return rows.length > 0;
+}
+
+/** Saves the stored username unchanged (no token, no refresh): revalidates `github` and `site-settings`. */
+export async function revalidateGithub(api: APIRequestContext) {
+  const got = await api.get(`${prodOrigin}/api/admin/github`);
+  expect(got.ok(), `GET /api/admin/github: ${got.status()}`).toBe(true);
+  const { username, version } = (await got.json()) as { username: string | null; version: number };
+  const res = await api.put(`${prodOrigin}/api/admin/github`, { data: { username, version } });
+  expect(res.ok(), `PUT /api/admin/github: ${res.status()} ${await res.text()}`).toBe(true);
+  expect((await res.json()).refresh).toBeNull();
 }

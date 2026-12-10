@@ -13,13 +13,15 @@ import {
 import { createAuth } from "../../src/features/auth/server/auth";
 import { createTestOwner, totp, type TestOwner } from "../../src/features/auth/testing/owner";
 import { githubCardFigma as gf } from "../../src/features/github/components/admin/github-card.figma";
+import { sectionsFigma } from "../../src/features/sections/components/sections.figma";
 import { settingsFigma } from "../../src/features/site-settings/components/settings.figma";
 import { createDb, type Db } from "../../src/server/db/client";
-import { siteSettings, user } from "../../src/server/db/schema";
-import { seed } from "../../src/server/db/seed";
+import { homepageLayout, siteSettings, user } from "../../src/server/db/schema";
+import { HOMEPAGE_LAYOUT_DEFAULTS, seed } from "../../src/server/db/seed";
 import { testDbNotReadyReason } from "../../src/server/db/test-ready";
 import { e2eDbLock } from "../support/db-lock";
 import { expectMatchesFigma } from "../support/figma-expect";
+import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
 import {
   clearGithubState,
   GITHUB_SENTINEL_TOKEN,
@@ -727,6 +729,58 @@ test("[GHB-020] the stored sentinel token is absent from the settings HTML, ever
   const home = await context.request.get(`${prodOrigin}/`);
   expect(await home.text()).not.toContain(GITHUB_SENTINEL_TOKEN);
   await context.close();
+});
+
+test("[GHB-046] the Sections row reads 'Synced from @alexrivera · 2 hours ago' (Figma 91:1440, strict Light/Dark/violet, visual Light)", async ({
+  browser,
+}, testInfo) => {
+  only(testInfo, "desktop-1440");
+  await setGithubState(db!, { username: "alexrivera", token: null, snapshot: "ready" });
+  // The default layout, as drawn (GitHub after Experience, with its bottom stroke); put back afterwards.
+  const [stored] = await db!.select().from(homepageLayout).where(eq(homepageLayout.id, 1));
+  await db!
+    .update(homepageLayout)
+    .set({ sections: HOMEPAGE_LAYOUT_DEFAULTS.map((s) => ({ ...s })) })
+    .where(eq(homepageLayout.id, 1));
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    await signIn(context);
+    const page = await context.newPage();
+    await page.goto(`${prodOrigin}/admin/sections`);
+    const sectionRow = page
+      .locator('[data-slot="section-row"][data-section="github"]')
+      .filter({ visible: true });
+    await expect(sectionRow).toContainText("Synced from @alexrivera · 2 hours ago");
+    await expect(sectionRow.getByRole("link", { name: /Edit/ })).toHaveAttribute(
+      "href",
+      "/admin/settings",
+    );
+    for (const theme of themes) {
+      await applyTheme(page, theme);
+      await expect(sectionRow).toBeVisible();
+      // As the Sections spec: the 718x63 row with its bottom stroke, its body 62 high with the drawn padding and gap.
+      await expectMatchesFigma(
+        sectionRow.locator('[data-slot="section-row-body"]'),
+        { ...sectionsFigma.row, border: undefined, height: 62 },
+        theme,
+      );
+      await expectMatchesFigma(
+        sectionRow,
+        { width: 718, height: 63, radius: 0, border: sectionsFigma.row.border },
+        theme,
+      );
+    }
+    await applyTheme(page, light);
+    await expect(sectionRow).toBeVisible();
+    await expectScreenshotMatchesFigma(sectionRow, "sections-row-github", { iconBudget: 12 });
+  } finally {
+    await context.close();
+    if (stored)
+      await db!
+        .update(homepageLayout)
+        .set({ sections: stored.sections })
+        .where(eq(homepageLayout.id, 1));
+  }
 });
 
 test("[GHB-047] at 390 the card is full width with one column and stacked footer buttons; /admin/settings#github scrolls to it", async ({

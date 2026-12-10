@@ -6,7 +6,14 @@ import {
 } from "../../src/features/github/__tests__/support/figma-calendar";
 import { normaliseCalendar } from "../../src/features/github/lib/calendar";
 import { githubSnapshot, rateLimit } from "../../src/server/db/schema";
-import { clearGithubState, E2E_GITHUB_LOGIN, setGithubState } from "./github-fixture";
+import {
+  clearGithubState,
+  E2E_GITHUB_LOGIN,
+  revalidateGithub,
+  setGithubState,
+} from "./github-fixture";
+
+export { revalidateGithub };
 import type { PublicFixture } from "./experience-public";
 import { prodOrigin } from "./servers";
 import { clearPublicTestimonials, seedPublicTestimonials } from "./testimonials-public";
@@ -53,16 +60,6 @@ export async function setSectionLayout(
     data: { sections, version: layout.version },
   });
   expect(res.ok(), `PUT /api/admin/sections: ${res.status()} ${await res.text()}`).toBe(true);
-}
-
-/** Saves the stored username unchanged (no token, no refresh): revalidates `github` and `site-settings`. */
-export async function revalidateGithub(api: APIRequestContext) {
-  const got = await api.get(`${prodOrigin}/api/admin/github`);
-  expect(got.ok(), `GET /api/admin/github: ${got.status()}`).toBe(true);
-  const { username, version } = (await got.json()) as { username: string | null; version: number };
-  const res = await api.put(`${prodOrigin}/api/admin/github`, { data: { username, version } });
-  expect(res.ok(), `PUT /api/admin/github: ${res.status()} ${await res.text()}`).toBe(true);
-  expect((await res.json()).refresh).toBeNull();
 }
 
 /** The clean home with the GitHub section in `state` (always without a token). */

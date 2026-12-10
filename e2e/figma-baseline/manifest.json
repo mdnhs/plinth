@@ -2127,5 +2127,25 @@
     "nodeId": "56:752",
     "project": "desktop-1920",
     "crop": [32, 68, 832, 205]
+  },
+  {
+    "name": "github-hero-stats",
+    "nodeId": "123:7330",
+    "project": "desktop-1920"
+  },
+  {
+    "name": "github-hero-stats",
+    "nodeId": "123:7344",
+    "project": "tablet-768"
+  },
+  {
+    "name": "github-hero-stats",
+    "nodeId": "123:7358",
+    "project": "mobile-390"
+  },
+  {
+    "name": "sections-row-github",
+    "nodeId": "91:1440",
+    "project": "desktop-1440"
   }
 ]
