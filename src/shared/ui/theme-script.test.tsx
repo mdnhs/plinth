@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
-import { SystemThemeScript, systemThemeScript } from "./theme-script";
+import { SystemThemeScript, modeCookieScript, systemThemeScript } from "./theme-script";
 
 function runScript(prefersDark: boolean) {
   const listeners: Array<(e: { matches: boolean }) => void> = [];
@@ -43,5 +43,25 @@ describe("SystemThemeScript", () => {
     document.documentElement.className = "font-sans antialiased";
     runScript(true);
     expect(document.documentElement.className).toBe("font-sans antialiased dark");
+  });
+});
+
+describe("theme mode cookie", () => {
+  it("[SET-009] a plinth-mode cookie wins over the OS preference and later OS changes", () => {
+    document.cookie = "plinth-mode=light; path=/";
+    const [onChange] = runScript(true);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    onChange!({ matches: true });
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    document.cookie = "plinth-mode=; path=/; max-age=0";
+  });
+
+  it("[SET-009] modeCookieScript applies a dark cookie and does nothing without one", () => {
+    new Function(modeCookieScript)();
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    document.cookie = "plinth-mode=dark; path=/";
+    new Function(modeCookieScript)();
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    document.cookie = "plinth-mode=; path=/; max-age=0";
   });
 });

@@ -13,7 +13,7 @@ import "@/features/messages";
 import { SiteFooter } from "@/features/pages";
 import { getPublicTheme } from "@/server/theme";
 import { themeAttributes } from "@/shared/lib/theme";
-import { SystemThemeScript } from "@/shared/ui/theme-script";
+import { ModeCookieScript, SystemThemeScript } from "@/shared/ui/theme-script";
 import { PageStripes } from "@/shared/ui/page-stripes";
 import { SmoothScroll } from "@/shared/ui/smooth-scroll";
 import { UrlStateProvider } from "@/shared/ui/url-state";
@@ -41,11 +41,11 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       className={htmlClassName(className)}
       data-accent={accent}
       style={style}
-      // Only in system mode: SystemThemeScript adds `dark` to <html> before hydration on purpose, so React must
-      // not report that one attribute. suppressHydrationWarning covers this element's own attributes only.
-      suppressHydrationWarning={system || undefined}
+      // The head script (system mode, or the visitor's `plinth-mode` cookie) sets `dark` on <html> before
+      // hydration on purpose, so React must not report that one attribute. It covers this element's own attributes only.
+      suppressHydrationWarning
     >
-      <head>{system ? <SystemThemeScript /> : null}</head>
+      <head>{system ? <SystemThemeScript /> : <ModeCookieScript />}</head>
       <body>
         <div id="top" tabIndex={-1} data-slot="page-top" className="outline-none" />
         <SmoothScroll />
