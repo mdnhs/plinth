@@ -50,7 +50,7 @@ It asks for a new password (hidden, twice), replaces the password and the TOTP s
 **Test branch.** `pnpm owner:create:test` and `pnpm owner:reset:test` run the same scripts against the Neon `test` branch (`TEST_DATABASE_URL`), after the production-URL and test-marker guards of `pnpm db:migrate:test`; they confirm the test branch's host themselves. Extra flags are passed through.
 
 ## Rotating `BETTER_AUTH_SECRET`
-Generate a new value, `vercel env add` it for both environments with `--force` (or remove and add), redeploy. Sessions are signed with it, so all sessions end. The owner's TOTP secret and backup codes are also encrypted with it, so after a rotation the owner can no longer pass the second factor: run `pnpm owner:reset` right after rotating (with the new secret in `.env.local`), otherwise nobody can reach the admin. Other secrets stored encrypted in the database (such as the GitHub token and R2 keys) must be re-entered in the admin. The contact form's keys are derived from it too (MSG-012, MSG-024): contact form tokens issued before the rotation stop verifying, so a visitor with the form open gets one silent retry with a fresh token; the contact rate-limit buckets restart under new client keys (old rows expire within the hour). No stored message is affected.
+Generate a new value, `vercel env add` it for both environments with `--force` (or remove and add), redeploy. Sessions are signed with it, so all sessions end. The owner's TOTP secret and backup codes are also encrypted with it, so after a rotation the owner can no longer pass the second factor: run `pnpm owner:reset` right after rotating (with the new secret in `.env.local`), otherwise nobody can reach the admin. Other secrets stored encrypted in the database (such as the GitHub token and R2 keys) must be re-entered in the admin. The GitHub token then reads as unreadable: the GitHub card on `/admin/settings` shows "Re-enter the token.", refreshes answer `token_unreadable` and write nothing, and the home keeps showing the last stored calendar until the token is entered again (GHB-023). The contact form's keys are derived from it too (MSG-012, MSG-024): contact form tokens issued before the rotation stop verifying, so a visitor with the form open gets one silent retry with a fresh token; the contact rate-limit buckets restart under new client keys (old rows expire within the hour). No stored message is affected.
 
 ## Deploying
 
@@ -86,6 +86,15 @@ After the review fix, preview `https://plinth-38q5yzq3q-sleep-sheet.vercel.app` 
 
 Earlier check:
 Preview `https://plinth-aklhx2bty-sleep-sheet.vercel.app`: `GET /api/health` returned 200 `{"status":"ok","db":"up"}`, `GET /api/nope` returned 404 `{"error":"not_found"}`, `/` returned 200 with an empty `<main>`. A first deploy failed because `.vercelignore` excluded `e2e`; fixed.
+
+## GitHub heatmap (deploy facts)
+The GitHub section and the hero's third stat need no environment variable: the username and the token are entered by the owner in the admin, and the token is stored encrypted in the `secret` table (key `github.token`).
+
+1. **Migration.** Apply `0018_github.sql` (creates the single-row `github_snapshot`; additive) with `pnpm db:migrate` on `production` and `preview` before deploying the code that reads it. The default seed sets no username, so a fresh install shows no GitHub section.
+2. **Cron.** `vercel.json` declares one daily cron, `GET /api/cron/github-refresh` at `0 5 * * *` (UTC). Vercel Hobby allows one daily cron per project, so do not add another without moving to a paid plan. The route is public and takes no input; it refreshes at most once per 20 h and answers only `{ refreshed }`, so a stranger calling it cannot make more GitHub requests than the cron does. No `CRON_SECRET` is used (OD-264).
+3. **Token (the owner creates it).** Never use or copy the `gh` CLI token (it has admin and delete scopes). Create a separate fine-grained personal access token at `https://github.com/settings/personal-access-tokens/new`: Resource owner = your account; Repository access = "Public repositories (read-only)"; no repository or account permissions (the public contribution calendar needs none); an expiry date you are willing to renew (when it expires the admin card shows the failure and the home keeps the last calendar). Private contributions show only if "Include private contributions on my profile" is on in your GitHub profile settings; the token needs no private scope.
+4. **Admin.** Sign in, open `/admin/settings#github`, enter the GitHub username and the token, and Save GitHub: the save refreshes once and revalidates `/`. Test connection checks the stored token at any time. The token is write-only: the card shows only that it is saved, with Replace and Remove.
+5. **After a `BETTER_AUTH_SECRET` rotation** the token must be entered again (see "Rotating `BETTER_AUTH_SECRET`").
 
 ## Custom domain
 Add in the Vercel dashboard (Domains), then update `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` and redeploy.
@@ -131,6 +140,8 @@ Only the four variables above live in the environment. Every other credential (P
 | `contact` | Postgres, `POST /api/contact` (every attempt, before parsing; keyed by an HMAC of the client address, an IPv6 address by its /64) | 5 per hour per client |
 | `contactGlobal` | Postgres, `POST /api/contact`, spent only after the honeypot and the token pass (refused as 429 `site_busy`) | 50 per hour site-wide |
 | `contactNonce` | Postgres, each timing token's nonce (single use) | 1 per 2 hours per token |
+| `githubTest` | Postgres, `POST /api/admin/github/test` | 10 per 10 min per owner |
+| `githubRetry` | Postgres, the public Retry `POST /api/github/refresh` (keyed by the contact client HMAC); the refresh itself is throttled to one GitHub request per 10 min | 5 per 10 min per client |
 
 Budgets are code constants in `src/server/rate-limit/budgets.ts`; they are not settings. The client key rule and its Vercel assumption are in "Client address and sign-in rate limits" above.
 
