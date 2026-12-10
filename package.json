@@ -22,6 +22,7 @@
     "db:seed:test": "node scripts/db-test.mjs seed",
     "db:reset:test": "tsx scripts/db-reset-test.mts",
     "db:studio": "drizzle-kit studio",
+    "favicon:generate": "tsx --env-file .env.local scripts/favicon-from-avatar.mts",
     "owner:create": "tsx scripts/owner-create.ts --env-file .env.local",
     "owner:reset": "tsx scripts/owner-reset.ts --env-file .env.local",
     "owner:create:test": "node scripts/db-test.mjs owner-create",

@@ -40,14 +40,12 @@ export function projectsSitemapEntries(projects: readonly PublicProject[]): Site
 }
 
 /**
- * The hero stat "featured case studies" (PRJ-080, OD-149): published projects that are shown, featured and have their
- * case study on; null (the stat is hidden) at 0.
+ * The hero stat "projects" (PRJ-080, OD-149): every published project that is shown on the site; null (the stat is
+ * hidden) at 0.
  */
-export function featuredCaseStudiesStat(projects: readonly PublicProject[]): HeroProofStat | null {
-  const count = listedProjects(projects).filter(
-    (project) => project.featured && hasCaseStudy(project),
-  ).length;
-  return count > 0 ? { value: String(count), label: "featured case studies" } : null;
+export function projectsStat(projects: readonly PublicProject[]): HeroProofStat | null {
+  const count = listedProjects(projects).length;
+  return count > 0 ? { value: String(count), label: "projects" } : null;
 }
 
 /** The home Projects section renders (PGS-063): a published project is shown, as `homeProjects` (PRJ-014). */
@@ -89,7 +87,7 @@ export function registerProjectHooks(deps: ProjectHookDeps = {}): void {
       : null;
   });
   registerHeroProofStat("projects", PROJECTS_HERO_STAT_ORDER, async () =>
-    featuredCaseStudiesStat(await readPublished()),
+    projectsStat(await readPublished()),
   );
   // Published items, drafts, attention, activity and the "3 projects published" rule on /admin (PRJ-081).
   registerProjectsOverview(deps.overview);

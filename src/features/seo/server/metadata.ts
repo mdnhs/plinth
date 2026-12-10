@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPublishedProfile } from "@/features/profile";
 import { getSiteSettings } from "@/features/site-settings";
 import { getEnv } from "@/server/env";
 
@@ -27,7 +28,12 @@ export type SiteText = {
   };
 };
 
-export type MetadataDeps = { getSettings?: () => Promise<SiteText>; siteUrl?: string };
+export type MetadataDeps = {
+  getSettings?: () => Promise<SiteText>;
+  siteUrl?: string;
+  /** The published profile picture URL, used as the site icon; null when there is none. */
+  getAvatarUrl?: () => Promise<string | null>;
+};
 
 /**
  * Absolute canonical URL of a site path (SEO-002): no query, no fragment, no duplicate or trailing slash, and the
@@ -50,6 +56,10 @@ function configuredOgUrl(settings: SiteText): string | undefined {
   return `${base.replace(/\/+$/, "")}/${key.replace(/^\/+/, "")}`;
 }
 
+async function defaultAvatarUrl(): Promise<string | null> {
+  return (await getPublishedProfile())?.avatarUrl ?? null;
+}
+
 async function resolve(deps: MetadataDeps) {
   const settings = await (deps.getSettings ?? getSiteSettings)();
   const siteUrl = deps.siteUrl ?? getEnv().NEXT_PUBLIC_SITE_URL;
@@ -62,8 +72,11 @@ export async function buildRootMetadata(deps: MetadataDeps = {}): Promise<Metada
   const { settings, siteUrl, template } = await resolve(deps);
   const indexingDisabled = settings.seo?.indexingEnabled === false;
   const siteTitle = settings.seo?.metaTitle || settings.title;
+  const avatarUrl = await (deps.getAvatarUrl ?? defaultAvatarUrl)();
   return {
     metadataBase: new URL(siteUrl),
+    // The profile picture is the favicon; without one the file-based favicon.ico stays.
+    ...(avatarUrl ? { icons: { icon: avatarUrl, apple: avatarUrl } } : {}),
     title: { default: siteTitle, template },
     ...(settings.description ? { description: settings.description } : {}),
     ...(indexingDisabled ? { robots: { index: false, follow: false } } : {}),

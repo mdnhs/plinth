@@ -4,6 +4,7 @@ import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
 import { R2Image } from "@/shared/ui/r2-image";
+import { ThemeModeToggle } from "@/shared/ui/theme-mode-toggle";
 import type { NavbarProfile } from "@/shared/ui/sticky-navbar";
 
 export type HomeTopBarProps = {
@@ -93,6 +94,7 @@ export function HomeTopBar({
             </span>
           </Link>
           <div data-slot="home-top-bar-actions" className="flex shrink-0 items-center gap-space-2">
+            <ThemeModeToggle />
             {resumeHref ? (
               <Button asChild variant="outline" className="w-[108px] max-md:hidden">
                 <a href={resumeHref} target="_blank" rel="noopener noreferrer">

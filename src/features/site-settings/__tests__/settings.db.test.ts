@@ -120,6 +120,7 @@ describe.skipIf(Boolean(notReady))(
       const settings = await readSiteSettings(db);
       expect(settings).toEqual({
         ...SITE_SETTINGS_DEFAULTS,
+        accentCustom: null,
         contactEmail: null,
         storage: { accountId: null, bucket: null, accessKeyId: null, publicBaseUrl: null },
         storageCheck: { ok: null, reason: null },
@@ -138,7 +139,7 @@ describe.skipIf(Boolean(notReady))(
       });
       const res = await request("/api/settings/public");
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual(SITE_SETTINGS_DEFAULTS);
+      expect(await res.json()).toEqual({ ...SITE_SETTINGS_DEFAULTS, accentCustom: null });
     });
 
     it("[SET-003] a patch on a missing row with version 0 creates it; success increments version", async () => {
@@ -247,6 +248,7 @@ describe.skipIf(Boolean(notReady))(
       expect(await after.json()).toEqual({
         mode: "dark",
         accent: "rose",
+        accentCustom: null,
         title: "Fresh",
         description: "",
       });
