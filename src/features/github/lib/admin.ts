@@ -61,7 +61,8 @@ export function failureMessage(code: GithubFailureCode, resetAt?: Date): string 
     case "not_configured":
       return "Save a username and an access token first.";
     case "invalid_username":
-      return "Not a valid GitHub username.";
+      // As the field error of GHB-042, word for word.
+      return "Not a valid GitHub username";
   }
 }
 

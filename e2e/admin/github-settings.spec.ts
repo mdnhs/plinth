@@ -26,6 +26,7 @@ import {
   readGithubRow,
   readGithubUsername,
   setGithubState,
+  storeGithubToken,
   tokenStored,
 } from "../support/github-fixture";
 import { e2eAuthSecret, prodOrigin } from "../support/servers";
@@ -419,7 +420,7 @@ test("[GHB-044] a username-only save goes through the real route (no token: no G
   await context.close();
 });
 
-test("[GHB-044] a save carrying a token (fulfilled with page.route) clears the input and shows the mask; a 409 keeps the input; the unsaved guard holds while dirty", async ({
+test("[GHB-044] a save carrying a token (fulfilled with page.route) shows the mask and the refresh result; a 409 keeps the input; the unsaved guard holds while dirty", async ({
   browser,
 }, testInfo) => {
   only(testInfo, "desktop-1440");
@@ -471,12 +472,91 @@ test("[GHB-044] a save carrying a token (fulfilled with page.route) clears the i
   await expect(card(page).getByRole("img", { name: "Token saved" })).toBeVisible();
   await expect(badge(page)).toHaveText("Connected");
   await expect(saveButton(page)).toBeDisabled();
+  // Nothing was stored by the fulfilled save.
+  expect(await tokenStored(db!)).toBe(false);
+  await context.close();
+});
+
+test("[GHB-022] after a successful save the typed token is gone from the input, the DOM, the URL and browser storage", async ({
+  browser,
+}, testInfo) => {
+  only(testInfo, "desktop-1440");
+  await setGithubState(db!, { username: "alexrivera", token: null, snapshot: null });
+  const { context, page } = await openPage(browser);
+  const typed = "github_pat_E2E_CLEARED_0123456789abcdefgh";
+  await page.route(`${prodOrigin}/api/admin/github`, async (route: Route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...adminView({ username: "alexrivera", configured: true, ready: true }),
+        refresh: { ok: true, warnings: [] },
+      }),
+    });
+  });
+  await tokenInput(page).fill(typed);
+  await saveButton(page).click();
+  await expect(toastWith(page, "GitHub saved")).toBeVisible();
+  await expect(card(page).locator('input[name="githubToken"]')).toHaveCount(0);
   expect(await page.content()).not.toContain(typed);
   expect(page.url()).not.toContain(typed);
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
   expect(stored).not.toContain(typed);
-  // Nothing was stored by the fulfilled save.
-  expect(await tokenStored(db!)).toBe(false);
+  // Replace opens an empty input: the old value is not kept anywhere in the card's state.
+  await card(page).getByRole("button", { name: "Replace" }).click();
+  await expect(tokenInput(page)).toHaveValue("");
+  await context.close();
+});
+
+test("[GHB-044] Retry after a failed save resubmits the current state: the re-read version, and no token that already landed", async ({
+  browser,
+}, testInfo) => {
+  only(testInfo, "desktop-1440");
+  await setGithubState(db!, { username: "alexrivera", token: null, snapshot: null });
+  const { context, page } = await openPage(browser);
+  const before = await settingsVersion();
+  const typed = "github_pat_E2E_RETRY_0123456789abcdefghij";
+  const bodies: Record<string, unknown>[] = [];
+  await page.route(`${prodOrigin}/api/admin/github`, async (route: Route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    bodies.push(route.request().postDataJSON());
+    if (bodies.length === 1) {
+      // A partial commit, then a crash: another write moved the version and the token landed in the store.
+      await db!
+        .update(siteSettings)
+        .set({ version: before + 1 })
+        .where(eq(siteSettings.id, 1));
+      await storeGithubToken(db!, typed);
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { code: "internal_error", message: "Something failed" } }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ...adminView({ username: "octocat", version: before + 2, configured: true, ready: true }),
+        refresh: { ok: true, warnings: [] },
+      }),
+    });
+  });
+  await usernameInput(page).fill("octocat");
+  await tokenInput(page).fill(typed);
+  await saveButton(page).click();
+  const failed = toastWith(page, "Couldn't save changes");
+  await expect(failed).toBeVisible();
+  // The card re-read the status: the token landed, so the input is gone and the mask shows.
+  await expect(card(page).getByRole("img", { name: "Token saved" })).toBeVisible();
+  await failed.getByRole("button", { name: "Retry" }).click();
+  await expect(toastWith(page, "GitHub saved")).toBeVisible();
+  expect(bodies).toHaveLength(2);
+  expect(bodies[0]).toMatchObject({ username: "octocat", token: typed, version: before });
+  expect(bodies[1]).toEqual({ username: "octocat", version: before + 1 });
+  expect(JSON.stringify(bodies[1])).not.toContain(typed);
   await context.close();
 });
 
@@ -571,6 +651,41 @@ test("[GHB-045] Test connection: disabled while dirty or unconfigured; each answ
 });
 
 // ----- Secrecy, 390, accessibility -----
+
+test("[GHB-045] the rate-limit reset time in the connection row is the viewer's clock time, not the server's", async ({
+  browser,
+}, testInfo) => {
+  only(testInfo, "desktop-1440");
+  await setGithubState(db!, {
+    username: "alexrivera",
+    token: "sentinel",
+    snapshot: "rate_limited",
+  });
+  const zone = "Pacific/Chatham";
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    timezoneId: zone,
+  });
+  await signIn(context);
+  const page = await context.newPage();
+  const html = await (await page.goto(`${prodOrigin}/admin/settings#github`))!.text();
+  await ready(page);
+  // The server renders no clock time; the browser fills it in its own time zone.
+  expect(html).toContain("GitHub is rate-limiting requests. Try again in a moment.");
+  const reset = (await readGithubRow(db!))!.rateLimitResetAt!;
+  const local = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: zone,
+  })
+    .format(reset)
+    .replace(/\s/gu, " ");
+  await expect(row(page)).toContainText(
+    `GitHub is rate-limiting requests. Try again after ${local}.`,
+  );
+  await expect(badge(page)).toHaveText("Connection failed");
+  await context.close();
+});
 
 test("[GHB-020] the stored sentinel token is absent from the settings HTML, every response the page loads and /", async ({
   browser,
@@ -676,6 +791,10 @@ test("[GHB-048] labels and helpers are linked, the mask reads Token saved, butto
     reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
   }
   expect(reached).toEqual(expect.arrayContaining(["Replace", "Remove", "Test connection"]));
+  // Focus never falls to the page: Cancel returns it to Replace, a confirmed Remove moves it to the empty input.
+  await card(page).getByRole("button", { name: "Replace" }).click();
+  await card(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(card(page).getByRole("button", { name: "Replace" })).toBeFocused();
   await card(page).getByRole("button", { name: "Replace" }).click();
   await expect(tokenInput(page)).toHaveAccessibleDescription(
     /^(?=.*Stored encrypted\.)(?=.*Private contributions)(?=.*Public repositories \(read-only\))/,
@@ -689,5 +808,10 @@ test("[GHB-048] labels and helpers are linked, the mask reads Token saved, butto
     expect(result.violations).toEqual([]);
   }
   await applyTheme(page, light);
+  await ready(page);
+  await card(page).getByRole("button", { name: "Remove" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove token" }).click();
+  await expect(toastWith(page, "GitHub token removed")).toBeVisible();
+  await expect(tokenInput(page)).toBeFocused();
   await context.close();
 });

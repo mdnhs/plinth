@@ -20,15 +20,18 @@ export function RemoveTokenDialog({
   onOpenChange,
   onConfirm,
   busy,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   busy: boolean;
+  /** After a confirmed removal the trigger is gone: the caller moves focus to the token input. */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader icon="delete-02">
           <DialogTitle>Remove the GitHub token?</DialogTitle>
           <DialogDescription>The heatmap keeps the last synced data.</DialogDescription>

@@ -29,7 +29,7 @@ export type GithubFixture = {
   /** Store the sentinel token, readable by the server (true), under other key material (unreadable), or none. */
   token?: "sentinel" | "unreadable" | null;
   /** The snapshot row: a stored calendar, a recorded failure without one, or none. */
-  snapshot?: "ready" | "failed" | null;
+  snapshot?: "ready" | "failed" | "rate_limited" | null;
 };
 
 export async function setGithubState(db: Db, state: GithubFixture): Promise<void> {
@@ -58,6 +58,15 @@ export async function setGithubState(db: Db, state: GithubFixture): Promise<void
       fetchedAt: sql`now() - interval '2 hours'`,
       lastAttemptAt: sql`now() - interval '2 hours'`,
     });
+  } else if (state.snapshot === "rate_limited") {
+    await db.insert(githubSnapshot).values({
+      id: 1,
+      username: login,
+      lastAttemptAt: sql`now() - interval '5 minutes'`,
+      lastErrorCode: "rate_limited",
+      lastErrorAt: sql`now() - interval '5 minutes'`,
+      rateLimitResetAt: sql`now() + interval '1 hour'`,
+    });
   } else if (state.snapshot === "failed") {
     await db.insert(githubSnapshot).values({
       id: 1,
@@ -67,6 +76,11 @@ export async function setGithubState(db: Db, state: GithubFixture): Promise<void
       lastErrorAt: sql`now() - interval '5 minutes'`,
     });
   }
+}
+
+/** Stores a token readable by the e2e server, as a save whose token landed would (no route, no refresh). */
+export async function storeGithubToken(db: Db, value: string): Promise<void> {
+  await saveSecret(GITHUB_TOKEN_KEY, value, { db, keySource: serverKeys });
 }
 
 /** Puts the test branch back: no username, no token, no snapshot. */

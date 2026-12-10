@@ -1,7 +1,7 @@
 // client: write-only token input with the saved mask and its Replace / Remove actions (GHB-043)
 "use client";
 
-import { useId, type Ref } from "react";
+import { useId, useRef, type Ref } from "react";
 import { Icon } from "@/shared/ui/icon/icon";
 import { Input } from "@/shared/ui/input";
 
@@ -54,6 +54,12 @@ export function TokenField({
   onRemove,
 }: TokenFieldProps) {
   const id = useId();
+  const replaceRef = useRef<HTMLButtonElement>(null);
+  // Cancel unmounts itself: focus goes back to the Replace action of the mask that returns.
+  const cancelReplace = () => {
+    onCancelReplace();
+    requestAnimationFrame(() => replaceRef.current?.focus());
+  };
   const extraId = `${id}-setup`;
 
   const setup = (
@@ -95,7 +101,13 @@ export function TokenField({
             Access token
           </span>
           <span className="flex items-center gap-space-3">
-            <button type="button" className={actionClass} disabled={disabled} onClick={onReplace}>
+            <button
+              ref={replaceRef}
+              type="button"
+              className={actionClass}
+              disabled={disabled}
+              onClick={onReplace}
+            >
               Replace
             </button>
             {removeAction}
@@ -157,7 +169,7 @@ export function TokenField({
                 type="button"
                 className={actionClass}
                 disabled={disabled}
-                onClick={onCancelReplace}
+                onClick={cancelReplace}
               >
                 Cancel
               </button>

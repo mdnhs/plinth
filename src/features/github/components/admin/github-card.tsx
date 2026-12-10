@@ -1,7 +1,7 @@
 // client: form state, dirty tracking and save
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
   adminFetch,
   showApiErrorToast,
@@ -45,6 +45,20 @@ export type GithubCardProps = { initial: GithubAdminView };
 const badgeBase =
   "inline-flex items-center gap-space-1-5 rounded-full px-space-2-5 py-space-0-5 text-label-xsmall leading-5";
 
+const noSubscribe = () => () => {};
+
+/**
+ * True after hydration. Clock times and relative times depend on the viewer's time zone and clock, so the server
+ * renders a time-free line and the browser fills in the time (GHB-045: the rate-limit reset time).
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+}
+
 function showWarnings(warnings: readonly GithubWarning[]) {
   for (const warning of warnings) toast({ type: "info", title: warningMessage(warning) });
 }
@@ -66,6 +80,9 @@ export function GithubCard({ initial }: GithubCardProps) {
   const [removing, setRemoving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const tokenRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const removedRef = useRef(false);
+  const hydrated = useHydrated();
   const online = useOnline();
 
   const reduced = reduceUsernameInput(username);
@@ -128,7 +145,9 @@ export function GithubCard({ initial }: GithubCardProps) {
           setToken("");
           setReplacing(false);
         }
-        showApiErrorToast(res, { onRetry: () => void handleSave(event) });
+        // Retry resubmits the form as it is then (the re-read version, a token input cleared when it landed), never
+        // this render's values: that would replay a stale version and keep the token alive in the toast.
+        showApiErrorToast(res, { onRetry: () => formRef.current?.requestSubmit() });
       }
       setSaving(false);
       return;
@@ -203,6 +222,8 @@ export function GithubCard({ initial }: GithubCardProps) {
     adopt(res.data);
     setToken("");
     setReplacing(false);
+    // The Remove trigger is gone with the mask: the dialog hands focus to the empty token input instead.
+    removedRef.current = true;
     toast({ type: "info", title: "GitHub token removed" });
   };
 
@@ -217,13 +238,15 @@ export function GithubCard({ initial }: GithubCardProps) {
         : "untested";
   const meta =
     status === "failed" && lastError
-      ? failureMessage(lastError.code, resetAt)
+      ? failureMessage(lastError.code, hydrated ? resetAt : undefined)
       : view.sync.fetchedAt
-        ? `Synced ${relativeTime(view.sync.fetchedAt, new Date())}`
+        ? hydrated
+          ? `Synced ${relativeTime(view.sync.fetchedAt, new Date())}`
+          : "Synced"
         : "Not synced yet";
 
   return (
-    <form onSubmit={handleSave} noValidate>
+    <form ref={formRef} onSubmit={handleSave} noValidate>
       <SettingsCard
         id="github"
         title="GitHub"
@@ -265,11 +288,7 @@ export function GithubCard({ initial }: GithubCardProps) {
               >
                 {view.username ? `@${view.username}` : "No username saved"}
               </span>
-              <span
-                data-slot="github-status-meta"
-                suppressHydrationWarning
-                className="text-caption text-muted-foreground"
-              >
+              <span data-slot="github-status-meta" className="text-caption text-muted-foreground">
                 {meta}
               </span>
             </div>
@@ -357,6 +376,12 @@ export function GithubCard({ initial }: GithubCardProps) {
         onOpenChange={setConfirmRemove}
         onConfirm={() => void handleRemove()}
         busy={removing}
+        onCloseAutoFocus={(event) => {
+          if (!removedRef.current) return;
+          removedRef.current = false;
+          event.preventDefault();
+          tokenRef.current?.focus();
+        }}
       />
     </form>
   );

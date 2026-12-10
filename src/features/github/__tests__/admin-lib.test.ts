@@ -41,7 +41,7 @@ describe("username paste reduction", () => {
     }
   });
 
-  it("[GHB-042] a token is 20 to 255 characters without whitespace", () => {
+  it("[GHB-031] the card checks the token rule of the save: 20 to 255 characters without whitespace", () => {
     expect(tokenError("")).toBeUndefined();
     expect(tokenError(`github_pat_${"a".repeat(20)}`)).toBeUndefined();
     expect(tokenError("short")).toBeDefined();
@@ -61,9 +61,11 @@ describe("Test connection copy", () => {
       expect(failureMessage(code)).toBe("Couldn't reach GitHub. Try again in a moment.");
     }
     expect(failureMessage("token_unreadable")).toBe("Re-enter the token.");
+    // The refused username reads exactly as the field error (GHB-042), which has no full stop.
+    expect(failureMessage("invalid_username")).toBe(usernameError("a b"));
     for (const code of GITHUB_FAILURE_CODES) {
       const message = failureMessage(code);
-      expect(message, code).toMatch(/^[A-Z].*\.$/);
+      expect(message, code).toMatch(code === "invalid_username" ? /^[A-Z]/ : /^[A-Z].*\.$/);
       expect(message, code).not.toContain("_");
     }
   });
