@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { ImageSource } from "@/shared/lib/image-source";
+import { RollText } from "@/shared/ui/roll-text";
 import { R2Image } from "@/shared/ui/r2-image";
 
 /** A page section the navbars link to (`#<id>`). */
@@ -69,11 +70,7 @@ export function ScrollProgress({ progress }: { progress: number }) {
 /** Figma "Brand": the 28px round picture (decorative, the name is next to it), gap 8, the name in Heading/H4. */
 export function Brand({ profile }: { profile: NavbarProfile }) {
   return (
-    <Link
-      href="/"
-      data-slot="navbar-brand"
-      className="flex shrink-0 items-center gap-space-2"
-    >
+    <Link href="/" data-slot="navbar-brand" className="flex shrink-0 items-center gap-space-2">
       {profile.avatar ? (
         <>
           {profile.avatar.src.startsWith("/") ? (
@@ -98,12 +95,12 @@ export function Brand({ profile }: { profile: NavbarProfile }) {
           )}
         </>
       ) : null}
-      <span
+      <RollText
         data-slot="navbar-name"
         className="text-heading-h4 leading-[19px] whitespace-nowrap text-foreground"
       >
         {profile.name}
-      </span>
+      </RollText>
     </Link>
   );
 }

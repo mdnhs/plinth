@@ -1,8 +1,10 @@
+import type { CSSProperties } from "react";
 import { CoverBackgroundCanvas } from "@/features/cover-backgrounds/client";
 import { R2Image } from "@/shared/ui/r2-image";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
+import { RevealWords } from "@/shared/ui/reveal-words";
 import type { PublishedProfile } from "../schemas/profile";
 import type { HeroProofStat } from "../server/queries";
 import { ProfileStatusPill } from "./profile-status-pill";
@@ -17,6 +19,10 @@ export type HeroSectionProps = {
   /** Primary CTA destination; without it the primary CTA is not rendered (MSG-043). */
   contactHref?: string;
 };
+
+function fadeDelay(seconds: number): CSSProperties {
+  return { "--fade-delay": `${seconds}s` } as CSSProperties;
+}
 
 function socialHref(platform: string, rawUrl: string): { href: string; external: boolean } {
   if (platform === "email") {
@@ -106,7 +112,7 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
                 data-slot="hero-name"
                 className="text-heading-h2 text-foreground md:text-heading-h1"
               >
-                {profile.fullName}
+                <RevealWords>{profile.fullName}</RevealWords>
               </h1>
 
               {profile.headline || profile.location ? (
@@ -175,20 +181,25 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
               data-slot="hero-tagline"
               className="w-full text-heading-h4 text-foreground md:text-heading-h3"
             >
-              {profile.tagline}
+              <RevealWords delay={0.35}>{profile.tagline}</RevealWords>
             </p>
           ) : null}
 
           {profile.bio ? (
             <p
               data-slot="hero-bio"
-              className="w-full text-body-default text-foreground-secondary md:text-body-large"
+              style={fadeDelay(0.55)}
+              className="fade-up w-full text-body-default text-foreground-secondary md:text-body-large"
             >
               {profile.bio}
             </p>
           ) : null}
 
-          <div data-slot="hero-ctas" className="flex flex-wrap items-center gap-space-3">
+          <div
+            data-slot="hero-ctas"
+            style={fadeDelay(0.65)}
+            className="fade-up flex flex-wrap items-center gap-space-3"
+          >
             {contactHref ? (
               <Button asChild>
                 <a href={contactHref}>
@@ -216,7 +227,8 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
           {proofStats.length > 0 ? (
             <dl
               data-slot="hero-proof-stats"
-              className="flex w-full flex-wrap items-start gap-space-3 border-t border-border pt-space-5 md:flex-nowrap md:gap-0"
+              style={fadeDelay(0.75)}
+              className="fade-up flex w-full flex-wrap items-start gap-space-3 border-t border-border pt-space-5 md:flex-nowrap md:gap-0"
             >
               {proofStats.map((stat) => (
                 <div

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { RollText } from "@/shared/ui/roll-text";
 
 type NavLinkProps = {
   href: string;
@@ -42,7 +43,7 @@ export function NavLink({
           : "text-label-small text-muted-foreground hover:text-foreground focus-visible:text-foreground",
       ].join(" ")}
     >
-      {children}
+      {!active && typeof children === "string" ? <RollText>{children}</RollText> : children}
       {active ? (
         <span
           data-indicator

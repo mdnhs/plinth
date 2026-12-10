@@ -27,7 +27,7 @@ export type HomeNavbarProps = {
  * The home page's navigation (`PRO-041`): the Phase 1 `StickyNavbar` from 768 and the `MobileNavbar` below it, both
  * fed by one `useScrollSpy`. Figma 124:341 says the bar "appears after the hero scrolls away": it is fixed at the top
  * and hidden (`invisible`, `inert`, out of the accessibility tree) while the hero is in the viewport, then slides in.
- * Above the hero the static top row (`HomeTopBar`, PRO-048) is in the page flow; its 390 menu button opens the same
+ * It also slides away on scroll down and back on scroll up. Above the hero the static top row (`HomeTopBar`, PRO-048) is in the page flow; its 390 menu button opens the same
  * menu sheet.
  */
 export function HomeNavbar({
@@ -52,9 +52,25 @@ export function HomeNavbar({
     return () => observer.disconnect();
   }, [revealAfterId]);
 
-  const visible = revealed || menuOpen;
+  // Scroll direction (modelled on iboxlab.com's header): the bar slides away while scrolling down and returns on
+  // the first scroll up. Never while the menu sheet is open.
+  const [scrollingDown, setScrollingDown] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 4) return;
+      setScrollingDown(y > 400 && y > last);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const visible = (revealed && !scrollingDown) || menuOpen;
   const contact = useMemo(
-    () => (contactHref ? { href: contactHref, label: "Contact", menuLabel: "Let’s Talk" } : undefined),
+    () =>
+      contactHref ? { href: contactHref, label: "Contact", menuLabel: "Let’s Talk" } : undefined,
     [contactHref],
   );
 
@@ -72,7 +88,7 @@ export function HomeNavbar({
         data-revealed={visible ? "true" : "false"}
         inert={!visible}
         aria-hidden={visible ? undefined : true}
-        className={`fixed inset-x-0 top-0 z-40 transition-[translate,opacity,visibility] duration-200 motion-reduce:transition-none ${
+        className={`fixed inset-x-0 top-0 z-40 transition-[translate,opacity,visibility] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
           visible ? "visible translate-y-0 opacity-100" : "invisible -translate-y-full opacity-0"
         }`}
       >

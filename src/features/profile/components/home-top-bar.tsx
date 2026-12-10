@@ -1,8 +1,10 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
+import { RollText } from "@/shared/ui/roll-text";
 import { R2Image } from "@/shared/ui/r2-image";
 import { ThemeModeToggle } from "@/shared/ui/theme-mode-toggle";
 import type { NavbarProfile } from "@/shared/ui/sticky-navbar";
@@ -55,7 +57,7 @@ export function HomeTopBar({
           <Link
             href="/"
             data-slot="home-top-bar-brand"
-            className="flex shrink-0 items-center gap-space-2-5"
+            className="navbar-in flex shrink-0 items-center gap-space-2-5"
           >
             <span
               data-slot="home-top-bar-avatar"
@@ -86,33 +88,50 @@ export function HomeTopBar({
                 <span aria-hidden="true">{initialsOf(profile.fullName ?? profile.name)}</span>
               )}
             </span>
-            <span
+            <RollText
               data-slot="home-top-bar-name"
               className="text-heading-h4 leading-[19px] whitespace-nowrap text-foreground"
             >
               {profile.name}
-            </span>
+            </RollText>
           </Link>
           <div data-slot="home-top-bar-actions" className="flex shrink-0 items-center gap-space-2">
-            <ThemeModeToggle />
+            <span className="navbar-in" style={{ "--navbar-delay": "0.15s" } as CSSProperties}>
+              <ThemeModeToggle />
+            </span>
             {resumeHref ? (
-              <Button asChild variant="outline" className="w-[108px] max-md:hidden">
+              <Button
+                asChild
+                variant="outline"
+                className="navbar-in w-[108px] max-md:hidden"
+                style={{ "--navbar-delay": "0.25s" } as CSSProperties}
+              >
                 <a href={resumeHref} target="_blank" rel="noopener noreferrer">
                   <Icon name="file-01" size={16} />
-                  <span>Resume</span>
+                  <RollText>Resume</RollText>
                 </a>
               </Button>
             ) : hideMissingResume ? null : (
-              <Button type="button" variant="outline" disabled className="w-[108px] max-md:hidden">
+              <Button
+                type="button"
+                variant="outline"
+                disabled
+                className="navbar-in w-[108px] max-md:hidden"
+                style={{ "--navbar-delay": "0.25s" } as CSSProperties}
+              >
                 <Icon name="file-01" size={16} />
-                <span>Resume</span>
+                <RollText>Resume</RollText>
               </Button>
             )}
             {contactHref ? (
-              <Button asChild className="w-[128px]">
+              <Button
+                asChild
+                className="navbar-in w-[128px]"
+                style={{ "--navbar-delay": "0.35s" } as CSSProperties}
+              >
                 <a href={contactHref}>
                   <Icon name="mail-01" size={16} />
-                  <span>Contact Me</span>
+                  <RollText>Contact Me</RollText>
                 </a>
               </Button>
             ) : null}
@@ -122,7 +141,8 @@ export function HomeTopBar({
                 aria-label="Open menu"
                 data-slot="home-top-bar-menu"
                 onClick={onOpenMenu}
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground outline-none hover:bg-accent focus-visible:ring-focus md:hidden"
+                style={{ "--navbar-delay": "0.25s" } as CSSProperties}
+                className="navbar-in flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground outline-none hover:bg-accent focus-visible:ring-focus md:hidden"
               >
                 <Icon name="menu-01" size={20} />
               </button>
