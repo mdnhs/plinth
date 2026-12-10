@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { unstable_rethrow } from "next/navigation";
 import { isUploadKeyReferencedAnywhere } from "@/features/storage";
 import type { Db } from "@/server/db/client";
 import { profile, siteSettings } from "@/server/db/schema";
@@ -57,7 +58,7 @@ export function registerHeroProofStat(
 /**
  * The hero proof stats from the registered sources, in their order, at most four (the Figma row has four columns).
  * A source that fails or has no data (`null`, empty value or label) is left out, so the row is empty, and the hero
- * hides it, until real data exists. Nothing is ever invented.
+ * hides it, until real data exists. Nothing is ever invented. Next's control-flow errors are rethrown.
  */
 export async function resolveHeroProofStats(): Promise<HeroProofStat[]> {
   const entries = [...heroProofStatProviders.values()].sort((a, b) => a.order - b.order);
@@ -68,7 +69,9 @@ export async function resolveHeroProofStats(): Promise<HeroProofStat[]> {
         const value = stat?.value.trim();
         const label = stat?.label.trim();
         return value && label ? { value, label } : null;
-      } catch {
+      } catch (error) {
+        // A Next prerender abort (an error carrying a `digest`, ADM-016) propagates for React to handle.
+        unstable_rethrow(error);
         return null;
       }
     }),
