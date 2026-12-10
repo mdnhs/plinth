@@ -97,12 +97,15 @@ test("[EDU-075] / renders one ItemList of EducationalOccupationalCredential item
 
 test("[EDU-075] no Education JSON-LD while the Structured data switch is off", async ({ page }) => {
   await setStructuredData(fx!.api, false);
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: heavier page): poll.
   try {
-    expect(await credentialLists(page)).toHaveLength(0);
+    await expect
+      .poll(async () => (await credentialLists(page)).length, { timeout: 30_000 })
+      .toBe(0);
   } finally {
     await setStructuredData(fx!.api, true);
   }
-  expect(await credentialLists(page)).toHaveLength(1);
+  await expect.poll(async () => (await credentialLists(page)).length, { timeout: 30_000 }).toBe(1);
 });
 
 test("[EDU-075] no Education JSON-LD when no entry is visible", async ({ page }) => {

@@ -709,10 +709,18 @@ test("[TST-031] reorder by keyboard and by pointer, refused ends, the live regio
   await expect(handles.first()).not.toHaveAttribute("aria-disabled", "true");
   await expect(handles.first()).toHaveAccessibleDescription("Can move down only");
   await expect(handles.nth(2)).toHaveAccessibleDescription("Can move up only");
-  await handles.first().focus();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("ArrowUp");
-  await expect(liveRegion(page)).toHaveText("Teammate name is already first, position 1 of 3.");
+  // Right after the reload the keys can arrive before hydration and do nothing: retry the pick-up (Escape drops a
+  // half-done one first).
+  let attempt = 0;
+  await expect(async () => {
+    if (attempt++ > 0) await page.keyboard.press("Escape");
+    await handles.first().focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await expect(liveRegion(page)).toHaveText("Teammate name is already first, position 1 of 3.", {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
   await page.keyboard.press("ArrowDown");
   await expect(liveRegion(page)).toHaveText("Teammate name, position 2 of 3");
   const saved = page.waitForResponse((r) => r.url().endsWith("/api/admin/testimonials/order"));

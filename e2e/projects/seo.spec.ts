@@ -275,10 +275,15 @@ test("[PRJ-080] the hero shows 'featured case studies' for featured public case 
     .set({ featured: true, showCaseStudy: false })
     .where(eq(project.slug, "canvasly"));
   await revalidateProjects(api);
-  await open(page, `${prodOrigin}/`);
-  await expect(stat().locator("dd")).toHaveText("2");
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: heavier page): poll.
+  await expect(async () => {
+    await open(page, `${prodOrigin}/`);
+    await expect(stat().locator("dd")).toHaveText("2", { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await db.update(project).set({ featured: false });
   await revalidateProjects(api);
-  await open(page, `${prodOrigin}/`);
-  await expect(stat()).toHaveCount(0);
+  await expect(async () => {
+    await open(page, `${prodOrigin}/`);
+    await expect(stat()).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });
