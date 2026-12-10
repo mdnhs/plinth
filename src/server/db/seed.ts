@@ -12,13 +12,16 @@ export const SITE_SETTINGS_DEFAULTS = {
   description: "",
 } as const;
 
-/** Default homepage section order and visibility (`SEC-003`). Hero is locked first and not stored here. */
+/**
+ * Default homepage section order and visibility (`SEC-003`): the rows of the 1920 home, Figma `2062:5743` (OD-277).
+ * Hero is locked first and not stored here. A stored layout missing a type gets it appended in this order (SEC-004).
+ */
 export const HOMEPAGE_LAYOUT_DEFAULTS: readonly HomepageSectionRow[] = [
   { type: "experience", visible: true },
-  { type: "github", visible: true },
   { type: "projects", visible: true },
   // TST-026, OD-229: Testimonials right after Projects, as on the 1920 home.
   { type: "testimonials", visible: true },
+  { type: "github", visible: true },
   { type: "stack", visible: true },
   { type: "education", visible: true },
   { type: "blog", visible: true },

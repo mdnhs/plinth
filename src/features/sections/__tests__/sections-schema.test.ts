@@ -116,18 +116,27 @@ describe("the testimonials section type", () => {
     });
   });
 
-  it("[TST-026] the default layout puts testimonials right after projects, visible", () => {
+  it("[SEC-003] the default layout follows the 1920 home rows of Figma 2062:5743, all visible (OD-277)", () => {
     expect(HOMEPAGE_LAYOUT_DEFAULTS.map((item) => item.type)).toEqual([
       "experience",
-      "github",
       "projects",
       "testimonials",
+      "github",
       "stack",
       "education",
       "blog",
       "contact",
     ]);
     expect(HOMEPAGE_LAYOUT_DEFAULTS.every((item) => item.visible)).toBe(true);
+  });
+
+  it("[TST-026] the default layout puts testimonials right after projects, visible", () => {
+    const types = HOMEPAGE_LAYOUT_DEFAULTS.map((item) => item.type);
+    expect(types.indexOf("testimonials")).toBe(types.indexOf("projects") + 1);
+    expect(HOMEPAGE_LAYOUT_DEFAULTS.find((item) => item.type === "testimonials")).toEqual({
+      type: "testimonials",
+      visible: true,
+    });
   });
 });
 

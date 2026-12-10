@@ -480,7 +480,7 @@ describe("public home page", () => {
       title: "Tech Stack",
       intro: "Tools I use.",
     });
-    // Default layout order: experience, github, projects, stack, education, blog.
+    // The mocked layout lists every type (sectionTypes order); only Experience, Stack and Education have content.
     expect(JSON.parse(screen.getByTestId("navbar").dataset.props!).sections).toEqual([
       { id: "experience", label: "Experience" },
       { id: "stack", label: "Stack" },

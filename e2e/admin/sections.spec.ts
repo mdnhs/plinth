@@ -311,8 +311,8 @@ test("[SEC-010] [SEC-020] [SEC-021] [SEC-022] [SEC-024] desktop /admin/sections 
     },
   );
 
-  // Pointer drag: drag Projects up above Experience.
-  const dragHandle = page.getByRole("button", { name: "Reorder Projects" });
+  // Pointer drag: drag Testimonials (now third: Projects, Experience, Testimonials) up above Experience.
+  const dragHandle = page.getByRole("button", { name: "Reorder Testimonials" });
   const targetRow = page.locator('[data-slot="section-row"][data-section="experience"]');
   const dragBox = (await dragHandle.boundingBox())!;
   const targetBox = (await targetRow.boundingBox())!;
@@ -332,9 +332,8 @@ test("[SEC-010] [SEC-020] [SEC-021] [SEC-022] [SEC-024] desktop /admin/sections 
   const rows = await page
     .locator('[data-slot="section-row"]:not([data-section="hero"])')
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-section")));
-  expect(rows[0]).toBe("github");
-  expect(rows[1]).toBe("projects");
-  expect(rows[2]).toBe("experience");
+  // From the default (SEC-003): Experience moved down one, then Testimonials dragged above Experience.
+  expect(rows.slice(0, 4)).toEqual(["projects", "testimonials", "experience", "github"]);
   await expect(
     page.getByRole("switch", { name: "Show GitHub contributions on the homepage" }),
   ).not.toBeChecked();
