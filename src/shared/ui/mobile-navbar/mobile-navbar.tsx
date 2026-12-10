@@ -4,6 +4,7 @@
 import { useId, type ReactNode } from "react";
 import { Avatar } from "@/shared/ui/avatar";
 import { Icon } from "@/shared/ui/icon/icon";
+import { RollText } from "@/shared/ui/roll-text";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/shared/ui/sheet";
 import {
   BarSurface,
@@ -203,7 +204,7 @@ export function MobileNavbarMenu({
                 row.active ? "bg-muted font-semibold text-brand-foreground" : "text-foreground",
               ].join(" ")}
             >
-              {row.label}
+              <RollText>{row.label}</RollText>
               {row.active ? (
                 <span
                   aria-hidden="true"

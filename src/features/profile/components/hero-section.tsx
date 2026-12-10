@@ -4,6 +4,9 @@ import { R2Image } from "@/shared/ui/r2-image";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
+import { CountUp } from "@/shared/ui/count-up";
+import { RollIcon } from "@/shared/ui/roll-icon";
+import { RollText } from "@/shared/ui/roll-text";
 import { RevealWords } from "@/shared/ui/reveal-words";
 import type { PublishedProfile } from "../schemas/profile";
 import type { HeroProofStat } from "../server/queries";
@@ -77,7 +80,8 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
         >
           <div
             data-slot="hero-avatar"
-            className="absolute top-[-48px] left-space-5 flex size-24 items-center justify-center overflow-hidden rounded-full border-[5px] border-background bg-brand-muted text-heading-h2 text-foreground md:top-[-64px] md:left-space-8 md:size-32"
+            style={fadeDelay(0)}
+            className="fade-up absolute top-[-48px] left-space-5 flex size-24 items-center justify-center overflow-hidden rounded-full border-[5px] border-background bg-brand-muted text-heading-h2 text-foreground md:top-[-64px] md:left-space-8 md:size-32"
           >
             {profile.avatarUrl ? (
               <R2Image
@@ -102,11 +106,13 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
               data-slot="hero-identity"
               className="flex w-full min-w-0 flex-col items-start gap-space-2-5 md:flex-1"
             >
-              <ProfileStatusPill
-                showStatusBadge={profile.showStatusBadge}
-                openToWork={profile.openToWork}
-                currentCompany={profile.currentCompany}
-              />
+              <div className="fade-up" style={fadeDelay(0.1)}>
+                <ProfileStatusPill
+                  showStatusBadge={profile.showStatusBadge}
+                  openToWork={profile.openToWork}
+                  currentCompany={profile.currentCompany}
+                />
+              </div>
 
               <h1
                 data-slot="hero-name"
@@ -118,7 +124,8 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
               {profile.headline || profile.location ? (
                 <div
                   data-slot="hero-role-location"
-                  className="flex w-full flex-col items-start gap-space-1 md:flex-row md:flex-wrap md:items-center md:gap-x-space-2 md:gap-y-space-1"
+                  style={fadeDelay(0.35)}
+                  className="fade-up flex w-full flex-col items-start gap-space-1 md:flex-row md:flex-wrap md:items-center md:gap-x-space-2 md:gap-y-space-1"
                 >
                   {profile.headline ? (
                     <span
@@ -156,19 +163,22 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
                 data-slot="hero-socials"
                 className="flex shrink-0 items-start gap-space-2-5"
               >
-                {enabledSocials.map((link) => {
+                {enabledSocials.map((link, index) => {
                   const meta = SOCIAL_PLATFORM_META[link.platform];
                   const { href, external } = socialHref(link.platform, link.url);
                   return (
                     <a
                       key={link.id}
+                      style={fadeDelay(0.4 + index * 0.08)}
                       href={href}
                       aria-label={meta.label}
                       target={external ? "_blank" : undefined}
                       rel={external ? "noopener noreferrer" : undefined}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-input bg-background text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-focus active:bg-border"
+                      className="fade-up inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-input bg-background text-foreground outline-none transition-colors duration-200 hover:bg-accent focus-visible:ring-focus active:bg-border"
                     >
-                      <Icon name={meta.icon} size={22} />
+                      <RollIcon>
+                        <Icon name={meta.icon} size={22} />
+                      </RollIcon>
                     </a>
                   );
                 })}
@@ -204,7 +214,7 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
               <Button asChild>
                 <a href={contactHref}>
                   <Icon name="mail-01" size={16} />
-                  <span>{profile.primaryCtaLabel}</span>
+                  <RollText>{profile.primaryCtaLabel}</RollText>
                 </a>
               </Button>
             ) : null}
@@ -213,13 +223,13 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
               <Button asChild variant="outline">
                 <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer">
                   <Icon name="file-01" size={16} />
-                  <span>{profile.secondaryCtaLabel}</span>
+                  <RollText>{profile.secondaryCtaLabel}</RollText>
                 </a>
               </Button>
             ) : (
               <Button type="button" variant="outline" disabled>
                 <Icon name="file-01" size={16} />
-                <span>{profile.secondaryCtaLabel}</span>
+                <RollText>{profile.secondaryCtaLabel}</RollText>
               </Button>
             )}
           </div>
@@ -240,7 +250,7 @@ export function HeroSection({ profile, accent, proofStats = [], contactHref }: H
                     {stat.label}
                   </dt>
                   <dd className="order-1 text-display-stat whitespace-nowrap text-foreground tabular-nums">
-                    {stat.value}
+                    <CountUp value={stat.value} />
                   </dd>
                 </div>
               ))}

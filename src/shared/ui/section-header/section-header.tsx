@@ -22,7 +22,7 @@ export function SectionHeader({ title, titleId, suffix, subtitle, action }: Sect
   return (
     <div
       data-slot="section-header"
-      className="flex w-full items-end justify-between bg-background px-space-5 py-space-6 md:px-space-8"
+      className="scroll-reveal flex w-full items-end justify-between bg-background px-space-5 py-space-6 md:px-space-8"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-space-1">
         <div className="flex items-baseline gap-space-2-5">
