@@ -215,7 +215,7 @@ export function ProjectCard({
                 {title}
               </a>
             ) : href ? (
-              <Link href={href} prefetch={false} className={linkClasses}>
+              <Link href={href} className={linkClasses}>
                 {title}
               </Link>
             ) : (

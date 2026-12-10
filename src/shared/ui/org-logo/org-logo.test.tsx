@@ -62,7 +62,7 @@ describe("OrgLogo", () => {
     expect(frame).toHaveAttribute("aria-hidden", "true");
     expect(frame).toHaveClass("size-12", "md:size-14", "bg-background", "border", "rounded-lg");
     const inner = frame.querySelector('[data-slot="education-logo-image"]')!;
-    expect(inner).toHaveClass("size-[35px]", "md:size-10");
+    expect(inner).toHaveClass("size-full");
     const img = inner.querySelector("img")!;
     expect(img).toHaveAttribute("alt", "");
     expect(img).toHaveAttribute("sizes", "(min-width: 768px) 40px, 35px");
@@ -93,7 +93,7 @@ describe("OrgLogo", () => {
     );
     const frame = container.querySelector('[data-slot="education-logo"]')!;
     expect(frame).toHaveClass("size-10");
-    expect(frame.querySelector('[data-slot="education-logo-image"]')).toHaveClass("size-7");
+    expect(frame.querySelector('[data-slot="education-logo-image"]')).toHaveClass("size-full");
     expect(container.querySelector("img")).toHaveAttribute("sizes", "28px");
   });
 });

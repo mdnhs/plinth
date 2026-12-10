@@ -24,7 +24,6 @@ export function NextProjectCard({ next }: { next: PublicProject }) {
       <Button asChild variant="ghost" className="shrink-0">
         <Link
           href={`/projects/${next.slug}`}
-          prefetch={false}
           data-slot="detail-next-link"
           aria-label={`Next project: ${next.name}`}
         >

@@ -16,7 +16,7 @@ export default function SiteTemplate({ children }: { children: ReactNode }) {
     <motion.div
       initial={animate ? { opacity: 0 } : false}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
     >
       {children}
     </motion.div>

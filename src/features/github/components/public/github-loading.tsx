@@ -41,8 +41,8 @@ export function GithubLoading() {
         data-slot="github-footer"
         className="flex w-full items-start justify-between"
       >
-        <span data-slot="skeleton-bar" className="h-3 w-[200px] rounded-md bg-muted" />
-        <span data-slot="skeleton-bar" className="h-3 w-[120px] rounded-md bg-muted" />
+        <span data-slot="skeleton-bar" className="h-3 w-[200px] rounded-md bg-muted skeleton-shimmer" />
+        <span data-slot="skeleton-bar" className="h-3 w-[120px] rounded-md bg-muted skeleton-shimmer" />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-const bar = "shrink-0 bg-muted forced-colors:bg-[GrayText]";
+const bar = "shrink-0 bg-muted skeleton-shimmer forced-colors:bg-[GrayText]";
 
 /**
  * Loading state of the project grid (PRJ-071): Figma `Projects / Loading` `2062:13855`. Four skeleton cards in the

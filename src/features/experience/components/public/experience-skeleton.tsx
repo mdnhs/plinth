@@ -1,4 +1,4 @@
-const bar = "max-w-full shrink-0 rounded-md bg-muted forced-colors:bg-[GrayText]";
+const bar = "max-w-full shrink-0 rounded-md bg-muted skeleton-shimmer forced-colors:bg-[GrayText]";
 
 /**
  * Loading state of the timeline (EXP-070): Figma `Experience / Loading` `56:358`. One skeleton row per expected
@@ -22,7 +22,7 @@ export function ExperienceTimelineSkeleton({ rows = 3 }: { rows?: number }) {
           <div className="flex w-10 shrink-0 flex-col items-center self-stretch">
             <span
               data-slot="experience-skeleton-logo"
-              className="size-10 shrink-0 rounded-lg bg-muted"
+              className="size-10 shrink-0 rounded-lg bg-muted skeleton-shimmer"
             />
             {i < rows - 1 ? (
               <span

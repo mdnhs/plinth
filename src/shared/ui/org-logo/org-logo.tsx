@@ -83,7 +83,10 @@ export function OrgLogo({
         className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-background ${f.frame}`}
       >
         {logoUrl ? (
-          <span data-slot={`${slot}-image`} className={`relative shrink-0 ${f.inner}`}>
+          <span
+            data-slot={`${slot}-image`}
+            className="relative size-full shrink-0 overflow-hidden"
+          >
             <R2Image
               src={logoUrl}
               widths={LOGO_WIDTHS}
@@ -91,7 +94,7 @@ export function OrgLogo({
               height={f.width}
               alt=""
               sizes={f.sizes}
-              className="size-full object-contain"
+              className="size-full object-cover"
             />
           </span>
         ) : (
@@ -117,7 +120,7 @@ export function OrgLogo({
           height={size}
           alt=""
           sizes={`${size}px`}
-          className="size-full object-contain"
+          className="size-full object-cover"
         />
       </span>
     );

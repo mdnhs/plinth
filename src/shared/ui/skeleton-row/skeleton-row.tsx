@@ -6,7 +6,7 @@
  * muted fills would disappear, so the shapes are painted GrayText there.
  */
 const shape =
-  "shrink-0 rounded-sm bg-muted forced-colors:forced-color-adjust-none forced-colors:bg-[GrayText]";
+  "shrink-0 rounded-sm bg-muted skeleton-shimmer forced-colors:forced-color-adjust-none forced-colors:bg-[GrayText]";
 
 export function SkeletonRow() {
   return (

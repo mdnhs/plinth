@@ -1,4 +1,4 @@
-const bar = "block shrink-0 rounded-md bg-muted forced-colors:bg-[GrayText]";
+const bar = "block shrink-0 rounded-md bg-muted skeleton-shimmer forced-colors:bg-[GrayText]";
 
 /**
  * `/blog` loading rows (BLG-067, undrawn: the nearest look is the `BlogPostRow` box, OD-200): six rows of the row's
