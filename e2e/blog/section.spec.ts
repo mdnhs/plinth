@@ -209,6 +209,9 @@ test("[BLG-063] touch devices never show the thumbnail and a post without a cove
   const { db } = fx!;
   await db.update(blogPost).set({ coverKey: null, coverVariants: [] });
   await revalidateBlog(fx!);
-  await openHome(page);
-  await expect(page.locator('#blog [data-slot="thumbnail"]')).toHaveCount(0);
+  // A revalidated `/` may serve the stale copy once while it regenerates (integration: more sections, slower).
+  await expect(async () => {
+    await openHome(page);
+    await expect(page.locator('#blog [data-slot="thumbnail"]')).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
 });
