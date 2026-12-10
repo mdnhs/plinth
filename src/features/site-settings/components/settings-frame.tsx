@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { useScrollSpy } from "@/shared/lib/use-scroll-spy";
 import type { SiteSettings } from "../schemas/settings";
 import { AccountCard, type AdminSessionItem } from "./account-card";
+import { AppearanceCard } from "./appearance-card";
 import type { SecurityState } from "./second-factors";
 import { GeneralCard } from "./general-card";
 import { SeoSharingCard } from "./seo-sharing-card";
@@ -13,6 +14,7 @@ import { StorageCard } from "./storage-card";
 
 const BASE_SECTIONS = [
   { id: "general", label: "General" },
+  { id: "appearance", label: "Appearance" },
   { id: "seo", label: "SEO & sharing" },
   { id: "account", label: "Account & security" },
   { id: "storage", label: "Storage" },
@@ -23,9 +25,10 @@ const CONTACT_SECTION = { id: "contact", label: "Contact form" } as const;
 const GITHUB_SECTION = { id: "github", label: "GitHub" } as const;
 
 function sectionsFor(withContact: boolean, withGithub: boolean) {
-  const [general, seo, account, storage] = BASE_SECTIONS;
+  const [general, appearance, seo, account, storage] = BASE_SECTIONS;
   return [
     general,
+    appearance,
     seo,
     ...(withContact ? [CONTACT_SECTION] : []),
     account,
@@ -51,7 +54,7 @@ export type SettingsFrameProps = {
 
 /**
  * Authenticated `/admin/settings` screen (`SET-020..044`, `AUTH-035..042`, Figma `99:3409`):
- * sticky scroll-spy sub-navigation on desktop + General, SEO & sharing, Contact form (the `contact` slot, MSG-062),
+ * sticky scroll-spy sub-navigation on desktop + General, Appearance (SET-050, OD-71), SEO & sharing, Contact form (the `contact` slot, MSG-062),
  * Account & security, Storage and GitHub (the `github` slot, GHB-040) cards.
  */
 export function SettingsFrame({
@@ -131,6 +134,7 @@ export function SettingsFrame({
 
           <div className="flex min-w-px flex-col gap-space-6">
             <GeneralCard settings={settings} siteDomain={siteDomain} onSaved={setSettings} />
+            <AppearanceCard settings={settings} onSaved={setSettings} />
             <SeoSharingCard settings={settings} siteDomain={siteDomain} onSaved={setSettings} />
             {contact}
             <AccountCard

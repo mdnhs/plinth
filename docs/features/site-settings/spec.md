@@ -36,8 +36,8 @@ Figma: Settings `99:3409` (General `99:3570`, SEO & sharing `99:3628`, Storage `
 
 ### Page
 
-- **SET-020** `/admin/settings` matches `99:3409` at 1440 (Light, Dark, one non-green accent): page header "Settings" / "Site-wide options. Each section saves on its own.", a 200-wide sub-nav as drawn in `99:3558` (items padding 8/12, 2 apart, Label/Nav `muted-foreground`, the current one `muted` with Label/Strong; General, SEO & sharing, Contact form (the Messages slice, MSG-062), Account & security, Storage; Backup & maintenance is not rendered until its slice) and the stacked section cards in that order.
-- **SET-021** Sub-nav links are in-page anchors (`#general`, `#seo`, `#contact`, `#account`, `#storage`); the active item follows scroll (`useScrollSpy`) and is `aria-current="location"`; anchors land below the sticky topbar.
+- **SET-020** `/admin/settings` matches `99:3409` at 1440 (Light, Dark, one non-green accent): page header "Settings" / "Site-wide options. Each section saves on its own.", a 200-wide sub-nav as drawn in `99:3558` (items padding 8/12, 2 apart, Label/Nav `muted-foreground`, the current one `muted` with Label/Strong; General, Appearance (no Figma node, OD-71), SEO & sharing, Contact form (the Messages slice, MSG-062), Account & security, Storage, GitHub (GHB-040); Backup & maintenance is not rendered until its slice) and the stacked section cards in that order.
+- **SET-021** Sub-nav links are in-page anchors (`#general`, `#appearance`, `#seo`, `#contact`, `#account`, `#storage`, `#github`); the active item follows scroll (`useScrollSpy`) and is `aria-current="location"`; anchors land below the sticky topbar.
 - **SET-022** Each card loads its values on the server (`getSiteSettings` plus the secrets list) and saves independently with its own button; a save sends only that card's fields plus the current `version` and, on success, stores the returned `version` so the next card's save does not conflict.
 - **SET-023** A card with edits registers in the unsaved-changes store (ADM-036); leaving the page with a dirty card triggers ADM-037; the save button is enabled only while its card is dirty and valid.
 - **SET-024** Save states per card: Saving (button disabled, loading), success toast ("<Section> saved", OD-60), 400 field errors (ADM-063), 409 `version_conflict` error toast and input kept (ADM-065), 401 → ADM-007.
@@ -73,9 +73,15 @@ Figma: Settings `99:3409` (General `99:3570`, SEO & sharing `99:3628`, Storage `
 - **SET-048** Loading: card skeletons while server data streams; read failure renders the card with an error row and Retry (OD-60).
 - **SET-049** Fields have visible labels, helpers and errors linked with `aria-describedby`, counters announced politely, switches and buttons reachable by Tab; axe clean in Light and Dark.
 
-### Theme (no screen)
+### Appearance (owner decision OD-71 (b), no Figma node)
 
-- Mode and accent (SET-003, SET-009) have no admin screen in Figma (OD-71); they stay seed/API-only in Phase 3.
+Built from the existing Settings card parts (`99:3570` shell, header, body, footer), the Segmented Control (`115:788`) and the accent tokens (`[data-accent]` in `src/styles/tokens.css`); there is no Figma node for it.
+
+- **SET-050** An "Appearance" card ("Theme of the public site.") sits after General; sub-nav item "Appearance" (`#appearance`) is second, included in the scroll-spy (SET-020, SET-021). At 390 it stacks like the other cards (SET-026).
+- **SET-051** "Mode" is a three-option segmented control (Light / Dark / System, radiogroup with arrow keys) with the helper "System follows each visitor’s device setting."
+- **SET-052** "Accent" is a radiogroup of five round swatches (Green, Blue, Violet, Orange, Rose), each coloured by its own `data-accent` token (`accent-500`, no hex in the component), with an accessible name and `aria-checked`; the selected swatch has a `foreground` ring; roving tabindex with Arrow keys, Home and End move and select; the helper names the selected accent.
+- **SET-053** "Save appearance" is enabled only while the card is dirty (and online); it sends only `{ mode, accent, version }` and follows SET-022..SET-024: Saving…, success toast "Appearance saved", 400 field errors under Mode/Accent, 409 `version_conflict` error toast with the choice kept, unsaved-changes key `settings:appearance`.
+- **SET-054** The page itself is not re-themed live; after the save revalidates `site-settings` (SET-004, SET-012) the public `<html>` carries the saved `data-accent` and, for `dark`, the `dark` class (`system` uses the inline script, SET-009). The admin keeps its cookie override when present, else the saved theme (SET-011).
 
 ### Data model and API additions (for the plan writer)
 

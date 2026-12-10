@@ -139,6 +139,7 @@ test("[MSG-062] the sub-nav lists Contact form between SEO & sharing and Account
   const nav = page.getByRole("navigation", { name: "Settings sections" });
   await expect(nav.getByRole("link")).toHaveText([
     "General",
+    "Appearance",
     "SEO & sharing",
     "Contact form",
     "Account & security",

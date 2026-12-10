@@ -145,6 +145,7 @@ describe("SettingsFrame and cards", () => {
     ]);
     expect(links).toEqual([
       ["General", "#general"],
+      ["Appearance", "#appearance"],
       ["SEO & sharing", "#seo"],
       ["Contact form", "#contact"],
       ["Account & security", "#account"],
@@ -171,6 +172,7 @@ describe("SettingsFrame and cards", () => {
     ]);
     expect(links).toEqual([
       ["General", "#general"],
+      ["Appearance", "#appearance"],
       ["SEO & sharing", "#seo"],
       ["Contact form", "#contact"],
       ["Account & security", "#account"],
