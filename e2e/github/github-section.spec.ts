@@ -24,10 +24,12 @@ import {
 } from "../support/experience-public";
 import { expectMatchesFigma } from "../support/figma-expect";
 import { expectScreenshotMatchesFigma } from "../support/figma-screenshot";
+import { setGithubState } from "../support/github-fixture";
 import {
   GITHUB_SECTION,
   clearGithubHome,
   openGithubHome,
+  revalidateGithub,
   seedGithubHome,
 } from "../support/github-public";
 import { prodOrigin } from "../support/servers";
@@ -38,8 +40,9 @@ import type { E2eTheme } from "../support/theme";
  * The home GitHub section (GHB-060..GHB-068) against the production server on the test branch: the Figma rows at the
  * four widths (strict and pixel layers) with the drawn calendar (the fixture of `34:251`, total 1045), the loading
  * `56:374` and error `56:752` frames (pixel layer at 1920, strict at every width), the scroller at 768 and 390, the
- * Retry against the real public route, the empty account and a failure after a stored calendar. No token is ever
- * stored, so no request can reach GitHub. Data rules run once, at 1440.
+ * Retry against the real public route, the empty account and a failure after a stored calendar. No readable token is
+ * ever stored (the loading and error states store one the server cannot decrypt), so no request can reach GitHub.
+ * Data rules run once, at 1440.
  */
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
@@ -443,12 +446,30 @@ test("[GHB-066] Retry posts to the public refresh route and reloads the page", a
   const reloaded = page.waitForEvent("load");
   await slot(page, "github-retry").click();
   await reloaded;
-  // No token is stored: the refresh makes no request and the state stays "error".
+  // The stored token cannot be decrypted: the refresh makes no request, keeps the recorded failure and the state stays
+  // "error" (GHB-023).
   expect(seen).toEqual([{ status: 200, body: { state: "error" }, postData: null }]);
   expect(
     await page.evaluate(() => (window as unknown as { beforeRetry?: boolean }).beforeRetry),
   ).toBeUndefined();
   await expect(slot(page, "github-error")).toBeVisible();
+});
+
+test("[GHB-065] a username without a stored token and without a calendar shows no section, link or stat (OD-269 amended)", async ({
+  page,
+}, info) => {
+  once(info);
+  await seedGithubHome(fx!, "ready");
+  // Remove the calendar: the username stays, no token is stored.
+  await setGithubState(fx!.db, { username: FIGMA_LOGIN, token: null, snapshot: null });
+  await revalidateGithub(fx!.api);
+  await expect(async () => {
+    await page.goto(`${prodOrigin}/`);
+    await expect(page.locator("#github")).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.locator('[data-slot="home-navbar"] a[href="#github"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="github-loading"]')).toHaveCount(0);
+  await expect(page.locator("#hero")).not.toContainText("GitHub contributions this year");
 });
 
 test("[GHB-067] an empty account shows every cell at L0, '0 contributions in the last year' and no hero stat", async ({

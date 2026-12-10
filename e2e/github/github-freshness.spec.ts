@@ -14,8 +14,8 @@ import { e2eTestDatabaseUrl } from "../support/test-db";
 
 /*
  * Freshness of the static `/` (GHB-070): an admin save reaches the prerendered page without a redeploy. No token is
- * stored, so the save makes no GitHub request (`not_configured`); the new handle drops the old snapshot (GHB-007), so
- * the section shows the pending frame under the new handle. Once, at 1440.
+ * stored, so the save makes no GitHub request (`not_configured`); the new handle drops the old snapshot (GHB-007), and
+ * with no token and no calendar the section is hidden (OD-269 amended), never a loading frame. Once, at 1440.
  */
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
@@ -45,7 +45,7 @@ test.beforeEach(async ({}, info) => {
   test.skip(Boolean(notReady), `needs a prepared test branch: ${notReady}`);
 });
 
-test("[GHB-070] a username saved in the admin reaches the static home without a redeploy", async ({
+test("[GHB-070] a username saved in the admin reaches the static home without a redeploy: the old calendar goes, the section hides", async ({
   page,
 }) => {
   const { db, api } = fx!;
@@ -72,14 +72,13 @@ test("[GHB-070] a username saved in the admin reaches the static home without a 
   // The other person's calendar is gone (GHB-007).
   expect(await readGithubRow(db)).toBeNull();
 
-  // A revalidated `/` may serve the stale copy once while it regenerates: reload until the new state shows.
+  // A revalidated `/` may serve the stale copy once while it regenerates: reload until the new state shows. The new
+  // handle has no calendar and no token can fetch one, so the section, its navbar link and the hero stat are gone.
   await expect(async () => {
     await page.goto(`${prodOrigin}/`);
-    await expect(suffix).toHaveText(`· @${NEW_LOGIN}`, { timeout: 1_000 });
-    await expect(page.locator('#github [data-slot="github-loading"]')).toHaveCount(1, {
-      timeout: 1_000,
-    });
+    await expect(page.locator("#github")).toHaveCount(0, { timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
-  await expect(page.locator("#github figure")).toHaveCount(0);
-  await expect(page.locator('#github [data-slot="heatmap-cell"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="home-navbar"] a[href="#github"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="github-loading"]')).toHaveCount(0);
+  await expect(page.locator("#hero")).not.toContainText("GitHub contributions this year");
 });

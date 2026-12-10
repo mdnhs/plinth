@@ -21,9 +21,11 @@ import { clearPublicTestimonials, seedPublicTestimonials } from "./testimonials-
 /*
  * Fixtures of the public GitHub e2e spec. The home is the Testimonials spec's clean page with no testimonial (roles,
  * projects, education, stack, posts and quotes removed), so only the GitHub section follows the hero. The username
- * and the snapshot are written straight to the test branch (`github-fixture.ts`); no token is ever stored, so no
- * path can refresh and no request reaches GitHub. The cached reads are revalidated through the GitHub admin route:
- * a save of the unchanged username makes no request and revalidates `github` and `site-settings`.
+ * and the snapshot are written straight to the test branch (`github-fixture.ts`). No readable token is ever stored, so
+ * no path can refresh and no request reaches GitHub: the calendar states store none, and the loading and error states
+ * (which need a stored token, OD-269 amended) store one under other key material, which every refresh answers with
+ * `token_unreadable` before any request. The cached reads are revalidated through the GitHub admin route: a save of
+ * the unchanged username makes no request and revalidates `github` and `site-settings`.
  */
 
 /** The drawn layout entry (GHB-060, OD-104): title and intro as the sample seed will set them. */
@@ -78,7 +80,10 @@ export async function seedGithubHome(
       : state === "error"
         ? "failed"
         : null;
-  await setGithubState(db, { username: E2E_GITHUB_LOGIN, token: null, snapshot });
+  // Without a token and a calendar the section is hidden (OD-269 amended): the loading and error frames need a stored
+  // token, here one the server cannot decrypt, so nothing can ever reach GitHub.
+  const token = state === "pending" || state === "error" ? "unreadable" : null;
+  await setGithubState(db, { username: E2E_GITHUB_LOGIN, token, snapshot });
   if (state === "ready-after-failure") {
     // GHB-068: the last refresh failed after a calendar was stored.
     await db

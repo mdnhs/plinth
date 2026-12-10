@@ -3,8 +3,11 @@ import { cacheLife, cacheTag } from "next/cache";
 import { githubUsername, readSiteSettings } from "@/features/site-settings";
 import { cacheTags } from "@/server/cache";
 import { getDb, type Db } from "@/server/db/client";
+import { secretStatusFor } from "@/server/secrets-store";
 import type { GithubCalendar } from "../schemas/github";
+import { GITHUB_TOKEN_KEY } from "./refresh";
 import { readGithubSnapshot, sameGithubUser, storedCalendar } from "./snapshot";
+
 
 /** What the home section and the hero stat render (GHB-003). Never the token, never an error code. */
 export type GithubHomeView =
@@ -25,11 +28,10 @@ async function loadGithubHome(db: Db): Promise<GithubHomeView> {
   if (!username || !githubUsername.safeParse(username).success) return { state: "absent" };
   // Built from the validated login only (GHB-066).
   const profileUrl = `https://github.com/${username}`;
-  const row = await readGithubSnapshot({ db });
-  if (!row || !sameGithubUser(row.username, username))
-    return { state: "pending", username, profileUrl };
-  const calendar = storedCalendar(row.calendar);
-  if (calendar && row.fetchedAt) {
+  const stored = await readGithubSnapshot({ db });
+  const row = stored && sameGithubUser(stored.username, username) ? stored : null;
+  const calendar = row ? storedCalendar(row.calendar) : null;
+  if (row && calendar && row.fetchedAt) {
     return {
       state: "ready",
       username,
@@ -39,7 +41,12 @@ async function loadGithubHome(db: Db): Promise<GithubHomeView> {
       fetchedAt: row.fetchedAt.toISOString(),
     };
   }
-  return { state: row.lastErrorCode ? "error" : "pending", username, profileUrl };
+  // No calendar to show (OD-269 amended): with no token stored, or a token recorded as unreadable, nothing can fill
+  // the section until the owner enters one, so it is hidden instead of a loading frame that never resolves. Only
+  // the token's metadata is read here, never its value.
+  const [token] = await secretStatusFor([GITHUB_TOKEN_KEY], { db });
+  if (!token?.configured || row?.lastErrorCode === "token_unreadable") return { state: "absent" };
+  return { state: row?.lastErrorCode ? "error" : "pending", username, profileUrl };
 }
 
 /** Next's control-flow rejections (prerender abort, dynamic usage) carry a `digest` and must reach Next. */

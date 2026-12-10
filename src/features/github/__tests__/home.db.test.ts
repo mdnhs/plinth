@@ -72,8 +72,8 @@ describe.skipIf(Boolean(notReady))(
       expect(await readGithubHome({ db })).toEqual({ state: "absent" });
     });
 
-    it("[GHB-003] a username without a snapshot is pending", async () => {
-      await configureGithub(db, { username: FIGMA_LOGIN });
+    it("[GHB-003] a username and a stored token without a snapshot is pending", async () => {
+      await configureGithub(db, { username: FIGMA_LOGIN, token: SENTINEL_TOKEN });
       expect(await readGithubHome({ db })).toEqual({
         state: "pending",
         username: FIGMA_LOGIN,
@@ -82,13 +82,44 @@ describe.skipIf(Boolean(notReady))(
     });
 
     it("[GHB-003] a snapshot row without a calendar or a failure is pending", async () => {
-      await configureGithub(db, { username: FIGMA_LOGIN });
+      await configureGithub(db, { username: FIGMA_LOGIN, token: SENTINEL_TOKEN });
       await writeSnapshot(db, { username: FIGMA_LOGIN, attemptedAgo: "1 second" });
       expect((await readGithubHome({ db })).state).toBe("pending");
     });
 
-    it("[GHB-003] no calendar and a recorded failure is error, without the code", async () => {
+    it("[GHB-003] no token stored and no calendar is absent, never a loading frame (OD-269 amended)", async () => {
+      // A username saved before the token: nothing can ever fill the section, so it stays hidden.
       await configureGithub(db, { username: FIGMA_LOGIN });
+      expect(await readGithubHome({ db })).toEqual({ state: "absent" });
+      await writeSnapshot(db, { username: FIGMA_LOGIN, attemptedAgo: "1 second" });
+      expect(await readGithubHome({ db })).toEqual({ state: "absent" });
+      await writeSnapshot(db, {
+        username: FIGMA_LOGIN,
+        attemptedAgo: "1 minute",
+        lastErrorCode: "bad_credentials",
+      });
+      expect(await readGithubHome({ db })).toEqual({ state: "absent" });
+      // A stored calendar is still shown after the token was removed (GHB-043: the heatmap keeps the last data).
+      await writeSnapshot(db, {
+        username: FIGMA_LOGIN,
+        calendar: calendar(),
+        fetchedAgo: "2 hours",
+      });
+      expect((await readGithubHome({ db })).state).toBe("ready");
+    });
+
+    it("[GHB-003] an unreadable token recorded with no calendar is absent (OD-269 amended)", async () => {
+      await configureGithub(db, { username: FIGMA_LOGIN, token: SENTINEL_TOKEN });
+      await writeSnapshot(db, {
+        username: FIGMA_LOGIN,
+        attemptedAgo: "1 minute",
+        lastErrorCode: "token_unreadable",
+      });
+      expect(await readGithubHome({ db })).toEqual({ state: "absent" });
+    });
+
+    it("[GHB-003] no calendar and a recorded failure is error, without the code", async () => {
+      await configureGithub(db, { username: FIGMA_LOGIN, token: SENTINEL_TOKEN });
       await writeSnapshot(db, {
         username: FIGMA_LOGIN,
         attemptedAgo: "1 minute",
@@ -120,7 +151,7 @@ describe.skipIf(Boolean(notReady))(
     });
 
     it("[GHB-003] a snapshot of another username is ignored; a case-only difference is the same account", async () => {
-      await configureGithub(db, { username: "octocat" });
+      await configureGithub(db, { username: "octocat", token: SENTINEL_TOKEN });
       await writeSnapshot(db, { username: FIGMA_LOGIN, calendar: calendar() });
       expect(await readGithubHome({ db })).toEqual({
         state: "pending",

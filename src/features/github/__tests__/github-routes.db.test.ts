@@ -395,7 +395,7 @@ describe.skipIf(Boolean(notReady))(
     });
 
     describe("username change, removal and token removal", () => {
-      it("[GHB-007] a username change deletes the old snapshot, so the new handle is pending", async () => {
+      it("[GHB-007] a username change deletes the old snapshot; with no token stored the section is then hidden, not pending", async () => {
         await configureGithub(db, { username: OTHER_LOGIN });
         await writeSnapshot(db, { username: OTHER_LOGIN, calendar: await figmaCalendar() });
         expect((await cachedHome()).state).toBe("ready");
@@ -412,7 +412,8 @@ describe.skipIf(Boolean(notReady))(
           warnings: [],
         });
         expect(await readSnapshotRow(db)).toBeUndefined();
-        expect(await cachedHome()).toMatchObject({ state: "pending", username: FIGMA_LOGIN });
+        // The old calendar is gone, and nothing can fetch the new one: hidden, never a lasting loading frame (OD-269).
+        expect(await cachedHome()).toEqual({ state: "absent" });
       });
 
       it("[GHB-007] the snapshot delete is in the settings transaction: a stale save keeps it", async () => {

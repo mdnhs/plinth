@@ -69,6 +69,49 @@ export async function githubTokenReadable(
 }
 
 /**
+ * A token that cannot be decrypted while nothing is shown yet (no row, or no calendar and no failure for this login):
+ * the code `token_unreadable` is recorded and `github` revalidated, so the public section is hidden instead of a
+ * loading frame nothing can resolve (OD-269 amended, GHB-023). A stored calendar or an earlier failure is kept as it
+ * is. No request is made and no other column changes.
+ */
+async function recordUnreadable(db: Db, login: string): Promise<void> {
+  const [row] = await db
+    .select({
+      username: githubSnapshot.username,
+      calendar: githubSnapshot.calendar,
+      lastErrorCode: githubSnapshot.lastErrorCode,
+    })
+    .from(githubSnapshot)
+    .where(eq(githubSnapshot.id, SNAPSHOT_ID));
+  if (
+    row &&
+    (row.username.toLowerCase() !== login.toLowerCase() ||
+      row.calendar !== null ||
+      row.lastErrorCode)
+  )
+    return;
+  await commitAndRevalidate([cacheTags.github], () =>
+    db
+      .insert(githubSnapshot)
+      .values({
+        id: SNAPSHOT_ID,
+        username: login,
+        lastErrorCode: "token_unreadable",
+        lastErrorAt: sql`now()`,
+      })
+      .onConflictDoUpdate({
+        target: githubSnapshot.id,
+        set: { lastErrorCode: "token_unreadable", lastErrorAt: sql`now()` },
+        where: and(
+          sameUser(login),
+          sql`${githubSnapshot.calendar} is null`,
+          sql`${githubSnapshot.lastErrorCode} is null`,
+        ),
+      }),
+  );
+}
+
+/**
  * Refreshes the stored calendar (GHB-004, GHB-005, GHB-023). Reads the username and the token (the only
  * `readSecret` of the feature), claims the row with one conditional `UPDATE … RETURNING` so concurrent calls make
  * at most one GitHub request, calls the client and stores the outcome. A success replaces the calendar and
@@ -88,7 +131,10 @@ export async function refreshGithubSnapshot(
   try {
     token = await readSecret(GITHUB_TOKEN_KEY, { db, keySource: deps.keySource });
   } catch (error) {
-    if (error instanceof ReenterRequiredError) return { ok: false, code: "token_unreadable" };
+    if (error instanceof ReenterRequiredError) {
+      await recordUnreadable(db, login);
+      return { ok: false, code: "token_unreadable" };
+    }
     throw error;
   }
   if (!token) return { ok: false, code: "not_configured" };

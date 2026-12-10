@@ -273,6 +273,37 @@ describe.skipIf(Boolean(notReady))(
         expect(row!.calendar).toEqual(figmaCalendar());
         expect((await readGithubHome({ db })).state).toBe("ready");
       });
+
+      it("[GHB-023] with no calendar yet it records token_unreadable and revalidates, so the home is absent; a recorded failure is kept", async () => {
+        const rotated = { db, keySource: () => "rotated".repeat(8) };
+        await configureGithub(db, { username: FIGMA_LOGIN, token: SENTINEL_TOKEN });
+        expect((await cachedHome()).state).toBe("pending");
+        const fetch = githubFetch(jsonResponse(figmaResponse()));
+        expect(await refreshGithubSnapshot({ trigger: "cron" }, { ...rotated, fetch })).toEqual({
+          ok: false,
+          code: "token_unreadable",
+        });
+        expect(fetch).not.toHaveBeenCalled();
+        expect(revalidated).toContain("github");
+        expect((await readSnapshotRow(db))!.lastErrorCode).toBe("token_unreadable");
+        // OD-269 amended: never a loading frame that nothing can resolve.
+        expect(await cachedHome()).toEqual({ state: "absent" });
+
+        // An earlier failure stays (the error frame keeps its Retry and link); nothing is revalidated.
+        await writeSnapshot(db, {
+          username: FIGMA_LOGIN,
+          attemptedAgo: "1 hour",
+          lastErrorCode: "bad_credentials",
+        });
+        revalidated.length = 0;
+        expect(await refreshGithubSnapshot({ trigger: "retry" }, { ...rotated, fetch })).toEqual({
+          ok: false,
+          code: "token_unreadable",
+        });
+        expect((await readSnapshotRow(db))!.lastErrorCode).toBe("bad_credentials");
+        expect(revalidated).toEqual([]);
+        expect((await readGithubHome({ db })).state).toBe("error");
+      });
     });
   },
 );
