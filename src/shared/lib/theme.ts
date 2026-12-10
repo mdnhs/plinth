@@ -10,7 +10,32 @@ export type Theme = { mode: ThemeMode; accent: ThemeAccent };
 /** The owner's saved theme (site settings) may also follow the visitor's OS: `system`. */
 export const siteThemeModes = [...themeModes, "system"] as const;
 export type SiteThemeMode = (typeof siteThemeModes)[number];
-export type SiteTheme = { mode: SiteThemeMode; accent: ThemeAccent };
+/** `custom` is the owner's own `#rrggbb` brand colour; when set it replaces the preset `accent`. */
+export type SiteTheme = { mode: SiteThemeMode; accent: ThemeAccent; custom?: string | null };
+
+export const customAccentPattern = /^#[0-9a-f]{6}$/;
+
+/**
+ * CSS variables for a custom accent: the 500 step is the colour itself, lighter steps mix toward white and
+ * darker steps toward black (the presets' own ramp is hand-picked; this is the closest derived one).
+ */
+export function customAccentStyle(hex: string): Record<string, string> {
+  const mix = (target: "white" | "black", pct: number) =>
+    `color-mix(in oklab, ${hex} ${pct}%, ${target})`;
+  return {
+    "--accent-50": mix("white", 8),
+    "--accent-100": mix("white", 16),
+    "--accent-200": mix("white", 32),
+    "--accent-300": mix("white", 52),
+    "--accent-400": mix("white", 76),
+    "--accent-500": hex,
+    "--accent-600": mix("black", 85),
+    "--accent-700": mix("black", 70),
+    "--accent-800": mix("black", 56),
+    "--accent-900": mix("black", 42),
+    "--accent-950": mix("black", 26),
+  };
+}
 
 export const defaultTheme: Theme = { mode: "light", accent: "green" };
 
@@ -38,9 +63,15 @@ export function parseTheme(raw: { mode?: string; accent?: string }): Theme {
 export function themeAttributes(theme: Theme | SiteTheme): {
   className: string;
   "data-accent": string;
+  style?: Record<string, string>;
 } {
+  const custom =
+    "custom" in theme && theme.custom && customAccentPattern.test(theme.custom)
+      ? theme.custom
+      : null;
   return {
     className: theme.mode === "dark" ? "dark" : "",
-    "data-accent": theme.accent,
+    "data-accent": custom ? "custom" : theme.accent,
+    ...(custom ? { style: customAccentStyle(custom) } : {}),
   };
 }

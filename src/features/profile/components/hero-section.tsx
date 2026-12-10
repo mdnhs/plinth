@@ -1,6 +1,5 @@
 import { CoverBackgroundCanvas } from "@/features/cover-backgrounds/client";
 import { R2Image } from "@/shared/ui/r2-image";
-import type { ThemeAccent } from "@/shared/lib/theme";
 import { initialsOf } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { Icon } from "@/shared/ui/icon/icon";
@@ -11,7 +10,8 @@ import { SOCIAL_PLATFORM_META } from "./social-meta";
 
 export type HeroSectionProps = {
   profile: PublishedProfile;
-  accent?: ThemeAccent;
+  /** A preset name or a custom `#rrggbb` colour. */
+  accent?: string;
   /** Proof stats from the registered slice sources (`OD-84`); the row is hidden while there are none. */
   proofStats?: HeroProofStat[];
   /** Primary CTA destination; without it the primary CTA is not rendered (MSG-043). */
@@ -40,12 +40,7 @@ function socialHref(platform: string, rawUrl: string): { href: string; external:
  * - CTA buttons (gap 12), then the Proof stats: 1px `border` top, padding-top 20, four equal columns divided by 1px
  *   `border` lines (padding 20 each side of a divider); at 390 a 2x2 wrap of 168px stats with gap 12, no dividers.
  */
-export function HeroSection({
-  profile,
-  accent,
-  proofStats = [],
-  contactHref,
-}: HeroSectionProps) {
+export function HeroSection({ profile, accent, proofStats = [], contactHref }: HeroSectionProps) {
   const enabledSocials = profile.socialLinks.filter((link) => link.enabled);
 
   return (

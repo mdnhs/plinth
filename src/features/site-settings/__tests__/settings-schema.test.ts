@@ -134,6 +134,7 @@ describe("settings validation", () => {
     const full: SiteSettings = {
       mode: "dark",
       accent: "rose",
+      accentCustom: null,
       title: "T",
       description: "D",
       contactEmail: null,
@@ -160,6 +161,7 @@ describe("settings validation", () => {
     expect(toPublicSettings(full)).toEqual({
       mode: "dark",
       accent: "rose",
+      accentCustom: null,
       title: "T",
       description: "D",
     });

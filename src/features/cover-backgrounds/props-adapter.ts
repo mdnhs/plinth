@@ -25,10 +25,31 @@ const ORIGINAL_PALETTE: AccentPalette = {
   deep: "#1e1b4b",
 };
 
+function mixHex(hex: string, target: number, share: number): string {
+  const channel = (i: number) => {
+    const c = Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+    return Math.round(c * share + target * (1 - share))
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+}
+
+/** Palette from one custom `#rrggbb` brand colour, using the same mix shares as `customAccentStyle`. */
+export function paletteFromHex(hex: string): AccentPalette {
+  return {
+    primary: hex,
+    secondary: mixHex(hex, 0, 0.85),
+    bright: mixHex(hex, 255, 0.52),
+    deep: mixHex(hex, 0, 0.42),
+  };
+}
+
 export function paletteForAccent(accent: string | null | undefined): AccentPalette {
   if (accent && accent in ACCENT_PALETTES) {
     return ACCENT_PALETTES[accent as ThemeAccent];
   }
+  if (accent && /^#[0-9a-f]{6}$/.test(accent)) return paletteFromHex(accent);
   return DEFAULT_BRAND_HEXES;
 }
 

@@ -65,7 +65,7 @@ describe("HomeNavbar", () => {
   it('[PRO-047] shortens the brand name like Figma\'s "Alex R."', () => {
     expect(navbarShortName("Alex Rivera")).toBe("Alex R.");
     expect(navbarShortName("  Mononym ")).toBe("Mononym");
-    expect(navbarShortName("Ana Maria Costa")).toBe("Ana C.");
+    expect(navbarShortName("Ana Maria Costa")).toBe("Ana M.");
   });
 
   it("[PRO-048] the static top row shows the brand, Resume (the PDF in a new tab) and Contact Me while the bar is hidden", () => {

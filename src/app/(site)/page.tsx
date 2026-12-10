@@ -26,7 +26,6 @@ import { buildMetadata, JsonLd } from "@/features/seo";
 import { getTechStackHome, TechStackSection } from "@/features/tech-stack";
 import { getSiteSettings } from "@/features/site-settings";
 import { getTestimonialsHome, TestimonialsSection } from "@/features/testimonials";
-import type { ThemeAccent } from "@/shared/lib/theme";
 
 export async function generateMetadata() {
   const [settings, profile] = await Promise.all([getSiteSettings(), getPublishedProfile()]);
@@ -187,7 +186,7 @@ export default async function HomePage() {
       <main>
         <HeroSection
           profile={profile}
-          accent={settings.accent as ThemeAccent}
+          accent={settings.accentCustom ?? settings.accent}
           proofStats={proofStats}
           contactHref={contactTarget}
         />

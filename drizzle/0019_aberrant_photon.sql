@@ -1,0 +1,2 @@
+ALTER TABLE "site_settings" ADD COLUMN "accent_custom" text;--> statement-breakpoint
+ALTER TABLE "site_settings" ADD CONSTRAINT "site_settings_accent_custom_valid" CHECK ("site_settings"."accent_custom" is null or "site_settings"."accent_custom" ~ '^#[0-9a-f]{6}$');
