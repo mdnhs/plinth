@@ -1,13 +1,14 @@
 import { toPlainText } from "../../shared/lib/rich-text/plain-text";
 import { RICH_TEXT_MAX_CHARS } from "../../shared/lib/rich-text/schema";
 import type { Db } from "./client";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import type { RichTextBlock, RichTextDoc } from "../../shared/lib/rich-text/types";
 import {
   blogPost,
   type BlogPostSnapshotRow,
   contactSettings,
   education,
+  githubSnapshot,
   experience,
   type ExperienceGalleryItemRow,
   type ExperienceSnapshotRow,
@@ -758,6 +759,111 @@ export const SAMPLE_CONTACT_SECTION = {
   intro: "Have a role or project in mind? I usually reply within 24 hours.",
 } as const;
 
+/** The sample GitHub handle (GHB-090), as drawn in the section header suffix (`55:303`) and the admin helper. */
+export const SAMPLE_GITHUB_USERNAME = "alexrivera";
+
+/** The sample title and intro of the home GitHub section (GHB-060, OD-104), as drawn (`55:303`). */
+export const SAMPLE_GITHUB_SECTION = {
+  title: "GitHub Contributions",
+  intro: "Day-to-day commits across work and side projects.",
+} as const;
+
+/**
+ * The drawn contribution calendar of `34:251` (GHB-090): one string per Sunday-first column, one digit per day, the
+ * digit being the heat level in the cell's layer name. The first day is 2025-11-23, the last 2026-11-23 (the last
+ * column holds two days); the footer draws a total of 1045. `seed.test.ts` proves it equals the e2e Figma fixture.
+ */
+const SAMPLE_GITHUB_LEVEL_COLUMNS = [
+  "0121114",
+  "1110231",
+  "0111021",
+  "3201031",
+  "1110043",
+  "2222110",
+  "0210111",
+  "0104104",
+  "0211412",
+  "0121220",
+  "0021111",
+  "0412123",
+  "1131412",
+  "3223110",
+  "0122011",
+  "0211300",
+  "0111230",
+  "1310102",
+  "0021110",
+  "2114121",
+  "2011114",
+  "2211110",
+  "0111020",
+  "0111334",
+  "2111324",
+  "0223024",
+  "4010111",
+  "0211120",
+  "4212311",
+  "0212210",
+  "0212102",
+  "2121012",
+  "4102110",
+  "0333202",
+  "0201230",
+  "3411300",
+  "1111222",
+  "0224100",
+  "4411420",
+  "0032323",
+  "0101112",
+  "2112212",
+  "2112110",
+  "2021010",
+  "0300123",
+  "1021010",
+  "0121022",
+  "0311240",
+  "2112112",
+  "2121110",
+  "2231110",
+  "0243210",
+  "31",
+] as const;
+const SAMPLE_GITHUB_FIRST_DATE = "2025-11-23";
+const SAMPLE_GITHUB_TOTAL = 1045;
+
+/**
+ * The stored snapshot calendar of the sample (the `GithubCalendar` shape of the `github_snapshot.calendar` column):
+ * every day's count is the lowest of its level's bucket (0, 1–3, 4–6, 7–9, 10+, OD-265), then the remainder up to the
+ * drawn total is added day by day within each bucket. A fictional calendar; nothing is fetched.
+ */
+export function sampleGithubCalendar() {
+  const bucketMin = [0, 1, 4, 7, 10];
+  const bucketMax = [0, 3, 6, 9, Number.POSITIVE_INFINITY];
+  const first = Date.parse(`${SAMPLE_GITHUB_FIRST_DATE}T00:00:00Z`);
+  const levels = SAMPLE_GITHUB_LEVEL_COLUMNS.map((column) => column.split("").map(Number));
+  const counts = levels.map((column) => column.map((level) => bucketMin[level]!));
+  let remaining = SAMPLE_GITHUB_TOTAL - counts.flat().reduce((a, b) => a + b, 0);
+  for (const [c, column] of levels.entries()) {
+    for (const [d, level] of column.entries()) {
+      const room = Math.min(bucketMax[level]! - counts[c]![d]!, remaining);
+      counts[c]![d]! += room;
+      remaining -= room;
+    }
+  }
+  let day = 0;
+  return {
+    username: SAMPLE_GITHUB_USERNAME,
+    total: SAMPLE_GITHUB_TOTAL,
+    weeks: levels.map((column, c) => ({
+      days: column.map((level, d) => ({
+        date: new Date(first + 86_400_000 * day++).toISOString().slice(0, 10),
+        count: counts[c]![d]!,
+        level: level as 0 | 1 | 2 | 3 | 4,
+      })),
+    })),
+  };
+}
+
 /** SQLSTATE 42P01 (undefined table), directly or as the `cause` Drizzle wraps the driver error in. */
 function isMissingTable(error: unknown): boolean {
   const code = (e: unknown) => (e && typeof e === "object" && "code" in e ? e.code : undefined);
@@ -882,8 +988,57 @@ async function seedSampleContact(db: Db): Promise<void> {
     .where(and(eq(siteSettings.id, 1), isNull(siteSettings.contactEmail)));
 }
 
-/** The sample title and intro each layout entry gets (TEC-060, TST-060, MSG-070), by section type. */
+/**
+ * Sets the sample GitHub username when none is set and stores the drawn calendar as its snapshot (GHB-090), so the
+ * sample home shows the GitHub section and the hero's third stat without any request to GitHub. Idempotent: an
+ * owner-set or test-set username is never overwritten, and a snapshot is written only for the sample handle (one left
+ * from another handle is replaced, as a username change would delete it, GHB-007). A database without migration
+ * `0018` is skipped with a warning, so the rest of the sample seed still runs.
+ */
+async function seedSampleGithub(db: Db): Promise<void> {
+  try {
+    await db.select({ id: githubSnapshot.id }).from(githubSnapshot).limit(1);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+    console.warn(
+      "sample GitHub skipped: the github_snapshot table is missing (run the migrations)",
+    );
+    return;
+  }
+  await db
+    .update(siteSettings)
+    .set({ githubUsername: SAMPLE_GITHUB_USERNAME })
+    .where(and(eq(siteSettings.id, 1), isNull(siteSettings.githubUsername)));
+  const [settings] = await db
+    .select({ username: siteSettings.githubUsername })
+    .from(siteSettings)
+    .where(eq(siteSettings.id, 1));
+  if (settings?.username !== SAMPLE_GITHUB_USERNAME) return;
+  const calendar = sampleGithubCalendar();
+  const now = new Date();
+  const row = {
+    username: SAMPLE_GITHUB_USERNAME,
+    calendar,
+    total: calendar.total,
+    fetchedAt: now,
+    lastAttemptAt: now,
+    lastErrorCode: null,
+    lastErrorAt: null,
+    rateLimitResetAt: null,
+  };
+  await db
+    .insert(githubSnapshot)
+    .values({ id: 1, ...row })
+    .onConflictDoUpdate({
+      target: githubSnapshot.id,
+      set: row,
+      where: ne(githubSnapshot.username, SAMPLE_GITHUB_USERNAME),
+    });
+}
+
+/** The sample title and intro each layout entry gets (TEC-060, TST-060, MSG-070, GHB-060), by section type. */
 const SAMPLE_SECTION_TEXTS = {
+  github: SAMPLE_GITHUB_SECTION,
   stack: SAMPLE_TECH_STACK_SECTION,
   testimonials: SAMPLE_TESTIMONIALS_SECTION,
   contact: SAMPLE_CONTACT_SECTION,
@@ -939,8 +1094,8 @@ async function seedSampleBlog(db: Db): Promise<void> {
 }
 
 /**
- * Gives the layout's `stack`, `testimonials` and `contact` entries their sample title and intro when an entry has
- * neither (TEC-060, TST-060, MSG-070) and its `blog` entry the sample intro and `/blog` lead when it has neither (OD-206), so an
+ * Gives the layout's `github`, `stack`, `testimonials` and `contact` entries their sample title and intro when an entry
+ * has neither (GHB-060, TEC-060, TST-060, MSG-070) and its `blog` entry the sample intro and `/blog` lead when it has neither (OD-206), so an
  * owner-set or test-set value is never overwritten. A layout stored before the `testimonials` or `contact` type
  * existed gets the entry appended (visible, last), as the layout read does (TST-026, MSG-041). One layout write (the version moves by one at
  * most). Idempotent; does nothing without a layout row (the default seed creates it).
@@ -1064,7 +1219,9 @@ export async function seedSample(db: Db): Promise<void> {
   await seedSampleTestimonials(db);
   // Before the section texts; a database without the contact settings table still gets everything else.
   await seedSampleContact(db);
-  // The sample Tech stack, Testimonials, Let's Talk and Blog section titles and intros on the homepage layout.
+  // The sample GitHub handle and drawn calendar; a database without the github_snapshot table gets everything else.
+  await seedSampleGithub(db);
+  // The sample GitHub, Tech stack, Testimonials, Let's Talk and Blog section titles and intros on the homepage layout.
   await seedSampleSections(db);
   // Last, so a database without the Pages tables still gets everything else.
   await seedSamplePages(db);

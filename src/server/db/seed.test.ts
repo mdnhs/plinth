@@ -176,4 +176,27 @@ describe("seed data", () => {
     }
     expect(source).not.toMatch(/contactSettings|contact_settings/u);
   });
+
+  it("[GHB-090] the sample GitHub data is alexrivera, the drawn section copy and the Figma calendar; the default seed sets none", async () => {
+    const { SAMPLE_GITHUB_USERNAME, SAMPLE_GITHUB_SECTION, sampleGithubCalendar } =
+      await import("./seed-sample");
+    const { githubCalendarSchema, normaliseCalendar } = await import("@/features/github");
+    const { FIGMA_LOGIN, FIGMA_TOTAL, figmaResponse } = await import("@/features/github/testing");
+    expect(SAMPLE_GITHUB_USERNAME).toBe("alexrivera");
+    expect(SAMPLE_GITHUB_USERNAME).toBe(FIGMA_LOGIN);
+    expect(SAMPLE_GITHUB_SECTION).toEqual({
+      title: "GitHub Contributions",
+      intro: "Day-to-day commits across work and side projects.",
+    });
+    // The stored snapshot is exactly what a GitHub answer with the drawn calendar normalises to (no network).
+    const calendar = sampleGithubCalendar();
+    expect(githubCalendarSchema.safeParse(calendar).success).toBe(true);
+    expect(calendar).toEqual(normaliseCalendar(figmaResponse(), FIGMA_LOGIN));
+    expect(calendar.total).toBe(FIGMA_TOTAL);
+    // Each call gives a fresh copy (the seed may not share one mutable object between rows).
+    expect(sampleGithubCalendar()).not.toBe(calendar);
+    // The default seed writes no username, so a fresh install shows no GitHub section.
+    const source = readFileSync(join(__dirname, "seed.ts"), "utf8");
+    expect(source).not.toMatch(/githubUsername|github_username|githubSnapshot|alexrivera/u);
+  });
 });
