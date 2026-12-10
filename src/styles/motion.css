@@ -38,3 +38,60 @@
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* Navbar entrance (modelled on iboxlab.com's header): each item fades in from 12px below with a blur that
+   clears, staggered by --navbar-delay. Off under reduced motion (the base rule zeroes the duration). */
+@keyframes navbar-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(12px);
+  }
+}
+.navbar-in {
+  animation: navbar-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) var(--navbar-delay, 0s) both;
+}
+
+/* Navbar text roll (RollText): on hover or focus of the link/button the label slides up and out while a copy
+   (data-text) rises into place. The wrapper clips to the label's own line, so the link does not change size. */
+.nav-roll {
+  display: block;
+  overflow: hidden;
+}
+.nav-roll__in {
+  display: block;
+  position: relative;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.nav-roll__in::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 100%;
+  white-space: nowrap;
+}
+:is(a, button):not(:disabled):is(:hover, :focus-visible) > .nav-roll > .nav-roll__in {
+  transform: translateY(-100%);
+}
+
+/* Hero text entrance (same feel as iboxlab.com): words slide up out of a clipped line, the rest fades up. */
+@keyframes word-up {
+  from { transform: translateY(110%); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(24px); }
+}
+.reveal-word {
+  display: inline-block;
+  vertical-align: top;
+  overflow: clip;
+  margin-bottom: -0.08em;
+  padding-bottom: 0.08em;
+}
+.reveal-word > span {
+  display: inline-block;
+  animation: word-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0.15s) both;
+}
+.fade-up {
+  animation: fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--fade-delay, 0.5s) both;
+}
