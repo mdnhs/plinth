@@ -65,8 +65,16 @@ test("[DSN-037] text, impact pill and tags match Figma in Light and Dark", async
     await expectMatchesFigma(c.locator("h3"), f.title, theme);
     await expectMatchesFigma(c.getByText("Description"), f.description, theme);
     await expectMatchesFigma(c.getByText("B2C + B2B platforms"), f.impactText, theme);
-    await expectMatchesFigma(c.locator("li").first(), { ...f.tag, width: undefined }, theme);
-    await expectMatchesFigma(c.locator("li").last(), { ...f.more, width: undefined }, theme);
+    await expectMatchesFigma(
+      c.locator("[data-slot=project-card-tag]").first(),
+      { ...f.tag, width: undefined },
+      theme,
+    );
+    await expectMatchesFigma(
+      c.locator("[data-slot=project-card-more]"),
+      { ...f.more, width: undefined },
+      theme,
+    );
     await expectMatchesFigma(
       c.getByText("B2C + B2B platforms").locator(".."),
       { ...f.impact, width: undefined },
@@ -80,8 +88,11 @@ test("[DSN-036] Default: three tags and +1, the media title, no wave and no hove
 }) => {
   await force(page, "default", light);
   const c = card(page, "default");
-  await expect(c.locator("li")).toHaveCount(4);
-  await expect(c.locator("li").last()).toContainText("+1");
+  // The shown pills and "+N" (the hidden measuring probes of 0474749 are not pills).
+  await expect(
+    c.locator("[data-slot=project-card-tag], [data-slot=project-card-more]"),
+  ).toHaveCount(4);
+  await expect(c.locator("[data-slot=project-card-more]")).toContainText("+1");
   expect(await c.locator("[data-slot=wave]").evaluate((el) => getComputedStyle(el).opacity)).toBe(
     "0",
   );
@@ -160,8 +171,11 @@ test("[DSN-038] edge 58:306: a long title is one ellipsised line and many tags c
   });
   expect(style.clipped).toBe(true);
   expect(style.h).toBeLessThan(30);
-  await expect(c.locator("li")).toHaveCount(4);
-  await expect(c.locator("li").last()).toContainText("+7");
+  // The shown pills and "+N" (the hidden measuring probes of 0474749 are not pills).
+  await expect(
+    c.locator("[data-slot=project-card-tag], [data-slot=project-card-more]"),
+  ).toHaveCount(4);
+  await expect(c.locator("[data-slot=project-card-more]")).toContainText("+7");
   // The card grows with its text (Figma 484) and nothing spills out sideways.
   const box = await c.boundingBox();
   expect(box!.width).toBe(408);
@@ -198,13 +212,10 @@ test("[DSN-037] tag, count and impact widths are Figma's whole-pixel widths roun
   const c = card(page, "default");
   const widths = await Promise.all([
     c
-      .locator("li")
+      .locator("[data-slot=project-card-tag]")
       .first()
       .evaluate((el) => el.getBoundingClientRect().width),
-    c
-      .locator("li")
-      .last()
-      .evaluate((el) => el.getBoundingClientRect().width),
+    c.locator("[data-slot=project-card-more]").evaluate((el) => el.getBoundingClientRect().width),
     c
       .getByText("B2C + B2B platforms")
       .locator("..")
