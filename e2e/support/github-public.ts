@@ -5,7 +5,7 @@ import {
   uniformDays,
 } from "../../src/features/github/__tests__/support/figma-calendar";
 import { normaliseCalendar } from "../../src/features/github/lib/calendar";
-import { githubSnapshot } from "../../src/server/db/schema";
+import { githubSnapshot, rateLimit } from "../../src/server/db/schema";
 import { clearGithubState, E2E_GITHUB_LOGIN, setGithubState } from "./github-fixture";
 import type { PublicFixture } from "./experience-public";
 import { prodOrigin } from "./servers";
@@ -73,6 +73,8 @@ export async function seedGithubHome(
 ) {
   await seedPublicTestimonials(fx, []);
   const { db, api } = fx;
+  // A fresh public Retry budget (5 per 10 minutes per client key, GHB-035), so re-runs never meet a 429.
+  await db.delete(rateLimit).where(eq(rateLimit.name, "githubRetry"));
   const snapshot =
     state === "ready" || state === "ready-after-failure"
       ? "ready"

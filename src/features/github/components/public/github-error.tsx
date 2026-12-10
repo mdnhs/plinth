@@ -56,7 +56,7 @@ function DashedOutline() {
  * The error frame `56:752` (card `56:754`): a dashed `border` card (radius-xl, `card`, padding 48/24, gap 12,
  * centred) with the title (Heading/H4 `foreground`), the body (Body/Small `foreground-secondary`) and the actions
  * (`56:757`, 6px top padding, gap 8): the outline Retry island and the "View on GitHub" link (`56:762`, padding 8/10,
- * Label/Small `muted-foreground`, pinned to the drawn 113 wide) to the profile built from the validated username, in
+ * Label/Small `muted-foreground`, at least the drawn 113 wide) to the profile built from the validated username, in
  * a new tab. The same drawn copy for every failure code, so no configuration detail reaches the public (GHB-066,
  * OD-270).
  */
@@ -80,7 +80,7 @@ export function GithubError({ profileUrl }: { profileUrl: string }) {
           target="_blank"
           rel="noopener noreferrer"
           data-slot="github-profile-link"
-          className="flex w-[113px] items-center justify-center gap-space-1 px-space-2-5 py-space-2 text-label-small whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced"
+          className="flex min-w-[113px] items-center justify-center gap-space-1 px-space-2-5 py-space-2 text-label-small whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_30%,transparent)] focus-visible:focus-forced"
         >
           View on GitHub
         </a>

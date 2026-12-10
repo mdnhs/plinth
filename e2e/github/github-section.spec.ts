@@ -333,7 +333,9 @@ test("[GHB-065] the pending section shows the loading frame at the content width
   await expectMatchesFigma(slot(page, "skeleton-bar").first(), f.barStart, light);
   await expectMatchesFigma(slot(page, "skeleton-bar").nth(1), f.barEnd, light);
   await expect(slot(page, "skeleton-cell")).toHaveCount(371);
-  expect(((await card.textContent()) ?? "").trim()).toBe("");
+  await expect(card).toHaveAttribute("role", "status");
+  // The only text is the visually hidden status (no counts, no legend values).
+  expect(((await card.textContent()) ?? "").trim()).toBe("Loading contributions");
   await expect(page.locator("#github figure")).toHaveCount(0);
   const skeleton = await offsetOf(slot(page, "heatmap-skeleton"), card);
   expect(Math.abs(skeleton.x - gridXOf(w))).toBeLessThanOrEqual(0.5);

@@ -168,10 +168,22 @@ describe("GithubSection (public)", () => {
     expect(cells).toHaveLength(53 * 7);
     for (const cell of cells) expect(cell.className).toContain("bg-muted");
     expect(card.querySelectorAll('[data-slot="skeleton-bar"]')).toHaveLength(2);
-    expect(card.textContent).toBe("");
+    // The only text is the visually hidden status: no counts, no legend values.
+    expect(card.textContent).toBe("Loading contributions");
     expect(container.querySelector("figure")).toBeNull();
     expect(slot(container, "heatmap-legend")).toBeNull();
     expect(slot(container, "github-error")).toBeNull();
+  });
+
+  it("[GHB-065] the loading card announces itself politely to assistive tech; the skeleton stays hidden", async () => {
+    const { container } = renderSection(pending);
+    const status = screen.getByRole("status");
+    expect(status).toBe(slot(container, "github-loading"));
+    expect(status).toHaveAttribute("aria-live", "polite");
+    expect(within(status).getByText("Loading contributions")).toHaveClass("sr-only");
+    expect(slot(container, "heatmap-skeleton")).toHaveAttribute("aria-hidden", "true");
+    expect(slot(container, "github-footer")).toHaveAttribute("aria-hidden", "true");
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it("[GHB-066] error renders the drawn copy, Retry and View on GitHub to the profile in a new tab", () => {
